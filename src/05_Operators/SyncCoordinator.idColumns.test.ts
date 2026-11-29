@@ -266,7 +266,10 @@ describe("SyncCoordinator.run an entry on the ID column", () => {
   it("refuses deleting it before any read, naming it", () => {
     const service = seedFixture();
 
-    const { result, files } = runItem({ isSending: true, alterations: deleteId });
+    const { result, files } = runItem({
+      isSending: true,
+      alterations: deleteId,
+    });
 
     expect(files).toBeUndefined();
     expect(service.getCalls).toEqual([]);

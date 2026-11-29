@@ -86,9 +86,8 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
   // Fetches a granted Table's header row, since a grant's head rows are otherwise read only on a send.
   lackingIdColumns(accessChanges: ApiAccessChanges): PlannedIdColumn[] {
     const { raw } = this.ss;
-    const tableIds = this.tableConfigOperator.tableIdsApiAccessesAfter(
-      accessChanges,
-    );
+    const tableIds =
+      this.tableConfigOperator.tableIdsApiAccessesAfter(accessChanges);
     const grantedKeys = new Map(
       accessChanges.grants.map(({ tableId, table }) => [tableId, table]),
     );
@@ -222,7 +221,8 @@ export const idColumnLines = {
   planItem(idColumn: PlannedIdColumn | MintedIdColumn): SyncPlanItem {
     const { rowCount, sharedWith } = idColumn;
     const count = `${rowCount} row ${rowCount === 1 ? "ID" : "IDs"}`;
-    const listed = "rowIds" in idColumn ? `: ${idColumn.rowIds.join(", ")}` : "";
+    const listed =
+      "rowIds" in idColumn ? `: ${idColumn.rowIds.join(", ")}` : "";
     const hide =
       sharedWith === undefined
         ? "and hide its sheet column"

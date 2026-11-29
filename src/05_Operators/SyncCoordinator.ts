@@ -544,7 +544,9 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
             rowIds: {
               plan: [
                 ...checkboxPlan,
-                ...idColumns.map((idColumn) => idColumnLines.planItem(idColumn)),
+                ...idColumns.map((idColumn) =>
+                  idColumnLines.planItem(idColumn),
+                ),
               ],
               notices,
             },
