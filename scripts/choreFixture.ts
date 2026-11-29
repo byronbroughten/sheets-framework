@@ -8,7 +8,7 @@ import { expect } from "vitest";
 import { appConfigs } from "../dev/generated/appConfigs.ts";
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { ChoreRunner } from "./chore.ts";
-import { RestoreRunner } from "./restore.ts";
+import { RestoreRunner, type RestoreStandIn } from "./restore.ts";
 import { type CapturedRun, capturedRun, tokenOf } from "./runnerFixture.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import { snapshotsFolder } from "./snapshotFixture.ts";
@@ -56,19 +56,18 @@ export async function runChoreOver({
   return capturedRun(() => runner.run());
 }
 
-interface RestoreRunProps {
+interface RestoreRunProps extends RestoreStandIn {
   sheetsConfig: SheetsConfig;
-  transport: SheetsHttpTransport;
   argv: string[];
 }
 
-// Runs a restore past its live transport.
+// Runs a restore past its live transport, and its clock when a test names one.
 export async function runRestoreOver({
   sheetsConfig,
-  transport,
   argv,
+  ...standIn
 }: RestoreRunProps): Promise<CapturedRun> {
-  const runner = RestoreRunner.init(sheetsConfig, argv, { transport });
+  const runner = RestoreRunner.init(sheetsConfig, argv, standIn);
   return capturedRun(() => runner.run());
 }
 
@@ -81,6 +80,9 @@ interface ConfirmedSendProps {
 export interface ConfirmedSend {
   dryRun: CapturedRun;
   sent: CapturedRun;
+  sheetsConfig: SheetsConfig;
+  // As the undo line names it, from where npm was invoked.
+  snapshotPath: string;
   restore: (argv?: string[]) => Promise<CapturedRun>;
 }
 
@@ -101,15 +103,17 @@ export async function confirmedSendOver({
   expect(sent.output, `${dryRun.output}\n---\n${sent.output}`).toMatch(
     /undo: /,
   );
-  const snapshot = /undo: npm run \S+ -- (\S+)/.exec(sent.output)?.[1];
+  const snapshotPath = `${/undo: npm run \S+ -- (\S+)/.exec(sent.output)?.[1]}`;
   return {
     dryRun,
     sent,
+    sheetsConfig,
+    snapshotPath,
     restore: (argv = []) =>
       runRestoreOver({
         sheetsConfig,
         transport,
-        argv: [`${snapshot}`, ...argv],
+        argv: [snapshotPath, ...argv],
       }),
   };
 }

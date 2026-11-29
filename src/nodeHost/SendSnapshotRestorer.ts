@@ -3,6 +3,7 @@ import {
   type HttpSpreadsheetProps,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type {
+  ChangedCell,
   ColumnLabel,
   DuplicateRowId,
   HomelessRow,
@@ -13,6 +14,8 @@ import type { SendSnapshot, SnapshotColumn } from "./SendSnapshotTaker.ts";
 
 export interface SendSnapshotRestorerProps extends HttpSpreadsheetProps {
   snapshot: SendSnapshot;
+  // Restore the unchanged cells and leave the changed ones, rather than stop.
+  isLeavingChanged: boolean;
 }
 
 interface ColumnRestore {
@@ -25,7 +28,8 @@ export interface RestoredColumn extends ColumnLabel {
 }
 
 export type SnapshotRestore =
-  | { kind: "stopped"; duplicateRowIds: DuplicateRowId[] }
+  | { kind: "duplicateRowIds"; duplicateRowIds: DuplicateRowId[] }
+  | { kind: "changedCells"; changedCells: ChangedCell[] }
   | {
       kind: "restored";
       restoredColumns: RestoredColumn[];
@@ -33,20 +37,23 @@ export type SnapshotRestore =
       recreatedColumns: SnapshotColumn[];
       goneColumns: SnapshotColumn[];
       homelessRows: HomelessRow[];
+      leftCells: ChangedCell[];
     };
 
 // Puts a send's snapshot back: each saved column by its column ID, a deleted one recreated first, each cell onto the row holding its row ID.
 export class SendSnapshotRestorer {
   private spreadsheet: HttpSpreadsheet;
   private snapshot: SendSnapshot;
+  private isLeavingChanged: boolean;
   constructor(props: SendSnapshotRestorerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
     this.snapshot = props.snapshot;
+    this.isLeavingChanged = props.isLeavingChanged;
   }
   static init(props: SendSnapshotRestorerProps): SendSnapshotRestorer {
     return new SendSnapshotRestorer(props);
   }
-  // Writes nothing when rows it would write share a row ID, since a value could land on the wrong one.
+  // Writes nothing when rows it would write share a row ID, since a value could land on the wrong one, or when a cell changed since the send, unless told to leave those.
   restore(): SnapshotRestore {
     const {
       tabs,
@@ -78,7 +85,13 @@ export class SendSnapshotRestorer {
       ).values(),
     ];
     if (duplicateRowIds.length > 0) {
-      return { kind: "stopped", duplicateRowIds };
+      return { kind: "duplicateRowIds", duplicateRowIds };
+    }
+    const changedCells = restorers.flatMap(
+      ({ restorer }) => restorer.changedCells,
+    );
+    if (changedCells.length > 0 && !this.isLeavingChanged) {
+      return { kind: "changedCells", changedCells };
     }
     const restoredColumns: RestoredColumn[] = [];
     const homelessRows: HomelessRow[] = [];
@@ -99,6 +112,7 @@ export class SendSnapshotRestorer {
       recreatedColumns,
       goneColumns,
       homelessRows,
+      leftCells: changedCells,
     };
   }
 }

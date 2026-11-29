@@ -9,14 +9,16 @@ import type {
   HeldColumn,
   HeldItem,
 } from "./FlushClassifier/flushClassifierTypes.ts";
+import type { RunReads } from "./FlushClassifier/RunReads.ts";
 import type {
   CellLookup,
   FlushSnapshotPlan,
   PlannedCell,
+  PlannedWrite,
   SnapshotAfter,
 } from "./flushSnapshotPlan.ts";
 
-// One held cell by its row ID: what it held before the send's first flush that changed it, and what the send's last such flush left.
+// One held cell by its row ID: what it held before the send's first flush that changed it, and what the send's last write to it left.
 export interface SnapshotCell {
   rowId: string;
   before: SheetValue;
@@ -59,11 +61,16 @@ export class SendSnapshotTaker {
   private columns: SnapshotColumn[];
   private versionHistoryItems: HeldItem[];
   private hasStarted: boolean;
+  // Each kept cell by the read cell it stands on, for the reads the latest flush was judged against.
+  private cellsByOrigin: Map<string, SnapshotCell>;
+  private originReads: RunReads | undefined;
   constructor(props: SendSnapshotTakerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
     this.columns = [];
     this.versionHistoryItems = [];
     this.hasStarted = false;
+    this.cellsByOrigin = new Map();
+    this.originReads = undefined;
   }
   static init(props: SendSnapshotTakerProps): SendSnapshotTaker {
     return new SendSnapshotTaker(props);
@@ -77,11 +84,21 @@ export class SendSnapshotTaker {
     };
   }
   // Called just before each flush of a send goes out; a batchGet only for the cells no read covered.
-  capture({ cells, versionHistoryItems }: FlushSnapshotPlan): this {
+  capture({
+    cells,
+    versionHistoryItems,
+    writes,
+    reads,
+  }: FlushSnapshotPlan): this {
     this.hasStarted = true;
     this.versionHistoryItems.push(...versionHistoryItems);
+    if (reads !== this.originReads) {
+      this.cellsByOrigin.clear();
+      this.originReads = reads;
+    }
     const value = this._lookupValue(cells);
     for (const planned of cells) this._keep(planned, value);
+    this._keepLastWrites(writes);
     return this;
   }
   // One batchGet of every cell the plan's lookups left unread.
@@ -127,13 +144,23 @@ export class SendSnapshotTaker {
     // The first flush to change a cell saw what it held before the send.
     if (kept !== undefined) {
       kept.after = planned.after;
+      this.cellsByOrigin.set(cellKey(planned.origin), kept);
       return;
     }
-    column.cells.push({
+    const cell: SnapshotCell = {
       rowId,
       before: value(planned.before),
       after: planned.after,
-    });
+    };
+    column.cells.push(cell);
+    this.cellsByOrigin.set(cellKey(planned.origin), cell);
+  }
+  // A held cell the send writes again, in this flush or a later one, ends holding the last write's value.
+  private _keepLastWrites(writes: PlannedWrite[]): void {
+    for (const { origin, after } of writes) {
+      const kept = this.cellsByOrigin.get(cellKey(origin));
+      if (kept !== undefined) kept.after = after;
+    }
   }
   private _columnOf(
     planned: PlannedCell,

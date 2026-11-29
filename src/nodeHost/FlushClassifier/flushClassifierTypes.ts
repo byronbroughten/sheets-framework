@@ -38,15 +38,18 @@ export interface BoundedRange {
   cols: IndexSpan;
 }
 
+// Inserted, appended, on an added tab, or emptied by a cut; written; or sorted earlier in the flush, so which read cell it holds is unknown.
+type LayerOrigin =
+  { kind: "created" } | { kind: "written" } | { kind: "reordered" };
+
 export type CellOrigin =
   | { kind: "read"; cell: GridCell }
-  // Inserted, appended, on an added tab, or emptied by a cut.
   | { kind: "created" }
-  | { kind: "written" }
-  // Sorted earlier in the flush, so which read cell it holds is unknown.
+  // The read cell a request wrote over, undefined where no read cell stood under the write.
+  | { kind: "written"; cell: GridCell | undefined }
   | { kind: "reordered" };
 
-export type CellBack = GridCell | Exclude<CellOrigin, { kind: "read" }>;
+export type CellBack = GridCell | LayerOrigin;
 
 // One request's effect on the grid, as the cells it left mapped back and the ranges it found mapped on.
 export interface TrackerLayer {

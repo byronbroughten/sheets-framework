@@ -27,13 +27,23 @@ export class FlushTracker {
     this.addedTableIds = new Set();
     this.hasShiftedCells = false;
   }
+  // A written cell resolves on through the write, which moves nothing, to the read cell it wrote over.
   resolve(cell: GridCell): CellOrigin {
     let current = cell;
+    let isWritten = false;
     for (const layer of [...this.layers].reverse()) {
       const earlier = layer.back(current);
-      if ("kind" in earlier) return earlier;
-      current = earlier;
+      if (!("kind" in earlier)) {
+        current = earlier;
+      } else if (earlier.kind === "written") {
+        isWritten = true;
+      } else if (isWritten) {
+        return { kind: "written", cell: undefined };
+      } else {
+        return earlier;
+      }
     }
+    if (isWritten) return { kind: "written", cell: current };
     return { kind: "read", cell: current };
   }
   // Where a read range's cells stand now, the inverse of resolve; undefined once a request split them.
