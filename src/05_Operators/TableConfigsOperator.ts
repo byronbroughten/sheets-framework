@@ -81,7 +81,13 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
   }
   // The previous configs' order, then this run's grants, so a quiet run leaves the generated files unchanged.
   tableIdsApiAccesses(): string[] {
-    const { grants, revokedTableIds } = this.configSyncState.apiAccessSync;
+    return this.tableIdsApiAccessesAfter(this.configSyncState.apiAccessSync);
+  }
+  // As tableIdsApiAccesses, with access changes the run hasn't recorded yet.
+  tableIdsApiAccessesAfter({
+    grants,
+    revokedTableIds,
+  }: ApiAccessChanges): string[] {
     const revoked = new Set(revokedTableIds);
     return [
       ...tableConfigsByTableId().keys(),

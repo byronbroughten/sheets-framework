@@ -203,6 +203,8 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
       ...this._insertTableEndColumnsOperationsRightToLeft(),
       // After the Table-end inserts, whose layout each change's band was gathered in.
       ...this._changeTableColumnsOperationsRightToLeft(),
+      // Indexed in the layout the column changes leave.
+      ...queued.hideColumn,
       // Column fills go before cell writes; a later-queued fill already erased the cell writes it covers.
       ...queued.fillColumn,
       ...queued.fillCell,

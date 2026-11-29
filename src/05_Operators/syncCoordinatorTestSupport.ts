@@ -185,16 +185,22 @@ const logFormulaLetter = a1Notation.columnLetters(
 // The top body cell of Log's formula column, as an outside-references check lists it.
 export const logFormulaCell = `Log!${logFormulaLetter}5:${logFormulaLetter}5`;
 
-// The dev Log Table with one formula in its last column; a brace decompile matches each Table's live name.
+// The dev Log Table with one formula in its formula column, and after it an ID column, which the dev configs lack, with no column ID yet; a brace decompile matches each Table's live name.
 function logSheet(formula: string): FakeSheetProperties {
   return fakeTableSheet.build({
     sheetId: logGid,
     title: "Log",
     tableId: getTableTraitByName("log", "tableId"),
     name: getTableTraitByName("log", "tableName"),
-    columnConfigs: logColumns,
-    columnNames: logColumnNames,
-    bodyRows: [{ [logFormulaColumn]: { value: 1, isFormula: true, formula } }],
+    columnConfigs: { ...logColumns, id: { columnId: "", header: "ID" } },
+    columnNames: [...logColumnNames, "id"],
+    bodyRows: [
+      {
+        [logFormulaColumn]: { value: 1, isFormula: true, formula },
+        id: "r:log:fixture",
+      },
+    ],
+    actionRowCells: { id: false },
   });
 }
 

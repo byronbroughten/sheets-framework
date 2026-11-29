@@ -33,6 +33,7 @@ import { ColumnBaseRaw } from "./ClassBases/ColumnBaseRaw.ts";
 import { queuedColumnType } from "./ClassTypes/queuedColumnType.ts";
 import type {
   CellFill,
+  NewColumnCells,
   NewColumnHeadCells,
   QueuedColumnType,
   TableGridRange,
@@ -196,7 +197,23 @@ export class ColumnRaw<
     return this;
   }
   // Called only by the Table's column inserts, on the column each just made.
-  _initHeadCells({
+  _initCells({
+    hasActionCheckbox,
+    isHidden,
+    bodyValues = [],
+    ...headCells
+  }: NewColumnCells): this {
+    this._initHeadCells(headCells);
+    if (hasActionCheckbox === true) {
+      this.headCell("action").updateValue(false).addCheckboxValidation();
+    }
+    if (isHidden === true) this.table.hideColumnAt(this.colIndex);
+    for (const [rowIndex, value] of bodyValues.entries()) {
+      this.table.row(rowIndex).updateValue(this.colIndex, value);
+    }
+    return this;
+  }
+  private _initHeadCells({
     columnId,
     header,
     groupHeading1,

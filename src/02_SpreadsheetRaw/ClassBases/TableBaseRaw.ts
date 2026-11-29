@@ -182,6 +182,7 @@ export function hasQueuedWrites({ table, rows }: TableWriteQueueRaw): boolean {
     table.findReplaces.length > 0 ||
     table.columnTypes.size > 0 ||
     table.checkboxCells.length > 0 ||
+    table.hiddenColIndexes.length > 0 ||
     table.conditionalFormatRules.length > 0 ||
     table.editProtections.length > 0
   );

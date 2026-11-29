@@ -256,9 +256,15 @@ export interface NewColumnHeadCells {
   header: string;
   groupHeading1?: string;
 }
+// An inserted column's cells, written in the flush that makes it, since every other write on its Table waits a flush; `bodyValues` go from the top data row down.
+export interface NewColumnCells extends NewColumnHeadCells {
+  hasActionCheckbox?: boolean;
+  isHidden?: boolean;
+  bodyValues?: readonly CellValue[];
+}
 // Its index is in the layout the Table's earlier queued changes leave.
 export type TableColumnChange =
-  | { kind: "insertColumn"; colIndex: ColIndex; headCells: NewColumnHeadCells }
+  | { kind: "insertColumn"; colIndex: ColIndex; cells: NewColumnCells }
   | { kind: "deleteColumn"; colIndex: ColIndex }
   | ({ kind: "moveColumns" } & ColumnMoveSpan);
 // A block of count columns from colIndex, landing before beforeColIndex as the layout stands before the move.
@@ -283,6 +289,8 @@ export interface TableWrites {
   // Rows another growth on the grid's edge grew the Table by this flush, so its own append still counts as on that edge.
   gridGrownRowCount: number;
   checkboxCells: TableCell[];
+  // Gathered after the batch's column shifts, so each lands on its column's sheet column as they leave it.
+  hiddenColIndexes: ColIndex[];
   conditionalFormatRules: TableConditionalFormatRule[];
   editProtections: TableEditProtection[];
   deletesTable: boolean;
@@ -387,7 +395,7 @@ export interface TableWritePropsObj {
   insertColumn: {
     action: "insertColumn";
     colIndex: ColIndex;
-    headCells: NewColumnHeadCells;
+    cells: NewColumnCells;
   };
   deleteColumn: { action: "deleteColumn"; colIndex: ColIndex };
   moveColumns: { action: "moveColumns" } & ColumnMoveSpan;
@@ -399,6 +407,7 @@ export interface TableWritePropsObj {
     columnType: QueuedColumnType;
   };
   addCheckboxValidation: { action: "addCheckboxValidation" } & TableCell;
+  hideColumn: { action: "hideColumn"; colIndex: ColIndex };
   copyAppendedFormulas: {
     action: "copyAppendedFormulas";
     colIndexes: readonly ColIndex[];

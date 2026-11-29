@@ -31,7 +31,7 @@ import type {
   ChangeTableColumns,
   ColumnFill,
   ColumnMoveSpan,
-  NewColumnHeadCells,
+  NewColumnCells,
   SortParameters,
   TableCell,
   TableFindReplace,
@@ -192,11 +192,11 @@ export class TableRaw extends TableCommonRaw {
       endColIndex: this.columnCount,
     });
   }
-  appendColumn(headCells: NewColumnHeadCells): number {
-    return this.columnQueuer.appendColumn(headCells);
+  appendColumn(cells: NewColumnCells): number {
+    return this.columnQueuer.appendColumn(cells);
   }
-  insertColumn(colIndex: number, headCells: NewColumnHeadCells): this {
-    this.columnQueuer.insertColumn(colIndex, headCells);
+  insertColumn(colIndex: number, cells: NewColumnCells): this {
+    this.columnQueuer.insertColumn(colIndex, cells);
     return this;
   }
   deleteColumn(colIndex: number): this {
@@ -494,6 +494,10 @@ export class TableRaw extends TableCommonRaw {
       ...(formula !== undefined ? { formula } : {}),
     });
   }
+  // Whole-column, so no row index to go stale.
+  hideColumnAt(colIndex: number): this {
+    return this.queueTableWrite({ action: "hideColumn", colIndex });
+  }
   addCheckboxValidationAt({ rowIndex, colIndex }: TableCell): this {
     this.assertRowIndexesNotStale();
     return this.queueTableWrite({
@@ -513,6 +517,13 @@ export class TableRaw extends TableCommonRaw {
     writes.checkboxCells.forEach((cell) => {
       this.gatherCheckboxValidationOperation(cell);
     });
+    for (const colIndex of writes.hiddenColIndexes) {
+      this.writeOperations.hideColumn.push({
+        kind: "hideColumn",
+        sheetId: this.sheetGid,
+        colIndex: this.originAtGathering().sheetColIndex(colIndex),
+      });
+    }
     const { conditionalFormatAndProtectionQueuer } = this;
     writes.conditionalFormatRules.forEach((rule) => {
       conditionalFormatAndProtectionQueuer.gatherConditionalFormatRuleOperation(

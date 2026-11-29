@@ -22,6 +22,9 @@ export const noticeLines = {
       ].join("\n");
     }
     const { table } = notice;
+    if (notice.kind === "idColumnReplaced") {
+      return `${table}: a person deleted its ID column, so sync adds a new one with new row IDs. The old row IDs are gone.`;
+    }
     if (notice.kind === "tableGone") {
       return `${table}: a person deleted this Table from the sheet, so sync dropped it from the configs and retired its ID prefix.`;
     }

@@ -56,12 +56,21 @@ describe("SyncCoordinator send with no alterations value sources", () => {
     tableId?: string;
     columns: readonly FixtureColumn[];
   }): FakeSheetProperties {
-    const { columns } = props;
-    const headers = columns.map((column) => column.header);
+    // An API-access Table without an ID column would get one on the send, shifting what the test reads.
+    const hasIdColumn =
+      props.tableId === undefined ||
+      props.columns.some(({ header }) => header === "ID");
     const rowCount = Math.max(
       1,
-      ...columns.map((column) => column.values?.length ?? 0),
+      ...props.columns.map((column) => column.values?.length ?? 0),
     );
+    const idColumn: FixtureColumn = {
+      header: "ID",
+      values: Array.from({ length: rowCount }, (_, row) => `r:fix:row${row}`),
+      actionRowCell: false,
+    };
+    const columns = hasIdColumn ? props.columns : [...props.columns, idColumn];
+    const headers = columns.map((column) => column.header);
     const bodyRows: FakeBodyRow<string>[] = Array.from(
       { length: rowCount },
       (_, rowOffset) =>

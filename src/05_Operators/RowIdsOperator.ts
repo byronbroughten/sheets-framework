@@ -1,8 +1,10 @@
+import type { ApiAccessChanges } from "../01_SpreadsheetSchema/configReaders/apiAccessChanges.ts";
 import {
   fillRowIdsName,
   type SyncNotice,
   type SyncPlanItem,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import { tableConfigsByTableId } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import type { TableDuplicateRowIds } from "../01_SpreadsheetSchema/duplicateRowIds.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
@@ -19,6 +21,22 @@ interface IdColumn {
 interface BlankIdColumn extends IdColumn {
   idPrefix: string;
   rowIndexes: number[];
+}
+
+// An API-access Table with no ID column, as the run plans the one it adds in second place.
+export interface PlannedIdColumn {
+  tableId: string;
+  tableKey: string;
+  rowCount: number;
+  // Another Table whose range holds the new column's sheet column, so that column isn't hidden.
+  sharedWith?: string;
+  // The previous configs held an ID column, so a person deleted it.
+  isReplacing: boolean;
+}
+
+export interface MintedIdColumn extends PlannedIdColumn {
+  columnId: string;
+  rowIds: string[];
 }
 
 // Not SpreadsheetNamed.fillMissingRowIds: that reads the installed configs, and sync fills from the ones it just regenerated.
@@ -64,6 +82,72 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       if (rowIds.length === 0) return [];
       return [{ table: tableKey, rowIds }];
     });
+  }
+  // Fetches a granted Table's header row, since a grant's head rows are otherwise read only on a send.
+  lackingIdColumns(accessChanges: ApiAccessChanges): PlannedIdColumn[] {
+    const { raw } = this.ss;
+    const tableIds = this.tableConfigOperator.tableIdsApiAccessesAfter(
+      accessChanges,
+    );
+    const grantedKeys = new Map(
+      accessChanges.grants.map(({ tableId, table }) => [tableId, table]),
+    );
+    for (const tableId of tableIds) {
+      if (grantedKeys.has(tableId)) {
+        raw.table(tableId).headRow("header").gatherFetchFull();
+      }
+    }
+    this.ss.identified.fetchAllGathered(true);
+    const previousConfigs = tableConfigsByTableId();
+    return tableIds.flatMap((tableId): PlannedIdColumn[] => {
+      const table = raw.table(tableId);
+      const tableKey =
+        grantedKeys.get(tableId) ?? this.schema.titleToName(table.name);
+      if (idColumnOf(table, tableKey) !== undefined) return [];
+      return [
+        {
+          tableId,
+          tableKey,
+          rowCount: table.dataRowCount,
+          sharedWith: sharingTableOf(table),
+          isReplacing: previousConfigs.get(tableId)?.hasIdColumn === true,
+        },
+      ];
+    });
+  }
+  // Minted before any queue, so a dry run's withheld flush and the report carry the same IDs.
+  mintIdColumns(planned: PlannedIdColumn[]): MintedIdColumn[] {
+    const prefixes = this.tableConfigOperator.idPrefixesByTableId();
+    return planned.map((idColumn) => {
+      const idPrefix = prefixes.assertIdPrefix(idColumn.tableId);
+      return {
+        ...idColumn,
+        columnId: dimensionIds.col(idPrefix),
+        rowIds: Array.from({ length: idColumn.rowCount }, () =>
+          dimensionIds.row(idPrefix),
+        ),
+      };
+    });
+  }
+  // In a flush of its own after the run's other column changes, whose indexes it would shift; only here is the sheet column hidden.
+  addIdColumns(minted: MintedIdColumn[]): this {
+    const { raw } = this.ss;
+    for (const { tableId, columnId, rowIds, sharedWith } of minted) {
+      const table = raw.table(tableId);
+      const cells = {
+        columnId,
+        header: this.schema.idHeader,
+        hasActionCheckbox: true,
+        isHidden: sharedWith === undefined,
+        bodyValues: rowIds,
+      };
+      if (table.columnCount === 1) {
+        table.appendColumn(cells);
+      } else {
+        table.insertColumn(1, cells);
+      }
+    }
+    return this;
   }
   // Planned from the fresh configs.
   fillPlan(): SyncPlanItem[] {
@@ -132,6 +216,38 @@ function idPlanItem(tableKey: string, what: string): SyncPlanItem {
     what,
     effects: [],
   };
+}
+
+export const idColumnLines = {
+  planItem(idColumn: PlannedIdColumn | MintedIdColumn): SyncPlanItem {
+    const { rowCount, sharedWith } = idColumn;
+    const count = `${rowCount} row ${rowCount === 1 ? "ID" : "IDs"}`;
+    const listed = "rowIds" in idColumn ? `: ${idColumn.rowIds.join(", ")}` : "";
+    const hide =
+      sharedWith === undefined
+        ? "and hide its sheet column"
+        : `leaving its sheet column shown, since ${sharedWith} shares it`;
+    return idPlanItem(
+      idColumn.tableKey,
+      `add an ID column in second place, with its ${fillRowIdsName} checkbox, filling ${count}${listed}, ${hide}`,
+    );
+  },
+  notices(idColumns: PlannedIdColumn[]): SyncNotice[] {
+    return idColumns.flatMap(({ tableKey, isReplacing }): SyncNotice[] => {
+      if (!isReplacing) return [];
+      return [{ kind: "idColumnReplaced", table: tableKey }];
+    });
+  },
+};
+
+// Another Table's range holding the sheet column the ID column takes, before the insert.
+function sharingTableOf(table: TableRaw): string | undefined {
+  const sheetColIndex = table.startColumnIndex + 1;
+  return table.neighbourTables.find(
+    (other) =>
+      other.startColumnIndex <= sheetColIndex &&
+      sheetColIndex < other.startColumnIndex + other.columnCount,
+  )?.name;
 }
 
 function fillPlanItem(

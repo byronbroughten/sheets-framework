@@ -219,6 +219,21 @@ function modeledOperationToGoogleRequests(
       ];
     case "updateTabProperties":
       return [tabPropertiesRequest(operation)];
+    case "hideColumn":
+      return [
+        {
+          updateDimensionProperties: {
+            range: {
+              sheetId: operation.sheetId,
+              dimension: "COLUMNS",
+              startIndex: operation.colIndex,
+              endIndex: operation.colIndex + 1,
+            },
+            properties: { hiddenByUser: true },
+            fields: "hiddenByUser",
+          },
+        },
+      ];
     case "renameTable":
       return [
         {

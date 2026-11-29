@@ -392,6 +392,8 @@ export type SyncPlanEffect =
 
 export type SyncNotice =
   | { kind: "idFirst"; table: string }
+  // A person deleted the Table's ID column, so the run adds one with new row IDs.
+  | { kind: "idColumnReplaced"; table: string }
   | SyncTableGoneNotice
   | SyncTabGoneNotice
   | SyncRuleHeldBackNotice

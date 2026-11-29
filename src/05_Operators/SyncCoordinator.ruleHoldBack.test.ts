@@ -102,9 +102,9 @@ describe("SyncCoordinator.run holds back a rule change a left neighbour's column
     const { result } = runLayout(addOnRight);
 
     expect(result).toMatchObject({ outcome: { kind: "sent" }, notSent: [] });
-    // Left lost a column, so Right's amount moved one column left.
+    // Left lost a column and gained an ID column, so Right stayed put; Right's own ID column put its amount third.
     expect(amountColIndexes(service)).toEqual([
-      layoutOrigins.layoutRight.startColumnIndex,
+      layoutOrigins.layoutRight.startColumnIndex + 2,
     ]);
   });
 
@@ -122,8 +122,9 @@ describe("SyncCoordinator.run holds back a rule change a left neighbour's column
     });
 
     expect(result).toMatchObject({ outcome: { kind: "sent" }, notSent: [] });
+    // The ID column the run adds in second place moves amount third.
     expect(amountColIndexes(service)).toEqual([
-      layoutOrigins.layoutLeft.startColumnIndex + 1,
+      layoutOrigins.layoutLeft.startColumnIndex + 2,
     ]);
   });
 
