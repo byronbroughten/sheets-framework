@@ -129,17 +129,19 @@ export async function overwritingSend({
   const fake = stubSheetsService({
     sheets: [valueTypesTableSheet(rows, tableCase)],
   });
-  const { sent, sheetsConfig, snapshotPath, restore } = await confirmedSendOver({
-    sheetsConfig: choreSheetsConfig({
-      name: "overwrite",
-      source: overwriteChoreSource([
-        overwrites(tableCase, rows),
-        ...laterFlushes,
-      ]),
-    }),
-    transport: fakeSheetsHttpTransport(fake),
-    chore: "overwrite",
-  });
+  const { sent, sheetsConfig, snapshotPath, restore } = await confirmedSendOver(
+    {
+      sheetsConfig: choreSheetsConfig({
+        name: "overwrite",
+        source: overwriteChoreSource([
+          overwrites(tableCase, rows),
+          ...laterFlushes,
+        ]),
+      }),
+      transport: fakeSheetsHttpTransport(fake),
+      chore: "overwrite",
+    },
+  );
   return { fake, sent, sheetsConfig, snapshotPath, restore };
 }
 

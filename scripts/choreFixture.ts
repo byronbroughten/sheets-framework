@@ -8,7 +8,7 @@ import { expect } from "vitest";
 import { appConfigs } from "../dev/generated/appConfigs.ts";
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { ChoreRunner } from "./chore.ts";
-import { RestoreRunner } from "./restore.ts";
+import { RestoreRunner, type RestoreStandIn } from "./restore.ts";
 import { type CapturedRun, capturedRun, tokenOf } from "./runnerFixture.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import { snapshotsFolder } from "./snapshotFixture.ts";
@@ -56,19 +56,18 @@ export async function runChoreOver({
   return capturedRun(() => runner.run());
 }
 
-interface RestoreRunProps {
+interface RestoreRunProps extends RestoreStandIn {
   sheetsConfig: SheetsConfig;
-  transport: SheetsHttpTransport;
   argv: string[];
 }
 
-// Runs a restore past its live transport.
+// Runs a restore past its live transport, and its clock when a test names one.
 export async function runRestoreOver({
   sheetsConfig,
-  transport,
   argv,
+  ...standIn
 }: RestoreRunProps): Promise<CapturedRun> {
-  const runner = RestoreRunner.init(sheetsConfig, argv, { transport });
+  const runner = RestoreRunner.init(sheetsConfig, argv, standIn);
   return capturedRun(() => runner.run());
 }
 

@@ -8,6 +8,7 @@ import type {
   ColumnLabel,
 } from "../src/nodeHost/SendSnapshotRestorer/SnapshotColumnRestorer.ts";
 import { liveTransport } from "./nodeHost.ts";
+import { pauseThread, retriedReads, type RetryClock } from "./retriedReads.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
   readSnapshotFile,
@@ -27,8 +28,8 @@ const usage = `Usage: npm run restore -- <snapshot> | ${restoreFlags.last} [${sn
   ${restoreFlags.last}  the newest snapshot of this target in the snapshot folder, the one sends without ${snapshotFlags.folder} keep theirs in by default
   ${restoreFlags.leaveChanged}  restore every cell unchanged since the send, and leave the changed ones as they are`;
 
-// A test's stand-in for Google.
-export interface RestoreStandIn {
+// A test's stand-ins for Google, and for the clock a retried read waits on.
+export interface RestoreStandIn extends Partial<RetryClock> {
   transport: SheetsHttpTransport;
 }
 
@@ -70,7 +71,10 @@ export class RestoreRunner {
       sheetsConfig,
       source: snapshotSourceOf(sheetsConfig, argv),
       isLeavingChanged: argv.includes(restoreFlags.leaveChanged),
-      transport: standIn?.transport ?? liveTransport(),
+      transport: retriedReads(standIn?.transport ?? liveTransport(), {
+        now: standIn?.now ?? (() => new Date()),
+        pause: standIn?.pause ?? pauseThread,
+      }),
     });
   }
   get target(): string {

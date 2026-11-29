@@ -19,11 +19,9 @@ afterEach(() => {
 });
 
 // A person's edit, after the send, of Apple's Text cell.
-const appleEdit = writeCell(
-  topDataRowIndex,
-  colOf(withRowIds, "stringValue"),
-  { stringValue: "Edited" },
-);
+const appleEdit = writeCell(topDataRowIndex, colOf(withRowIds, "stringValue"), {
+  stringValue: "Edited",
+});
 
 describe("restore when a cell it would write changed since the send", () => {
   it("writes nothing, exits nonzero and names the cell", async () => {
