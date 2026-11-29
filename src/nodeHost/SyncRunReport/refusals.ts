@@ -136,6 +136,13 @@ const refusalWords: {
       keepOneText,
     ]);
   },
+  idColumnAltered(refusal) {
+    const { table } = refusal;
+    return tableRefusal(refusal, [
+      `${refusal.path} ${refusal.alteration} ${table}'s ID column, which row matching reads while ${table} has API access.`,
+      `Revoke ${table}'s API access in the same run, with letApiAccess: false on ${table}, to let this entry through; or take it out. Then rerun.`,
+    ]);
+  },
   renamedColumn(refusal) {
     return tableRefusal(refusal, [
       `${refusal.column} is the name this run's rename gives ${refusal.oldName}, and alterations.ts names a column by its old name until the run lands.`,

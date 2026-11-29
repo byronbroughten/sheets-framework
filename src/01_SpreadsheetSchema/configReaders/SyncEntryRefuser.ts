@@ -1,9 +1,12 @@
-import { hasApiAccess } from "./apiAccessChanges.ts";
+import { Val } from "@byronbroughten/utils/val";
+
+import { apiAccessChanges, hasApiAccess } from "./apiAccessChanges.ts";
 import type { IdNameMapGeneric } from "./idNameMapTypes.ts";
 import {
   BraceRefuser,
   type NewTableAt,
 } from "./SyncEntryRefuser/BraceRefuser.ts";
+import { IdColumnRefuser } from "./SyncEntryRefuser/IdColumnRefuser.ts";
 import { NewColumnNames } from "./SyncEntryRefuser/NewColumnNames.ts";
 import { PlacementsRefuser } from "./SyncEntryRefuser/PlacementsRefuser.ts";
 import { RenamedColumnNames } from "./SyncEntryRefuser/RenamedColumnNames.ts";
@@ -101,6 +104,7 @@ export class SyncEntryRefuser {
     const columnNamesByTable = this._columnNamesByTable;
     const renamedColumnsByTable = RenamedColumnNames.byTable(this.alterations);
     const braceRefuser = this._braceRefuser;
+    const revokedTables = this._revokedTables;
     return entryRefusals({
       entry: "tables",
       mapNames: mapTables.map(({ name }) => name),
@@ -110,10 +114,16 @@ export class SyncEntryRefuser {
           return noApiAccessRefusals(table, entry);
         }
         const newColumns = NewColumnNames.ofTableEntry(entry);
+        let idColumnRefusals: SyncRefusal[] = [];
+        // Revoking access in the same run frees the ID column, since row matching then stops reading it.
+        if (!revokedTables.has(table)) {
+          idColumnRefusals = new IdColumnRefuser(table, entry).refusals;
+        }
         return [
           ...tableTraitRefusals(table, entry),
           ...newColumns.repeatRefusals(table),
           ...new PlacementsRefuser(table, entry).refusals,
+          ...idColumnRefusals,
           ...braceRefuser.tableEntryRefusals(table, entry),
           ...RuleRefuser.ofTableEntry({
             table,
@@ -125,6 +135,19 @@ export class SyncEntryRefuser {
         ];
       },
     });
+  }
+  private get _revokedTables(): Set<string> {
+    const { revokedTableIds } = apiAccessChanges({
+      alterations: this.alterations,
+      idNameMap: this.idNameMap,
+    });
+    return new Set(
+      revokedTableIds.map(
+        (tableId) =>
+          Val.assert(this.idNameMap.tables[tableId], `Map Table ${tableId}`)
+            .name,
+      ),
+    );
   }
   private get _braceRefuser(): BraceRefuser {
     return new BraceRefuser({ columnNamesByTable: this._columnNamesByTable });

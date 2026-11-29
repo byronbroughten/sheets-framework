@@ -4,6 +4,7 @@ import {
   type SyncPlanItem,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
+import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
 import { SpreadsheetNamed } from "../04_SpreadsheetNamed/SpreadsheetNamed.ts";
 import { SpreadsheetBaseOperator } from "./SpreadsheetBaseOperator.ts";
@@ -109,7 +110,7 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
   }
 }
 
-const idColumnName = "id";
+const { idColumnName } = tableLayout;
 
 function idPlanItem(tableKey: string, what: string): SyncPlanItem {
   return {

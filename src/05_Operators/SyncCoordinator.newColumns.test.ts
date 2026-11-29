@@ -243,11 +243,11 @@ describe("SyncCoordinator.run new columns", () => {
   });
 
   describe("refusals naming a group's paths", () => {
-    const [, secondColumn, thirdColumn] = Object.keys(
+    const [, secondColumn, , fourthColumn] = Object.keys(
       itemColumns,
     ) as ItemColumnName[];
     const secondName = Val.assert(secondColumn, "second column");
-    const thirdName = Val.assert(thirdColumn, "third column");
+    const fourthName = Val.assert(fourthColumn, "fourth column");
 
     function refusalsOf(alterations: PendingAlterations): unknown {
       const service = seedFixture();
@@ -290,7 +290,7 @@ describe("SyncCoordinator.run new columns", () => {
               newColumns: [
                 { columns: [{ header: "Ref" }], before: secondName },
               ],
-              moves: [{ columns: [thirdName], before: secondName }],
+              moves: [{ columns: [fourthName], before: secondName }],
             },
           },
         }),
@@ -311,8 +311,10 @@ describe("SyncCoordinator.run new columns", () => {
         refusalsOf({
           tables: {
             item: {
-              newColumns: [{ columns: [{ header: "Ref" }], before: thirdName }],
-              moves: [{ columns: [thirdName], before: secondName }],
+              newColumns: [
+                { columns: [{ header: "Ref" }], before: fourthName },
+              ],
+              moves: [{ columns: [fourthName], before: secondName }],
             },
           },
         }),
@@ -323,7 +325,7 @@ describe("SyncCoordinator.run new columns", () => {
           table: "item",
           path: "newColumns[0].before",
           otherPath: "moves[0].columns[0]",
-          column: thirdName,
+          column: fourthName,
         },
       ]);
     });

@@ -915,3 +915,119 @@ describe("SyncEntryRefuser, API access", () => {
     ]);
   });
 });
+
+describe("SyncEntryRefuser, an API-access Table's ID column", () => {
+  const idColumnMap: IdNameMapGeneric = {
+    ...idNameMap,
+    tables: {
+      ...idNameMap.tables,
+      "t:itm:aaaaaaa": {
+        name: "item",
+        sheetGid: 1,
+        columns: {
+          id: "c:itm:eeeeeee",
+          name: "c:itm:bbbbbbb",
+          count: "c:itm:ccccccc",
+        },
+      },
+    },
+  };
+
+  function idColumnRefusals(alterations: SyncEntryRefuserProps["alterations"]) {
+    return refusals({ alterations, idNameMap: idColumnMap });
+  }
+
+  it("refuses deleting it", () => {
+    expect(
+      idColumnRefusals({
+        tables: { item: { columns: { id: { deleted: true } } } },
+      }),
+    ).toEqual([
+      {
+        kind: "idColumnAltered",
+        table: "item",
+        path: "id.deleted",
+        alteration: "deletes",
+      },
+    ]);
+  });
+
+  it("refuses setting its formula or header", () => {
+    expect(
+      idColumnRefusals({
+        tables: { item: { columns: { id: { formula: "=1", header: "Key" } } } },
+      }).filter(({ kind }) => kind === "idColumnAltered"),
+    ).toEqual([
+      {
+        kind: "idColumnAltered",
+        table: "item",
+        path: "id.formula",
+        alteration: "overwrites",
+      },
+      {
+        kind: "idColumnAltered",
+        table: "item",
+        path: "id.header",
+        alteration: "overwrites",
+      },
+    ]);
+  });
+
+  it("lets through a move of other columns that only shifts it", () => {
+    expect(
+      idColumnRefusals({
+        tables: { item: { moves: [{ columns: ["name"], before: "id" }] } },
+      }),
+    ).toEqual([]);
+  });
+
+  it("lets through the whole Table's deletion", () => {
+    expect(idColumnRefusals({ tables: { item: { deleted: true } } })).toEqual(
+      [],
+    );
+  });
+
+  it("refuses a moves group naming it", () => {
+    expect(
+      idColumnRefusals({
+        tables: {
+          item: { moves: [{ columns: ["count", "id"], before: "name" }] },
+        },
+      }),
+    ).toEqual([
+      {
+        kind: "idColumnAltered",
+        table: "item",
+        path: "moves[0].columns[1]",
+        alteration: "moves",
+      },
+    ]);
+  });
+
+  it("lets every such entry through in a run that revokes the Table's API access", () => {
+    expect(
+      idColumnRefusals({
+        tables: {
+          item: {
+            letApiAccess: false,
+            columns: { id: { deleted: true, header: "Key" } },
+            moves: [{ columns: ["id"], before: "name" }],
+          },
+        },
+      }).filter(({ kind }) => kind === "idColumnAltered"),
+    ).toEqual([]);
+  });
+
+  it("leaves a Table without API access to the noApiAccess refusal", () => {
+    expect(
+      idColumnRefusals({
+        tables: {
+          log: {
+            columns: { id: { deleted: true } },
+            moves: [{ columns: ["id"], before: "x" }],
+          },
+        },
+      }).filter(({ kind }) => kind === "idColumnAltered"),
+    ).toEqual([]);
+  });
+});

@@ -2,6 +2,8 @@
 export const tableLayout = {
   idDelimiter: ":",
   idHeader: "ID",
+  // The column name idHeader gives, as alterations.ts and the ID-name map key it.
+  idColumnName: "id",
   nameHeader: "Name",
   headerZoneDepth: 4,
   headRowOffsets: {

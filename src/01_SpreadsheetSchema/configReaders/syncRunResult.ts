@@ -211,6 +211,13 @@ export type SyncRefusal =
       removedAt: string;
     }
   | SyncClashingPlacements
+  // An entry that deletes, overwrites or moves an API-access Table's ID column, which row matching reads, in a run that doesn't revoke its access.
+  | {
+      kind: "idColumnAltered";
+      table: string;
+      path: string;
+      alteration: "deletes" | "overwrites" | "moves";
+    }
   // A rule naming a column by the name a rename in this run gives it, while alterations key it by `oldName` (ADR 0035).
   | {
       kind: "renamedColumn";
