@@ -63,6 +63,10 @@ export class SendSnapshotFile {
     this._save(snapshot, plan);
     return (await this._undoLines(snapshot)).join("\n");
   }
+  // The one phrase for a finish that failed after the flushes, whose snapshots the file already holds.
+  unfinishedText(what: string, message: string): string {
+    return `${what} didn't reach the send snapshot ${this.path}, which still holds what the send changed: ${message}`;
+  }
   // A send none of whose flushes landed changed nothing, so it leaves no snapshot behind.
   discard(): void {
     if (this.snapshot === undefined) return;

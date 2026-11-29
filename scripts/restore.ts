@@ -1,6 +1,7 @@
 // `sheets-framework restore`: puts a send's snapshot back on the package's spreadsheet. See docs/how-it-runs/chore-dry-run.md.
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { SheetValue } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import { duplicateRowIds } from "../src/01_SpreadsheetSchema/duplicateRowIds.ts";
 import type { SnapshotAfter } from "../src/nodeHost/flushSnapshotPlan.ts";
 import type { SnapshotRestore } from "../src/nodeHost/SendSnapshotRestorer.ts";
 import type {
@@ -157,7 +158,7 @@ function restoreLines(restore: SnapshotRestore): string[] {
         ({ tabTitle, table, rowId, sheetRows }) =>
           `  ${tabTitle} › ${table} › ${rowId} (rows ${sheetRows.join(", ")})`,
       ),
-      "Give each of those rows its own row ID, then rerun the restore.",
+      duplicateRowIds.restoreFixLine("rerun the restore"),
     ];
   }
   if (restore.kind === "changedCells") {

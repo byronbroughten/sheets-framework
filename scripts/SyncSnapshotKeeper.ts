@@ -50,14 +50,16 @@ export class SyncSnapshotKeeper {
     if (notice !== undefined) printSnapshotNotice(`${plan}\n\n${notice.text}`);
   }
   private async _finish(plan: string): Promise<SnapshotNotice | undefined> {
+    const { snapshotFile } = this;
+    if (snapshotFile === undefined) return undefined;
     try {
-      const undo = await this.snapshotFile?.finish(plan);
+      const undo = await snapshotFile.finish(plan);
       if (undo === undefined) return undefined;
       return { text: undo, isLost: false };
     } catch (error) {
       // The send is already out, and each flush's snapshot with it, so only the report is lost.
       const text = labelled(
-        `the run's report didn't reach the send snapshot ${this.snapshotFile?.path}, which still holds what the send changed: ${error.message}`,
+        snapshotFile.unfinishedText("the run's report", error.message),
       );
       return { text, isLost: true };
     }
