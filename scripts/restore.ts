@@ -12,15 +12,19 @@ import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
   readSnapshotFile,
   type SavedSnapshotFile,
+  snapshotFlags,
+  SnapshotFolder,
   snapshotTarget,
 } from "./SnapshotFolder.ts";
 
 const restoreFlags = {
+  last: "--last",
   leaveChanged: "--leave-changed",
 } as const;
 
-const usage = `Usage: npm run restore -- <snapshot> [${restoreFlags.leaveChanged}]
+const usage = `Usage: npm run restore -- <snapshot> | ${restoreFlags.last} [${snapshotFlags.folder} <folder>] [${restoreFlags.leaveChanged}]
   <snapshot>  the snapshot file a send's undo line names
+  ${restoreFlags.last}  the newest snapshot of this target in the snapshot folder, the one sends without ${snapshotFlags.folder} keep theirs in by default
   ${restoreFlags.leaveChanged}  restore every cell unchanged since the send, and leave the changed ones as they are`;
 
 // A test's stand-in for Google.
@@ -28,26 +32,32 @@ export interface RestoreStandIn {
   transport: SheetsHttpTransport;
 }
 
+// The file the command names, or the folder whose newest snapshot --last restores.
+type SnapshotSource =
+  | { kind: "named"; path: string }
+  | { kind: "last"; folder: SnapshotFolder }
+  | { kind: "none" };
+
 interface RestoreRunnerProps {
   sheetsConfig: SheetsConfig;
-  snapshotPath: string | undefined;
+  source: SnapshotSource;
   isLeavingChanged: boolean;
   transport: SheetsHttpTransport;
 }
 
 export class RestoreRunner {
   readonly sheetsConfig: SheetsConfig;
-  readonly snapshotPath: string | undefined;
+  readonly source: SnapshotSource;
   readonly isLeavingChanged: boolean;
   readonly transport: SheetsHttpTransport;
   constructor({
     sheetsConfig,
-    snapshotPath,
+    source,
     isLeavingChanged,
     transport,
   }: RestoreRunnerProps) {
     this.sheetsConfig = sheetsConfig;
-    this.snapshotPath = snapshotPath;
+    this.source = source;
     this.isLeavingChanged = isLeavingChanged;
     this.transport = transport;
   }
@@ -58,7 +68,7 @@ export class RestoreRunner {
   ): RestoreRunner {
     return new RestoreRunner({
       sheetsConfig,
-      snapshotPath: argv.find((arg) => !arg.startsWith("--")),
+      source: snapshotSourceOf(sheetsConfig, argv),
       isLeavingChanged: argv.includes(restoreFlags.leaveChanged),
       transport: standIn?.transport ?? liveTransport(),
     });
@@ -67,14 +77,14 @@ export class RestoreRunner {
     return snapshotTarget(this.sheetsConfig);
   }
   async run(): Promise<void> {
-    if (this.snapshotPath === undefined) {
-      console.log(usage);
+    const snapshotPath = this._snapshotPath();
+    if (snapshotPath === undefined) {
       process.exitCode = 1;
       return;
     }
-    const file = this._snapshotFile(this.snapshotPath);
+    const file = this._snapshotFile(snapshotPath);
     console.log(
-      `restore: ${this.snapshotPath} — the send of ${file.command} at ${file.takenAt}\n`,
+      `restore: ${snapshotPath} — the send of ${file.command} at ${file.takenAt}\n`,
     );
     const { SendSnapshotRestorer } =
       await import("../src/nodeHost/SendSnapshotRestorer.ts");
@@ -87,6 +97,22 @@ export class RestoreRunner {
     console.log(restoreLines(restore).join("\n"));
     if (restore.kind !== "restored") process.exitCode = 1;
   }
+  // Undefined, with why printed, when the command names no file or --last finds none.
+  _snapshotPath(): string | undefined {
+    const { source } = this;
+    if (source.kind === "named") return source.path;
+    if (source.kind === "none") {
+      console.log(usage);
+      return undefined;
+    }
+    const path = source.folder.newestPath(this.target);
+    if (path === undefined) {
+      console.log(
+        `restore ${restoreFlags.last}: ${source.folder.dir} holds no snapshot of ${this.target}'s spreadsheet.`,
+      );
+    }
+    return path;
+  }
   // A snapshot of another target's spreadsheet would land on the wrong one.
   _snapshotFile(path: string): SavedSnapshotFile {
     const file = readSnapshotFile(path);
@@ -97,6 +123,26 @@ export class RestoreRunner {
     }
     return file;
   }
+}
+
+// The first argument that is neither a flag nor a flag's value names the file.
+function snapshotSourceOf(
+  sheetsConfig: SheetsConfig,
+  argv: string[],
+): SnapshotSource {
+  if (argv.includes(restoreFlags.last)) {
+    const folder = SnapshotFolder.fromArgv({
+      packageDir: sheetsConfig.dir,
+      argv,
+      now: () => new Date(),
+    });
+    return { kind: "last", folder };
+  }
+  const path = argv.find(
+    (arg, index) =>
+      !arg.startsWith("--") && argv[index - 1] !== snapshotFlags.folder,
+  );
+  return path === undefined ? { kind: "none" } : { kind: "named", path };
 }
 
 function restoreLines(restore: SnapshotRestore): string[] {

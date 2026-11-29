@@ -123,11 +123,13 @@ export async function overwritingSend({
   tableCase,
   rows = bodyRows,
   laterFlushes = [],
-}: OverwritingSendProps): Promise<SentCase & Pick<ConfirmedSend, "sent">> {
+}: OverwritingSendProps): Promise<
+  SentCase & Pick<ConfirmedSend, "sent" | "sheetsConfig" | "snapshotPath">
+> {
   const fake = stubSheetsService({
     sheets: [valueTypesTableSheet(rows, tableCase)],
   });
-  const { sent, restore } = await confirmedSendOver({
+  const { sent, sheetsConfig, snapshotPath, restore } = await confirmedSendOver({
     sheetsConfig: choreSheetsConfig({
       name: "overwrite",
       source: overwriteChoreSource([
@@ -138,7 +140,7 @@ export async function overwritingSend({
     transport: fakeSheetsHttpTransport(fake),
     chore: "overwrite",
   });
-  return { fake, sent, restore };
+  return { fake, sent, sheetsConfig, snapshotPath, restore };
 }
 
 export function columnValues(

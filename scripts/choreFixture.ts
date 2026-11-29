@@ -81,6 +81,9 @@ interface ConfirmedSendProps {
 export interface ConfirmedSend {
   dryRun: CapturedRun;
   sent: CapturedRun;
+  sheetsConfig: SheetsConfig;
+  // As the undo line names it, from where npm was invoked.
+  snapshotPath: string;
   restore: (argv?: string[]) => Promise<CapturedRun>;
 }
 
@@ -101,15 +104,17 @@ export async function confirmedSendOver({
   expect(sent.output, `${dryRun.output}\n---\n${sent.output}`).toMatch(
     /undo: /,
   );
-  const snapshot = /undo: npm run \S+ -- (\S+)/.exec(sent.output)?.[1];
+  const snapshotPath = `${/undo: npm run \S+ -- (\S+)/.exec(sent.output)?.[1]}`;
   return {
     dryRun,
     sent,
+    sheetsConfig,
+    snapshotPath,
     restore: (argv = []) =>
       runRestoreOver({
         sheetsConfig,
         transport,
-        argv: [`${snapshot}`, ...argv],
+        argv: [snapshotPath, ...argv],
       }),
   };
 }

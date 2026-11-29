@@ -98,6 +98,23 @@ export class SnapshotFolder {
       invokedFrom: invokedFrom(),
     });
   }
+  // The path of the target's newest snapshot by the time its send took it; undefined when the folder holds none of the target's.
+  newestPath(target: string): string | undefined {
+    let names: string[];
+    try {
+      names = readdirSync(this.dir);
+    } catch {
+      return undefined;
+    }
+    const taken = names.flatMap((name) => {
+      if (!name.startsWith(filePrefix)) return [];
+      const path = join(this.dir, name);
+      const takenAt = takenAtOf(path, target);
+      return takenAt === undefined ? [] : [{ path, takenAt }];
+    });
+    return taken.toSorted((a, b) => b.takenAt.localeCompare(a.takenAt))[0]
+      ?.path;
+  }
   // Removes the snapshots older than 30 days by file time, so a seeded time ages a file with no wait.
   private _prune(): void {
     let names: string[];
@@ -145,6 +162,18 @@ function refusalOf(named: string, contents: unknown): string {
   return `${named} predates the snapshot's row-ID keys, so restore can't place its cells; the spreadsheet's version history undoes that send.`;
 }
 
+// When a snapshot file of the target was taken, ISO-formatted so times compare as text; undefined for another target's file or one that isn't a snapshot.
+function takenAtOf(path: string, target: string): string | undefined {
+  let contents: unknown;
+  try {
+    contents = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return undefined;
+  }
+  if (!hasSnapshotFileFields(contents)) return undefined;
+  return contents.target === target ? contents.takenAt : undefined;
+}
+
 // The target a snapshot names: the package folder, so restore can refuse another target's file.
 export function snapshotTarget(sheetsConfig: SheetsConfig): string {
   return basename(sheetsConfig.dir);
@@ -167,9 +196,11 @@ function isSavedSnapshotFile(contents: unknown): contents is SavedSnapshotFile {
 }
 
 // The fields every snapshot file has carried, a file from before the snapshot's row-ID keys included.
-function hasSnapshotFileFields(
-  contents: unknown,
-): contents is { snapshot: { columns: unknown[] } } {
+function hasSnapshotFileFields(contents: unknown): contents is {
+  target: string;
+  takenAt: string;
+  snapshot: { columns: unknown[] };
+} {
   if (typeof contents !== "object" || contents === null) return false;
   if (!("target" in contents && "command" in contents)) return false;
   if (!("takenAt" in contents && "snapshot" in contents)) return false;

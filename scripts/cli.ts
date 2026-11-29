@@ -16,10 +16,11 @@ const usage = `Usage: sheets-framework <command> [args]
                        dry-run a chore (or apply it with --send); no name lists them;
                        a --confirm send writes its snapshot to the folder and
                        prints the undo line naming the script
-  restore <snapshot> [--force]
-                       put a send's snapshot back, each saved column
-                       by its column ID; stops if rows moved since the send,
-                       unless --force
+  restore <snapshot> | --last [--snapshots <folder>] [--leave-changed]
+                       put a send's snapshot back, each saved cell by its
+                       row ID and column ID; --last takes the target's newest;
+                       stops if a cell changed since the send, unless
+                       --leave-changed, which leaves those cells as they are
   probe --fields|--filter|--path ...
                        one read-only Sheets request; no args prints its usage
   setup-auth           mint the Node host's clasp credential
