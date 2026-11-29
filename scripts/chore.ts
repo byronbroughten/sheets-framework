@@ -68,13 +68,14 @@ export class ChoreRunner {
     this.snapshotFolder = snapshotFolder;
     this.standIn = standIn;
     // Every send keeps one, written before each of its flushes.
-    this.snapshotFile =
-      isSending && choreName !== undefined
-        ? snapshotFolder.open({
-            target: snapshotTarget(sheetsConfig),
-            command: `chore ${choreName}`,
-          })
-        : undefined;
+    if (isSending && choreName !== undefined) {
+      this.snapshotFile = snapshotFolder.open({
+        target: snapshotTarget(sheetsConfig),
+        command: `chore ${choreName}`,
+      });
+    } else {
+      this.snapshotFile = undefined;
+    }
   }
   static init(
     sheetsConfig: SheetsConfig,
