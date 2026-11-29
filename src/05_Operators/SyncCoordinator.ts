@@ -109,7 +109,11 @@ import {
   alterationsFileSource,
   idNameMapFileSource,
 } from "./configFileSource.ts";
-import { RowIdsOperator } from "./RowIdsOperator.ts";
+import {
+  type IdColumnInsert,
+  type MintedIdColumn,
+  RowIdsOperator,
+} from "./RowIdsOperator.ts";
 import { SpreadsheetBaseOperator } from "./SpreadsheetBaseOperator.ts";
 import { IdNameMapBuilderOperator } from "./SyncCoordinator/IdNameMapBuilderOperator.ts";
 import { TabConfigOperator } from "./TabConfigOperator.ts";
@@ -176,7 +180,18 @@ interface AppliedPlan {
   // The column deletes' and inserts' rewrites, on the layout they leave: a moved Table's are sent again in moveRuleRewrites, after its move.
   reshapeRuleRewrites: CompiledRuleRewrite[];
   moveRuleRewrites: CompiledRuleRewrite[];
+  idColumnInserts: IdColumnInsert[];
   reads: EnteredDataReads;
+}
+
+// An applied plan with the IDs its application minted, ready to flush.
+interface FlushedPlan extends AppliedPlan {
+  idColumns: MintedIdColumn[];
+}
+
+interface AppliedIds {
+  filledIds: SyncPlanItem[];
+  idColumns: MintedIdColumn[];
 }
 
 interface RefetchProps {
@@ -305,6 +320,9 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     // The ID-prefix guard runs before the column-ID write it guards.
     this.tableConfigOperator.validateIdPrefixesUnchanged();
     const checkboxPlan = this.rowIdsOperator.checkboxPlan();
+    const idColumnInserts = this.rowIdsOperator.idColumnInserts(
+      accessChanges.grants,
+    );
     const readings = this._traitReadings();
     const plannedSends = planner.plan({
       ...withApiAccessReadings({
@@ -488,6 +506,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       ruleRespans,
       reshapeRuleRewrites,
       moveRuleRewrites,
+      idColumnInserts,
       reads: enteredDataReads({
         alterations,
         sentTraits: planned.sentTraits,
@@ -496,12 +515,14 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     };
     // Grants join here only on an unstopped send; a dry run applies them after its files are built, so its configs never record a Table with no column IDs.
     // Column IDs only on an unstopped send: one minted by any other run would reach the configs but never the sheet.
-    const filledIds = isApplying ? this._applyPlanFillingIds(applied) : [];
+    const { filledIds, idColumns }: AppliedIds = isApplying
+      ? this._applyPlanFillingIds(applied)
+      : { filledIds: [], idColumns: [] };
     const notes = this._recordUntypedColumns();
     let refetchedStop: FlushStoppedOutcome | undefined;
     if (isApplying) {
       const stopped = this._flushUnlessStopped(
-        applied,
+        { ...applied, idColumns },
         props.previousIdNameMap,
       );
       // No files: column IDs already recorded would reach the configs but not the sheet.
@@ -528,12 +549,13 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       valueConfigs,
     };
     let regeneration: Regeneration;
-    // A fresh read, since Raw's state has no reset; only a sent sheet trait, a moved group, a new column or Table or a removed, replaced, added, re-spanned or rewritten rule changes what it would read.
+    // A fresh read, since Raw's state has no reset; only a sent sheet trait, a moved group, a new column, ID column or Table or a removed, replaced, added, re-spanned or rewritten rule changes what it would read.
     if (
       isApplying &&
       (planned.sentTraits.some(isSheetTrait) ||
         planned.columnGroupMoves.length > 0 ||
         applied.newColumns.length > 0 ||
+        idColumns.length > 0 ||
         applied.newTables.length > 0 ||
         applied.ruleRemovals.length > 0 ||
         applied.ruleReplacements.length > 0 ||
@@ -563,13 +585,18 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     // Before a withheld flush queues IDs of its own; a run that sent nothing never refetched, so this read is the one the files came from.
     const rowIdsPlan = [
       ...checkboxPlan,
-      ...(isApplying ? filledIds : this.rowIdsOperator.fillPlan()),
+      ...(isApplying
+        ? filledIds
+        : [
+            ...this.rowIdsOperator.fillPlan(),
+            ...this.rowIdsOperator.idColumnPlan(idColumnInserts),
+          ]),
     ];
     // After the files are strings, so the host's gate judges what a send would write and the configs never see it.
     if (props.isHostWithholding && !props.isSending && !planned.isStopped) {
       // Its filled IDs are already in rowIdsPlan, from fillPlan's read.
-      this._applyPlanFillingIds(applied);
-      this._flushPlan(applied);
+      const withheld = this._applyPlanFillingIds(applied);
+      this._flushPlan({ ...applied, idColumns: withheld.idColumns });
     }
     const landed = [...sent.filter(hasLanded(didntLand)), ...metSubjects];
     const nameRewriter = SyncNameRewriter.init({
@@ -790,8 +817,9 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     sentTraits,
     newColumns,
     ruleRemovals,
+    idColumnInserts,
     reads,
-  }: AppliedPlan): SyncPlanItem[] {
+  }: AppliedPlan): AppliedIds {
     this._readEnteredData(reads);
     // Indexed by the pre-send read, before any write here can stale the sheet's rule indexes.
     this.conditionalFormatConfigOperator.removeRules(ruleRemovals);
@@ -800,6 +828,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this._applyApiAccessChanges(accessChanges);
     // After the access changes, so a Table granted in this send has its blank IDs filled; it writes only blank cells, so the entered-data gate holds nothing.
     const filledIds = this.rowIdsOperator.fillBlankIds();
+    const idColumns = this.rowIdsOperator.mintIdColumns(idColumnInserts);
     this.columnConfigOperator
       .addMissingColumnIds()
       .appendColumns(newColumns)
@@ -810,7 +839,13 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       .updateTableNames(sentTraits)
       .deleteTables(sentTraits);
     this.tabConfigOperator.updateTabTraits(sentTraits).deleteTabs(sentTraits);
-    return filledIds;
+    return {
+      filledIds: [
+        ...filledIds,
+        ...this.rowIdsOperator.mintedIdColumnPlan(idColumns),
+      ],
+      idColumns,
+    };
   }
   // The cells the host's entered-data gate judges; a Table or tab gone from the sheet has none to read.
   private _readEnteredData({
@@ -839,7 +874,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   }
   // The Node host's gate refuses a held flush by throwing, as Google refuses a batch over part of a Table or over a rule's value; any other error goes on up.
   private _flushUnlessStopped(
-    applied: AppliedPlan,
+    applied: FlushedPlan,
     previousIdNameMap: IdNameMapGeneric,
   ): FlushStop | undefined {
     try {
@@ -865,7 +900,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       throw error;
     }
   }
-  // Column deletes and inserts with the replaced, re-spanned, rewritten and added rules compiled against the layout they leave, then moves with the moved Tables' rewrites, then new Tables, each flush alone: every later write is indexed by the layout the one before leaves.
+  // Column deletes and inserts with the replaced, re-spanned, rewritten and added rules compiled against the layout they leave, then moves with the moved Tables' rewrites, then ID-column inserts, then their fills, then new Tables, each flush alone: every later write is indexed by the layout the one before leaves.
   private _flushPlan({
     sentTraits,
     newColumns,
@@ -876,7 +911,8 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     reshapeRuleRewrites,
     moveRuleRewrites,
     columnMoves,
-  }: AppliedPlan): void {
+    idColumns,
+  }: FlushedPlan): void {
     this.ss.batchUpdateGSheets();
     this.columnConfigOperator.updateDeletionsAndInserts(sentTraits, newColumns);
     this.conditionalFormatConfigOperator
@@ -890,6 +926,13 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.columnConfigOperator.moveColumns(columnMoves);
     this.conditionalFormatConfigOperator.replaceRules(moveRuleRewrites);
     this.ss.batchUpdateGSheets();
+    // After every rule write, so a neighbour's rules land on the layout they were compiled for and Sheets shifts them with the insert; a granted Table has no rules of its own to hold back.
+    if (idColumns.length > 0) {
+      this.rowIdsOperator.insertIdColumns(idColumns);
+      this.ss.batchUpdateGSheets();
+      this.rowIdsOperator.fillIdColumns(idColumns);
+      this.ss.batchUpdateGSheets();
+    }
     if (newTables.length === 0) return;
     this.tableConfigOperator.createTables(newTables);
     this.ss.batchUpdateGSheets();

@@ -1,3 +1,6 @@
+import { Arr } from "@byronbroughten/utils/arr";
+
+import type { ApiAccessGrant } from "../01_SpreadsheetSchema/configReaders/apiAccessChanges.ts";
 import {
   fillRowIdsName,
   type SyncNotice,
@@ -20,6 +23,21 @@ interface BlankIdColumn extends IdColumn {
   idPrefix: string;
   rowIndexes: number[];
 }
+
+// A Table the run gives an ID column, by its Table ID and codebase name.
+export interface IdColumnInsert {
+  tableId: string;
+  table: string;
+}
+
+// An insert with its column ID and its row IDs, minted before the send.
+export interface MintedIdColumn extends IdColumnInsert {
+  columnId: string;
+  rowIds: string[];
+}
+
+// Second, whatever the first column is (ADR 0036).
+const idColIndex = 1;
 
 // Not SpreadsheetNamed.fillMissingRowIds: that reads the installed configs, and sync fills from the ones its live read and access changes give.
 export class RowIdsOperator extends SpreadsheetBaseOperator {
@@ -62,6 +80,77 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       items.push(fillPlanItem(column, mintRowIds(column)));
     }
     return items;
+  }
+  // Read during the live read, since a granted Table's head rows are otherwise fetched only on a send.
+  idColumnInserts(grants: ApiAccessGrant[]): IdColumnInsert[] {
+    const { raw } = this.ss;
+    const granted = grants.filter(({ tableId }) =>
+      raw.tableIdIsActive(tableId),
+    );
+    for (const { tableId } of granted) {
+      raw.table(tableId).headRow("header").gatherFetchFull();
+    }
+    this.ss.identified.fetchAllGathered(true);
+    return granted.filter(
+      ({ tableId }) =>
+        !raw.table(tableId).headRow("header").hasValue(this.schema.idHeader),
+    );
+  }
+  idColumnPlan(inserts: IdColumnInsert[]): SyncPlanItem[] {
+    return inserts.flatMap(({ tableId, table }) => [
+      insertPlanItem(table),
+      fillPlanItem({
+        tableKey: table,
+        rowIndexes: this.ss.raw.table(tableId).rowIndexesFull,
+      }),
+    ]);
+  }
+  // After the access changes are recorded, which give a granted Table its ID prefix.
+  mintIdColumns(inserts: IdColumnInsert[]): MintedIdColumn[] {
+    const idPrefixesByTableId = this.tableConfigOperator.idPrefixesByTableId();
+    return inserts.map((insert) => {
+      const idPrefix = idPrefixesByTableId.assertIdPrefix(insert.tableId);
+      return {
+        ...insert,
+        columnId: dimensionIds.col(idPrefix),
+        rowIds: this.ss.raw
+          .table(insert.tableId)
+          .rowIndexesFull.map(() => dimensionIds.row(idPrefix)),
+      };
+    });
+  }
+  mintedIdColumnPlan(minted: MintedIdColumn[]): SyncPlanItem[] {
+    return minted.flatMap(({ table, rowIds }) => [
+      insertPlanItem(table),
+      fillPlanItem(
+        { tableKey: table, rowIndexes: Arr.indexesFromUntil(0, rowIds.length) },
+        rowIds,
+      ),
+    ]);
+  }
+  // Each insert flushes alone on its Table; a one-column Table has no inside to insert at, so it appends.
+  insertIdColumns(minted: MintedIdColumn[]): this {
+    for (const { tableId, columnId } of minted) {
+      const table = this.ss.raw.table(tableId);
+      const headCells = { columnId, header: this.schema.idHeader };
+      if (table.columnCount > idColIndex) {
+        table.insertColumn(idColIndex, headCells);
+      } else {
+        table.appendColumn(headCells);
+      }
+    }
+    return this;
+  }
+  // After the inserts land: the new column is known blank, so it fills every row with no read.
+  fillIdColumns(minted: MintedIdColumn[]): this {
+    for (const { tableId, rowIds } of minted) {
+      const column = this.ss.raw.table(tableId).column(idColIndex);
+      column.headCell("action").updateValue(false).addCheckboxValidation();
+      rowIds.forEach((rowId, rowIndex) => {
+        column.updateValue(rowIndex, rowId);
+      });
+    }
+    return this;
   }
   private _blankIdColumns(): BlankIdColumn[] {
     const idColumns = this._freshIdColumns();
@@ -120,8 +209,12 @@ function idPlanItem(tableKey: string, what: string): SyncPlanItem {
   };
 }
 
+function insertPlanItem(tableKey: string): SyncPlanItem {
+  return idPlanItem(tableKey, "insert, second in the Table");
+}
+
 function fillPlanItem(
-  { tableKey, rowIndexes }: BlankIdColumn,
+  { tableKey, rowIndexes }: Pick<BlankIdColumn, "tableKey" | "rowIndexes">,
   rowIds?: string[],
 ): SyncPlanItem {
   const count = `${rowIndexes.length} blank ${rowIndexes.length === 1 ? "ID" : "IDs"}`;

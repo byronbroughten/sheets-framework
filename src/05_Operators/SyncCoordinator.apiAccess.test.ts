@@ -5,7 +5,10 @@ import { type IdNameMapGeneric } from "../01_SpreadsheetSchema/configReaders/idN
 import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
 import { expectedSheetLayout } from "../testSupport/expectedSheetLayout.ts";
 import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
-import { type FakeSheetProperties } from "../testSupport/fakeSheetsService.ts";
+import {
+  type FakeSheetProperties,
+  type FakeSheetsService,
+} from "../testSupport/fakeSheetsService.ts";
 import { fakeTableSheet } from "../testSupport/fakeSheetsService/fakeTableSheet.ts";
 import { parseIdNameMapFileSource } from "./parseIdNameMapFileSource.ts";
 import { SyncCoordinator, type SyncRun } from "./SyncCoordinator.ts";
@@ -78,25 +81,26 @@ describe("SyncCoordinator.run API access", () => {
     const emitted = Val.assert(files, "emitted files");
     const columnIds =
       grid.sheet(notesGid).values()[expectedSheetLayout.colIdRowIndex] ?? [];
-    expect(columnIds).toHaveLength(2);
+    expect(columnIds).toHaveLength(3);
     for (const columnId of columnIds) expect(columnId).toMatch(/^c:dnt:/);
     expect(emitted.tableConfigs).toContain('"deskNotes": { "tableId": "notes"');
     expect(
       parseIdNameMapFileSource(emitted.idNameMap).tables.notes?.columns,
     ).toEqual({
       note: columnIds[0],
-      owner: columnIds[1],
+      id: columnIds[1],
+      owner: columnIds[2],
     });
     expect(emitted.alterations).toContain("makePendingAlterations({})");
     expect(result).toMatchObject({
       outcome: { kind: "sent" },
-      landed: [
+      landed: expect.arrayContaining([
         {
           kind: "send",
           subject: { table: "deskNotes", path: "letApiAccess" },
           what: "set to true",
         },
-      ],
+      ]),
     });
   });
 
@@ -116,12 +120,13 @@ describe("SyncCoordinator.run API access", () => {
     const emitted = Val.assert(files, "emitted files");
     const columnIds =
       grid.sheet(notesGid).values()[expectedSheetLayout.colIdRowIndex] ?? [];
-    expect(columnIds).toHaveLength(2);
+    expect(columnIds).toHaveLength(3);
     expect(emitted.tableConfigs).toContain('"deskNotes": { "tableId": "notes"');
     const emittedTables = parseIdNameMapFileSource(emitted.idNameMap).tables;
     expect(emittedTables.notes?.columns).toEqual({
       note: columnIds[0],
-      owner: columnIds[1],
+      id: columnIds[1],
+      owner: columnIds[2],
     });
     expect(emittedTables.item?.columns).toMatchObject({
       remark: itemColumns.optionalNote.columnId,
@@ -151,6 +156,14 @@ describe("SyncCoordinator.run API access", () => {
         {
           subject: { table: "deskNotes", path: "letApiAccess" },
           what: "set to true",
+        },
+        {
+          subject: { table: "deskNotes", column: "id" },
+          what: "insert, second in the Table",
+        },
+        {
+          subject: { table: "deskNotes", column: "id" },
+          what: "fill 1 blank ID",
         },
       ],
     });
@@ -236,6 +249,183 @@ describe("SyncCoordinator.run API access", () => {
           headerRow: expectedSheetLayout.tableHeaderRowIndex + 3,
         },
       ],
+    });
+  });
+
+  describe("a grant on a Table without an ID column", () => {
+    const bodyRows = [
+      { Name: "First", Note: "Call back", Owner: "Ann" },
+      { Name: "Second", Note: "Send quote", Owner: "Bo" },
+    ];
+
+    function notesSheetWith(
+      headers: readonly string[],
+      columnIds: readonly string[] = [],
+      rows: readonly Record<string, string>[] = bodyRows,
+    ): FakeSheetProperties {
+      return fakeTableSheet.build({
+        sheetId: notesGid,
+        title: "Notes",
+        tableId: "notes",
+        name: "Desk Notes",
+        columnConfigs: columnsByHeader(headers, columnIds),
+        columnNames: headers,
+        bodyRows: rows,
+        actionRowCells: {},
+      });
+    }
+
+    function notesRow(
+      grid: FakeSheetsService["grid"],
+      sheetRowIndex: number,
+    ): unknown[] {
+      return (grid.sheet(notesGid).values()[sheetRowIndex] ?? []).slice(
+        expectedSheetLayout.startTableColIndex,
+      );
+    }
+
+    function notesBody(grid: FakeSheetsService["grid"]): unknown[][] {
+      return bodyRows.map((_, rowIndex) =>
+        notesRow(grid, expectedSheetLayout.topDataRowIndex + rowIndex),
+      );
+    }
+
+    function expectIdColumnSecond(
+      grid: FakeSheetsService["grid"],
+      headers: readonly string[],
+    ): void {
+      const [first, ...rest] = headers;
+      expect(notesRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
+        first,
+        "ID",
+        ...rest,
+      ]);
+      expect(notesRow(grid, expectedSheetLayout.colIdRowIndex)[1]).toMatch(
+        /^c:dnt:/,
+      );
+      expect(notesRow(grid, expectedSheetLayout.actionRowIndex)[1]).toBe(false);
+      notesBody(grid).forEach((row, rowIndex) => {
+        expect(row[1]).toMatch(/^r:dnt:/);
+        const otherCells = [row[0], ...row.slice(2)];
+        const bodyRow: Record<string, string> = bodyRows[rowIndex] ?? {};
+        expect(otherCells).toEqual(headers.map((header) => bodyRow[header]));
+      });
+    }
+
+    it.each([
+      ["whose first column is Name", ["Name", "Note", "Owner"]],
+      ["with no Name column", ["Note", "Owner"]],
+      ["whose Name column isn't first", ["Note", "Name", "Owner"]],
+    ])(
+      "inserts a filled ID column second on a Table %s, in the same send, and the configs take it",
+      (_, headers) => {
+        const { grid } = seedFixture({
+          extraSheets: [notesSheetWith(headers)],
+        });
+
+        const { result, files } = runNotes({
+          isSending: true,
+          alterations: grant,
+        });
+
+        const emitted = Val.assert(files, "emitted files");
+        expectIdColumnSecond(grid, headers);
+        const idColumnId = notesRow(grid, expectedSheetLayout.colIdRowIndex)[1];
+        expect(emitted.tableConfigs).toMatch(
+          /"deskNotes": \{[^}]*"hasIdColumn": true/,
+        );
+        expect(
+          parseIdNameMapFileSource(emitted.idNameMap).tables.notes?.columns?.id,
+        ).toBe(idColumnId);
+        expect(emitted.columnConfigs).toContain(
+          '"actionRowCell": {"kind":"checkbox"}',
+        );
+        expect(result).toMatchObject({
+          outcome: { kind: "sent" },
+          landed: expect.arrayContaining([
+            expect.objectContaining({
+              subject: { table: "deskNotes", column: "id" },
+              what: "insert, second in the Table",
+            }),
+            expect.objectContaining({
+              subject: { table: "deskNotes", column: "id" },
+              what: expect.stringMatching(/^fill 2 blank IDs: r:dnt:/),
+            }),
+          ]),
+        });
+      },
+    );
+
+    it("appends the ID column to a one-column Table, as its second", () => {
+      const rows = [{ Note: "Call back" }];
+      const { grid } = seedFixture({
+        extraSheets: [notesSheetWith(["Note"], [], rows)],
+      });
+
+      runNotes({ isSending: true, alterations: grant });
+
+      expect(notesRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
+        "Note",
+        "ID",
+      ]);
+      expect(notesRow(grid, expectedSheetLayout.topDataRowIndex)).toEqual([
+        "Call back",
+        expect.stringMatching(/^r:dnt:/),
+      ]);
+    });
+
+    it("inserts nothing on a Table that already has an ID column, leaving its IDs unchanged", () => {
+      const rows = [
+        { Note: "Call back", ID: "r:dnt:aaaaaaa", Owner: "Ann" },
+        { Note: "Send quote", ID: "r:dnt:bbbbbbb", Owner: "Bo" },
+      ];
+      const { grid } = seedFixture({
+        extraSheets: [notesSheetWith(["Note", "ID", "Owner"], [], rows)],
+      });
+
+      const { result } = runNotes({ isSending: true, alterations: grant });
+
+      expect(notesRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
+        "Note",
+        "ID",
+        "Owner",
+      ]);
+      expect(notesBody(grid)).toEqual([
+        ["Call back", "r:dnt:aaaaaaa", "Ann"],
+        ["Send quote", "r:dnt:bbbbbbb", "Bo"],
+      ]);
+      expect(result.landed).not.toContainEqual(
+        expect.objectContaining({ what: "insert, second in the Table" }),
+      );
+    });
+
+    it("lists the insert and its fill in a dry run's plan, writing nothing", () => {
+      const { grid, batchUpdateCount } = seedFixture({
+        extraSheets: [notesSheetWith(["Name", "Note", "Owner"])],
+      });
+      const before = grid.sheet(notesGid).values();
+
+      const { result } = runNotes({ isSending: false, alterations: grant });
+
+      expect(batchUpdateCount()).toBe(0);
+      expect(grid.sheet(notesGid).values()).toEqual(before);
+      expect(result).toMatchObject({
+        outcome: { kind: "ready" },
+        plan: [
+          {
+            subject: { table: "deskNotes", path: "letApiAccess" },
+            what: "set to true",
+          },
+          {
+            subject: { table: "deskNotes", column: "id" },
+            what: "insert, second in the Table",
+          },
+          {
+            subject: { table: "deskNotes", column: "id" },
+            what: "fill 2 blank IDs",
+          },
+        ],
+      });
     });
   });
 
