@@ -394,7 +394,7 @@ describe("SyncCoordinator.run API access", () => {
         ["Call back", "r:dnt:aaaaaaa", "Ann"],
         ["Send quote", "r:dnt:bbbbbbb", "Bo"],
       ]);
-      expect(result.landed).not.toContainEqual(
+      expect("landed" in result ? result.landed : []).not.toContainEqual(
         expect.objectContaining({ what: "insert, second in the Table" }),
       );
     });
