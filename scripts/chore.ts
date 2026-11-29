@@ -242,7 +242,9 @@ export class ChoreRunner {
     console.log(
       "\nSTOPPED before any flush: a Table holds one row ID in two or more rows.",
     );
-    console.log(duplicates.flatMap((table) => duplicateRowIds.lines(table)).join("\n"));
+    console.log(
+      duplicates.flatMap((table) => duplicateRowIds.lines(table)).join("\n"),
+    );
     console.log(
       `Give each of those rows its own row ID, or clear the copies so the send fills them, then rerun npm run chore ${this.choreName}.`,
     );
