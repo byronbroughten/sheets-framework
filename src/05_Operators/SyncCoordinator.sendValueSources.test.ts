@@ -2,6 +2,7 @@ import { Val } from "@byronbroughten/utils/val";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getTableTraitByName } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
 import {
   type FakeCell,
@@ -56,7 +57,7 @@ describe("SyncCoordinator send with no alterations value sources", () => {
     tableId?: string;
     columns: readonly FixtureColumn[];
   }): FakeSheetProperties {
-    const { columns } = props;
+    const columns = withIdColumn(props);
     const headers = columns.map((column) => column.header);
     const rowCount = Math.max(
       1,
@@ -94,6 +95,19 @@ describe("SyncCoordinator send with no alterations value sources", () => {
         (column) => column.validationConditionType,
       ),
     });
+  }
+
+  // A held Table has API access, so it needs an ID column or the send inserts one; appended last, it keeps each fixture column's index.
+  function withIdColumn(props: {
+    tableId?: string;
+    columns: readonly FixtureColumn[];
+  }): readonly FixtureColumn[] {
+    const { tableId, columns } = props;
+    if (tableId === undefined) return columns;
+    if (columns.some(({ header }) => header === tableLayout.idHeader)) {
+      return columns;
+    }
+    return [...columns, { header: tableLayout.idHeader }];
   }
 
   function byColIndex<V>(

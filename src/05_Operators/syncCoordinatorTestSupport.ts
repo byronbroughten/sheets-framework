@@ -6,10 +6,12 @@ import { type IdNameMapGeneric } from "../01_SpreadsheetSchema/configReaders/idN
 import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
 import {
   type ForcedTrait,
+  type SyncPlanItem,
   type SyncRunFrame,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { getTableTraitByName } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
+import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import {
   layoutGid,
   layoutTableId,
@@ -186,7 +188,7 @@ const logFormulaLetter = a1Notation.columnLetters(
 export const logFormulaCell = `Log!${logFormulaLetter}5:${logFormulaLetter}5`;
 
 // The dev Log Table with one formula in its last column; a brace decompile matches each Table's live name.
-function logSheet(formula: string): FakeSheetProperties {
+export function logSheet(formula: string): FakeSheetProperties {
   return fakeTableSheet.build({
     sheetId: logGid,
     title: "Log",
@@ -198,7 +200,21 @@ function logSheet(formula: string): FakeSheetProperties {
   });
 }
 
-function previousItemAndLogMap(): IdNameMapGeneric {
+// Log has API access and no ID column, so a run that keeps it plans the insert and fills its one row.
+export const logIdInsertPlan: SyncPlanItem[] = [
+  {
+    subject: { table: "log", column: tableLayout.idColumnName },
+    what: "insert, second in the Table",
+    effects: [],
+  },
+  {
+    subject: { table: "log", column: tableLayout.idColumnName },
+    what: "fill 1 blank ID",
+    effects: [],
+  },
+];
+
+export function previousItemAndLogMap(): IdNameMapGeneric {
   const previous = previousItemMap();
   return {
     tables: {

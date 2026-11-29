@@ -81,6 +81,7 @@ import {
   type SyncRunSendStop,
 } from "../01_SpreadsheetSchema/configReaders/SyncRunResultBuilder.ts";
 import { typedTraitChanges } from "../01_SpreadsheetSchema/configReaders/typedTraitChanges.ts";
+import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import {
   SpreadsheetBaseNamed,
   type SpreadsheetNamedProps,
@@ -320,9 +321,8 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     // The ID-prefix guard runs before the column-ID write it guards.
     this.tableConfigOperator.validateIdPrefixesUnchanged();
     const checkboxPlan = this.rowIdsOperator.checkboxPlan();
-    const idColumnInserts = this.rowIdsOperator.idColumnInserts(
-      accessChanges.grants,
-    );
+    const plannedIdColumnInserts =
+      this.rowIdsOperator.idColumnInserts(accessChanges);
     const readings = this._traitReadings();
     const plannedSends = planner.plan({
       ...withApiAccessReadings({
@@ -358,12 +358,20 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       : this.conditionalFormatConfigOperator.heldBackColumnChanges({
           sentTraits: plannedWithDeletions.sentTraits,
           newColumns: plannedWithDeletions.newColumns,
-          moves: plannedWithDeletions.columnGroupMoves,
+          // An ID insert counts its Table changed, as a move does, and shifts no neighbour: it flushes after every rule write.
+          moves: [
+            ...plannedWithDeletions.columnGroupMoves,
+            ...plannedIdColumnInserts.map(({ table }) => ({ table })),
+          ],
         });
     const withDeletions = withoutColumnChangesOf(
       plannedWithDeletions,
       shiftedTables,
     );
+    const idColumnInserts = withoutHeldOrDeleted(plannedIdColumnInserts, {
+      shiftedTables,
+      deletedTables,
+    });
     const notices: SyncNotice[] = [
       ...goneNotices({
         tabsGone: this.tabConfigOperator.goneTabNotices(
@@ -407,6 +415,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         });
     const heldBackChanges = [
       ...heldBackColumnChangesOf(withDeletions.plan, shiftedTables),
+      ...heldBackIdColumnInsertsOf(plannedIdColumnInserts, shiftedTables),
       ...sentRuleChanges.heldBack,
     ];
     const isHeldBack = isHeldBackOf(heldBackChanges);
@@ -928,7 +937,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.columnConfigOperator.moveColumns(columnMoves);
     this.conditionalFormatConfigOperator.replaceRules(moveRuleRewrites);
     this.ss.batchUpdateGSheets();
-    // After every rule write, so a neighbour's rules land on the layout they were compiled for and Sheets shifts them with the insert; a granted Table has no rules of its own to hold back.
+    // After every rule write, so a neighbour's rules land on the layout they were compiled for and Sheets shifts them with the insert; a Table's own rules shift with it too, and a shifted Table's insert was held back.
     if (idColumns.length > 0) {
       this.rowIdsOperator.insertIdColumns(idColumns);
       this.ss.batchUpdateGSheets();
@@ -1153,6 +1162,34 @@ function deletionsOf(
   deletedOf: (subject: SyncSubject) => string | undefined,
 ): Set<string> {
   return new Set(plan.flatMap(({ subject }) => deletedOf(subject) ?? []));
+}
+
+interface UnsentIdColumnInserts {
+  shiftedTables: ShiftedTable[];
+  deletedTables: Set<string>;
+}
+
+// A held Table's ID insert waits with its other column changes; a deleted Table takes no insert.
+function withoutHeldOrDeleted(
+  inserts: IdColumnInsert[],
+  { shiftedTables, deletedTables }: UnsentIdColumnInserts,
+): IdColumnInsert[] {
+  const held = new Set(shiftedTables.map(({ table }) => table));
+  return inserts.filter(
+    ({ table }) => !held.has(table) && !deletedTables.has(table),
+  );
+}
+
+function heldBackIdColumnInsertsOf(
+  inserts: IdColumnInsert[],
+  shiftedTables: ShiftedTable[],
+): SyncHeldBackChange[] {
+  return shiftedTables.flatMap(({ table, shiftedBy }): SyncHeldBackChange[] => {
+    if (!inserts.some((insert) => insert.table === table)) return [];
+    return [
+      { subject: { table, column: tableLayout.idColumnName }, shiftedBy },
+    ];
+  });
 }
 
 interface GoneNoticesProps {

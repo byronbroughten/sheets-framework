@@ -23,6 +23,7 @@ import {
   itemGid,
   itemSheet,
   logFormulaCell,
+  logIdInsertPlan,
   previousItemMap,
   retiredPrefixesOf,
   runItem,
@@ -373,6 +374,7 @@ describe("SyncCoordinator.run tab deletion", () => {
             what: "delete the tab",
             effects: [{ kind: "outsideReferences", count: 1, effect: "ref" }],
           },
+          ...logIdInsertPlan,
         ]);
       },
     );

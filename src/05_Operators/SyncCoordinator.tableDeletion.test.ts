@@ -24,6 +24,7 @@ import {
   itemGid,
   itemSheet,
   logFormulaCell,
+  logIdInsertPlan,
   notesGid,
   notesSheet,
   previousItemMap,
@@ -249,6 +250,7 @@ describe("SyncCoordinator.run Table deletion", () => {
           what: "delete the Table",
           effects: [{ kind: "outsideReferences", count: 1, effect: "blank" }],
         },
+        ...logIdInsertPlan,
       ]);
     });
 

@@ -51,9 +51,16 @@ const insertOnLeft: PendingAlterations = {
 const deleteOnLeft: PendingAlterations = {
   tables: { layoutLeft: { columns: { amount: { deleted: true } } } },
 };
+const heldBackWhat =
+  "held back: layoutLeft's column change shifts layoutRight's columns this run, so it is sent next run";
 const heldBackLine = {
   subject: { table: "layoutRight", path: "conditionalFormats.add[0]" },
-  what: "held back: layoutLeft's column change shifts layoutRight's columns this run, so it is sent next run",
+  what: heldBackWhat,
+};
+// Neither layout Table has an ID column, so each send inserts one in each; a shifted Right's waits with its rule add.
+const heldBackRightIdInsert = {
+  subject: { table: "layoutRight", column: "id" },
+  what: heldBackWhat,
 };
 
 function amountColIndexes(service: FakeSheetsService): number[] {
@@ -74,7 +81,7 @@ describe("SyncCoordinator.run holds back a rule change a left neighbour's column
     expect(result).toMatchObject({
       outcome: { kind: "sent" },
       stops: [],
-      notSent: [heldBackLine],
+      notSent: [heldBackRightIdInsert, heldBackLine],
     });
     expect(result.plan.map(({ subject }) => subject)).not.toContainEqual(
       heldBackLine.subject,
@@ -92,7 +99,9 @@ describe("SyncCoordinator.run holds back a rule change a left neighbour's column
     });
 
     expect(tabRules(service)).toEqual([]);
-    expect(result).toMatchObject({ notSent: [heldBackLine] });
+    expect(result).toMatchObject({
+      notSent: [heldBackRightIdInsert, heldBackLine],
+    });
   });
 
   it("sends the held-back add on the next run, on the shifted layout", () => {
@@ -102,9 +111,9 @@ describe("SyncCoordinator.run holds back a rule change a left neighbour's column
     const { result } = runLayout(addOnRight);
 
     expect(result).toMatchObject({ outcome: { kind: "sent" }, notSent: [] });
-    // Left lost a column, so Right's amount moved one column left.
+    // Left lost a column and gained its ID column, so Right sits where it began; Right's held ID column lands this run, before its amount.
     expect(amountColIndexes(service)).toEqual([
-      layoutOrigins.layoutRight.startColumnIndex,
+      layoutOrigins.layoutRight.startColumnIndex + 2,
     ]);
   });
 
@@ -122,8 +131,9 @@ describe("SyncCoordinator.run holds back a rule change a left neighbour's column
     });
 
     expect(result).toMatchObject({ outcome: { kind: "sent" }, notSent: [] });
+    // Left's ID column lands before its amount.
     expect(amountColIndexes(service)).toEqual([
-      layoutOrigins.layoutLeft.startColumnIndex + 1,
+      layoutOrigins.layoutLeft.startColumnIndex + 2,
     ]);
   });
 

@@ -286,7 +286,8 @@ describe("SyncCoordinator send with no alterations ID prefix", () => {
         tableName: "Renamed Tab",
         sheetGid: widgetGid,
         idPrefix: widgetIdPrefix,
-        hasIdColumn: false,
+        // The send inserted the ID column the API-access Table lacked.
+        hasIdColumn: true,
       }),
     );
   });
@@ -307,7 +308,8 @@ describe("SyncCoordinator send with no alterations ID prefix", () => {
       parsed.columnConfigs.match(
         new RegExp(`c:${widgetIdPrefix}:[^"]+`, "g"),
       ) ?? [];
-    expect(minted).toHaveLength(2);
+    // The blank cell's and the inserted ID column's, beside the one already there.
+    expect(minted).toHaveLength(3);
     expect(minted).toContain(`c:${widgetIdPrefix}:abc1234`);
   });
 

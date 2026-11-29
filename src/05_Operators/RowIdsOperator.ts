@@ -1,11 +1,16 @@
 import { Arr } from "@byronbroughten/utils/arr";
+import { Val } from "@byronbroughten/utils/val";
 
-import type { ApiAccessGrant } from "../01_SpreadsheetSchema/configReaders/apiAccessChanges.ts";
+import type {
+  ApiAccessChanges,
+  ApiAccessGrant,
+} from "../01_SpreadsheetSchema/configReaders/apiAccessChanges.ts";
 import {
   fillRowIdsName,
   type SyncNotice,
   type SyncPlanItem,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import { tableConfigsByTableId } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
@@ -81,8 +86,35 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     }
     return items;
   }
+  // Every API-access Table has an ID column, so one kept or granted this run without one gets it.
+  idColumnInserts({
+    grants,
+    revokedTableIds,
+  }: ApiAccessChanges): IdColumnInsert[] {
+    const { raw } = this.ss;
+    const kept = this._keptApiAccessTables(revokedTableIds);
+    return [...kept, ...this._fetchedGrants(grants)].filter(
+      ({ tableId }) =>
+        !raw.table(tableId).headRow("header").hasValue(this.schema.idHeader),
+    );
+  }
+  // Read before the access changes are recorded, so these are the previous configs' Tables; the live read fetched their head rows.
+  private _keptApiAccessTables(revokedTableIds: string[]): IdColumnInsert[] {
+    const revoked = new Set(revokedTableIds);
+    const configsByTableId = tableConfigsByTableId();
+    return this.tableConfigOperator
+      .tableIdsApiAccesses()
+      .flatMap((tableId): IdColumnInsert[] => {
+        if (revoked.has(tableId)) return [];
+        const { tableKey } = Val.assert(
+          configsByTableId.get(tableId),
+          `the configs' Table ${tableId}`,
+        );
+        return [{ tableId, table: tableKey }];
+      });
+  }
   // Read during the live read, since a granted Table's head rows are otherwise fetched only on a send.
-  idColumnInserts(grants: ApiAccessGrant[]): IdColumnInsert[] {
+  private _fetchedGrants(grants: ApiAccessGrant[]): ApiAccessGrant[] {
     const { raw } = this.ss;
     const granted = grants.filter(({ tableId }) =>
       raw.tableIdIsActive(tableId),
@@ -91,10 +123,7 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       raw.table(tableId).headRow("header").gatherFetchFull();
     }
     this.ss.identified.fetchAllGathered(true);
-    return granted.filter(
-      ({ tableId }) =>
-        !raw.table(tableId).headRow("header").hasValue(this.schema.idHeader),
-    );
+    return granted;
   }
   idColumnPlan(inserts: IdColumnInsert[]): SyncPlanItem[] {
     return inserts.flatMap(({ tableId, table }) =>

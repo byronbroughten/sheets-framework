@@ -458,17 +458,18 @@ describe("SyncCoordinator.run rule re-span beside a column insert on the same ta
       service.grid
         .sheet(layoutGid)
         .tables.find(({ tableId }) => tableId === "layoutRight")?.range,
-    ).toMatchObject({ startColumnIndex: layoutRight.startColumnIndex + 1 });
+    ).toMatchObject({ startColumnIndex: layoutRight.startColumnIndex + 2 });
+    // Left takes its ID column too, after the rule writes, and Right's waits with its short rule.
     expect(service.grid.sheet(layoutGid).conditionalFormats).toEqual([
       amountRule({
         tableKey: "layoutLeft",
         startColIndex: layoutLeft.startColumnIndex,
-        columnNamesLeftToRight: ["entry", "note", "amount"],
+        columnNamesLeftToRight: ["entry", "id", "note", "amount"],
         ruleEndRowIndex: leftEndRowIndex,
       }),
       amountRule({
         tableKey: "layoutRight",
-        startColIndex: layoutRight.startColumnIndex + 1,
+        startColIndex: layoutRight.startColumnIndex + 2,
         columnNamesLeftToRight: ["entry", "amount"],
         ruleEndRowIndex: rightEndRowIndex - 1,
       }),

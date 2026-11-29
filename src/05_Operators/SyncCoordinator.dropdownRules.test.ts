@@ -23,15 +23,15 @@ describe("SyncCoordinator dropdown rules", () => {
   const ledgerGid = 889102;
   const idHeader = itemColumns.id.header;
 
-  // A ledger whose Status dropdown takes its values from the Item Table's ID column, named by the Table's live name.
+  // A ledger whose Status dropdown takes its values from the Item Table's ID column, named by the Table's live name; its own ID column comes last, so the send inserts none.
   function ledgerNaming(itemTableName: string) {
     return fakeTableSheet.build({
       sheetId: ledgerGid,
       title: "Ledger",
       tableId: getTableTraitByName("runItem", "tableId"),
       name: "Ledger",
-      columnConfigs: columnsByHeader(["Status"]),
-      columnNames: ["Status"],
+      columnConfigs: columnsByHeader(["Status", idHeader]),
+      columnNames: ["Status", idHeader],
       bodyRows: [{ Status: "r:itm:fixture" }],
       columnTypes: { 0: "DROPDOWN" },
       columnValidationConditionTypes: { 0: "ONE_OF_RANGE" },

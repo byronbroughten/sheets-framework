@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type IdNameMapGeneric } from "../01_SpreadsheetSchema/configReaders/idNameMapTypes.ts";
 import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
+import { getTableTraitByName } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
 import { expectedSheetLayout } from "../testSupport/expectedSheetLayout.ts";
 import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
 import {
@@ -13,12 +14,17 @@ import { fakeTableSheet } from "../testSupport/fakeSheetsService/fakeTableSheet.
 import { parseIdNameMapFileSource } from "./parseIdNameMapFileSource.ts";
 import { SyncCoordinator, type SyncRun } from "./SyncCoordinator.ts";
 import {
+  columnConfigs,
   columnsByHeader,
   frame,
   itemColumns,
   itemGid,
+  logIdInsertPlan,
+  logSheet,
   notesGid,
+  notesSheet,
   optionalNoteAlteration,
+  previousItemAndLogMap,
   previousItemMap,
   runItem,
   type RunOptions,
@@ -425,6 +431,77 @@ describe("SyncCoordinator.run API access", () => {
             what: "fill 2 blank IDs",
           },
         ],
+      });
+    });
+  });
+
+  describe("a kept API-access Table without an ID column", () => {
+    const logGid = getTableTraitByName("log", "sheetGid");
+    const logIdPrefix = getTableTraitByName("log", "idPrefix");
+    const logHeaders = Object.values(columnConfigs.log).map(
+      ({ header }) => header,
+    );
+
+    function runLog(isSending: boolean): SyncRun {
+      return SyncCoordinator.init().run({
+        isSending,
+        intendedState: { alterations: {} },
+        previousIdNameMap: previousItemAndLogMap(),
+        forcedTraits: [],
+        frame,
+      });
+    }
+
+    function logRow(
+      grid: FakeSheetsService["grid"],
+      sheetRowIndex: number,
+    ): unknown[] {
+      return (grid.sheet(logGid).values()[sheetRowIndex] ?? []).slice(
+        expectedSheetLayout.startTableColIndex,
+      );
+    }
+
+    it("inserts a filled ID column second on a send with no alterations, and the configs take it, leaving a Table without API access as it is", () => {
+      const { grid } = seedFixture({
+        extraSheets: [logSheet("=1"), notesSheet()],
+      });
+      const notesBefore = grid.sheet(notesGid).values();
+
+      const { result, files } = runLog(true);
+
+      const [first, ...rest] = logHeaders;
+      expect(logRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
+        first,
+        "ID",
+        ...rest,
+      ]);
+      expect(logRow(grid, expectedSheetLayout.colIdRowIndex)[1]).toMatch(
+        new RegExp(`^c:${logIdPrefix}:`),
+      );
+      expect(logRow(grid, expectedSheetLayout.actionRowIndex)[1]).toBe(false);
+      expect(logRow(grid, expectedSheetLayout.topDataRowIndex)[1]).toMatch(
+        new RegExp(`^r:${logIdPrefix}:`),
+      );
+      expect(grid.sheet(notesGid).values()).toEqual(notesBefore);
+      expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
+        /"log": \{[^}]*"hasIdColumn": true/,
+      );
+      expect(result).toMatchObject({ outcome: { kind: "sent" } });
+    });
+
+    it("lists the insert and its fill in a bare run's plan, writing nothing", () => {
+      const { grid, batchUpdateCount } = seedFixture({
+        extraSheets: [logSheet("=1")],
+      });
+      const before = grid.sheet(logGid).values();
+
+      const { result } = runLog(false);
+
+      expect(batchUpdateCount()).toBe(0);
+      expect(grid.sheet(logGid).values()).toEqual(before);
+      expect(result).toMatchObject({
+        outcome: { kind: "ready" },
+        plan: logIdInsertPlan,
       });
     });
   });
