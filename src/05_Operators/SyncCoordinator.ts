@@ -28,7 +28,6 @@ import {
   enteredDataReads,
 } from "../01_SpreadsheetSchema/configReaders/enteredDataReads.ts";
 import {
-  fillFailedStoppedOutcome,
   type FlushStoppedOutcome,
   heldStoppedOutcome,
   refusedStoppedOutcome,
@@ -204,12 +203,6 @@ interface RegenerationProps {
 interface FlushStop {
   outcome: FlushStoppedOutcome;
   writesFiles: boolean;
-}
-
-// The fill's plan lines, and its flush's error message when it threw.
-interface FillSend {
-  filled: SyncPlanItem[];
-  failure?: string;
 }
 
 interface DeletionEffectsProps {
@@ -503,7 +496,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     };
     // Grants join here only on an unstopped send; a dry run applies them after its files are built, so its configs never record a Table with no column IDs.
     // Column IDs only on an unstopped send: one minted by any other run would reach the configs but never the sheet.
-    if (isApplying) this._applyPlan(applied);
+    const filledIds = isApplying ? this._applyPlan(applied) : [];
     const notes = this._recordUntypedColumns();
     let refetchedStop: FlushStoppedOutcome | undefined;
     if (isApplying) {
@@ -586,28 +579,18 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     if (landed.length > 0 || nameRewriter.rewrites.length > 0) {
       files.alterations = alterationsFileSource(nameRewriter.alterations);
     }
-    let fillPlan: SyncPlanItem[];
     let sendStop: SyncRunSendStop | undefined;
     if (refetchedStop !== undefined) {
-      // Nothing after the refused flush is sent, the fill included.
-      fillPlan = [];
-      sendStop = { outcome: refetchedStop, unlanded: [] };
-    } else if (isApplying) {
-      const fill = regenerator._fillBlankIds();
-      fillPlan = fill.filled;
-      // A refetch is a fresh coordinator, so the flushes that landed are counted on this one.
-      if (fill.failure !== undefined) {
-        sendStop = {
-          outcome: fillFailedStoppedOutcome(
-            this.ss.raw.landedFlushCount,
-            fill.failure,
-          ),
-          unlanded: fill.filled,
-        };
-      }
-    } else {
-      fillPlan = regenerator.rowIdsOperator.fillPlan();
+      // The fill rode the first flush, so it landed only if that flush did.
+      const isFillLanded = this.ss.raw.landedFlushCount > 0;
+      sendStop = {
+        outcome: refetchedStop,
+        unlanded: isFillLanded ? [] : filledIds,
+      };
     }
+    const fillPlan = isApplying
+      ? filledIds
+      : regenerator.rowIdsOperator.fillPlan();
     return {
       result: resultBuilder.ran({
         planned,
@@ -714,16 +697,6 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       return { ...item, effects: [...item.effects, ...effects] };
     });
   }
-  // Its own send after the regen, planned from the fresh configs; it writes only blank cells, so the entered-data gate holds nothing; its failure is caught, not thrown, so the run still returns the configs after an earlier flush landed.
-  private _fillBlankIds(): FillSend {
-    const filled = this.rowIdsOperator.fillBlankIds();
-    try {
-      this.ss.batchUpdateGSheets();
-      return { filled };
-    } catch (error) {
-      return { filled, failure: errorMessage(error) };
-    }
-  }
   // The untyped-column notes come from the refetch, since a rename changes the headers and Table names they cite.
   private _refetchedRegeneration({
     configTraits,
@@ -821,13 +794,15 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     newColumns,
     ruleRemovals,
     reads,
-  }: AppliedPlan): void {
+  }: AppliedPlan): SyncPlanItem[] {
     this._readEnteredData(reads);
     // Indexed by the pre-send read, before any write here can stale the sheet's rule indexes.
     this.conditionalFormatConfigOperator.removeRules(ruleRemovals);
     // Before the access changes, so it sends what the pre-send read planned.
     this.rowIdsOperator.addCheckboxes();
     this._applyApiAccessChanges(accessChanges);
+    // After the grants, so a granted Table's blanks are filled too; before the tab writes, which its ID-column fetch would read back over.
+    const filledIds = this.rowIdsOperator.fillBlankIds();
     this.columnConfigOperator
       .addMissingColumnIds()
       .appendColumns(newColumns)
@@ -838,6 +813,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       .updateTableNames(sentTraits)
       .deleteTables(sentTraits);
     this.tabConfigOperator.updateTabTraits(sentTraits).deleteTabs(sentTraits);
+    return filledIds;
   }
   // The cells the host's entered-data gate judges; a Table or tab gone from the sheet has none to read.
   private _readEnteredData({
@@ -1175,10 +1151,4 @@ function referenceEffects(
   );
   if (check === undefined) return [];
   return [OutsideReferences.effect(check)];
-}
-
-// A thrown value need not be an Error, and the report quotes whatever text it has.
-function errorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
 }

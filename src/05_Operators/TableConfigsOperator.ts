@@ -261,6 +261,7 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
             formula,
           }),
         ),
+        seedRows: this._seedRowsOf(newTable),
       });
       // Reversed, as each lands first, so the list's first rule ends on top.
       for (const compiled of compiledRules(newTable, range).reverse()) {
@@ -268,6 +269,16 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
       }
     }
     return this;
+  }
+  // A created Table's one body row, holding its row ID when the Table has an ID column, so no row of it lands without a key.
+  private _seedRowsOf({ columns, idPrefix }: MintedNewTable): string[][] {
+    const { idHeader } = this.schema;
+    if (!columns.some(({ header }) => header === idHeader)) return [];
+    return [
+      columns.map(({ header }) =>
+        header === idHeader ? dimensionIds.row(idPrefix) : "",
+      ),
+    ];
   }
   validateHeadRowsClear(): void {
     this.ss.raw.validateHeadRowsClear(this.tableIdsApiAccesses());
