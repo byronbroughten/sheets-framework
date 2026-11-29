@@ -102,6 +102,13 @@ const refusalWords: {
       ),
     ]);
   },
+  idColumn(refusal) {
+    const { table } = refusal;
+    return tableRefusal(refusal, [
+      `${refusal.path} would delete or overwrite ${table}'s ID column, which holds each row's row ID while ${table} has API access.`,
+      `Take this entry out, or revoke API access in the same run with letApiAccess: false on ${table}, then rerun.`,
+    ]);
+  },
   malformedBrace(refusal) {
     return tableRefusal(refusal, [
       `${refusal.brace} isn't a brace: write \${@column} or \${table[@column]} for this row, \${column} or \${table[column]} for the whole column.`,

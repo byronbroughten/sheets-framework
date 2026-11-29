@@ -1,4 +1,6 @@
+import { tableLayout } from "../tableLayout.ts";
 import { hasApiAccess } from "./apiAccessChanges.ts";
+import { columnNameOfHeader } from "./columnConfigsTypes.ts";
 import type { IdNameMapGeneric } from "./idNameMapTypes.ts";
 import {
   BraceRefuser,
@@ -112,6 +114,7 @@ export class SyncEntryRefuser {
         const newColumns = NewColumnNames.ofTableEntry(entry);
         return [
           ...tableTraitRefusals(table, entry),
+          ...idColumnRefusals(table, entry),
           ...newColumns.repeatRefusals(table),
           ...new PlacementsRefuser(table, entry).refusals,
           ...braceRefuser.tableEntryRefusals(table, entry),
@@ -337,6 +340,22 @@ function newColumnTraitPaths({ newColumns }: WideTableEntry): TraitPath[] {
         ),
       ),
     ];
+  });
+}
+
+// Each row's identity is its ID cell, so nothing may delete or overwrite it while the Table keeps API access; a `moves` group keeps it inside the Table, so it isn't refused.
+const idColumnTraits = ["deleted", "formula"] as const;
+
+function idColumnRefusals(
+  table: string,
+  { letApiAccess, columns }: WideTableEntry,
+): SyncRefusal[] {
+  if (letApiAccess === false) return [];
+  const idColumn = columnNameOfHeader(tableLayout.idHeader);
+  const idEntry = columns?.[idColumn];
+  return idColumnTraits.flatMap((trait): SyncRefusal[] => {
+    if (idEntry?.[trait] === undefined) return [];
+    return [{ kind: "idColumn", table, path: `${idColumn}.${trait}` }];
   });
 }
 

@@ -258,6 +258,45 @@ describe("SyncCoordinator.run ID columns", () => {
   });
 });
 
+describe("SyncCoordinator.run an entry on the ID column", () => {
+  const deleteId: PendingAlterations = {
+    tables: { item: { columns: { id: { deleted: true } } } },
+  };
+
+  it("refuses deleting it before any read, naming it", () => {
+    const service = seedFixture();
+
+    const { result, files } = runItem({ isSending: true, alterations: deleteId });
+
+    expect(files).toBeUndefined();
+    expect(service.getCalls).toEqual([]);
+    expect(result).toMatchObject({
+      outcome: { kind: "refused" },
+      refusals: [{ kind: "idColumn", table: "item", path: "id.deleted" }],
+    });
+  });
+
+  it("plans it beside a revoke of the Table's API access", () => {
+    seedFixture();
+
+    const { result } = runItem({
+      isSending: false,
+      alterations: {
+        tables: {
+          item: { letApiAccess: false, columns: { id: { deleted: true } } },
+        },
+      } as PendingAlterations,
+    });
+
+    expect(result).toMatchObject({ outcome: { kind: "ready" }, refusals: [] });
+    expect(result.plan).toContainEqual(
+      expect.objectContaining({
+        subject: { table: "item", column: "id", path: "deleted" },
+      }),
+    );
+  });
+});
+
 // Two Tables on one tab, each built alone; neither holds a cell of the other.
 function stacked(
   upper: FakeSheetProperties,

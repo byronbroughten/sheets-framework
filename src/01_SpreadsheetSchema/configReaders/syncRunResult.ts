@@ -150,6 +150,8 @@ export type SyncRefusal =
   | { kind: "noApiAccess"; table: string; path: string }
   // Any other entry on a Table this run grants API access.
   | { kind: "besideGrant"; table: string; path: string }
+  // An entry deleting or overwriting the ID column of a Table that keeps API access.
+  | { kind: "idColumn"; table: string; path: string }
   // A `tables` or `tabs` entry naming one the previous ID-name map doesn't hold.
   | { kind: "noSuchTable"; entry: Exclude<SyncEntry, "newTabs">; name: string }
   // `name` is the Table's, the tab's or the new tab's title, as `entry` says; `path` is the trait's, with its column in front for a column's.
