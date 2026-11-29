@@ -25,7 +25,10 @@ import type {
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import { ColumnConfigsBaseOperator } from "./ClassBases/ColumnConfigsBaseOperator.ts";
-import type { NamedColumnIdentity } from "./ColumnConfigsOperator/ApiColumnIdentities.ts";
+import type {
+  ColumnIdentity,
+  NamedColumnIdentity,
+} from "./ColumnConfigsOperator/ApiColumnIdentities.ts";
 import {
   ColumnConfigsLayoutOperator,
   type ColumnMovesProps,
@@ -370,11 +373,14 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     }
     return landed;
   }
+  deletedColumns(sent: IntendedTrait[]): ColumnIdentity[] {
+    return this.layoutOperator.deletedColumns(sent);
+  }
   updateDeletionsAndInserts(
-    sent: IntendedTrait[],
+    deleted: ColumnIdentity[],
     minted: MintedNewColumn[],
   ): this {
-    this.layoutOperator.updateDeletionsAndInserts(sent, minted);
+    this.layoutOperator.updateDeletionsAndInserts(deleted, minted);
     return this;
   }
   planColumnMoves(props: ColumnMovesProps): PlannedColumnMove[] {

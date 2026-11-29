@@ -91,6 +91,7 @@ import {
   ColumnConfigsOperator,
   namesAtTableCreation,
 } from "./ColumnConfigsOperator.ts";
+import type { ColumnIdentity } from "./ColumnConfigsOperator/ApiColumnIdentities.ts";
 import type {
   MintedNewColumn,
   PlannedColumnMove,
@@ -186,9 +187,10 @@ interface AppliedPlan {
   reads: EnteredDataReads;
 }
 
-// What _applyPlan queued in the first flush, and the ID columns it minted for a later one.
+// What _applyPlan queued in the first flush, and what it resolved or minted for later ones.
 interface QueuedPlan {
   filledIds: SyncPlanItem[];
+  deletedColumns: ColumnIdentity[];
   idColumns: MintedIdColumn[];
 }
 
@@ -532,7 +534,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     if (queued !== undefined) {
       const stopped = this._flushUnlessStopped(
         applied,
-        queued.idColumns,
+        queued,
         props.previousIdNameMap,
       );
       // No files: column IDs already recorded would reach the configs but not the sheet.
@@ -606,7 +608,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       regeneration;
     // After the files are strings, so the host's gate judges what a send would write and the configs never see it.
     if (props.isHostWithholding && !props.isSending && !planned.isStopped) {
-      this._flushPlan(applied, this._applyPlan(applied).idColumns);
+      this._flushPlan(applied, this._applyPlan(applied));
     }
     const landed = [...sent.filter(hasLanded(didntLand)), ...metSubjects];
     const nameRewriter = SyncNameRewriter.init({
@@ -848,6 +850,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.conditionalFormatConfigOperator.removeRules(ruleRemovals);
     // Before the access changes, so it sends what the pre-send read planned.
     this.rowIdsOperator.addCheckboxes();
+    const deletedColumns = this.columnConfigOperator.deletedColumns(sentTraits);
     this._applyApiAccessChanges(accessChanges);
     // After the grants, so a granted Table's blanks are filled too; before the tab writes, which its ID-column fetch would read back over.
     const filledIds = this.rowIdsOperator.fillBlankIds();
@@ -864,6 +867,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     // After the grants, whose ID prefixes they take.
     return {
       filledIds,
+      deletedColumns,
       idColumns: this.rowIdsOperator.mintIdColumns(idColumns),
     };
   }
@@ -895,11 +899,11 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   // The Node host's gate refuses a held flush by throwing, as Google refuses a batch over part of a Table or over a rule's value; any other error goes on up.
   private _flushUnlessStopped(
     applied: AppliedPlan,
-    idColumns: MintedIdColumn[],
+    queued: QueuedPlan,
     previousIdNameMap: IdNameMapGeneric,
   ): FlushStop | undefined {
     try {
-      this._flushPlan(applied, idColumns);
+      this._flushPlan(applied, queued);
       this._flushNewTabTraits(applied.newTabTraits, previousIdNameMap);
       return undefined;
     } catch (error) {
@@ -934,10 +938,13 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       moveRuleRewrites,
       columnMoves,
     }: AppliedPlan,
-    idColumns: MintedIdColumn[],
+    { deletedColumns, idColumns }: QueuedPlan,
   ): void {
     this.ss.batchUpdateGSheets();
-    this.columnConfigOperator.updateDeletionsAndInserts(sentTraits, newColumns);
+    this.columnConfigOperator.updateDeletionsAndInserts(
+      deletedColumns,
+      newColumns,
+    );
     this.conditionalFormatConfigOperator
       .replaceRules([
         ...ruleReplacements,
