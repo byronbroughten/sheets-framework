@@ -102,9 +102,11 @@ describe("SyncCoordinator conditional-format rule read", () => {
             title: "Widget",
             tableId: widgetTableId,
             name: "Widget",
-            columnConfigs: columnsByHeader(["Name", "Score"]),
-            columnNames: ["Name", "Score"],
-            bodyRows: [{}],
+            // Its ID column last, so no ID column is inserted under the rule.
+            columnConfigs: columnsByHeader(["Name", "Score", "ID"]),
+            columnNames: ["Name", "Score", "ID"],
+            bodyRows: [{ ID: "r:wdg:fixture" }],
+            actionRowCells: { ID: false },
           }),
           conditionalFormats: [
             backgroundRule({

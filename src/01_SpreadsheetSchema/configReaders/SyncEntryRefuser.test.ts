@@ -915,3 +915,64 @@ describe("SyncEntryRefuser, API access", () => {
     ]);
   });
 });
+
+describe("SyncEntryRefuser, the ID column", () => {
+  const withIdColumn: IdNameMapGeneric = {
+    ...idNameMap,
+    tables: {
+      ...idNameMap.tables,
+      "t:itm:aaaaaaa": {
+        name: "item",
+        sheetGid: 1,
+        columns: {
+          name: "c:itm:bbbbbbb",
+          id: "c:itm:eeeeeee",
+          count: "c:itm:ccccccc",
+        },
+      },
+    },
+  };
+
+  it("refuses deleting it or overwriting its values with a formula, naming it, and lets a move inside the Table through", () => {
+    expect(
+      refusals({
+        idNameMap: withIdColumn,
+        alterations: {
+          tables: {
+            item: {
+              columns: {
+                id: { formula: "=1" },
+                count: { deleted: true },
+              },
+              moves: [{ columns: ["id"], before: "count" }],
+            },
+          },
+        },
+      }),
+    ).toEqual([{ kind: "idColumn", table: "item", path: "id.formula" }]);
+    expect(
+      refusals({
+        idNameMap: withIdColumn,
+        alterations: {
+          tables: { item: { columns: { id: { deleted: true } } } },
+        },
+      }),
+    ).toEqual([{ kind: "idColumn", table: "item", path: "id.deleted" }]);
+  });
+
+  it("lets the entry through beside a revoke of the Table's API access", () => {
+    expect(
+      refusals({
+        idNameMap: withIdColumn,
+        alterations: {
+          tables: {
+            item: {
+              letApiAccess: false,
+              columns: { id: { deleted: true } },
+            },
+          },
+        },
+      }),
+    ).toEqual([]);
+  });
+});

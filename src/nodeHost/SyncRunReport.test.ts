@@ -1425,6 +1425,21 @@ describe("SyncRunReport, a Table a person deleted", () => {
   });
 });
 
+describe("SyncRunReport, an ID column a person deleted", () => {
+  const lines = render({
+    ...appSend,
+    outcome: { kind: "sent", summary: "1 change sent" },
+    notices: [{ kind: "idColumnReplaced", table: "occPayment" }],
+  });
+
+  it("says under Notices that the old row IDs are gone", () => {
+    expect(sections(lines)).toContain("Notices");
+    expect(lines).toContain(
+      "occPayment: a person deleted its ID column, so sync adds a new one with new row IDs. The old row IDs are gone.",
+    );
+  });
+});
+
 describe("SyncRunReport, a dry run holding back a rule change", () => {
   const lines = render({
     ...appDryRun,

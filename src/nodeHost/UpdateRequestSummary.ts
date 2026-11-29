@@ -344,6 +344,13 @@ const requestBody: {
       label.fields(update?.fields),
     );
   },
+  updateDimensionProperties(
+    update:
+      | GoogleAppsScript.Sheets.Schema.UpdateDimensionPropertiesRequest
+      | undefined,
+  ): string {
+    return dimensionBody(update?.range, "hide");
+  },
   updateSheetProperties(
     update:
       GoogleAppsScript.Sheets.Schema.UpdateSheetPropertiesRequest | undefined,
@@ -374,7 +381,7 @@ function rawBody(request: GoogleUpdateRequest, verb: RequestVerb): string {
 
 function dimensionBody(
   range: DimensionRange | undefined,
-  verb: "insert" | "delete",
+  verb: "insert" | "delete" | "hide",
 ): string {
   const dimension = (range?.dimension ?? "ROWS").toLowerCase();
   const startIndex = range?.startIndex ?? 0;

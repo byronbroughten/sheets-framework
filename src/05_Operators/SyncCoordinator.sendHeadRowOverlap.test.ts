@@ -406,6 +406,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
             subject: { table: "tenants", path: "letApiAccess" },
             what: "set to true",
           },
+          { subject: { table: "tenants", column: "id" } },
         ],
       });
     });

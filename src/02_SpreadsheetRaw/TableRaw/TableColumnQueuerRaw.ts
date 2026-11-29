@@ -11,7 +11,7 @@ import { columnCountChange } from "../ClassBases/TableCommonRaw.ts";
 import type {
   ChangeTableColumns,
   ColumnMoveSpan,
-  NewColumnHeadCells,
+  NewColumnCells,
   TableColumnChange,
   TableColumnChangeOperation,
 } from "../ClassTypes/StateRaw.ts";
@@ -34,15 +34,15 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     return new TableRaw(this.tableRawProps);
   }
   // Past the inserts already queued, since each lands at the Table end as it stands then.
-  appendColumn(headCells: NewColumnHeadCells): number {
+  appendColumn(cells: NewColumnCells): number {
     const { table } = this;
     const colIndex = table.columnCount + table.writes.insertTableEndColumnCount;
     table.queueTableWrite({ action: "insertTableEndColumn" });
-    table.column(colIndex)._initHeadCells(headCells);
+    table.column(colIndex)._initCells(cells);
     return colIndex;
   }
   // Strictly inside, so the band grows the Table with no range update; appendColumn adds at the end.
-  insertColumn(colIndex: number, headCells: NewColumnHeadCells): this {
+  insertColumn(colIndex: number, cells: NewColumnCells): this {
     this.table.assertRowIndexesNotStale();
     this._assertStrictlyInside(
       colIndex,
@@ -51,7 +51,7 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     this.table.queueTableWrite({
       action: "insertColumn",
       colIndex,
-      headCells,
+      cells,
     });
     return this;
   }
@@ -232,7 +232,7 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     this._shiftWorkingColumns(colIndex, shiftCount);
     this.table.growColumnCount(shiftCount);
     if (change.kind === "insertColumn") {
-      this.table.column(colIndex)._initHeadCells(change.headCells);
+      this.table.column(colIndex)._initCells(change.cells);
     }
     return { kind, range: band, shiftDimension: "COLUMNS" };
   }

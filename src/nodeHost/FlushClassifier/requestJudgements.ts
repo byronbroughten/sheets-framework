@@ -194,6 +194,8 @@ export const requestJudgements: {
     }
     judge.deleteTable(remove.tableId);
   },
+  // A hide moves no cell and writes no value.
+  updateDimensionProperties(): void {},
   updateSheetProperties(update, judge): void {
     if (fieldMask.masks(update.fields, "gridProperties")) {
       judge.holdUnmeasured(

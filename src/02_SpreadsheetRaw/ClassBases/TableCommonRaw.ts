@@ -276,7 +276,7 @@ export abstract class TableCommonRaw extends TableBaseRaw {
         writes.columnChanges.push({
           kind: "insertColumn",
           colIndex: props.colIndex,
-          headCells: props.headCells,
+          cells: props.cells,
         });
         break;
       case "deleteColumn":
@@ -306,6 +306,9 @@ export abstract class TableCommonRaw extends TableBaseRaw {
       case "addCheckboxValidation":
         writes.checkboxCells.push(Obj.strictOmit(props, "action"));
         break;
+      case "hideColumn":
+        writes.hiddenColIndexes.push(props.colIndex);
+        break;
       case "copyAppendedFormulas":
         for (const colIndex of props.colIndexes) {
           writes.appendedFormulaColIndexes.add(colIndex);
@@ -322,7 +325,7 @@ export abstract class TableCommonRaw extends TableBaseRaw {
         break;
       default:
         throw new Error(
-          `Invalid action: ${(props as TableWriteProps).action}. Must be one of "sort", "insertTableEndColumn", "insertColumn", "deleteColumn", "fillColumn", "findReplace", "updateColumnType", "addCheckboxValidation", "addConditionalFormatRule", "addEditProtection" or "deleteTable".`,
+          `Invalid action: ${(props as TableWriteProps).action}. Must be one of "sort", "insertTableEndColumn", "insertColumn", "deleteColumn", "fillColumn", "findReplace", "updateColumnType", "addCheckboxValidation", "hideColumn", "addConditionalFormatRule", "addEditProtection" or "deleteTable".`,
         );
     }
     return this;

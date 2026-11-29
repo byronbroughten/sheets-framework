@@ -89,6 +89,11 @@ const moveOnRight: PendingAlterations = {
     layoutRight: { moves: [{ columns: ["amount"], before: "entry" }] },
   },
 };
+// The Layout Tables have no ID column, so each run adds one in second place to each, in a flush after the others.
+const idColumnSubjects = [
+  { table: "layoutLeft", column: "id" },
+  { table: "layoutRight", column: "id" },
+];
 const heldBackWhat =
   "held back: layoutLeft's column change shifts layoutRight's columns this run, so it is sent next run";
 
@@ -113,10 +118,11 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
     });
     expect(result.plan.map(({ subject }) => subject)).toEqual([
       { table: "layoutLeft", path: "newColumns" },
+      ...idColumnSubjects,
     ]);
-    // Left's insert shifted Right one column; Right's own layout is unchanged.
+    // Left's insert and its ID column shifted Right two columns; only Right's ID column widened its rule.
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 1, 2),
+      rightRule(right.startColumnIndex + 2, 3),
     ]);
     const alterations = Val.assert(files, "emitted files").alterations;
     expect(alterations).toContain("Memo");
@@ -156,7 +162,7 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
       notSent: [],
     });
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 1, 3),
+      rightRule(right.startColumnIndex + 2, 4),
     ]);
   });
 
@@ -172,7 +178,7 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
       notSent: [],
     });
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 1, 1),
+      rightRule(right.startColumnIndex + 2, 2),
     ]);
   });
 
@@ -194,6 +200,7 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
     });
     expect(result.plan.map(({ subject }) => subject)).toEqual([
       { table: "layoutLeft", path: "newColumns" },
+      ...idColumnSubjects,
     ]);
     expect(Val.assert(files, "emitted files").alterations).toContain("moves");
   });
@@ -219,9 +226,10 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
     });
     expect(result.plan.map(({ subject }) => subject)).toEqual([
       { table: "layoutLeft", path: "newColumns" },
+      ...idColumnSubjects,
     ]);
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 1, 2),
+      rightRule(right.startColumnIndex + 2, 3),
     ]);
     expect(Val.assert(files, "emitted files").alterations).toContain("Memo");
   });
@@ -232,7 +240,10 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
     const { result } = runLayout(insertOnRight);
 
     expect(result).toMatchObject({ outcome: { kind: "sent" }, notSent: [] });
-    expect(tabRules(service)).toEqual([rightRule(right.startColumnIndex, 3)]);
+    // Left's ID column shifts Right a column, and Right's own widens the rule again.
+    expect(tabRules(service)).toEqual([
+      rightRule(right.startColumnIndex + 1, 4),
+    ]);
   });
 
   it("names the held-back insert in a dry run's notices and leaves it off the plan", () => {
@@ -257,6 +268,7 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
     });
     expect(result.plan.map(({ subject }) => subject)).toEqual([
       { table: "layoutLeft", path: "newColumns" },
+      ...idColumnSubjects,
     ]);
   });
 });

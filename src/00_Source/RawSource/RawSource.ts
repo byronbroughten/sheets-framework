@@ -217,6 +217,7 @@ export type LocalWriteOperation =
   | DeleteProtectedRangeOperation
   | RenameSheetOperation
   | UpdateTabPropertiesOperation
+  | HideColumnOperation
   | RenameTableOperation
   | SetTableColumnPropertiesOperation
   | AddCheckboxValidationOperation
@@ -396,6 +397,13 @@ export interface UpdateTabPropertiesOperation {
   kind: "updateTabProperties";
   sheetId: number;
   properties: Partial<SheetTabProperties> & { index?: number };
+}
+
+// One sheet column, by its index once the batch's column changes have landed.
+export interface HideColumnOperation {
+  kind: "hideColumn";
+  sheetId: number;
+  colIndex: number;
 }
 
 export interface RenameTableOperation {
