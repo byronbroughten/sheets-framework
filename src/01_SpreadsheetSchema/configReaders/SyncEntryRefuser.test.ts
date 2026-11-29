@@ -981,6 +981,12 @@ describe("SyncEntryRefuser, an API-access Table's ID column", () => {
     ).toEqual([]);
   });
 
+  it("lets through the whole Table's deletion", () => {
+    expect(idColumnRefusals({ tables: { item: { deleted: true } } })).toEqual(
+      [],
+    );
+  });
+
   it("refuses a moves group naming it", () => {
     expect(
       idColumnRefusals({

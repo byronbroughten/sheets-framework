@@ -267,7 +267,7 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
       return wholeTableRuleReading(idFormula, names);
     }
 
-    // On a column neither the delete nor the move cuts, since sync refuses a move of the ID column.
+    // Not the ID column: the fake replays a last column's cut to just before another only under a rule naming neither.
     function noteReadingRule(names: string[]): SheetsRule {
       return wholeTableRuleReading(`=\${@optionalNote}=""`, names);
     }

@@ -1,3 +1,5 @@
+import { Val } from "@byronbroughten/utils/val";
+
 import { apiAccessChanges, hasApiAccess } from "./apiAccessChanges.ts";
 import type { IdNameMapGeneric } from "./idNameMapTypes.ts";
 import {
@@ -112,14 +114,16 @@ export class SyncEntryRefuser {
           return noApiAccessRefusals(table, entry);
         }
         const newColumns = NewColumnNames.ofTableEntry(entry);
+        let idColumnRefusals: SyncRefusal[] = [];
+        // Revoking access in the same run frees the ID column, since row matching then stops reading it.
+        if (!revokedTables.has(table)) {
+          idColumnRefusals = new IdColumnRefuser(table, entry).refusals;
+        }
         return [
           ...tableTraitRefusals(table, entry),
           ...newColumns.repeatRefusals(table),
           ...new PlacementsRefuser(table, entry).refusals,
-          // Revoking access in the same run frees the ID column, since row matching then stops reading it.
-          ...(revokedTables.has(table)
-            ? []
-            : new IdColumnRefuser(table, entry).refusals),
+          ...idColumnRefusals,
           ...braceRefuser.tableEntryRefusals(table, entry),
           ...RuleRefuser.ofTableEntry({
             table,
@@ -138,11 +142,11 @@ export class SyncEntryRefuser {
       idNameMap: this.idNameMap,
     });
     return new Set(
-      revokedTableIds.flatMap((tableId) => {
-        const mapTable = this.idNameMap.tables[tableId];
-        if (mapTable === undefined) return [];
-        return [mapTable.name];
-      }),
+      revokedTableIds.map(
+        (tableId) =>
+          Val.assert(this.idNameMap.tables[tableId], `Map Table ${tableId}`)
+            .name,
+      ),
     );
   }
   private get _braceRefuser(): BraceRefuser {

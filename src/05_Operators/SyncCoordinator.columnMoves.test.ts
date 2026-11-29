@@ -118,7 +118,7 @@ describe("SyncCoordinator.run column moves", () => {
     });
   });
 
-  it("moves a column to the first position as the columns before it moving right, inside the Table", () => {
+  it("moves a column to the first position as the column before it moving right, inside the Table", () => {
     const service = seedFixture();
     const tableColumns = itemTableColumns(service);
 
