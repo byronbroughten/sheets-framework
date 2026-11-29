@@ -47,9 +47,6 @@ export class FlushClassifier {
   static init(props: FlushClassifierProps): FlushClassifier {
     return new FlushClassifier(props);
   }
-  heldItems(): HeldItem[] {
-    return this.judgedFlush().heldItems;
-  }
   // Requests are judged in order, each against the grid the ones before it left.
   judgedFlush(): JudgedFlush {
     const { reads, tracker } = this.judgedReads;

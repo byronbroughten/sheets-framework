@@ -136,7 +136,7 @@ function heldItems(
     dropdownStyleReset: "ask",
     forcedTraits: [],
     ...props,
-  }).heldItems();
+  }).judgedFlush().heldItems;
 }
 
 function cellRange(rowIndex: number, colIndex: number) {
@@ -338,7 +338,7 @@ function deletedCells(items: HeldItem[]) {
   });
 }
 
-describe("FlushClassifier.heldItems", () => {
+describe("FlushClassifier.judgedFlush held items", () => {
   describe("tab deletion", () => {
     it("holds each entered cell of a Table's body as deleted, and frees its formula", () => {
       const held = deletedCells(ledgerDeleteHeldItems()).filter(
@@ -1316,7 +1316,7 @@ describe("FlushClassifier.heldItems", () => {
           requests,
           dropdownStyleReset: "ask",
           forcedTraits: [],
-        }).heldItems();
+        }).judgedFlush().heldItems;
       expect(flush([insertColumns(name, name + 2)])).toEqual([]);
       expect(
         cellChanges(flush([{ deleteTable: { tableId: "tbl-pay" } }])),
