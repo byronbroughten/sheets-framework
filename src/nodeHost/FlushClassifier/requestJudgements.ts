@@ -18,6 +18,9 @@ import { cellAfter } from "./requestJudgements/cellAfter.ts";
 import { fieldMask } from "./requestJudgements/fieldMask.ts";
 
 type DimensionRange = GoogleAppsScript.Sheets.Schema.DimensionRange;
+type DimensionPropertiesUpdate = NonNullable<
+  GoogleRequest["updateDimensionProperties"]
+>;
 
 // moveDimension isn't built, but is judged ahead of any builder.
 export type ClassifiedVerb = ModeledRequestVerb | "moveDimension";
@@ -194,8 +197,13 @@ export const requestJudgements: {
     }
     judge.deleteTable(remove.tableId);
   },
-  // A hide moves no cell and writes no value.
-  updateDimensionProperties(): void {},
+  // Only hiding a column the flush inserted is known harmless: its cells hold nothing a person entered.
+  updateDimensionProperties(update, judge, tracker): void {
+    if (isInsertedColumnHide(update, tracker)) return;
+    judge.holdUnmeasured(
+      "a row or column's properties, other than hiding a column the flush inserted",
+    );
+  },
   updateSheetProperties(update, judge): void {
     if (fieldMask.masks(update.fields, "gridProperties")) {
       judge.holdUnmeasured(
@@ -264,6 +272,27 @@ export const requestJudgements: {
 };
 
 const clearedAfter: CellAfter = { kind: "cleared" };
+
+function isInsertedColumnHide(
+  { range, properties, fields }: DimensionPropertiesUpdate,
+  tracker: FlushTracker,
+): boolean {
+  if (fields !== "hiddenByUser" || properties?.hiddenByUser !== true) {
+    return false;
+  }
+  if (range?.dimension !== "COLUMNS" || range.endIndex === undefined) {
+    return false;
+  }
+  const sheetGid = range.sheetId ?? 0;
+  for (
+    let colIndex = range.startIndex ?? 0;
+    colIndex < range.endIndex;
+    colIndex += 1
+  ) {
+    if (!tracker.isColumnInserted(sheetGid, colIndex)) return false;
+  }
+  return true;
+}
 
 function shiftDimension(dimension: string | undefined): ShiftDimension {
   return dimension === "COLUMNS" ? "COLUMNS" : "ROWS";

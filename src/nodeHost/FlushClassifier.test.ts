@@ -205,6 +205,44 @@ function updateTable(
   };
 }
 
+function columnProperties(
+  colIndex: number,
+  properties: GoogleAppsScript.Sheets.Schema.DimensionProperties,
+  fields: string,
+): GoogleRequest {
+  return {
+    updateDimensionProperties: {
+      range: {
+        sheetId: gid,
+        dimension: "COLUMNS",
+        startIndex: colIndex,
+        endIndex: colIndex + 1,
+      },
+      properties,
+      fields,
+    },
+  };
+}
+
+// A Table-bounded column insert, as sync's inner column insert sends it.
+function insertTableColumn(colIndex: number): GoogleRequest {
+  return {
+    insertRange: {
+      range: {
+        sheetId: gid,
+        startRowIndex: 0,
+        endRowIndex: payments.endRow,
+        startColumnIndex: colIndex,
+        endColumnIndex: colIndex + 1,
+      },
+      shiftDimension: "COLUMNS",
+    },
+  };
+}
+
+const dimensionPropertiesDetail =
+  "a row or column's properties, other than hiding a column the flush inserted";
+
 function insertColumns(startIndex: number, endIndex: number): GoogleRequest {
   return {
     insertDimension: {
@@ -867,9 +905,55 @@ describe("FlushClassifier.heldItems", () => {
         },
       ]);
     });
+
+    it("holds a resize, an unhide and a hide of a column the flush didn't insert as unmeasured", () => {
+      expect(
+        heldItems([
+          columnProperties(amount, { pixelSize: 40 }, "pixelSize"),
+          columnProperties(amount, { hiddenByUser: false }, "hiddenByUser"),
+          columnProperties(amount, { hiddenByUser: true }, "hiddenByUser"),
+        ]),
+      ).toEqual(
+        [0, 1, 2].map((requestIndex) => ({
+          kind: "unmeasured",
+          requestIndex,
+          verb: "updateDimensionProperties",
+          detail: dimensionPropertiesDetail,
+        })),
+      );
+    });
+
+    it("holds a hide of an inserted column that also resizes it", () => {
+      expect(
+        heldItems([
+          insertTableColumn(id),
+          columnProperties(
+            id,
+            { hiddenByUser: true, pixelSize: 40 },
+            "hiddenByUser,pixelSize",
+          ),
+        ]),
+      ).toEqual([
+        {
+          kind: "unmeasured",
+          requestIndex: 1,
+          verb: "updateDimensionProperties",
+          detail: dimensionPropertiesDetail,
+        },
+      ]);
+    });
   });
 
   describe("free", () => {
+    it("frees a hide of the column an earlier request in the flush inserted", () => {
+      expect(
+        heldItems([
+          insertTableColumn(id),
+          columnProperties(id, { hiddenByUser: true }, "hiddenByUser"),
+        ]),
+      ).toEqual([]);
+    });
+
     it("frees writes into empty, formula and trimmed cells", () => {
       expect(
         heldItems([

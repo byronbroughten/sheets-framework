@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PendingAlterations } from "../src/01_SpreadsheetSchema/configReaders/intendedState.ts";
 import {
+  itemColumns,
+  itemGid,
   itemRowId,
   seedFixture,
 } from "../src/05_Operators/syncCoordinatorTestSupport.ts";
@@ -153,6 +155,31 @@ describe("a sync whose deletion flush follows a non-empty flush", () => {
 
     expect(output).not.toContain("== Held");
     expect(output).not.toContain("Token ");
+  });
+});
+
+describe("a sync whose later flush adds and hides an ID column", () => {
+  const seedWithoutIdColumn = (): FakeSheetsService =>
+    seedFixture({
+      item: {
+        columnNames: Object.keys(itemColumns).filter((name) => name !== "id"),
+        bodyRows: [{ optionalNote: "kept" }],
+        actionRowCells: {},
+      },
+    });
+
+  it("holds nothing, so a plain send hides the new column", async () => {
+    const fake = seedWithoutIdColumn();
+
+    const { output, exitCode } = await runSyncOver({
+      sheetsConfig: syncSheetsConfig({}),
+      transport: fakeSheetsHttpTransport(fake),
+      argv: ["--send"],
+    });
+
+    expect(exitCode, output).toBe(0);
+    expect(output).not.toContain("== Held");
+    expect(fake.grid.sheet(itemGid).hiddenColumnIndexes).toHaveLength(1);
   });
 });
 
