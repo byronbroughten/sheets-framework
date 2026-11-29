@@ -5,7 +5,7 @@ import {
 import type {
   ChangedCell,
   ColumnLabel,
-  DuplicateRowId,
+  DuplicatedSavedRowId,
   HomelessRow,
   SnapshotColumnRestorer,
 } from "./SendSnapshotRestorer/SnapshotColumnRestorer.ts";
@@ -28,7 +28,7 @@ export interface RestoredColumn extends ColumnLabel {
 }
 
 export type SnapshotRestore =
-  | { kind: "duplicateRowIds"; duplicateRowIds: DuplicateRowId[] }
+  | { kind: "duplicateRowIds"; duplicateRowIds: DuplicatedSavedRowId[] }
   | { kind: "changedCells"; changedCells: ChangedCell[] }
   | {
       kind: "restored";
