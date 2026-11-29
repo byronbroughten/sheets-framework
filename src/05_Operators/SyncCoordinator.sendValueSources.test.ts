@@ -51,12 +51,17 @@ describe("SyncCoordinator send with no alterations value sources", () => {
   }
 
   // Omit tableId for a Table the previous configs don't hold.
-  function tableSheet(props: {
-    sheetId: number;
-    title: string;
+  interface FixtureTable {
     tableId?: string;
     columns: readonly FixtureColumn[];
-  }): FakeSheetProperties {
+  }
+
+  interface FixtureTableSheet extends FixtureTable {
+    sheetId: number;
+    title: string;
+  }
+
+  function tableSheet(props: FixtureTableSheet): FakeSheetProperties {
     const columns = withIdColumn(props);
     const headers = columns.map((column) => column.header);
     const rowCount = Math.max(
@@ -98,10 +103,7 @@ describe("SyncCoordinator send with no alterations value sources", () => {
   }
 
   // A held Table has API access, so it needs an ID column or the send inserts one; appended last, it keeps each fixture column's index.
-  function withIdColumn(props: {
-    tableId?: string;
-    columns: readonly FixtureColumn[];
-  }): readonly FixtureColumn[] {
+  function withIdColumn(props: FixtureTable): readonly FixtureColumn[] {
     const { tableId, columns } = props;
     if (tableId === undefined) return columns;
     if (columns.some(({ header }) => header === tableLayout.idHeader)) {

@@ -59,6 +59,7 @@ import {
   oneLinePerLeafFileSource,
   tablesAndTabsFileSource,
 } from "./configFileSource.ts";
+import type { IdColumnInsert } from "./RowIdsOperator.ts";
 import { SpreadsheetBaseOperator } from "./SpreadsheetBaseOperator.ts";
 import { TableConfigsOperator } from "./TableConfigsOperator.ts";
 
@@ -217,6 +218,7 @@ export interface PlannedColumnSends {
 
 export interface HeldBackColumnChangesProps extends PlannedColumnSends {
   moves: Pick<PlannedColumnMove, "table">[];
+  idColumnInserts: Pick<IdColumnInsert, "table">[];
 }
 
 // A Table whose own column changes wait for the next run, since `shiftedBy`'s column change shifts it this run.
@@ -442,7 +444,11 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
   }
   // A rewrite is worked out only from the column changes sent with it, so a shifted Table's column changes wait with its rewrites; left to right, so a held Table shifts no Table to its right.
   heldBackColumnChanges(props: HeldBackColumnChangesProps): ShiftedTable[] {
-    const changed = columnChangesByTable(props, props.moves);
+    // An ID insert counts its Table changed, as a move does, and holds back no neighbour: it flushes after every rule write.
+    const changed = columnChangesByTable(props, [
+      ...props.moves,
+      ...props.idColumnInserts,
+    ]);
     const shifting = shiftingTables(props);
     if (changed.size === 0 || shifting.size === 0) return [];
     const rulesByTable = this._tableRulesByTable(

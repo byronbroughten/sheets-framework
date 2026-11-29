@@ -358,20 +358,18 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       : this.conditionalFormatConfigOperator.heldBackColumnChanges({
           sentTraits: plannedWithDeletions.sentTraits,
           newColumns: plannedWithDeletions.newColumns,
-          // An ID insert counts its Table changed, as a move does, and shifts no neighbour: it flushes after every rule write.
-          moves: [
-            ...plannedWithDeletions.columnGroupMoves,
-            ...plannedIdColumnInserts.map(({ table }) => ({ table })),
-          ],
+          moves: plannedWithDeletions.columnGroupMoves,
+          idColumnInserts: plannedIdColumnInserts,
         });
     const withDeletions = withoutColumnChangesOf(
       plannedWithDeletions,
       shiftedTables,
     );
-    const idColumnInserts = withoutHeldOrDeleted(plannedIdColumnInserts, {
-      shiftedTables,
-      deletedTables,
-    });
+    const { sent: idColumnInserts, heldBack: heldBackIdColumnInserts } =
+      partitionedIdColumnInserts(plannedIdColumnInserts, {
+        shiftedTables,
+        deletedTables,
+      });
     const notices: SyncNotice[] = [
       ...goneNotices({
         tabsGone: this.tabConfigOperator.goneTabNotices(
@@ -415,7 +413,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         });
     const heldBackChanges = [
       ...heldBackColumnChangesOf(withDeletions.plan, shiftedTables),
-      ...heldBackIdColumnInsertsOf(plannedIdColumnInserts, shiftedTables),
+      ...heldBackIdColumnInserts,
       ...sentRuleChanges.heldBack,
     ];
     const isHeldBack = isHeldBackOf(heldBackChanges);
@@ -1164,32 +1162,34 @@ function deletionsOf(
   return new Set(plan.flatMap(({ subject }) => deletedOf(subject) ?? []));
 }
 
-interface UnsentIdColumnInserts {
+interface UnsentTables {
   shiftedTables: ShiftedTable[];
   deletedTables: Set<string>;
 }
 
-// A held Table's ID insert waits with its other column changes; a deleted Table takes no insert.
-function withoutHeldOrDeleted(
-  inserts: IdColumnInsert[],
-  { shiftedTables, deletedTables }: UnsentIdColumnInserts,
-): IdColumnInsert[] {
-  const held = new Set(shiftedTables.map(({ table }) => table));
-  return inserts.filter(
-    ({ table }) => !held.has(table) && !deletedTables.has(table),
-  );
+interface PartitionedIdColumnInserts {
+  sent: IdColumnInsert[];
+  heldBack: SyncHeldBackChange[];
 }
 
-function heldBackIdColumnInsertsOf(
+// A held Table's ID insert waits with its other column changes; a deleted Table takes no insert.
+function partitionedIdColumnInserts(
   inserts: IdColumnInsert[],
-  shiftedTables: ShiftedTable[],
-): SyncHeldBackChange[] {
-  return shiftedTables.flatMap(({ table, shiftedBy }): SyncHeldBackChange[] => {
-    if (!inserts.some((insert) => insert.table === table)) return [];
-    return [
-      { subject: { table, column: tableLayout.idColumnName }, shiftedBy },
-    ];
-  });
+  { shiftedTables, deletedTables }: UnsentTables,
+): PartitionedIdColumnInserts {
+  const inserted = new Set(inserts.map(({ table }) => table));
+  const held = new Set(shiftedTables.map(({ table }) => table));
+  return {
+    sent: inserts.filter(
+      ({ table }) => !held.has(table) && !deletedTables.has(table),
+    ),
+    heldBack: shiftedTables.flatMap(({ table, shiftedBy }) => {
+      if (!inserted.has(table)) return [];
+      return [
+        { subject: { table, column: tableLayout.idColumnName }, shiftedBy },
+      ];
+    }),
+  };
 }
 
 interface GoneNoticesProps {
