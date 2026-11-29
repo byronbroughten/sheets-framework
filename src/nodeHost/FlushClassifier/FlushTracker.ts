@@ -105,10 +105,10 @@ export class FlushTracker {
     return this;
   }
   write(cells: GridCell[]): this {
-    const written = new Set(cells.map(cellKey));
+    const written = new Set(cells.map((cell) => Grid.cellKey(cell)));
     this.layers.push(
       inPlace((cell) =>
-        written.has(cellKey(cell)) ? { kind: "written" } : cell,
+        written.has(Grid.cellKey(cell)) ? { kind: "written" } : cell,
       ),
     );
     return this;
@@ -134,10 +134,6 @@ export class FlushTracker {
     this.addedTableIds.add(tableId);
     return this;
   }
-}
-
-function cellKey(cell: GridCell): string {
-  return [cell.sheetGid, cell.rowIndex, cell.colIndex].join(":");
 }
 
 // A request that changes what cells hold but moves none, so a range stands where it stood.
