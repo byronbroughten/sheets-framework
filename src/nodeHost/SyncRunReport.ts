@@ -1,8 +1,5 @@
 import type { DryRunHeld } from "../01_SpreadsheetSchema/configReaders/dryRunHeld.ts";
-import {
-  type FlushStoppedOutcome,
-  isFillFailed,
-} from "../01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts";
+import type { FlushStoppedOutcome } from "../01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts";
 import type {
   SyncDryRunOutcome,
   SyncRunResult,
@@ -145,15 +142,10 @@ export class SyncRunReport {
     };
   }
   private _flushStoppedText(outcome: FlushStoppedOutcome): OutcomeText {
-    const { command } = this.result;
-    let next = GateReport.rerunDryRunLine(command);
-    if (isFillFailed(outcome)) {
-      next = `${this._wroteLine} Then rerun the dry run to fill the blank IDs: ${command}`;
-    }
     return {
       resultLine: GateReport.flushStoppedLine(outcome),
       planTitle: planTitles.send,
-      next,
+      next: GateReport.rerunDryRunLine(this.result.command),
     };
   }
   private get _wroteLine(): string {
@@ -181,9 +173,8 @@ export class SyncRunReport {
       const lastSectionLines = metLines.length > 0 ? metLines : landedLines;
       lastSectionLines.push("alterations.ts is now empty.");
     }
-    // A stopped send, even one stopped partway, leaves its met alterations pending, unless only its fill failed, after the files were built.
-    const isMetRemoved = outcome.kind === "sent" || isFillFailed(outcome);
-    const metTitle = isMetRemoved ? "removed from" : "still in";
+    // A stopped send, even one stopped partway, leaves its met alterations pending.
+    const metTitle = outcome.kind === "sent" ? "removed from" : "still in";
     return [
       ...section("Landed: removed from alterations.ts", landedLines),
       ...section(`Already met: ${metTitle} alterations.ts`, metLines),

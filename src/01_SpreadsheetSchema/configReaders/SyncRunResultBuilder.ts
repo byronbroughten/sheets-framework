@@ -45,7 +45,7 @@ export interface SyncRunFlushStopped {
   rowIds: SyncRunRowIds;
 }
 
-// A send that stopped after its flushes landed in part, with the Row ID plan lines that never landed: Google's refusal of a rule flush, or the Fill Row IDs send that threw after the regen.
+// A send Google's refusal of a rule flush stopped, with the Row ID plan lines that never landed.
 export interface SyncRunSendStop {
   outcome: FlushStoppedOutcome;
   unlanded: SyncPlanItem[];

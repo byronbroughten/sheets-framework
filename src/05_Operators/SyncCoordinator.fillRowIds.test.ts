@@ -1,18 +1,26 @@
 import { Val } from "@byronbroughten/utils/val";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
 import { expectedSheetLayout } from "../testSupport/expectedSheetLayout.ts";
 import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
 import {
   type FakeCell,
   type FakeSheetsService,
 } from "../testSupport/fakeSheetsService.ts";
+import { fakeTableSheet } from "../testSupport/fakeSheetsService/fakeTableSheet.ts";
+import { SyncCoordinator } from "./SyncCoordinator.ts";
 import {
+  columnsByHeader,
   emittedItemColumn,
+  frame,
   itemColumns,
   itemGid,
   itemRowId,
   noteColIndex,
+  notesGid,
+  optionalNoteAlteration,
+  previousItemMap,
   runItem,
   seedFixture,
 } from "./syncCoordinatorTestSupport.ts";
@@ -35,7 +43,7 @@ describe("SyncCoordinator.run Fill Row IDs", () => {
       row[expectedSheetLayout.startTableColIndex + colIndex];
   }
 
-  it("fills each blank ID cell after the regen as its own send, listing every filled ID, and writes no other body cell", () => {
+  it("fills each blank ID cell on a send with nothing else to send, listing every filled ID, and writes no other body cell", () => {
     const { grid, batchUpdateCount } = seedFixture({
       item: {
         bodyRows: [
@@ -73,44 +81,80 @@ describe("SyncCoordinator.run Fill Row IDs", () => {
     });
   });
 
-  it("still returns the files when the fill's send throws, stopping partway after the checkbox's flush with the error's message, the fill listed but not landed", () => {
-    const fillFailure = "socket hang up";
-    let batchCount = 0;
-    const { grid } = seedFixture({
-      item: { actionRowCells: {}, bodyRows: [{ optionalNote: "blank ID" }] },
-      service: {
-        beforeEachBatchUpdate() {
-          batchCount++;
-          if (batchCount === 2) throw new Error(fillFailure);
-        },
+  it("fills the blank IDs in the first flush beside the send's other changes, making no flush after the regen", () => {
+    const { grid, batchUpdateCount } = seedFixture({
+      item: {
+        actionRowCells: {},
+        bodyRows: [
+          { optionalNote: "blank ID" },
+          { id: itemRowId, optionalNote: "kept" },
+        ],
       },
     });
 
-    const { result, files } = runItem({ isSending: true });
+    const { result } = runItem({
+      isSending: true,
+      alterations: optionalNoteAlteration,
+    });
 
+    expect(itemCell(grid, expectedSheetLayout.actionRowIndex)(idColIndex)).toBe(
+      false,
+    );
     expect(
-      emittedItemColumn(Val.assert(files, "emitted files"), "id"),
-    ).toContain('"actionRowCell": {"kind":"checkbox"}');
+      String(itemCell(grid, expectedSheetLayout.topDataRowIndex)(idColIndex)),
+    ).toMatch(/^r:itm:.{7}$/);
     expect(
-      itemCell(grid, expectedSheetLayout.topDataRowIndex)(idColIndex) ?? null,
-    ).toBeNull();
-    expect(result).toMatchObject({
-      outcome: { kind: "stoppedPartway", landedFlushes: 1, fillFailure },
-      plan: [
-        { what: "add the Fill Row IDs checkbox" },
-        {
-          subject: { table: "item", column: "id" },
-          what: expect.stringMatching(/^fill 1 blank ID: r:itm:/),
-        },
-      ],
-      landed: [
-        {
-          kind: "send",
-          subject: { table: "item", column: "id" },
-          what: "add the Fill Row IDs checkbox",
-        },
+      itemCell(grid, expectedSheetLayout.topDataRowIndex + 1)(idColIndex),
+    ).toBe(itemRowId);
+    expect(batchUpdateCount()).toBe(1);
+    expect(result.outcome).toEqual({
+      kind: "sent",
+      summary: "1 alteration landed; 2 Fill Row IDs sends",
+    });
+  });
+
+  it("fills the blank IDs of a Table granted API access in the same send, keeping its existing ID", () => {
+    const keptId = "r:dnt:kept123";
+    const { grid } = seedFixture({
+      extraSheets: [
+        fakeTableSheet.build({
+          sheetId: notesGid,
+          title: "Notes",
+          tableId: "notes",
+          name: "Desk Notes",
+          columnConfigs: columnsByHeader(["ID", "Note"]),
+          columnNames: ["ID", "Note"],
+          bodyRows: [{ Note: "blank ID" }, { ID: keptId }],
+        }),
       ],
     });
+    const previousIdNameMap = previousItemMap();
+    previousIdNameMap.tables.notes = { name: "deskNotes", sheetGid: notesGid };
+    previousIdNameMap.tabs[String(notesGid)] = {
+      name: "notes",
+      title: "Notes",
+      tableIds: ["notes"],
+    };
+
+    SyncCoordinator.init().run({
+      isSending: true,
+      intendedState: {
+        alterations: {
+          tables: { deskNotes: { letApiAccess: true } },
+        } as PendingAlterations,
+      },
+      previousIdNameMap,
+      forcedTraits: [],
+      frame,
+    });
+
+    const notesIds = grid
+      .sheet(notesGid)
+      .values()
+      .slice(expectedSheetLayout.topDataRowIndex)
+      .map((row) => row[expectedSheetLayout.startTableColIndex]);
+    expect(String(notesIds[0])).toMatch(/^r:dnt:.{7}$/);
+    expect(notesIds[1]).toBe(keptId);
   });
 
   it("doesn't count a Row-ID-only send over an already-empty alterations.ts as emptying it", () => {

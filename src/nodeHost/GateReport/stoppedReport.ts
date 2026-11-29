@@ -1,19 +1,13 @@
-import {
-  type FillFailedCause,
-  type FlushRefusedCause,
-  type FlushStoppedOutcome,
-  type HeldBy,
-  isFillFailed,
-  type LandedFlushes,
+import type {
+  FlushStopCause,
+  FlushStoppedOutcome,
+  HeldBy,
+  LandedFlushes,
 } from "../../01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts";
-import { fillRowIdsName } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-
-type FillFailedOutcome = FlushStoppedOutcome & FillFailedCause;
 
 export const stoppedReport = {
-  // The result line of a send the gate or Google refused, sync's or a chore's, or whose fill failed.
+  // The result line of a send the gate or Google refused, sync's or a chore's.
   flushStoppedLine(outcome: FlushStoppedOutcome): string {
-    if (isFillFailed(outcome)) return fillFailedLine(outcome);
     const refused = refusedWords(outcome);
     if (outcome.kind === "stoppedBeforeSending") {
       return `STOPPED: the send was refused before any flush landed${refused} Nothing was sent.`;
@@ -25,17 +19,8 @@ export const stoppedReport = {
   },
 };
 
-// The fill is the send's last flush, after the files are built.
-function fillFailedLine(outcome: FillFailedOutcome): string {
-  const failed = `the ${fillRowIdsName} send, failed: "${outcome.fillFailure}". The blank IDs stay blank; the configs were still written.`;
-  if (outcome.kind === "stoppedBeforeSending") {
-    return `STOPPED: no flush landed; flush 1, ${failed}`;
-  }
-  return stoppedPartwayLine(outcome, `, ${failed}`);
-}
-
 // Google's reworded refusal ends in its own full stop.
-function refusedWords(cause: FlushRefusedCause): string {
+function refusedWords(cause: FlushStopCause): string {
   if ("heldBy" in cause) return `, because ${heldByReason[cause.heldBy]}.`;
   return `: Google refused its batch and applied none of it. ${cause.googleRefusal}`;
 }

@@ -20,7 +20,7 @@ interface BlankIdColumn extends IdColumn {
   rowIndexes: number[];
 }
 
-// Not SpreadsheetNamed.fillMissingRowIds: that reads the installed configs, and sync fills from the ones it just regenerated.
+// Not SpreadsheetNamed.fillMissingRowIds: that reads the installed configs, and sync fills from the ones its live read and access changes give.
 export class RowIdsOperator extends SpreadsheetBaseOperator {
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
@@ -51,11 +51,10 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       return [{ kind: "idFirst", table: tableKey }];
     });
   }
-  // Planned from the fresh configs.
   fillPlan(): SyncPlanItem[] {
     return this._blankIdColumns().map((column) => fillPlanItem(column));
   }
-  // Queues the minted IDs unflushed, so the caller's flush is the fill's own send.
+  // Queues the minted IDs unflushed, so they ride the caller's next flush.
   fillBlankIds(): SyncPlanItem[] {
     const items: SyncPlanItem[] = [];
     for (const column of this._blankIdColumns()) {

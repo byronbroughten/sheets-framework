@@ -93,8 +93,10 @@ describe("SyncCoordinator.run formulas", () => {
       alterations: formulaAlteration,
     });
 
+    // The ID column's read is the Row ID fill's, which rides the same flush.
+    const idColIndex = Object.keys(itemColumns).indexOf("id");
     expect(atFirstFlush).toEqual({
-      colIndexesRead: [noteColIndex],
+      colIndexesRead: [noteColIndex, idColIndex].sort((a, b) => a - b),
       note: "kept",
     });
   });

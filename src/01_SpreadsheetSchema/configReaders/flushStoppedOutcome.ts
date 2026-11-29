@@ -1,6 +1,6 @@
 import type { HeldFlushRefusalProps } from "../../00_Source/RawSource/HeldFlushRefusal.ts";
 
-// A send stopped at a flush the entered-data gate held, Google refused or, for the fill's own send, failed.
+// A send stopped at a flush the entered-data gate held or Google refused.
 export type FlushStoppedOutcome =
   StoppedBeforeSendingOutcome | StoppedPartwayOutcome;
 
@@ -20,21 +20,8 @@ export interface LandedFlushes {
   flushCount?: number;
 }
 
-export type FlushStopCause = FlushRefusedCause | FillFailedCause;
-
 // The gate held the flush, or Google refused its batch whole, in the reworded text that names the Tables.
-export type FlushRefusedCause = { heldBy: HeldBy } | { googleRefusal: string };
-
-// The Fill Row IDs send after the regen threw, by its error's message; the run still writes its files.
-export interface FillFailedCause {
-  fillFailure: string;
-}
-
-export function isFillFailed<OC extends { kind: string }>(
-  outcome: OC,
-): outcome is OC & FillFailedCause {
-  return "fillFailure" in outcome;
-}
+export type FlushStopCause = { heldBy: HeldBy } | { googleRefusal: string };
 
 // "uncovered": the send had no --confirm; "mismatched": the sheet or plan changed since the dry run.
 export type HeldBy = "uncovered" | "mismatched";
@@ -54,14 +41,6 @@ export function refusedStoppedOutcome(
   googleRefusal: string,
 ): FlushStoppedOutcome {
   return stoppedOutcome({ landedFlushes }, { googleRefusal });
-}
-
-// A send whose Fill Row IDs flush threw, after the flushes it counted landed.
-export function fillFailedStoppedOutcome(
-  landedFlushes: number,
-  fillFailure: string,
-): FlushStoppedOutcome {
-  return stoppedOutcome({ landedFlushes }, { fillFailure });
 }
 
 // One stopped at the first flush landed nothing.
