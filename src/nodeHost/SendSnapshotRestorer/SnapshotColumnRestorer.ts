@@ -4,6 +4,7 @@ import type {
   TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type { GoogleCellData } from "../FlushClassifier/flushClassifierTypes.ts";
+import type { SnapshotAfter } from "../flushSnapshotPlan.ts";
 import type { SnapshotCell, SnapshotColumn } from "../SendSnapshotTaker.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
@@ -25,6 +26,15 @@ export interface DuplicateRowId extends Pick<
   sheetRows: number[];
 }
 
+// A saved cell that holds neither what the send left there nor what it held before, so writing it back would lose a later change.
+export interface ChangedCell extends ColumnLabel {
+  rowId: string;
+  // 1-based, as the sheet shows it.
+  sheetRow: number;
+  sent: SnapshotAfter;
+  now: SheetValue;
+}
+
 // A tab as it stands now, each column from its first row.
 export interface CurrentTab {
   grid: TabGrid;
@@ -34,6 +44,8 @@ export interface CurrentTab {
 export interface SnapshotColumnRestorerProps {
   column: SnapshotColumn;
   colIndex: number;
+  // The column's values now, from the tab's first row.
+  values: SheetValue[];
   // Each row ID in the Table's body now, with every row index holding it.
   rowIndexesById: Map<string, number[]>;
 }
@@ -49,14 +61,16 @@ interface RowTarget {
   value: SheetValue;
 }
 
-// One saved column put back where it stands now: each saved cell onto the row holding its row ID.
+// One saved column put back where it stands now: each saved cell onto the row holding its row ID, unless it changed since the send.
 export class SnapshotColumnRestorer {
   private column: SnapshotColumn;
   private colIndex: number;
+  private values: SheetValue[];
   private rowIndexesById: Map<string, number[]>;
   constructor(props: SnapshotColumnRestorerProps) {
     this.column = props.column;
     this.colIndex = props.colIndex;
+    this.values = props.values;
     this.rowIndexesById = props.rowIndexesById;
   }
   static init(props: SnapshotColumnRestorerProps): SnapshotColumnRestorer {
@@ -71,6 +85,18 @@ export class SnapshotColumnRestorer {
       return [{ tabTitle, table, rowId, sheetRows }];
     });
   }
+  get changedCells(): ChangedCell[] {
+    const { tabTitle, header } = this.column;
+    return this.column.cells.flatMap((cell) => {
+      const rowIndex = this._landing(cell);
+      if (rowIndex === undefined) return [];
+      const now = this.values[rowIndex] ?? "";
+      if (!isChanged(cell, now)) return [];
+      const { rowId, after: sent } = cell;
+      return [{ tabTitle, header, rowId, sheetRow: rowIndex + 1, sent, now }];
+    });
+  }
+  // A changed cell is left as it is.
   restore(): ColumnRestoreResult {
     const targets: RowTarget[] = [];
     const homelessRows: HomelessRow[] = [];
@@ -78,7 +104,9 @@ export class SnapshotColumnRestorer {
     for (const cell of this.column.cells) {
       const rowIndex = this._landing(cell);
       if (rowIndex !== undefined) {
-        targets.push({ rowIndex, value: cell.before });
+        if (!isChanged(cell, this.values[rowIndex] ?? "")) {
+          targets.push({ rowIndex, value: cell.before });
+        }
       } else if (cell.before !== "") {
         homelessRows.push({ tabTitle, header, row: `row ID ${cell.rowId}` });
       }
@@ -123,6 +151,23 @@ export class SnapshotColumnRestorer {
         fields: "userEnteredValue",
       },
     }));
+  }
+}
+
+// A cell holding what it held before the send loses nothing to the restore; one whose send left a value no plan shows can't be shown unchanged.
+function isChanged({ before, after }: SnapshotCell, now: SheetValue): boolean {
+  if (now === before) return false;
+  switch (after.kind) {
+    case "value":
+      return now !== after.value;
+    case "deleted":
+      return now !== "";
+    case "unknown":
+      return true;
+    default: {
+      const exhaustive: never = after;
+      throw new Error(`Unknown snapshot after: ${JSON.stringify(exhaustive)}`);
+    }
   }
 }
 

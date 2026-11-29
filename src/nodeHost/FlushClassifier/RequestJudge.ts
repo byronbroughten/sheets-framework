@@ -4,6 +4,7 @@ import type {
   BoundedRange,
   CellAfter,
   CellChange,
+  CellOrigin,
   GoogleGridRange,
   GridCell,
   HeldCellChange,
@@ -88,9 +89,9 @@ export class RequestJudge {
   }
   write(writes: CellWrite[]): this {
     for (const { cell, after } of writes) {
-      const origin = this.tracker.resolve(cell);
-      if (origin.kind === "read") {
-        this.written.push({ origin: origin.cell, after });
+      const readCell = readCellUnder(this.tracker.resolve(cell));
+      if (readCell !== undefined) {
+        this.written.push({ origin: readCell, after });
       }
       this._judge(cell, after);
     }
@@ -300,6 +301,12 @@ interface JudgedCell {
 
 const notReadAfter: CellAfter = { kind: "unknown", label: "(not read)" };
 const deletedAfter: CellAfter = { kind: "deleted" };
+
+// A cell written again keeps its read cell, so the send snapshot keeps the send's last value there.
+function readCellUnder(origin: CellOrigin): GridCell | undefined {
+  if (origin.kind === "read" || origin.kind === "written") return origin.cell;
+  return undefined;
+}
 
 const dropdowns = {
   isIn(table: GoogleTable): boolean {

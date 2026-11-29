@@ -29,6 +29,8 @@ export type SnapshotAfter =
 export interface PlannedCell {
   item: HeldCellItem;
   column: HeldColumn;
+  // The read cell it stands on.
+  origin: GridCell;
   before: CellLookup;
   after: SnapshotAfter;
   rowId: CellLookup;
@@ -38,10 +40,19 @@ export interface PlannedCell {
   headValues: CellLookup[];
 }
 
-// What a send snapshot keeps from one flush: each held cell, and the held items it can't hold.
+// A cell the flush writes, by the read cell it stands on, and what the write leaves there.
+export interface PlannedWrite {
+  origin: GridCell;
+  after: SnapshotAfter;
+}
+
+// What a send snapshot keeps from one flush: each held cell, the held items it can't hold, and every write, so a cell written again keeps the send's last value.
 export interface FlushSnapshotPlan {
   cells: PlannedCell[];
   versionHistoryItems: HeldItem[];
+  writes: PlannedWrite[];
+  // The reads the origins index; a flush judged against other reads names other cells by the same indexes.
+  reads: RunReads;
 }
 
 export interface FlushSnapshotPlanProps {
@@ -72,7 +83,11 @@ export function flushSnapshotPlan({
     }
     cells.push(cell);
   }
-  return { cells, versionHistoryItems };
+  const writes = judgedFlush.writtenCells.map(({ origin, after }) => ({
+    origin,
+    after: snapshotAfter(after),
+  }));
+  return { cells, versionHistoryItems, writes, reads };
 }
 
 // Undefined where the cell's column can't be resolved from the reads, or its Table has no ID column.
@@ -92,6 +107,7 @@ function plannedCell(
   return {
     item,
     column,
+    origin,
     before:
       read.kind === "read"
         ? { kind: "known", value: ExtVal.sheetValue(read.value) }

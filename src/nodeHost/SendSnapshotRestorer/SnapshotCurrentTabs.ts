@@ -111,6 +111,7 @@ export class SnapshotCurrentTabs {
     return SnapshotColumnRestorer.init({
       column,
       colIndex,
+      values: tab.columns[colIndex] ?? [],
       rowIndexesById: rowIndexesById(tab, table, column.idColumnId),
     });
   }

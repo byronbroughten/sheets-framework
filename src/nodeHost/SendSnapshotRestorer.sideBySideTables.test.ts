@@ -110,6 +110,7 @@ function restoreOver(
     spreadsheetId: "spreadsheet-under-test",
     transport: fakeSheetsHttpTransport(fake),
     snapshot: { columns: [column], versionHistoryItems: [] },
+    isLeavingChanged: false,
   }).restore();
 }
 

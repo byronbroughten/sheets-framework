@@ -70,7 +70,12 @@ export class EnteredDataGate {
     this.flushes = [];
     this.versionHistoryItems = [];
     this.landedFlushes = 0;
-    this.latestSnapshotPlan = { cells: [], versionHistoryItems: [] };
+    this.latestSnapshotPlan = {
+      cells: [],
+      versionHistoryItems: [],
+      writes: [],
+      reads: this.judgedReads.reads,
+    };
   }
   static init(props: EnteredDataGateProps): EnteredDataGate {
     return new EnteredDataGate(props);

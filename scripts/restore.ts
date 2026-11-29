@@ -1,7 +1,12 @@
 // `sheets-framework restore`: puts a send's snapshot back on the package's spreadsheet. See docs/how-it-runs/chore-dry-run.md.
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
+import type { SheetValue } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import type { SnapshotAfter } from "../src/nodeHost/flushSnapshotPlan.ts";
 import type { SnapshotRestore } from "../src/nodeHost/SendSnapshotRestorer.ts";
-import type { ColumnLabel } from "../src/nodeHost/SendSnapshotRestorer/SnapshotColumnRestorer.ts";
+import type {
+  ChangedCell,
+  ColumnLabel,
+} from "../src/nodeHost/SendSnapshotRestorer/SnapshotColumnRestorer.ts";
 import { liveTransport } from "./nodeHost.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
@@ -10,8 +15,13 @@ import {
   snapshotTarget,
 } from "./SnapshotFolder.ts";
 
-const usage = `Usage: npm run restore -- <snapshot>
-  <snapshot>  the snapshot file a send's undo line names`;
+const restoreFlags = {
+  leaveChanged: "--leave-changed",
+} as const;
+
+const usage = `Usage: npm run restore -- <snapshot> [${restoreFlags.leaveChanged}]
+  <snapshot>  the snapshot file a send's undo line names
+  ${restoreFlags.leaveChanged}  restore every cell unchanged since the send, and leave the changed ones as they are`;
 
 // A test's stand-in for Google.
 export interface RestoreStandIn {
@@ -21,16 +31,24 @@ export interface RestoreStandIn {
 interface RestoreRunnerProps {
   sheetsConfig: SheetsConfig;
   snapshotPath: string | undefined;
+  isLeavingChanged: boolean;
   transport: SheetsHttpTransport;
 }
 
 export class RestoreRunner {
   readonly sheetsConfig: SheetsConfig;
   readonly snapshotPath: string | undefined;
+  readonly isLeavingChanged: boolean;
   readonly transport: SheetsHttpTransport;
-  constructor({ sheetsConfig, snapshotPath, transport }: RestoreRunnerProps) {
+  constructor({
+    sheetsConfig,
+    snapshotPath,
+    isLeavingChanged,
+    transport,
+  }: RestoreRunnerProps) {
     this.sheetsConfig = sheetsConfig;
     this.snapshotPath = snapshotPath;
+    this.isLeavingChanged = isLeavingChanged;
     this.transport = transport;
   }
   static init(
@@ -41,6 +59,7 @@ export class RestoreRunner {
     return new RestoreRunner({
       sheetsConfig,
       snapshotPath: argv.find((arg) => !arg.startsWith("--")),
+      isLeavingChanged: argv.includes(restoreFlags.leaveChanged),
       transport: standIn?.transport ?? liveTransport(),
     });
   }
@@ -63,9 +82,10 @@ export class RestoreRunner {
       spreadsheetId: this.sheetsConfig.spreadsheetId,
       transport: this.transport,
       snapshot: file.snapshot,
+      isLeavingChanged: this.isLeavingChanged,
     }).restore();
     console.log(restoreLines(restore).join("\n"));
-    if (restore.kind === "stopped") process.exitCode = 1;
+    if (restore.kind !== "restored") process.exitCode = 1;
   }
   // A snapshot of another target's spreadsheet would land on the wrong one.
   _snapshotFile(path: string): SavedSnapshotFile {
@@ -80,7 +100,7 @@ export class RestoreRunner {
 }
 
 function restoreLines(restore: SnapshotRestore): string[] {
-  if (restore.kind === "stopped") {
+  if (restore.kind === "duplicateRowIds") {
     return [
       "RESTORE STOPPED — nothing was written. Two or more rows hold each of these row IDs, so restore can't tell which row a saved value belongs on:",
       ...restore.duplicateRowIds.map(
@@ -90,8 +110,20 @@ function restoreLines(restore: SnapshotRestore): string[] {
       "Give each of those rows its own row ID, then rerun the restore.",
     ];
   }
-  const { restoredColumns, recreatedColumns, goneColumns, homelessRows } =
-    restore;
+  if (restore.kind === "changedCells") {
+    return [
+      "RESTORE STOPPED — nothing was written. These cells changed since the send, and restoring them would overwrite the change:",
+      ...restore.changedCells.map(changedCellLine),
+      `Rerun with ${restoreFlags.leaveChanged} to restore the rest and leave these as they are.`,
+    ];
+  }
+  const {
+    restoredColumns,
+    recreatedColumns,
+    goneColumns,
+    homelessRows,
+    leftCells,
+  } = restore;
   return [
     ...section(
       "restored:",
@@ -113,11 +145,40 @@ function restoreLines(restore: SnapshotRestore): string[] {
       "left to the spreadsheet's version history, with no row to land on:",
       homelessRows.map((row) => `  ${columnLabel(row)}, ${row.row}`),
     ),
+    ...section(
+      "left as they are, changed since the send:",
+      leftCells.map(changedCellLine),
+    ),
   ];
 }
 
 function columnLabel({ tabTitle, header }: ColumnLabel): string {
   return `${tabTitle} › ${header}`;
+}
+
+function changedCellLine(cell: ChangedCell): string {
+  const { rowId, sheetRow, sent, now } = cell;
+  return `  ${columnLabel(cell)}, row ID ${rowId} (row ${sheetRow}): the send left ${sentLabel(sent)}, it holds ${valueLabel(now)} now`;
+}
+
+function sentLabel(sent: SnapshotAfter): string {
+  switch (sent.kind) {
+    case "value":
+      return valueLabel(sent.value);
+    case "deleted":
+      return "nothing, deleting the cell";
+    case "unknown":
+      return "a value its requests don't show";
+    default: {
+      const exhaustive: never = sent;
+      throw new Error(`Unknown snapshot after: ${JSON.stringify(exhaustive)}`);
+    }
+  }
+}
+
+function valueLabel(value: SheetValue): string {
+  if (value === "") return "a blank";
+  return typeof value === "string" ? `"${value}"` : String(value);
 }
 
 function section(heading: string, lines: string[]): string[] {
