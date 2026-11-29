@@ -496,7 +496,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     };
     // Grants join here only on an unstopped send; a dry run applies them after its files are built, so its configs never record a Table with no column IDs.
     // Column IDs only on an unstopped send: one minted by any other run would reach the configs but never the sheet.
-    const filledIds = isApplying ? this._applyPlan(applied) : [];
+    const filledIds = isApplying ? this._applyPlanFillingIds(applied) : [];
     const notes = this._recordUntypedColumns();
     let refetchedStop: FlushStoppedOutcome | undefined;
     if (isApplying) {
@@ -567,7 +567,8 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     ];
     // After the files are strings, so the host's gate judges what a send would write and the configs never see it.
     if (props.isHostWithholding && !props.isSending && !planned.isStopped) {
-      this._applyPlan(applied);
+      // Its filled IDs are already in rowIdsPlan, from fillPlan's read.
+      this._applyPlanFillingIds(applied);
       this._flushPlan(applied);
     }
     const landed = [...sent.filter(hasLanded(didntLand)), ...metSubjects];
@@ -784,7 +785,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.tableConfigOperator.validateHeadersInZone();
     this.columnConfigOperator.fetchHeadRows();
   }
-  private _applyPlan({
+  private _applyPlanFillingIds({
     accessChanges,
     sentTraits,
     newColumns,
@@ -1135,6 +1136,15 @@ function goneNotices({
   ];
 }
 
+// The Row ID sends ride the first flush, so they landed unless the stop came at it.
+function unlandedRowIds(
+  outcome: FlushStoppedOutcome,
+  rowIdsPlan: SyncPlanItem[],
+): SyncPlanItem[] {
+  if (outcome.kind === "stoppedBeforeSending") return rowIdsPlan;
+  return [];
+}
+
 // A check's subject is the bare Table or tab its plan line deletes.
 function referenceEffects(
   checks: SyncOutsideReferencesCheck[],
@@ -1147,13 +1157,4 @@ function referenceEffects(
   );
   if (check === undefined) return [];
   return [OutsideReferences.effect(check)];
-}
-
-// The Row ID sends ride the first flush, so they landed unless the stop came at it.
-function unlandedRowIds(
-  outcome: FlushStoppedOutcome,
-  rowIdsPlan: SyncPlanItem[],
-): SyncPlanItem[] {
-  if (outcome.kind === "stoppedBeforeSending") return rowIdsPlan;
-  return [];
 }

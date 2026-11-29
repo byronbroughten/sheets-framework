@@ -141,16 +141,16 @@ export class SyncRunReport {
       next: this._wroteLine,
     };
   }
+  private get _wroteLine(): string {
+    const { generatedDir, alterationsPath } = this.result;
+    return `sync wrote ${generatedDir} and ${alterationsPath}. Run npm run check, then commit them with your change.`;
+  }
   private _flushStoppedText(outcome: FlushStoppedOutcome): OutcomeText {
     return {
       resultLine: GateReport.flushStoppedLine(outcome),
       planTitle: planTitles.send,
       next: GateReport.rerunDryRunLine(this.result.command),
     };
-  }
-  private get _wroteLine(): string {
-    const { generatedDir, alterationsPath } = this.result;
-    return `sync wrote ${generatedDir} and ${alterationsPath}. Run npm run check, then commit them with your change.`;
   }
   private get _checkClause(): string {
     const { checks } = this.result;
