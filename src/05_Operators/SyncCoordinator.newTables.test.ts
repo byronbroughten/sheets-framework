@@ -312,7 +312,10 @@ describe("SyncCoordinator.run new tabs and Tables", () => {
         tabs: {
           item: {
             newTables: [
-              { name: "Payment Log", columns: [{ header: "Payee" }, { header: "ID" }] },
+              {
+                name: "Payment Log",
+                columns: [{ header: "Payee" }, { header: "ID" }],
+              },
             ],
           },
         },

@@ -1366,7 +1366,6 @@ describe("SyncRunReport, a send Google refused partway", () => {
   });
 });
 
-
 describe("SyncRunReport, a send Google refused at its first flush", () => {
   const googleRefusal = 'Table "beside" would be split.';
   const lines = render({
