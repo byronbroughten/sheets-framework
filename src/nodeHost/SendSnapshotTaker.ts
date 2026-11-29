@@ -1,3 +1,5 @@
+import { Val } from "@byronbroughten/utils/val";
+
 import {
   HttpSpreadsheet,
   type HttpSpreadsheetProps,
@@ -9,13 +11,15 @@ import type {
   HeldColumn,
   HeldItem,
 } from "./FlushClassifier/flushClassifierTypes.ts";
+import { Grid } from "./FlushClassifier/Grid.ts";
 import type { RunReads } from "./FlushClassifier/RunReads.ts";
-import type {
-  CellLookup,
-  FlushSnapshotPlan,
-  PlannedCell,
-  PlannedWrite,
-  SnapshotAfter,
+import {
+  type CellLookup,
+  type FlushSnapshotPlan,
+  type PlannedCell,
+  plannedLookups,
+  type PlannedWrite,
+  type SnapshotAfter,
 } from "./flushSnapshotPlan.ts";
 
 // One held cell by its row ID: what it held before the send's first flush that changed it, and what the send's last write to it left.
@@ -106,28 +110,29 @@ export class SendSnapshotTaker {
     const unread = [
       ...new Map(
         cells
-          .flatMap(lookupsOf)
+          .flatMap((cell) => plannedLookups(cell))
           .flatMap((lookup) => (lookup.kind === "unread" ? [lookup] : []))
-          .map((lookup) => [cellKey(lookup.cell), lookup]),
+          .map((lookup) => [Grid.cellKey(lookup.cell), lookup]),
       ).values(),
     ];
     const titles = new Map(
       cells.map(({ column }) => [column.sheetGid, column.tabTitle]),
     );
+    // Every unread lookup sits on a held column's tab.
     const values = this._cellValues(
       unread.map(({ cell }) =>
-        cellRange(titles.get(cell.sheetGid) ?? "", cell),
+        cellRange(Val.assert(titles.get(cell.sheetGid), "tab title"), cell),
       ),
     );
     const read = new Map(
       unread.map((lookup, index) => [
-        cellKey(lookup.cell),
+        Grid.cellKey(lookup.cell),
         values[index] ?? "",
       ]),
     );
     return (lookup) => {
       if (lookup.kind === "known") return lookup.value;
-      return read.get(cellKey(lookup.cell)) ?? "";
+      return read.get(Grid.cellKey(lookup.cell)) ?? "";
     };
   }
   // A cell whose row ID, column ID or ID column's ID is blank can't be keyed, so only version history undoes it.
@@ -144,7 +149,7 @@ export class SendSnapshotTaker {
     // The first flush to change a cell saw what it held before the send.
     if (kept !== undefined) {
       kept.after = planned.after;
-      this.cellsByOrigin.set(cellKey(planned.origin), kept);
+      this.cellsByOrigin.set(Grid.cellKey(planned.origin), kept);
       return;
     }
     const cell: SnapshotCell = {
@@ -153,12 +158,12 @@ export class SendSnapshotTaker {
       after: planned.after,
     };
     column.cells.push(cell);
-    this.cellsByOrigin.set(cellKey(planned.origin), cell);
+    this.cellsByOrigin.set(Grid.cellKey(planned.origin), cell);
   }
   // A held cell the send writes again, in this flush or a later one, ends holding the last write's value.
   private _keepLastWrites(writes: PlannedWrite[]): void {
     for (const { origin, after } of writes) {
-      const kept = this.cellsByOrigin.get(cellKey(origin));
+      const kept = this.cellsByOrigin.get(Grid.cellKey(origin));
       if (kept !== undefined) kept.after = after;
     }
   }
@@ -201,20 +206,6 @@ interface ColumnKeys {
   columnId: string;
   idColumnId: string;
   value: LookupValue;
-}
-
-function lookupsOf({
-  before,
-  rowId,
-  columnId,
-  idColumnId,
-  headValues,
-}: PlannedCell): CellLookup[] {
-  return [before, rowId, columnId, idColumnId, ...headValues];
-}
-
-function cellKey({ sheetGid, rowIndex, colIndex }: GridCell): string {
-  return `${sheetGid}:${rowIndex}:${colIndex}`;
 }
 
 function cellRange(tabTitle: string, { rowIndex, colIndex }: GridCell): string {

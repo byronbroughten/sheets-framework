@@ -19,12 +19,15 @@ export class FlushTracker {
   private layers: TrackerLayer[];
   private gridSizes: Map<number, GridSize>;
   private addedTableIds: Set<string>;
+  // A row each column insert spans, as the sheet stood when it was sent.
+  private columnInsertRows: Omit<GridCell, "colIndex">[];
   // Once a request inserted, deleted, moved or cut cells, a read cell's index may no longer name the cell standing there.
   hasShiftedCells: boolean;
   constructor(gridSizes: Map<number, GridSize>) {
     this.layers = [];
     this.gridSizes = new Map(gridSizes);
     this.addedTableIds = new Set();
+    this.columnInsertRows = [];
     this.hasShiftedCells = false;
   }
   // A written cell resolves on through the write, which moves nothing, to the read cell it wrote over.
@@ -62,9 +65,23 @@ export class FlushTracker {
   isTableAdded(tableId: string): boolean {
     return this.addedTableIds.has(tableId);
   }
+  // A sheet column an earlier request inserted holds a created cell on that insert's first row.
+  isColumnInserted(sheetGid: number, colIndex: number): boolean {
+    return this.columnInsertRows.some(
+      (inserted) =>
+        inserted.sheetGid === sheetGid &&
+        this.resolve({ ...inserted, colIndex }).kind === "created",
+    );
+  }
   shift(shift: DimensionShift): this {
     if (shift.band === undefined || shift.count > 0) {
       this.grow(shift.sheetGid, shift.dimension, shift.count);
+    }
+    if (shift.dimension === "COLUMNS" && shift.count > 0) {
+      this.columnInsertRows.push({
+        sheetGid: shift.sheetGid,
+        rowIndex: shift.band?.startIndex ?? 0,
+      });
     }
     this.layers.push(new ShiftLayer(shift));
     this.hasShiftedCells = true;
@@ -88,10 +105,10 @@ export class FlushTracker {
     return this;
   }
   write(cells: GridCell[]): this {
-    const written = new Set(cells.map(cellKey));
+    const written = new Set(cells.map((cell) => Grid.cellKey(cell)));
     this.layers.push(
       inPlace((cell) =>
-        written.has(cellKey(cell)) ? { kind: "written" } : cell,
+        written.has(Grid.cellKey(cell)) ? { kind: "written" } : cell,
       ),
     );
     return this;
@@ -117,10 +134,6 @@ export class FlushTracker {
     this.addedTableIds.add(tableId);
     return this;
   }
-}
-
-function cellKey(cell: GridCell): string {
-  return [cell.sheetGid, cell.rowIndex, cell.colIndex].join(":");
 }
 
 // A request that changes what cells hold but moves none, so a range stands where it stood.

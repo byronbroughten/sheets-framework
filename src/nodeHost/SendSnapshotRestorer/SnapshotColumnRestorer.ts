@@ -17,7 +17,7 @@ export interface HomelessRow extends ColumnLabel {
 }
 
 // A saved cell's row ID that two or more rows hold now, so restore can't tell which row its value belongs on.
-export interface DuplicateRowId extends Pick<
+export interface DuplicatedSavedRowId extends Pick<
   SnapshotColumn,
   "tabTitle" | "table"
 > {
@@ -76,7 +76,7 @@ export class SnapshotColumnRestorer {
   static init(props: SnapshotColumnRestorerProps): SnapshotColumnRestorer {
     return new SnapshotColumnRestorer(props);
   }
-  get duplicateRowIds(): DuplicateRowId[] {
+  get duplicateRowIds(): DuplicatedSavedRowId[] {
     const { tabTitle, table } = this.column;
     return this.column.cells.flatMap(({ rowId }) => {
       const rowIndexes = this.rowIndexesById.get(rowId) ?? [];

@@ -87,12 +87,14 @@ export class SnapshotFolder {
     return SendSnapshotFile.init({
       path: join(this.dir, fileNameOf({ takenAt, target, command })),
       dir: this.dir,
-      target,
-      command,
-      takenAt,
-      keptUntil: new Date(
-        now.getTime() + keptDays * dayMilliseconds,
-      ).toISOString(),
+      heading: {
+        target,
+        command,
+        takenAt,
+        keptUntil: new Date(
+          now.getTime() + keptDays * dayMilliseconds,
+        ).toISOString(),
+      },
       keptDays,
       restoreScript: this.restoreScript,
       invokedFrom: invokedFrom(),

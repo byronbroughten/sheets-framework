@@ -21,6 +21,7 @@ import {
   loadDropdownStyleReset,
   loadFrameworkConfigs,
 } from "./packageLoader.ts";
+import type { SendSnapshotFile } from "./SendSnapshotFile.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
   printSnapshotNotice,
@@ -140,9 +141,10 @@ export class SyncRunner {
     const intendedState = await generatedDir.loadIntendedState();
     const previousIdNameMap = generatedDir.loadPreviousIdNameMap();
     // Every send keeps one, written before each of its flushes.
-    const snapshotFile = this.isSending
-      ? this.snapshotFolder.open({ target, command: "sync" })
-      : undefined;
+    let snapshotFile: SendSnapshotFile | undefined;
+    if (this.isSending) {
+      snapshotFile = this.snapshotFolder.open({ target, command: "sync" });
+    }
     // The previous configs say which Tables have API access.
     // No app endpoints: they may name columns the configs being regenerated don't have yet.
     const host = await startNodeHost({

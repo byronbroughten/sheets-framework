@@ -298,6 +298,27 @@ describe("SyncCoordinator.run an entry on the ID column", () => {
       }),
     );
   });
+
+  it("sends it beside a revoke of the Table's API access, deleting the column", () => {
+    const service = seedFixture();
+    const headerRow = (): unknown[] =>
+      service.grid.sheet(itemGid).values()[
+        expectedSheetLayout.tableHeaderRowIndex
+      ] ?? [];
+    expect(headerRow()).toContain("ID");
+
+    const { result } = runItem({
+      isSending: true,
+      alterations: {
+        tables: {
+          item: { letApiAccess: false, columns: { id: { deleted: true } } },
+        },
+      } as PendingAlterations,
+    });
+
+    expect(result).toMatchObject({ outcome: { kind: "sent" } });
+    expect(headerRow()).not.toContain("ID");
+  });
 });
 
 // Two Tables on one tab, each built alone; neither holds a cell of the other.

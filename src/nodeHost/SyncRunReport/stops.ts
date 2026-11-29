@@ -312,7 +312,7 @@ function duplicateRowIdsBlock(
     ...indent(2, [
       ...duplicateRowIds.lines(stop),
       "A send keys every row it touches by its row ID, so this run sends nothing.",
-      "Give each of those rows its own row ID, or clear the copies so the send fills them, then rerun.",
+      duplicateRowIds.fixLine("rerun"),
       "The entries stay in alterations.ts.",
     ]),
   ];

@@ -12,7 +12,7 @@ import type {
   JudgedFlush,
   WrittenCell,
 } from "./FlushClassifier/flushClassifierTypes.ts";
-import type { RunReads } from "./FlushClassifier/RunReads.ts";
+import type { ReadValue, RunReads } from "./FlushClassifier/RunReads.ts";
 import { isHeldCellItem } from "./heldGroups.ts";
 
 // A value the run's reads hold, or the cell the send snapshot reads for it just before the flush.
@@ -64,6 +64,17 @@ export interface FlushSnapshotPlanProps {
   hasShiftedCells: boolean;
 }
 
+// Every value a planned cell is kept by.
+export function plannedLookups({
+  before,
+  rowId,
+  columnId,
+  idColumnId,
+  headValues,
+}: PlannedCell): CellLookup[] {
+  return [before, rowId, columnId, idColumnId, ...headValues];
+}
+
 export function flushSnapshotPlan({
   reads,
   judgedFlush,
@@ -108,10 +119,7 @@ function plannedCell(
     item,
     column,
     origin,
-    before:
-      read.kind === "read"
-        ? { kind: "known", value: ExtVal.sheetValue(read.value) }
-        : { kind: "unread", cell: origin },
+    before: lookupFrom(read, origin),
     after: snapshotAfter(after),
     rowId: rowIdLookup(lookupOf(reads, idCell), idCell, writtenCells),
     columnId: lookup(columnIdRowIndex),
@@ -123,7 +131,10 @@ function plannedCell(
 }
 
 function lookupOf(reads: RunReads, cell: GridCell): CellLookup {
-  const read = reads.valueAt(cell);
+  return lookupFrom(reads.valueAt(cell), cell);
+}
+
+function lookupFrom(read: ReadValue, cell: GridCell): CellLookup {
   if (read.kind === "unread") return { kind: "unread", cell };
   return { kind: "known", value: ExtVal.sheetValue(read.value) };
 }
@@ -167,14 +178,6 @@ function snapshotAfter(after: CellAfter): SnapshotAfter {
   }
 }
 
-function hasUnread({
-  before,
-  rowId,
-  columnId,
-  idColumnId,
-  headValues,
-}: PlannedCell): boolean {
-  return [before, rowId, columnId, idColumnId, ...headValues].some(
-    (lookup) => lookup.kind === "unread",
-  );
+function hasUnread(cell: PlannedCell): boolean {
+  return plannedLookups(cell).some((lookup) => lookup.kind === "unread");
 }

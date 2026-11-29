@@ -31,6 +31,10 @@ const dimensionKeys = {
 } as const;
 
 export const Grid = {
+  // One string per cell, for a Set or Map key.
+  cellKey({ sheetGid, rowIndex, colIndex }: GridCell): string {
+    return `${sheetGid}:${rowIndex}:${colIndex}`;
+  },
   cellAt(
     coordinate: GoogleGridCoordinate,
     rowOffset: number,

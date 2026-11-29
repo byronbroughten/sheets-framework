@@ -6,7 +6,10 @@ import { Val } from "@byronbroughten/utils/val";
 import type { SheetPropertiesFetchOptions } from "../00_Source/RawSource/RawSource.ts";
 import { SpreadsheetSchema } from "../01_SpreadsheetSchema/configReaders/SpreadsheetSchema.ts";
 import type { TableName } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
-import type { TableDuplicateRowIds } from "../01_SpreadsheetSchema/duplicateRowIds.ts";
+import {
+  duplicateRowIds,
+  type TableDuplicateRowIds,
+} from "../01_SpreadsheetSchema/duplicateRowIds.ts";
 import type { FindReplaceProps } from "../02_SpreadsheetRaw/ClassTypes/StateRaw.ts";
 import { SpreadsheetRaw } from "../02_SpreadsheetRaw/SpreadsheetRaw.ts";
 import { SpreadsheetIdentified } from "../03_SpreadsheetIdentified/SpreadsheetIdentified.ts";
@@ -232,11 +235,12 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
       table.column("id").prepFetchFull();
     }
     this.fetchAllPrepped();
-    return tables.flatMap((table): TableDuplicateRowIds[] => {
-      const rowIds = table.column("id").raw.duplicateRowIds();
-      if (rowIds.length === 0) return [];
-      return [{ table: table.tableName, rowIds }];
-    });
+    return duplicateRowIds.held(
+      tables.map((table) => ({
+        table: table.tableName,
+        rowIds: table.column("id").raw.duplicateRowIds(),
+      })),
+    );
   }
   private _tableWithIdPrefix(
     tableName: SheetNameWithIdColumn,

@@ -68,13 +68,14 @@ export class ChoreRunner {
     this.snapshotFolder = snapshotFolder;
     this.standIn = standIn;
     // Every send keeps one, written before each of its flushes.
-    this.snapshotFile =
-      isSending && choreName !== undefined
-        ? snapshotFolder.open({
-            target: snapshotTarget(sheetsConfig),
-            command: `chore ${choreName}`,
-          })
-        : undefined;
+    if (isSending && choreName !== undefined) {
+      this.snapshotFile = snapshotFolder.open({
+        target: snapshotTarget(sheetsConfig),
+        command: `chore ${choreName}`,
+      });
+    } else {
+      this.snapshotFile = undefined;
+    }
   }
   static init(
     sheetsConfig: SheetsConfig,
@@ -178,13 +179,13 @@ export class ChoreRunner {
   }
   // Puts the requests in the snapshot file each flush already wrote, then prints the undo line; a send that flushed nothing has no snapshot.
   async _keepSnapshot(host: NodeHost): Promise<void> {
+    const { snapshotFile } = this;
+    if (snapshotFile === undefined) return;
     try {
-      printSnapshotNotice(
-        await this.snapshotFile?.finish(this._planText(host)),
-      );
+      printSnapshotNotice(await snapshotFile.finish(this._planText(host)));
     } catch (error) {
       console.log(
-        `\nThe requests didn't reach the send snapshot ${this.snapshotFile?.path}, which still holds what the send changed: ${error.message}`,
+        `\n${snapshotFile.unfinishedText("The requests", error.message)}`,
       );
       process.exitCode = 1;
     }
@@ -260,7 +261,7 @@ export class ChoreRunner {
       duplicates.flatMap((table) => duplicateRowIds.lines(table)).join("\n"),
     );
     console.log(
-      `Give each of those rows its own row ID, or clear the copies so the send fills them, then rerun npm run chore ${this.choreName}.`,
+      duplicateRowIds.fixLine(`rerun npm run chore ${this.choreName}`),
     );
     process.exitCode = 1;
   }

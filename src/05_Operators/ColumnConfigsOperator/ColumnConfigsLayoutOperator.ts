@@ -13,6 +13,7 @@ import type {
   NewColumnHeadCells,
 } from "../../02_SpreadsheetRaw/ClassTypes/StateRaw.ts";
 import { ColumnConfigsBaseOperator } from "../ClassBases/ColumnConfigsBaseOperator.ts";
+import type { ColumnIdentity } from "./ApiColumnIdentities.ts";
 import { TableColumnOrder } from "./TableColumnOrder.ts";
 
 export interface MintedNewColumn extends PlannedNewColumn {
@@ -84,19 +85,23 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
     }
     return this;
   }
+  // Resolved while the Tables still have API access, since a revoke in the same run drops them from the identities.
+  deletedColumns(sent: IntendedTrait[]): ColumnIdentity[] {
+    return this.apiColumnIdentities
+      .sentColumnTraits(sent, "deleted")
+      .map(({ tableId, columnId }) => ({ tableId, columnId }));
+  }
   // Rightmost first on each Table, so a delete's index isn't moved by the ones queued before it.
   // Then the inserts, each at its index once those deletes land.
   updateDeletionsAndInserts(
-    sent: IntendedTrait[],
+    deleted: ColumnIdentity[],
     minted: MintedNewColumn[],
   ): this {
     const { apiColumnIdentities } = this;
-    const deletions = apiColumnIdentities
-      .sentColumnTraits(sent, "deleted")
-      .map(({ tableId, columnId }) => ({
-        tableId,
-        colIndex: apiColumnIdentities.colIndexOf(tableId, columnId),
-      }));
+    const deletions = deleted.map(({ tableId, columnId }) => ({
+      tableId,
+      colIndex: apiColumnIdentities.colIndexOf(tableId, columnId),
+    }));
     deletions.sort((first, second) => second.colIndex - first.colIndex);
     for (const { tableId, colIndex } of deletions) {
       this.ss.raw.table(tableId).deleteColumn(colIndex);
@@ -146,9 +151,7 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
     groupMoves,
   }: ColumnMovesProps): PlannedColumnMove[] {
     const deleted = new Set(
-      this.apiColumnIdentities
-        .sentColumnTraits(sent, "deleted")
-        .map(({ columnId }) => columnId),
+      this.deletedColumns(sent).map(({ columnId }) => columnId),
     );
     // One order per Table, so each move is indexed in the layout the earlier ones leave.
     const orders = new Map<string, TableColumnOrder>();
