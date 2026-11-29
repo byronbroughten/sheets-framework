@@ -14,31 +14,43 @@ const savedColumn = {
   tabTitle: "Value Types",
   header: "Text",
   columnId: "c:vty:text",
-  values: ["Apple"],
+  tableId: "1234",
 };
 
-function seededSnapshot(column: Record<string, unknown>): string {
+function seededSnapshot(snapshot: Record<string, unknown>): string {
   const name = "snapshot-seeded.json";
   const contents = {
     target: "dev",
     command: "chore overwrite",
     takenAt: "2026-11-25T12:00:00.000Z",
     plan: "",
-    snapshot: { columns: [column], fingerprints: [] },
+    snapshot,
   };
   writeFileSync(join(snapshotsFolder(), name), JSON.stringify(contents));
   return name;
 }
 
 describe("readSnapshotFile", () => {
-  it("refuses a file whose saved column has no tableId, naming version history as its undo", () => {
-    const name = seededSnapshot(savedColumn);
+  it("refuses a file from before cells were keyed by row ID, naming version history as its undo", () => {
+    const name = seededSnapshot({
+      columns: [{ ...savedColumn, values: ["Apple"] }],
+      fingerprints: [],
+      versionHistoryItems: [],
+    });
     expect(() => readSnapshotFile(name)).toThrow(
-      "snapshot-seeded.json predates the snapshot's Table IDs, so restore can't place its columns; the spreadsheet's version history undoes that send.",
+      "snapshot-seeded.json predates the snapshot's row-ID keys, so restore can't place its cells; the spreadsheet's version history undoes that send.",
     );
   });
-  it("reads a file whose saved columns each carry a tableId", () => {
-    const name = seededSnapshot({ ...savedColumn, tableId: "1234" });
+  it("reads a file whose saved columns each carry a tableId and their cells", () => {
+    const name = seededSnapshot({
+      columns: [
+        {
+          ...savedColumn,
+          cells: [{ rowId: "r:vty:apple", before: "Apple", after: "" }],
+        },
+      ],
+      versionHistoryItems: [],
+    });
     expect(readSnapshotFile(name).command).toBe("chore overwrite");
   });
 });

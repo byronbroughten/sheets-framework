@@ -3,17 +3,26 @@ import type {
   TabGrid,
   TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
-import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import type { GoogleCellData } from "../FlushClassifier/flushClassifierTypes.ts";
-import type { SnapshotColumn } from "../SendSnapshotTaker.ts";
+import type { SnapshotCell, SnapshotColumn } from "../SendSnapshotTaker.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export type ColumnLabel = Pick<SnapshotColumn, "tabTitle" | "header">;
 
-// A saved value whose row is gone, named by its row ID or, on a Table without one, its sheet row.
+// A saved value whose row ID no row holds now.
 export interface HomelessRow extends ColumnLabel {
   row: string;
+}
+
+// A saved cell's row ID that two or more rows hold now, so restore can't tell which row its value belongs on.
+export interface DuplicateRowId extends Pick<
+  SnapshotColumn,
+  "tabTitle" | "table"
+> {
+  rowId: string;
+  // 1-based, as the sheet shows them.
+  sheetRows: number[];
 }
 
 // A tab as it stands now, each column from its first row.
@@ -22,20 +31,11 @@ export interface CurrentTab {
   columns: SheetValue[][];
 }
 
-// The ID column before the send and now.
-export interface RowIds {
-  before: SheetValue[];
-  now: SheetValue[];
-}
-
 export interface SnapshotColumnRestorerProps {
   column: SnapshotColumn;
-  // The Table the column stands in now.
-  table: TabTable;
   colIndex: number;
-  // Undefined where rows match by position: a Table without an ID column, or a tab whose rows didn't move.
-  rowIds: RowIds | undefined;
-  preSendRowCount: number;
+  // Each row ID in the Table's body now, with every row index holding it.
+  rowIndexesById: Map<string, number[]>;
 }
 
 export interface ColumnRestoreResult {
@@ -49,41 +49,38 @@ interface RowTarget {
   value: SheetValue;
 }
 
-// One saved column put back where it stands now: each saved row onto the row it lands on.
+// One saved column put back where it stands now: each saved cell onto the row holding its row ID.
 export class SnapshotColumnRestorer {
   private column: SnapshotColumn;
-  private table: TabTable;
   private colIndex: number;
-  private rowIds: RowIds | undefined;
-  private preSendRowCount: number;
+  private rowIndexesById: Map<string, number[]>;
   constructor(props: SnapshotColumnRestorerProps) {
     this.column = props.column;
-    this.table = props.table;
     this.colIndex = props.colIndex;
-    this.rowIds = props.rowIds;
-    this.preSendRowCount = props.preSendRowCount;
+    this.rowIndexesById = props.rowIndexesById;
   }
   static init(props: SnapshotColumnRestorerProps): SnapshotColumnRestorer {
     return new SnapshotColumnRestorer(props);
+  }
+  get duplicateRowIds(): DuplicateRowId[] {
+    const { tabTitle, table } = this.column;
+    return this.column.cells.flatMap(({ rowId }) => {
+      const rowIndexes = this.rowIndexesById.get(rowId) ?? [];
+      if (rowIndexes.length < 2) return [];
+      const sheetRows = rowIndexes.map((rowIndex) => rowIndex + 1);
+      return [{ tabTitle, table, rowId, sheetRows }];
+    });
   }
   restore(): ColumnRestoreResult {
     const targets: RowTarget[] = [];
     const homelessRows: HomelessRow[] = [];
     const { tabTitle, header } = this.column;
-    const dataStart =
-      this.column.columnIdRowIndex + tableLayout.headerZoneDepth;
-    const landings = this._landings(dataStart);
-    for (
-      let rowIndex = dataStart;
-      rowIndex < this.preSendRowCount;
-      rowIndex++
-    ) {
-      const value = this.column.values[rowIndex] ?? "";
-      const { landing, row } = landings(rowIndex);
-      if (landing !== undefined) {
-        targets.push({ rowIndex: landing, value });
-      } else if (value !== "") {
-        homelessRows.push({ tabTitle, header, row });
+    for (const cell of this.column.cells) {
+      const rowIndex = this._landing(cell);
+      if (rowIndex !== undefined) {
+        targets.push({ rowIndex, value: cell.before });
+      } else if (cell.before !== "") {
+        homelessRows.push({ tabTitle, header, row: `row ID ${cell.rowId}` });
       }
     }
     return {
@@ -92,29 +89,9 @@ export class SnapshotColumnRestorer {
       requests: this._cellWrites(targets),
     };
   }
-  // Where each saved row lands now, by row ID or by position, and how a homeless one is named.
-  // By position the Table's last row ends the tab, not the grid's, as a live tab keeps spare blank rows below its Table.
-  private _landings(
-    dataStart: number,
-  ): (rowIndex: number) => { landing: number | undefined; row: string } {
-    const { rowIds, table } = this;
-    if (rowIds === undefined) {
-      return (rowIndex) => ({
-        landing: rowIndex < table.range.endRowIndex ? rowIndex : undefined,
-        row: `row ${rowIndex + 1}`,
-      });
-    }
-    const rowIndexesNow = rowIndexesById(rowIds.now, dataStart);
-    return (rowIndex) => {
-      const rowId = rowIds.before[rowIndex] ?? "";
-      if (rowId === "") {
-        return { landing: undefined, row: `row ${rowIndex + 1}` };
-      }
-      return {
-        landing: rowIndexesNow.get(String(rowId)),
-        row: `row ID ${rowId}`,
-      };
-    };
+  private _landing({ rowId }: SnapshotCell): number | undefined {
+    const rowIndexes = this.rowIndexesById.get(rowId) ?? [];
+    return rowIndexes.length === 1 ? rowIndexes[0] : undefined;
   }
   // One updateCells per run of consecutive rows, so a row no saved value lands on is left alone.
   private _cellWrites(targets: RowTarget[]): GoogleRequest[] {
@@ -155,18 +132,6 @@ export function tableOf(
   { tableId }: SnapshotColumn,
 ): TabTable | undefined {
   return tab.grid.tables.find((table) => table.tableId === tableId);
-}
-
-function rowIndexesById(
-  rowIds: SheetValue[],
-  dataStart: number,
-): Map<string, number> {
-  return rowIds.reduce((byId, rowId, rowIndex) => {
-    if (rowIndex >= dataStart && rowId !== "") {
-      byId.set(String(rowId), rowIndex);
-    }
-    return byId;
-  }, new Map<string, number>());
 }
 
 // A value as values:batchGet gave it under FORMULA, entered again; a blank clears the cell.

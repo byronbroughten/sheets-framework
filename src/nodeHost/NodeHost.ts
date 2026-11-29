@@ -29,6 +29,8 @@ export interface NodeHostProps {
   log: (message: string) => void;
   // Sync and chores pass one; without it, every flush goes out unclassified.
   enteredDataGate?: EnteredDataGateProps;
+  // Given the send snapshot before each gated flush goes out, to keep it where a send's undo is read from; the Node half supplies it, since src/ takes no Node API.
+  keepSnapshot?: (snapshot: SendSnapshot) => void;
 }
 
 // The framework's second host — Sheets only, in Node. See docs/how-it-runs/node-host.md.
@@ -42,6 +44,7 @@ export class NodeHost {
   private log: (message: string) => void;
   private sentRequests: GoogleRequest[];
   private sendSnapshotTaker: SendSnapshotTaker;
+  private keepSnapshot: ((snapshot: SendSnapshot) => void) | undefined;
   constructor(props: NodeHostProps) {
     this.configs = props.configs;
     this.endpoints = props.endpoints ?? {};
@@ -55,6 +58,7 @@ export class NodeHost {
       spreadsheetId: props.spreadsheetId,
       transport: props.transport,
     });
+    this.keepSnapshot = props.keepSnapshot;
   }
   static init(props: NodeHostProps): NodeHost {
     return new NodeHost(props);
@@ -83,9 +87,9 @@ export class NodeHost {
     installRawSource(this.googleSheetsAPI);
     return this;
   }
-  // What the send's held items changed, read just before each flush that held them, and the post-send fingerprints; undefined when nothing was held.
-  sendSnapshot(): SendSnapshot | undefined {
-    return this.sendSnapshotTaker.finished();
+  // What the send's flushes changed so far, keyed by row ID and column ID; undefined before its first flush.
+  get sendSnapshot(): SendSnapshot | undefined {
+    return this.sendSnapshotTaker.snapshot;
   }
   private _gateFlush(
     requests: GoogleRequest[],
@@ -96,9 +100,10 @@ export class NodeHost {
     gate?.classify(requests);
     if (this.isDryRun) return {};
     if (gate === undefined) return send();
-    // The gate calls this only once a token covers the flush, so a refused flush takes no snapshot.
+    // The gate calls this only once a token covers the flush, so a refused flush takes no snapshot; a keep that throws stops the flush.
     return gate.flush(() => {
-      this.sendSnapshotTaker.capture(gate.snapshotPlan);
+      const { snapshot } = this.sendSnapshotTaker.capture(gate.snapshotPlan);
+      if (snapshot !== undefined) this.keepSnapshot?.(snapshot);
       return send();
     });
   }

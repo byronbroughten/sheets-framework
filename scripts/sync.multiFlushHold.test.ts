@@ -135,7 +135,9 @@ describe("a sync whose deletion flush follows a non-empty flush", () => {
       columns: [
         expect.objectContaining({
           columnId: "c:itm:requiredCount",
-          values: expect.arrayContaining([1]),
+          cells: [
+            { rowId: "r:itm:fixture", before: 1, after: { kind: "deleted" } },
+          ],
         }),
       ],
     });

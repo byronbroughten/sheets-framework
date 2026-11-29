@@ -6,8 +6,11 @@ import type {
   CellChange,
   GoogleGridRange,
   GridCell,
+  HeldCellChange,
+  HeldCellItem,
   HeldItem,
   RequestVerb,
+  WrittenCell,
 } from "./flushClassifierTypes.ts";
 import type { FlushTracker } from "./FlushTracker.ts";
 import { Grid } from "./Grid.ts";
@@ -38,6 +41,8 @@ export class RequestJudge {
   private verb: RequestVerb;
   private dropdownStyleReset: DropdownStyleReset;
   private held: HeldItem[];
+  private heldChanges: HeldCellChange[];
+  private written: WrittenCell[];
   constructor(props: RequestJudgeProps) {
     this.reads = props.reads;
     this.tracker = props.tracker;
@@ -45,9 +50,17 @@ export class RequestJudge {
     this.verb = props.verb;
     this.dropdownStyleReset = props.dropdownStyleReset;
     this.held = [];
+    this.heldChanges = [];
+    this.written = [];
   }
   get heldItems(): HeldItem[] {
     return [...this.held];
+  }
+  get heldCellChanges(): HeldCellChange[] {
+    return [...this.heldChanges];
+  }
+  get writtenCells(): WrittenCell[] {
+    return [...this.written];
   }
   // Undefined, and held as unmeasured, when an open bound meets a tab no read sized.
   bounded(range: GoogleGridRange): BoundedRange | undefined {
@@ -74,7 +87,13 @@ export class RequestJudge {
     return { kind: "value", value: read.value };
   }
   write(writes: CellWrite[]): this {
-    writes.forEach(({ cell, after }) => this._judge(cell, after));
+    for (const { cell, after } of writes) {
+      const origin = this.tracker.resolve(cell);
+      if (origin.kind === "read") {
+        this.written.push({ origin: origin.cell, after });
+      }
+      this._judge(cell, after);
+    }
     this.tracker.write(writes.map(({ cell }) => cell));
     return this;
   }
@@ -236,12 +255,15 @@ export class RequestJudge {
   private _holdChange({ origin, read, after }: JudgedCell): void {
     const heldCell = this.reads.heldCell(origin);
     if (read.kind === "unread") {
-      this.held.push({
-        kind: "unreadCell",
-        requestIndex: this.requestIndex,
-        verb: this.verb,
-        cell: heldCell,
-      });
+      this._holdCellItem(
+        {
+          kind: "unreadCell",
+          requestIndex: this.requestIndex,
+          verb: this.verb,
+          cell: heldCell,
+        },
+        { origin, read, after },
+      );
       return;
     }
     const before = read.value;
@@ -249,13 +271,20 @@ export class RequestJudge {
     if (after.kind === "value" && ExtVal.isEqual(after.value, before)) {
       return;
     }
-    this.held.push({
-      kind: "enteredData",
-      requestIndex: this.requestIndex,
-      verb: this.verb,
-      cell: heldCell,
-      change: cellChange(ExtVal.label(before), after),
-    });
+    this._holdCellItem(
+      {
+        kind: "enteredData",
+        requestIndex: this.requestIndex,
+        verb: this.verb,
+        cell: heldCell,
+        change: cellChange(ExtVal.label(before), after),
+      },
+      { origin, read, after },
+    );
+  }
+  private _holdCellItem(item: HeldCellItem, judged: JudgedCell): void {
+    this.held.push(item);
+    this.heldChanges.push({ item, ...judged });
   }
 }
 

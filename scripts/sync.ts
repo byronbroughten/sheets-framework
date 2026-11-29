@@ -47,7 +47,7 @@ interface SyncRunnerProps {
   standIn: SyncStandIn | undefined;
 }
 
-// A run with what its held send says of its snapshot, when it says anything.
+// A run with what its send says of its snapshot, when it says anything.
 interface KeptSyncRun extends SyncRun {
   snapshotNotice?: SnapshotNotice;
 }
@@ -102,12 +102,6 @@ export class SyncRunner {
   get target(): string {
     return snapshotTarget(this.sheetsConfig);
   }
-  // A confirmed or forced send.
-  get isHeldSend(): boolean {
-    const isConfirmed = this.heldFile.confirmToken !== undefined;
-    const isForced = this.forcedTraits.length > 0;
-    return this.isSending && (isConfirmed || isForced);
-  }
   async run(): Promise<void> {
     const synced = await this._sync();
     const { result, files, snapshotNotice } = synced;
@@ -145,6 +139,10 @@ export class SyncRunner {
     // Loaded before the host starts, as the configs are, so a broken alterations.ts costs no setup.
     const intendedState = await generatedDir.loadIntendedState();
     const previousIdNameMap = generatedDir.loadPreviousIdNameMap();
+    // Every send keeps one, written before each of its flushes.
+    const snapshotFile = this.isSending
+      ? this.snapshotFolder.open({ target, command: "sync" })
+      : undefined;
     // The previous configs say which Tables have API access.
     // No app endpoints: they may name columns the configs being regenerated don't have yet.
     const host = await startNodeHost({
@@ -156,17 +154,14 @@ export class SyncRunner {
         confirmedList: this.heldFile.confirmedList,
         forcedTraits: this.forcedTraits,
       },
+      keepSnapshot:
+        snapshotFile && ((snapshot) => snapshotFile.write(snapshot)),
       transport: standIn?.transport,
     });
     const { SyncCoordinator } =
       await import("../src/05_Operators/SyncCoordinator.ts");
     const dropdownStyleReset = await loadDropdownStyleReset(this.sheetsConfig);
-    const keeper = SyncSnapshotKeeper.init({
-      host,
-      snapshotFolder: this.snapshotFolder,
-      target,
-      isHeldSend: this.isHeldSend,
-    });
+    const keeper = SyncSnapshotKeeper.init({ host, snapshotFile });
     let run: SyncRun;
     try {
       run = SyncCoordinator.init().run({

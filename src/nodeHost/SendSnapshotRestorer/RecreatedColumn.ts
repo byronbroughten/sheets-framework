@@ -35,10 +35,7 @@ export class RecreatedColumn {
       endRowIndex: table.range.endRowIndex,
       colIndex: column.colIndex,
     };
-    this.headValues = column.values.slice(
-      column.columnIdRowIndex,
-      column.columnIdRowIndex + tableLayout.headerZoneDepth,
-    );
+    this.headValues = column.headValues;
   }
   static init(props: RecreatedColumnProps): RecreatedColumn {
     return new RecreatedColumn(props);

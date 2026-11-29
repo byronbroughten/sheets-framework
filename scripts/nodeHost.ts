@@ -15,7 +15,7 @@ import type {
 import type { Configs } from "../src/01_SpreadsheetSchema/configReaders/configRegister.ts";
 import type { Endpoints } from "../src/06_API/Endpoints.ts";
 import type { EnteredDataGateProps } from "../src/nodeHost/EnteredDataGate.ts";
-import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
+import type { NodeHost, NodeHostProps } from "../src/nodeHost/NodeHost.ts";
 import { loadDropdownStyleReset } from "./packageLoader.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 
@@ -184,6 +184,7 @@ export async function startNodeHost({
   configs,
   endpoints,
   enteredDataGate,
+  keepSnapshot,
   transport = liveTransport(),
 }: {
   isDryRun: boolean;
@@ -191,6 +192,7 @@ export async function startNodeHost({
   configs: Configs;
   endpoints?: Endpoints;
   enteredDataGate?: EnteredDataGateTerms;
+  keepSnapshot?: NodeHostProps["keepSnapshot"];
   // A test's stand-in for Google; the live one otherwise.
   transport?: SheetsHttpTransport;
 }): Promise<NodeHost> {
@@ -203,6 +205,7 @@ export async function startNodeHost({
     isDryRun,
     log: (message) => console.log(`  log: ${message}`),
     enteredDataGate: await gateProps(sheetsConfig, enteredDataGate),
+    keepSnapshot,
   }).ensureGlobals();
 }
 

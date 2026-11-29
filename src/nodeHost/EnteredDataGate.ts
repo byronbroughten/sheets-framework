@@ -70,7 +70,7 @@ export class EnteredDataGate {
     this.flushes = [];
     this.versionHistoryItems = [];
     this.landedFlushes = 0;
-    this.latestSnapshotPlan = { columns: [], versionHistoryItems: [] };
+    this.latestSnapshotPlan = { cells: [], versionHistoryItems: [] };
   }
   static init(props: EnteredDataGateProps): EnteredDataGate {
     return new EnteredDataGate(props);
@@ -97,15 +97,16 @@ export class EnteredDataGate {
     }
     const { judgedReads } = this;
     const hasShiftedCells = judgedReads.tracker.hasShiftedCells;
-    const items = FlushClassifier.init({
+    const judgedFlush = FlushClassifier.init({
       judgedReads,
       requests,
       dropdownStyleReset: this.dropdownStyleReset,
       forcedTraits: [],
-    }).heldItems();
+    }).judgedFlush();
+    const items = judgedFlush.heldItems;
     this.latestSnapshotPlan = flushSnapshotPlan({
       reads: judgedReads.reads,
-      items,
+      judgedFlush,
       forcedTraits: this.flushes.length === 0 ? this.forcedTraits : [],
       hasShiftedCells,
     });
