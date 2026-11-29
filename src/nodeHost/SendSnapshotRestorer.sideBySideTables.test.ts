@@ -95,9 +95,10 @@ function savedColumn(
     header: column.header,
     colIndex,
     columnIdRowIndex: 0,
-    idColIndex: undefined,
     columnId: column.columnId,
-    values: [column.columnId, "", "", column.header, column.value],
+    idColumnId: "",
+    headValues: [column.columnId, "", "", column.header],
+    cells: [],
   };
 }
 
@@ -108,8 +109,7 @@ function restoreOver(
   return SendSnapshotRestorer.init({
     spreadsheetId: "spreadsheet-under-test",
     transport: fakeSheetsHttpTransport(fake),
-    snapshot: { columns: [column], fingerprints: [], versionHistoryItems: [] },
-    isForced: false,
+    snapshot: { columns: [column], versionHistoryItems: [] },
   }).restore();
 }
 

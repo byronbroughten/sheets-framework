@@ -16,6 +16,7 @@ import {
 } from "../src/testSupport/valueTypesTableSheet.ts";
 import {
   choreSheetsConfig,
+  type ConfirmedSend,
   confirmedSendOver,
   srcModule,
 } from "./choreFixture.ts";
@@ -95,14 +96,11 @@ export const overwrite = {
 async function overwritingSend(
   tableCase: TableCase,
   rows: ValueTypesBodyRow[] = bodyRows,
-  spareRowCount = 0,
-): Promise<SentCase> {
-  const sheet = valueTypesTableSheet(rows, tableCase);
-  const spareRows = Array.from({ length: spareRowCount }, () => []);
+): Promise<SentCase & Pick<ConfirmedSend, "sent">> {
   const fake = stubSheetsService({
-    sheets: [{ ...sheet, rows: [...(sheet.rows ?? []), ...spareRows] }],
+    sheets: [valueTypesTableSheet(rows, tableCase)],
   });
-  const { restore } = await confirmedSendOver({
+  const { sent, restore } = await confirmedSendOver({
     sheetsConfig: choreSheetsConfig({
       name: "overwrite",
       source: overwriteChoreSource(tableCase, rows),
@@ -110,7 +108,7 @@ async function overwritingSend(
     transport: fakeSheetsHttpTransport(fake),
     chore: "overwrite",
   });
-  return { fake, restore };
+  return { fake, sent, restore };
 }
 
 function columnValues(
@@ -174,17 +172,18 @@ describe("restore of an overwriting send's snapshot", () => {
     expect(output).toContain("restored:");
   });
 
-  it("puts each saved column back on its rows, matched by position, on a Table without an ID column", async () => {
-    const { fake, restore } = await overwritingSend(withoutRowIds);
+  it("leaves a Table without an ID column to version history, since no row can be keyed", async () => {
+    const { fake, sent, restore } = await overwritingSend(withoutRowIds);
 
-    const { exitCode } = await restore();
+    await restore();
 
-    expect(exitCode).toBeUndefined();
+    expect(sent.output).toContain(
+      "undone only by the spreadsheet's version history:",
+    );
     expect(columnValues(fake, withoutRowIds, "stringValue")).toEqual([
-      "Apple",
-      "Pear",
+      "Overwritten",
+      "Overwritten",
     ]);
-    expect(columnValues(fake, withoutRowIds, "checkbox")).toEqual([true, true]);
   });
 
   it("lists no recreated column when no column was deleted", async () => {
@@ -197,45 +196,36 @@ describe("restore of an overwriting send's snapshot", () => {
     );
   });
 
-  it("puts a saved row with a blank row ID back by position when no row moved", async () => {
-    const { fake, restore } = await overwritingSend(withRowIds, [
+  it("leaves a row with no row ID to version history, as the send's undo lines say, and restores the rest", async () => {
+    const { fake, sent, restore } = await overwritingSend(withRowIds, [
       { id: "r:vty:apple", stringValue: "Apple", checkbox: true },
       { stringValue: "Pear", checkbox: true },
     ]);
 
-    const { output, exitCode } = await restore();
+    await restore();
 
-    expect(exitCode).toBeUndefined();
+    expect(sent.output).toContain(
+      [
+        "undone only by the spreadsheet's version history:",
+        "  valueTypes › String value  the send overwrites or deletes entered data in 1 cell:",
+        `    row ${topDataRowIndex + 2}  ""Pear""  → ""Overwritten""`,
+      ].join("\n"),
+    );
     expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
       "Apple",
-      "Pear",
+      "Overwritten",
     ]);
-    expect(output).not.toContain("left to the spreadsheet's version history");
   });
 });
 
 describe("restore when rows moved since the send", () => {
-  it("writes nothing, exits nonzero and lists the changed tab", async () => {
-    const { fake, restore } = await overwritingSend(withRowIds);
-    edit(fake, [insertRowAbove(topDataRowIndex)]);
-    const before = fake.grid.sheet(valueTypesGid).values();
-
-    const { output, exitCode } = await restore();
-
-    expect(exitCode).toBe(1);
-    expect(output).toContain("RESTORE STOPPED");
-    expect(output).toContain("  Value Types");
-    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(before);
-  });
-
-  it("restores anyway with --force, each value onto its row ID's new row", async () => {
+  it("puts each value onto its row ID's new row", async () => {
     const { fake, restore } = await overwritingSend(withRowIds);
     edit(fake, [insertRowAbove(topDataRowIndex)]);
 
-    const { output, exitCode } = await restore(["--force"]);
+    const { exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(output).toContain("restored anyway");
     expect(columnValues(fake, withRowIds, "id")).toEqual([
       null,
       "r:vty:apple",
@@ -252,7 +242,7 @@ describe("restore when rows moved since the send", () => {
     const { fake, restore } = await overwritingSend(withRowIds);
     edit(fake, [deleteRow(topDataRowIndex)]);
 
-    const { output } = await restore(["--force"]);
+    const { output } = await restore();
 
     expect(columnValues(fake, withRowIds, "stringValue")).toEqual(["Pear"]);
     expect(output).toContain(
@@ -260,45 +250,36 @@ describe("restore when rows moved since the send", () => {
     );
     expect(output).toContain("row ID r:vty:apple");
   });
+});
 
-  it("lists a saved row past the Table's last row as left to version history, on a Table without an ID column", async () => {
-    const { fake, restore } = await overwritingSend(withoutRowIds);
-    edit(fake, [deleteRow(topDataRowIndex + 1)]);
-
-    const { output } = await restore(["--force"]);
-
-    expect(columnValues(fake, withoutRowIds, "stringValue")).toEqual(["Apple"]);
-    expect(output).toContain(`row ${topDataRowIndex + 2}`);
-  });
-
-  it("lists a saved row past the Table's last row as left to version history, never writing it onto a spare blank row below the Table", async () => {
-    const { fake, restore } = await overwritingSend(withoutRowIds, bodyRows, 5);
-    edit(fake, [deleteRow(topDataRowIndex + 1)]);
-    const rowCountBefore = fake.grid.sheet(valueTypesGid).rowCount;
-
-    const { output } = await restore(["--force"]);
-
-    const stringValues = columnValues(fake, withoutRowIds, "stringValue");
-    expect(stringValues[0]).toBe("Apple");
-    expect(stringValues).not.toContain("Pear");
-    expect(columnValues(fake, withoutRowIds, "checkbox")).toEqual([
-      true,
-      ...stringValues.slice(1).map(() => null),
+describe("restore when rows it would write share a row ID", () => {
+  it("writes nothing, exits nonzero and names the row ID and its rows", async () => {
+    const { fake, restore } = await overwritingSend(withRowIds);
+    // A person copied Apple's row ID onto Pear's row.
+    edit(fake, [
+      writeCell(topDataRowIndex + 1, colOf(withRowIds, "id"), {
+        stringValue: "r:vty:apple",
+      }),
     ]);
-    expect(fake.grid.sheet(valueTypesGid).rowCount).toBe(rowCountBefore);
+    const before = fake.grid.sheet(valueTypesGid).values();
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain("RESTORE STOPPED — nothing was written.");
     expect(output).toContain(
-      "left to the spreadsheet's version history, with no row to land on:",
+      `RESTORE STOPPED — nothing was written. Two or more rows hold each of these row IDs, so restore can't tell which row a saved value belongs on:\n  Value Types › valueTypes › r:vty:apple (rows ${topDataRowIndex + 1}, ${topDataRowIndex + 2})\nGive each`,
     );
-    expect(output).toContain(`row ${topDataRowIndex + 2}`);
+    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(before);
   });
 });
 
 describe("restore when a saved column's tab is gone", () => {
-  it("lists each of its columns as not restored, with --force", async () => {
+  it("lists each of its columns as not restored", async () => {
     const { fake, restore } = await overwritingSend(withRowIds);
     edit(fake, [{ deleteSheet: { sheetId: valueTypesGid } }]);
 
-    const { output, exitCode } = await restore(["--force"]);
+    const { output, exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
     expect(output).toContain("not restored, its tab or Table is gone:");

@@ -10,7 +10,10 @@ import { SheetIndex } from "../00_Source/RawSource/SheetIndex.ts";
 import { installedConfigs } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
 import type { ForcedTrait } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { fakeSheetsHttpTransport } from "../testSupport/fakeSheetsHttpTransport.ts";
-import { stubSheetsService } from "../testSupport/fakeSheetsService.ts";
+import {
+  type FakeSheetsService,
+  stubSheetsService,
+} from "../testSupport/fakeSheetsService.ts";
 import {
   type FakeBodyRow,
   type FakeTableColumn,
@@ -20,12 +23,13 @@ import type { ConfirmedList, HeldList } from "./EnteredDataGate.ts";
 import { GateReport } from "./GateReport.ts";
 import { heldGroups } from "./heldGroups.ts";
 import { NodeHost } from "./NodeHost.ts";
+import type { SendSnapshot } from "./SendSnapshotTaker.ts";
 
 const spreadsheetId = "spreadsheet-under-test";
 const gateTarget = "app:spreadsheet-under-test";
 
 // The Widget Table, where the layout puts it: column IDs in row 0, header in row 3, data from row 4.
-const widget = { gid: 0, title: "Widget", endRow: 6 };
+const widget = { gid: 0, title: "Widget", endRow: 7 };
 const widgetColumns = {
   id: { columnId: "col-id", header: "ID" },
   name: { columnId: "col-name", header: "Name" },
@@ -34,9 +38,11 @@ const widgetColumns = {
 };
 type WidgetColumn = keyof typeof widgetColumns;
 const widgetColumnNames: WidgetColumn[] = ["id", "name", "amount", "note"];
+// The third row has no row ID yet.
 const widgetBodyRows: FakeBodyRow<WidgetColumn>[] = [
   { id: "row-1", name: "Sprocket", amount: 1200 },
   { id: "row-2", name: "Gizmo", amount: 50, note: "late" },
+  { name: "Doohickey", amount: 3 },
 ];
 const versionHistoryLine =
   "undone only by the spreadsheet's version history: the send snapshot can't hold it";
@@ -47,7 +53,7 @@ function widgetCol(column: WidgetColumn): number {
   return widgetColumnNames.indexOf(column);
 }
 
-function seedFake(blankColumnIds: WidgetColumn[]) {
+function seedFake(blankColumnIds: WidgetColumn[]): FakeSheetsService {
   const columnConfigs: Record<WidgetColumn, FakeTableColumn> = {
     ...widgetColumns,
   };
@@ -78,6 +84,8 @@ interface SnapshotCase {
   isColumnIdRowUnread?: boolean;
   // Columns whose column-ID cell is blank on the sheet.
   blankColumnIds?: WidgetColumn[];
+  // Given the snapshot before each flush; a throw stops that flush.
+  keepSnapshot?: (snapshot: SendSnapshot) => void;
 }
 
 interface HostSeed {
@@ -86,17 +94,28 @@ interface HostSeed {
   snapshotCase: SnapshotCase;
 }
 
+interface SeededHost {
+  host: NodeHost;
+  fake: FakeSheetsService;
+  // Every request URL the host sent, reads included.
+  urls: string[];
+}
+
 function seedHost({
   isDryRun,
   confirmedList,
   snapshotCase,
-}: HostSeed): NodeHost {
-  return NodeHost.init({
+}: HostSeed): SeededHost {
+  const fake = seedFake(snapshotCase.blankColumnIds ?? []);
+  const answer = fakeSheetsHttpTransport(fake);
+  const urls: string[] = [];
+  const host = NodeHost.init({
     configs: installedConfigs(),
     spreadsheetId,
-    transport: fakeSheetsHttpTransport(
-      seedFake(snapshotCase.blankColumnIds ?? []),
-    ),
+    transport: (request) => {
+      urls.push(request.url);
+      return answer(request);
+    },
     isDryRun,
     log: vi.fn(),
     enteredDataGate: {
@@ -106,7 +125,9 @@ function seedHost({
       forcedTraits: snapshotCase.forcedTraits,
       hash: (input) => `hash(${input})`,
     },
+    keepSnapshot: snapshotCase.keepSnapshot,
   });
+  return { host, fake, urls };
 }
 
 function readWidget(api: GoogleSheetsAPI, isColumnIdRowUnread = false): void {
@@ -140,8 +161,8 @@ function runFlushes(
   }
 }
 
-function dryRun(snapshotCase: SnapshotCase) {
-  const host = seedHost({
+function dryRun(snapshotCase: SnapshotCase): NodeHost {
+  const { host } = seedHost({
     isDryRun: true,
     confirmedList: undefined,
     snapshotCase,
@@ -170,13 +191,17 @@ function dryRunHeldText(snapshotCase: SnapshotCase): string {
 // A dry run for the token, then the send it covers, given the held list as the held file keeps it.
 function confirmedSend(snapshotCase: SnapshotCase) {
   const { token, flushes } = dryRunHeldList(snapshotCase);
-  const host = seedHost({
+  const seeded = seedHost({
     isDryRun: false,
     confirmedList: { token, flushes },
     snapshotCase,
   });
-  runFlushes(host, snapshotCase);
-  return { snapshot: host.sendSnapshot() };
+  runFlushes(seeded.host, snapshotCase);
+  return {
+    ...seeded,
+    snapshot: seeded.host.sendSnapshot,
+    batchGets: seeded.urls.filter((url) => url.includes("/values:batchGet")),
+  };
 }
 
 function writeCell(
@@ -232,66 +257,49 @@ const replaceSprocket: GoogleRequest = {
 const overwriteScratch = writeCell(scratch.gid, 0, 0, {
   stringValue: "gone",
 });
+// Gizmo's note, one column left of where the read saw it once the Name column is deleted.
+const overwriteShiftedNote = writeCell(widget.gid, 5, widgetCol("amount"), {
+  stringValue: "early",
+});
 
-// The Widget tab as the fixture seeds it, blank cells as batchGet gives them.
-const blankRow = widgetColumnNames.map(() => "");
-const seededRows: unknown[][] = [
-  widgetColumnNames.map((column) => widgetColumns[column].columnId),
-  blankRow,
-  blankRow,
-  widgetColumnNames.map((column) => widgetColumns[column].header),
-  ...widgetBodyRows.map((row) =>
-    widgetColumnNames.map((column) => row[column] ?? ""),
-  ),
-];
-
-function seededColumn(colIndex: number): unknown[] {
-  return seededRows.map((row) => row[colIndex]);
-}
-
-function seededFingerprints(colIndexes: number[]): unknown[][] {
-  return seededRows.map((row) => colIndexes.map((index) => row[index]));
-}
+const widgetTable = {
+  sheetGid: widget.gid,
+  tabTitle: widget.title,
+  table: widget.title,
+  tableId: `fake-table-${widget.gid}`,
+  columnIdRowIndex: 0,
+  idColumnId: "col-id",
+};
 
 describe("NodeHost.sendSnapshot", () => {
-  it("holds an overwritten column whole by its column ID, with its Table's ID, and fingerprints the tab before and after the send", () => {
-    const { snapshot } = confirmedSend({
+  it("holds an overwritten cell by its row ID and column ID, with what it held and what the send wrote, from the run's reads alone", () => {
+    const { snapshot, batchGets } = confirmedSend({
       flushes: [[overwriteSprocket, noteSprocket]],
     });
 
-    expect(snapshot?.columns).toEqual([
-      {
-        sheetGid: widget.gid,
-        tabTitle: widget.title,
-        table: widget.title,
-        tableId: `fake-table-${widget.gid}`,
-        header: "Amount",
-        columnId: "col-amount",
-        colIndex: widgetCol("amount"),
-        columnIdRowIndex: 0,
-        idColIndex: widgetCol("id"),
-        values: seededColumn(widgetCol("amount")),
-      },
-    ]);
-    const fingerprintCols = [
-      widgetCol("id"),
-      widgetCol("name"),
-      widgetCol("note"),
-    ];
-    const before = seededFingerprints(fingerprintCols);
-    expect(snapshot?.fingerprints).toEqual([
-      {
-        sheetGid: widget.gid,
-        tabTitle: widget.title,
-        colIndexes: fingerprintCols,
-        before,
-        after: before.with(4, ["row-1", "Sprocket", "memo"]),
-      },
-    ]);
-    expect(snapshot?.versionHistoryItems).toEqual([]);
+    expect(snapshot).toEqual({
+      columns: [
+        {
+          ...widgetTable,
+          header: "Amount",
+          columnId: "col-amount",
+          colIndex: widgetCol("amount"),
+          headValues: ["col-amount", "", "", "Amount"],
+          cells: [
+            {
+              rowId: "row-1",
+              before: 1200,
+              after: { kind: "value", value: 900 },
+            },
+          ],
+        },
+      ],
+      versionHistoryItems: [],
+    });
+    expect(batchGets).toEqual([]);
   });
 
-  it("holds a deleted column's values, head rows and position, so it can be recreated", () => {
+  it("holds a deleted column's cells and head rows, so it can be recreated", () => {
     const { snapshot } = confirmedSend({ flushes: [[deleteNoteColumn]] });
 
     expect(snapshot?.columns).toEqual([
@@ -299,17 +307,13 @@ describe("NodeHost.sendSnapshot", () => {
         header: "Note",
         columnId: "col-note",
         colIndex: widgetCol("note"),
-        values: seededColumn(widgetCol("note")),
+        headValues: ["col-note", "", "", "Note"],
+        cells: [{ rowId: "row-2", before: "late", after: { kind: "deleted" } }],
       }),
-    ]);
-    expect(snapshot?.fingerprints[0]?.colIndexes).toEqual([
-      widgetCol("id"),
-      widgetCol("name"),
-      widgetCol("amount"),
     ]);
   });
 
-  it("holds each column as it stood before the first flush that changes it", () => {
+  it("keeps a later flush's cells in the column an earlier flush's cells began", () => {
     const { snapshot } = confirmedSend({
       flushes: [
         [overwriteSprocket],
@@ -317,28 +321,65 @@ describe("NodeHost.sendSnapshot", () => {
       ],
     });
 
-    expect(snapshot?.columns.map(({ values }) => values)).toEqual([
-      seededColumn(widgetCol("amount")),
+    expect(snapshot?.columns.map(({ cells }) => cells)).toEqual([
+      [
+        { rowId: "row-1", before: 1200, after: { kind: "value", value: 900 } },
+        { rowId: "row-2", before: 50, after: { kind: "value", value: 1 } },
+      ],
     ]);
   });
 
-  it("names a later flush's held cell as undone only by version history once an earlier flush shifted columns", () => {
-    // Gizmo's note, one column left of where the read saw it.
-    const overwriteShiftedNote = writeCell(widget.gid, 5, widgetCol("amount"), {
-      stringValue: "early",
-    });
-
+  it("keeps a later flush's held cell after an earlier flush shifted columns, keyed by the IDs the reads saw", () => {
     const { snapshot } = confirmedSend({
       flushes: [[deleteNameColumn], [overwriteShiftedNote]],
     });
 
-    expect(snapshot?.columns.map(({ header }) => header)).toEqual(["Name"]);
+    expect(
+      snapshot?.columns.map(({ header, cells }) => [header, cells]),
+    ).toEqual([
+      [
+        "Name",
+        [
+          { rowId: "row-1", before: "Sprocket", after: { kind: "deleted" } },
+          { rowId: "row-2", before: "Gizmo", after: { kind: "deleted" } },
+        ],
+      ],
+      [
+        "Note",
+        [
+          {
+            rowId: "row-2",
+            before: "late",
+            after: { kind: "value", value: "early" },
+          },
+        ],
+      ],
+    ]);
     expect(snapshot?.versionHistoryItems).toEqual([
       expect.objectContaining({
         kind: "enteredData",
-        cell: expect.objectContaining({ column: "Note" }),
+        cell: expect.objectContaining({
+          column: "Name",
+          row: { sheetRow: 7, nameValue: "Doohickey" },
+        }),
       }),
     ]);
+  });
+
+  it("keys a row whose row ID read blank on the ID the same flush fills", () => {
+    const { snapshot } = confirmedSend({
+      flushes: [
+        [
+          writeCell(widget.gid, 6, widgetCol("id"), { stringValue: "row-3" }),
+          writeCell(widget.gid, 6, widgetCol("amount"), { numberValue: 4 }),
+        ],
+      ],
+    });
+
+    expect(snapshot?.columns.map(({ cells }) => cells)).toEqual([
+      [{ rowId: "row-3", before: 3, after: { kind: "value", value: 4 } }],
+    ]);
+    expect(snapshot?.versionHistoryItems).toEqual([]);
   });
 
   it("names a findReplace and a cell no Table read covers as undone only by version history", () => {
@@ -371,11 +412,7 @@ describe("NodeHost.sendSnapshot", () => {
     expect(groups[0]).not.toHaveProperty("isUndoneOnlyByVersionHistory");
   });
 
-  it("names in the dry run a held column whose column ID is blank and a held cell in a flush after a column shift, as the snapshot leaves them to version history", () => {
-    // Gizmo's note, one column left of where the read saw it.
-    const overwriteShiftedNote = writeCell(widget.gid, 5, widgetCol("amount"), {
-      stringValue: "early",
-    });
+  it("names in the dry run a held column whose column ID is blank as undone only by version history, and a held cell after a column shift as kept", () => {
     const snapshotCase = {
       flushes: [[overwriteSprocket, deleteNameColumn], [overwriteShiftedNote]],
       blankColumnIds: ["amount"],
@@ -392,22 +429,19 @@ describe("NodeHost.sendSnapshot", () => {
     expect(text).toContain(
       [
         "Widget › Note  the send overwrites or deletes entered data in 1 cell:",
-        `  ${versionHistoryLine}`,
-      ].join("\n"),
-    );
-    expect(text).toContain(
-      [
-        "Widget › Name  the send overwrites or deletes entered data in 2 cells:",
-        "  row-1  ",
+        '  row-2  ""late""  → ""early""',
       ].join("\n"),
     );
     const { snapshot } = confirmedSend(snapshotCase);
-    expect(snapshot?.columns.map(({ header }) => header)).toEqual(["Name"]);
+    expect(snapshot?.columns.map(({ header }) => header)).toEqual([
+      "Name",
+      "Note",
+    ]);
     expect(
       snapshot?.versionHistoryItems.map((item) =>
         "cell" in item ? item.cell.column : item.kind,
       ),
-    ).toEqual(["Amount", "Note"]);
+    ).toEqual(["Amount", "Name"]);
   });
 
   it("names in the dry run a held cell whose column can't be resolved, as no read covered its tab, as the snapshot leaves it to version history", () => {
@@ -431,7 +465,23 @@ describe("NodeHost.sendSnapshot", () => {
     ]);
   });
 
-  it("keeps a column whose column-ID cell the run never read, and the send leaves it to version history when that cell is blank", () => {
+  it("reads the column-ID cells the run never read in one batchGet, keeping the column", () => {
+    const { snapshot, batchGets } = confirmedSend({
+      flushes: [[overwriteSprocket]],
+      isColumnIdRowUnread: true,
+    });
+
+    expect(snapshot?.columns).toEqual([
+      expect.objectContaining({
+        columnId: "col-amount",
+        idColumnId: "col-id",
+        cells: [expect.objectContaining({ rowId: "row-1", before: 1200 })],
+      }),
+    ]);
+    expect(batchGets).toHaveLength(1);
+  });
+
+  it("leaves a cell to version history when the column-ID cell it reads for is blank", () => {
     const snapshotCase = {
       flushes: [[overwriteSprocket]],
       blankColumnIds: ["amount"],
@@ -449,43 +499,6 @@ describe("NodeHost.sendSnapshot", () => {
     expect(snapshot?.versionHistoryItems).toEqual([
       expect.objectContaining({
         kind: "enteredData",
-        cell: expect.objectContaining({ column: "Amount" }),
-      }),
-    ]);
-  });
-
-  it("prints a column as two groups when the snapshot holds one flush's cells and leaves another's to version history", () => {
-    // Gizmo's amount, one column left once the Name column is deleted.
-    const overwriteShiftedGizmo = writeCell(widget.gid, 5, widgetCol("name"), {
-      numberValue: 7,
-    });
-    const snapshotCase = {
-      flushes: [[overwriteSprocket, deleteNameColumn], [overwriteShiftedGizmo]],
-    } satisfies SnapshotCase;
-
-    const amountHeadings = dryRunHeldText(snapshotCase)
-      .split("\n")
-      .flatMap((line, index, lines) =>
-        line.startsWith("Widget › Amount") ? [[line, lines[index + 1]]] : [],
-      );
-
-    expect(amountHeadings).toEqual([
-      [
-        "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
-        '  row-1  "1200"  → "900"',
-      ],
-      [
-        "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
-        `  ${versionHistoryLine}`,
-      ],
-    ]);
-    const { snapshot } = confirmedSend(snapshotCase);
-    expect(snapshot?.columns.map(({ header }) => header)).toEqual([
-      "Amount",
-      "Name",
-    ]);
-    expect(snapshot?.versionHistoryItems).toEqual([
-      expect.objectContaining({
         cell: expect.objectContaining({ column: "Amount" }),
       }),
     ]);
@@ -515,20 +528,56 @@ describe("NodeHost.sendSnapshot", () => {
 
     expect(snapshot).toEqual({
       columns: [],
-      fingerprints: [],
       versionHistoryItems: [{ kind: "forcedTrait", trait }],
     });
   });
 
   it("takes none on a dry run", () => {
-    expect(
-      dryRun({ flushes: [[overwriteSprocket]] }).sendSnapshot(),
-    ).toBeUndefined();
+    expect(dryRun({ flushes: [[overwriteSprocket]] }).sendSnapshot).toBe(
+      undefined,
+    );
   });
 
-  it("takes none on a send with nothing held", () => {
-    expect(
-      confirmedSend({ flushes: [[noteSprocket]] }).snapshot,
-    ).toBeUndefined();
+  it("takes an empty one on a send with nothing held", () => {
+    expect(confirmedSend({ flushes: [[noteSprocket]] }).snapshot).toEqual({
+      columns: [],
+      versionHistoryItems: [],
+    });
+  });
+});
+
+describe("NodeHost's keepSnapshot", () => {
+  it("is given the snapshot before each flush goes out, the flush's own cells included", () => {
+    const kept: string[] = [];
+
+    confirmedSend({
+      flushes: [[overwriteSprocket], [noteSprocket]],
+      keepSnapshot: (snapshot) =>
+        kept.push(snapshot.columns.map(({ header }) => header).join()),
+    });
+
+    expect(kept).toEqual(["Amount", "Amount"]);
+  });
+
+  it("stops the flush when it throws, leaving the grid as it was", () => {
+    const { token, flushes } = dryRunHeldList({
+      flushes: [[overwriteSprocket]],
+    });
+    const { host, fake } = seedHost({
+      isDryRun: false,
+      confirmedList: { token, flushes },
+      snapshotCase: {
+        flushes: [[overwriteSprocket]],
+        keepSnapshot: () => {
+          throw new Error("The snapshot couldn't be written.");
+        },
+      },
+    });
+    const before = fake.grid.sheet(widget.gid).values();
+
+    expect(() => runFlushes(host, { flushes: [[overwriteSprocket]] })).toThrow(
+      "The snapshot couldn't be written.",
+    );
+    expect(fake.grid.sheet(widget.gid).values()).toEqual(before);
   });
 });

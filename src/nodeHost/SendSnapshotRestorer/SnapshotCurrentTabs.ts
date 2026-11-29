@@ -1,19 +1,14 @@
-import {
-  type HttpSpreadsheet,
-  type SheetValue,
-  type TabGrid,
+import type {
+  HttpSpreadsheet,
+  TabGrid,
+  TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import { colLetters } from "../colLetters.ts";
-import {
-  type SendSnapshot,
-  type SnapshotColumn,
-  type TabFingerprints,
-} from "../SendSnapshotTaker.ts";
-import { fingerprintRows } from "../SendSnapshotTaker/SnapshotTabFingerprints.ts";
+import type { SendSnapshot, SnapshotColumn } from "../SendSnapshotTaker.ts";
 import { SnapshotColumnRecreator } from "./SnapshotColumnRecreator.ts";
 import {
   type CurrentTab,
-  type RowIds,
   SnapshotColumnRestorer,
   tableOf,
 } from "./SnapshotColumnRestorer.ts";
@@ -37,7 +32,7 @@ interface TabsRecreation {
   columns: SnapshotColumn[];
 }
 
-// The snapshot's tabs as they stand now, by sheet ID. Recreating deleted columns returns a new one, so a moved-check made on the tabs as read can't see the recreated ones.
+// The snapshot's tabs as they stand now, by sheet ID. Recreating deleted columns returns a new one, so a later lookup finds each recreated column.
 export class SnapshotCurrentTabs {
   private snapshot: SendSnapshot;
   private tabs: Map<number, CurrentTab>;
@@ -53,10 +48,7 @@ export class SnapshotCurrentTabs {
     spreadsheet,
     snapshot,
   }: SnapshotCurrentTabsReadProps): SnapshotCurrentTabs {
-    const { columns, fingerprints } = snapshot;
-    const sheetGids = new Set(
-      [...columns, ...fingerprints].map(({ sheetGid }) => sheetGid),
-    );
+    const sheetGids = new Set(snapshot.columns.map(({ sheetGid }) => sheetGid));
     const grids = spreadsheet
       .tabGrids()
       .filter(
@@ -76,17 +68,6 @@ export class SnapshotCurrentTabs {
       ]),
     );
     return SnapshotCurrentTabs.init({ snapshot, tabs });
-  }
-  // A tab whose fingerprint columns differ from just after the send: rows were added, removed or reordered.
-  hasMoved(fingerprints: TabFingerprints): boolean {
-    const tab = this.tabs.get(fingerprints.sheetGid);
-    // A tab the send deleted, still gone, leaves the others to restore.
-    if ("isGoneAfterSend" in fingerprints) return tab !== undefined;
-    if (tab === undefined) return true;
-    const now = fingerprintRows(
-      fingerprints.colIndexes.map((colIndex) => tab.columns[colIndex] ?? []),
-    );
-    return JSON.stringify(now) !== JSON.stringify(fingerprints.after);
   }
   // A deleted column comes back first, so its values are written as an overwritten column's are.
   recreated(): TabsRecreation {
@@ -119,67 +100,30 @@ export class SnapshotCurrentTabs {
     };
   }
   // Undefined where the column's tab or Table, found by its recorded ID, is gone, so it couldn't be recreated.
-  columnRestorer(
-    column: SnapshotColumn,
-    movedGids: Set<number>,
-  ): SnapshotColumnRestorer | undefined {
+  columnRestorer(column: SnapshotColumn): SnapshotColumnRestorer | undefined {
     const tab = this.tabs.get(column.sheetGid);
     if (tab === undefined) return undefined;
     const table = tableOf(tab, column);
-    const colIndex = colIndexOf(tab, column.columnIdRowIndex, column.columnId);
-    if (table === undefined || colIndex === undefined) return undefined;
-    const fingerprints = this._fingerprintsOf(column.sheetGid);
-    // Fingerprints that still match mean no row moved, so position is exact, even for a row whose ID the send filled.
-    const isUnmoved =
-      fingerprints !== undefined && !movedGids.has(column.sheetGid);
+    if (table === undefined) return undefined;
+    const columnIdRowIndex = columnIdRowOf(table);
+    const colIndex = colIndexOf(tab, columnIdRowIndex, column.columnId);
+    if (colIndex === undefined) return undefined;
     return SnapshotColumnRestorer.init({
       column,
-      table,
       colIndex,
-      rowIds: isUnmoved ? undefined : this._rowIds(column, tab),
-      preSendRowCount: Math.max(
-        column.values.length,
-        fingerprints?.before.length ?? 0,
-      ),
+      rowIndexesById: rowIndexesById(tab, table, column.idColumnId),
     });
-  }
-  private _fingerprintsOf(sheetGid: number): TabFingerprints | undefined {
-    return this.snapshot.fingerprints.find(
-      (fingerprints) => fingerprints.sheetGid === sheetGid,
-    );
-  }
-  // The ID column before the send and now, found now by the column ID it had then.
-  private _rowIds(column: SnapshotColumn, tab: CurrentTab): RowIds | undefined {
-    const { idColIndex, columnIdRowIndex } = column;
-    if (idColIndex === undefined) return undefined;
-    const before = this._idColumnBefore(column.sheetGid, idColIndex);
-    const idColumnId = before[columnIdRowIndex];
-    const nowColIndex =
-      typeof idColumnId === "string" && idColumnId !== ""
-        ? colIndexOf(tab, columnIdRowIndex, idColumnId)
-        : undefined;
-    const now =
-      nowColIndex === undefined ? [] : (tab.columns[nowColIndex] ?? []);
-    return { before, now };
-  }
-  // A saved ID column, else the fingerprint column it is whenever the send left it alone.
-  private _idColumnBefore(sheetGid: number, idColIndex: number): SheetValue[] {
-    const saved = this.snapshot.columns.find(
-      (column) =>
-        column.sheetGid === sheetGid && column.colIndex === idColIndex,
-    );
-    if (saved !== undefined) return saved.values;
-    const fingerprints = this._fingerprintsOf(sheetGid);
-    const index = fingerprints?.colIndexes.indexOf(idColIndex) ?? -1;
-    // An ID column the send changed but couldn't hold: no row can be matched.
-    if (fingerprints === undefined || index === -1) return [];
-    return fingerprints.before.map((row) => row[index] ?? "");
   }
 }
 
 function tabRange({ title, rowCount, columnCount }: TabGrid): string {
   const lastColumn = colLetters(columnCount - 1);
   return `'${title.replaceAll("'", "''")}'!A1:${lastColumn}${rowCount}`;
+}
+
+// Where the Table's column IDs sit now, which rows inserted above it move.
+function columnIdRowOf(table: TabTable): number {
+  return table.range.startRowIndex - tableLayout.headRowOffsets.columnId;
 }
 
 function colIndexOf(
@@ -191,4 +135,23 @@ function colIndexOf(
     (values) => values[columnIdRowIndex] === columnId,
   );
   return colIndex === -1 ? undefined : colIndex;
+}
+
+// The Table's body rows by the row ID its ID column, found by its column ID, holds now; empty when that column is gone.
+function rowIndexesById(
+  tab: CurrentTab,
+  table: TabTable,
+  idColumnId: string,
+): Map<string, number[]> {
+  const byId = new Map<string, number[]>();
+  const idColIndex = colIndexOf(tab, columnIdRowOf(table), idColumnId);
+  if (idColIndex === undefined) return byId;
+  const rowIds = tab.columns[idColIndex] ?? [];
+  const { startRowIndex, endRowIndex } = table.range;
+  for (let rowIndex = startRowIndex + 1; rowIndex < endRowIndex; rowIndex++) {
+    const rowId = String(rowIds[rowIndex] ?? "");
+    if (rowId === "") continue;
+    byId.set(rowId, [...(byId.get(rowId) ?? []), rowIndex]);
+  }
+  return byId;
 }

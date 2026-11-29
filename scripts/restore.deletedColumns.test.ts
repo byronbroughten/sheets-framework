@@ -14,7 +14,11 @@ import {
   valueTypesGid,
   valueTypesTableSheet,
 } from "../src/testSupport/valueTypesTableSheet.ts";
-import { choreSheetsConfig, confirmedSendOver } from "./choreFixture.ts";
+import {
+  choreSheetsConfig,
+  confirmedSendOver,
+  srcModule,
+} from "./choreFixture.ts";
 import {
   colOf,
   type SentCase,
@@ -101,28 +105,14 @@ describe("restore of a deleting send's snapshot", () => {
     expect(output).not.toContain("not restored");
   });
 
-  it("recreates the column where it was on a Table without an ID column, its values matched by position", async () => {
-    const { fake, gridBefore, restore } = await deletingSend(withoutRowIds, [
-      "checkbox",
-    ]);
+  it("leaves a deleted column of a Table without an ID column to version history, recreating nothing", async () => {
+    const { fake, restore } = await deletingSend(withoutRowIds, ["checkbox"]);
+    const columnCountBefore = tableColumnCount(fake);
 
     const { exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(gridBefore);
-    expect(tableColumnCount(fake)).toBe(withoutRowIds.columnNames.length);
-  });
-
-  it("recreates the Table's first column, widening the Table again", async () => {
-    const firstName = withoutRowIds.columnNames[0] ?? "stringValue";
-    const { fake, gridBefore, restore } = await deletingSend(withoutRowIds, [
-      firstName,
-    ]);
-
-    await restore();
-
-    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(gridBefore);
-    expect(tableColumnCount(fake)).toBe(withoutRowIds.columnNames.length);
+    expect(tableColumnCount(fake)).toBe(columnCountBefore);
   });
 
   it("recreates the Table's last column, widening the Table again", async () => {
@@ -150,6 +140,57 @@ describe("restore of a deleting send's snapshot", () => {
   });
 });
 
+// Deletes String value in one flush, then overwrites Checkbox, one column left of where the read saw it, in the next.
+const deleteThenOverwriteSource = `
+import { googleRawRequest } from ${srcModule("00_Source/GoogleSheets/GoogleSheetsAPI.ts")};
+import { SpreadsheetRaw } from ${srcModule("02_SpreadsheetRaw/SpreadsheetRaw.ts")};
+
+export const shift = {
+  description: "deletes String value, then overwrites Checkbox",
+  action(ss) {
+    ss.table("valueTypes").prepFetchColumnsFull("stringValue", "checkbox");
+    ss.fetchAllPrepped();
+    ss.table("valueTypes").raw.deleteColumn(${colOf(withRowIds, "stringValue")});
+    ss.batchUpdateGSheets();
+    const raw = SpreadsheetRaw.init();
+    for (const rowIndex of [${topDataRowIndex}, ${topDataRowIndex + 1}]) {
+      const colIndex = ${colOf(withRowIds, "checkbox") - 1};
+      raw.gatherRawOperation(googleRawRequest({
+        updateCells: {
+          range: { sheetId: ${valueTypesGid}, startRowIndex: rowIndex, endRowIndex: rowIndex + 1, startColumnIndex: colIndex, endColumnIndex: colIndex + 1 },
+          rows: [{ values: [{ userEnteredValue: { boolValue: true } }] }],
+          fields: "userEnteredValue",
+        },
+      }));
+    }
+    raw.batchUpdateGSheets();
+  },
+};
+`;
+
+describe("restore of a send whose first flush shifted cells", () => {
+  it("puts back every saved cell, the later flush's included, with none left to version history", async () => {
+    const fake = stubSheetsService({
+      sheets: [valueTypesTableSheet(bodyRows, withRowIds)],
+    });
+    const gridBefore = fake.grid.sheet(valueTypesGid).values();
+    const { sent, restore } = await confirmedSendOver({
+      sheetsConfig: choreSheetsConfig({
+        name: "shift",
+        source: deleteThenOverwriteSource,
+      }),
+      transport: fakeSheetsHttpTransport(fake),
+      chore: "shift",
+    });
+
+    const { exitCode } = await restore();
+
+    expect(sent.output).not.toContain("version history");
+    expect(exitCode).toBeUndefined();
+    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(gridBefore);
+  });
+});
+
 describe("restore of a deleting send, naming what a recreated column lacks", () => {
   it("lists each recreated column under a heading leaving its type, validation and format to version history", async () => {
     const { restore } = await deletingSend(withRowIds, [
@@ -173,7 +214,7 @@ describe("restore of a deleting send, naming what a recreated column lacks", () 
 });
 
 describe("restore of a deleting send when rows moved since", () => {
-  it("recreates nothing without --force", async () => {
+  it("recreates the column with each value on the row holding its row ID", async () => {
     const { fake, restore } = await deletingSend(withRowIds, ["stringValue"]);
     fake.sheets.Spreadsheets.batchUpdate(
       {
@@ -192,14 +233,18 @@ describe("restore of a deleting send when rows moved since", () => {
       },
       "spreadsheet-under-test",
     );
-    const before = fake.grid.sheet(valueTypesGid).values();
-    const columnCountBefore = tableColumnCount(fake);
 
-    const { output, exitCode } = await restore();
+    const { exitCode } = await restore();
 
-    expect(exitCode).toBe(1);
-    expect(output).toContain("RESTORE STOPPED");
-    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(before);
-    expect(tableColumnCount(fake)).toBe(columnCountBefore);
+    expect(exitCode).toBeUndefined();
+    const stringValueCol = colOf(withRowIds, "stringValue");
+    expect(
+      fake.grid
+        .sheet(valueTypesGid)
+        .values()
+        .slice(topDataRowIndex)
+        .map((row) => row[stringValueCol]),
+    ).toEqual([null, "Apple", "Pear"]);
+    expect(tableColumnCount(fake)).toBe(withRowIds.columnNames.length);
   });
 });

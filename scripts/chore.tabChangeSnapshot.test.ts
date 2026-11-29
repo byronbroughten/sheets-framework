@@ -99,7 +99,7 @@ async function tabChangingSend(
 }
 
 describe("a chore's confirmed send that renames a tab with captured columns", () => {
-  it("writes its snapshot, with the tab's fingerprints read under its new title, and prints the undo line", async () => {
+  it("writes its snapshot, its cells keyed by row ID, and prints the undo line", async () => {
     const fake = twoTabs();
 
     const { sent, snapshot } = await tabChangingSend(
@@ -112,14 +112,14 @@ describe("a chore's confirmed send that renames a tab with captured columns", ()
     expect(fake.grid.sheet(valueTypesGid).title).toBe("Renamed Types");
     expect(snapshot).toMatchObject({
       snapshot: {
-        fingerprints: [
-          {
+        columns: [
+          expect.objectContaining({
             sheetGid: valueTypesGid,
-            after: expect.arrayContaining([
-              expect.arrayContaining(["r:vty:apple"]),
-              expect.arrayContaining(["r:vty:pear"]),
-            ]),
-          },
+            cells: [
+              expect.objectContaining({ rowId: "r:vty:apple" }),
+              expect.objectContaining({ rowId: "r:vty:pear" }),
+            ],
+          }),
         ],
       },
     });
@@ -143,7 +143,7 @@ describe("a chore's confirmed send that renames a tab with captured columns", ()
 });
 
 describe("a chore's confirmed send that deletes a tab with captured columns", () => {
-  it("writes its snapshot, with the other tab's fingerprints and every saved column, and prints the undo line", async () => {
+  it("writes its snapshot, with every saved column, and prints the undo line", async () => {
     const { sent, snapshot } = await tabChangingSend(
       twoTabs(),
       "deleteTab",
@@ -156,18 +156,6 @@ describe("a chore's confirmed send that deletes a tab with captured columns", ()
         columns: expect.arrayContaining([
           expect.objectContaining({ sheetGid: valueTypesGid }),
           expect.objectContaining({ sheetGid: itemGid }),
-        ]),
-        fingerprints: expect.arrayContaining([
-          expect.objectContaining({
-            sheetGid: valueTypesGid,
-            isGoneAfterSend: true,
-          }),
-          expect.objectContaining({
-            sheetGid: itemGid,
-            after: expect.arrayContaining([
-              expect.arrayContaining(["r:itm:second"]),
-            ]),
-          }),
         ]),
       },
     });

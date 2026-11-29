@@ -3,21 +3,27 @@ import {
   type HttpSpreadsheetProps,
   type SheetValue,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import { colLetters } from "./colLetters.ts";
 import type {
+  GridCell,
   HeldColumn,
   HeldItem,
 } from "./FlushClassifier/flushClassifierTypes.ts";
-import {
-  columnKey,
-  type FlushSnapshotPlan,
-  type PlannedColumn,
+import type {
+  CellLookup,
+  FlushSnapshotPlan,
+  PlannedCell,
+  SnapshotAfter,
 } from "./flushSnapshotPlan.ts";
-import {
-  SnapshotTabFingerprints,
-  wholeColumnRange,
-} from "./SendSnapshotTaker/SnapshotTabFingerprints.ts";
 
-// A held column as it stood before the send, head rows included, so a deleted column can be recreated where it was.
+// One held cell by its row ID: what it held before the send's first flush that changed it, and what the send's last such flush left.
+export interface SnapshotCell {
+  rowId: string;
+  before: SheetValue;
+  after: SnapshotAfter;
+}
+
+// A held column by its column ID, with where it stood and its head rows, so a deleted column can be recreated.
 export interface SnapshotColumn extends Pick<
   HeldColumn,
   | "sheetGid"
@@ -27,141 +33,164 @@ export interface SnapshotColumn extends Pick<
   | "header"
   | "colIndex"
   | "columnIdRowIndex"
-  | "idColIndex"
 > {
   columnId: string;
-  // From the tab's first row; Google trims the column's trailing blanks.
-  values: SheetValue[];
+  // The column ID of the Table's ID column, which restore finds each row by.
+  idColumnId: string;
+  // Column-ID row first.
+  headValues: SheetValue[];
+  cells: SnapshotCell[];
 }
 
-// Each row of an affected tab, read from columns the send doesn't change, before the send.
-export interface TabFingerprintsBefore extends Pick<
-  HeldColumn,
-  "sheetGid" | "tabTitle"
-> {
-  colIndexes: number[];
-  before: SheetValue[][];
-}
-
-// The same columns read again after the send.
-interface TabFingerprintsAfter extends TabFingerprintsBefore {
-  after: SheetValue[][];
-}
-
-// A tab the send deleted, so it has no rows after it.
-interface TabGoneAfterSend extends TabFingerprintsBefore {
-  isGoneAfterSend: true;
-}
-
-export type TabFingerprints = TabFingerprintsAfter | TabGoneAfterSend;
-
-// What a send changes, as it stood just before the send, and the held items only version history undoes.
+// What a send changed, keyed by row ID and column ID, and the held items only version history undoes.
 export interface SendSnapshot {
   columns: SnapshotColumn[];
-  fingerprints: TabFingerprints[];
   versionHistoryItems: HeldItem[];
 }
 
 export type SendSnapshotTakerProps = HttpSpreadsheetProps;
 
-// One snapshot per send: each column is read before the first flush that changes it.
+// A lookup's value, from the run's reads or the flush's own batchGet.
+type LookupValue = (lookup: CellLookup) => SheetValue;
+
+// One snapshot per send, grown flush by flush from the gate's reads; it reads only the cells those reads don't cover.
 export class SendSnapshotTaker {
   private spreadsheet: HttpSpreadsheet;
   private columns: SnapshotColumn[];
-  private capturedColumnKeys: Set<string>;
-  private tabFingerprints: SnapshotTabFingerprints;
   private versionHistoryItems: HeldItem[];
   private hasStarted: boolean;
   constructor(props: SendSnapshotTakerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
     this.columns = [];
-    this.capturedColumnKeys = new Set();
-    this.tabFingerprints = SnapshotTabFingerprints.init();
     this.versionHistoryItems = [];
     this.hasStarted = false;
   }
   static init(props: SendSnapshotTakerProps): SendSnapshotTaker {
     return new SendSnapshotTaker(props);
   }
-  // Called just before a covered flush goes out; a plan holding nothing takes no read.
-  capture({ columns, versionHistoryItems }: FlushSnapshotPlan): this {
-    if (columns.length === 0 && versionHistoryItems.length === 0) return this;
-    this.hasStarted = true;
-    this.versionHistoryItems.push(...versionHistoryItems);
-    const freshColumns = columns.filter(
-      ({ column }) => !this.capturedColumnKeys.has(columnKey(column)),
-    );
-    const freshRanges = freshColumns.map(({ column }) =>
-      wholeColumnRange(column.tabTitle, column.colIndex),
-    );
-    const freshValues = this.tabFingerprints.readNew(
-      columns,
-      freshRanges,
-      (ranges) => this._columnValues(ranges),
-    );
-    for (const [index, planned] of freshColumns.entries()) {
-      this._keepColumn(planned, freshValues[index] ?? []);
-    }
-    return this;
-  }
-  // Reads the fingerprint columns again after the send's last flush, each tab under its title then; undefined when the send held nothing.
-  finished(): SendSnapshot | undefined {
+  // Undefined until a flush is captured.
+  get snapshot(): SendSnapshot | undefined {
     if (!this.hasStarted) return undefined;
-    const titlesNow = this._tabTitlesNow();
-    const fingerprints = this.tabFingerprints.after(titlesNow, (ranges) =>
-      this._columnValues(ranges),
-    );
     return {
       columns: this.columns,
-      fingerprints,
       versionHistoryItems: this.versionHistoryItems,
     };
   }
-  // By sheet ID, since the send may have renamed or deleted a tab; a send that changed no tab's columns takes no read.
-  private _tabTitlesNow(): Map<number, string> {
-    if (!this.tabFingerprints.hasTabs) return new Map();
-    return new Map(
-      this.spreadsheet
-        .tabGrids()
-        .map(({ sheetGid, title }) => [sheetGid, title]),
-    );
+  // Called just before each flush of a send goes out; a batchGet only for the cells no read covered.
+  capture({ cells, versionHistoryItems }: FlushSnapshotPlan): this {
+    this.hasStarted = true;
+    this.versionHistoryItems.push(...versionHistoryItems);
+    const value = this._lookupValue(cells);
+    for (const planned of cells) this._keep(planned, value);
+    return this;
   }
-  private _keepColumn(
-    { column, items }: PlannedColumn,
-    values: SheetValue[],
-  ): void {
-    const columnId = values[column.columnIdRowIndex];
-    // RunReads.heldColumn drops a column whose ID read blank, so this guards an ID cleared after the dry run, or one the run never read.
-    if (typeof columnId !== "string" || columnId === "") {
-      this.versionHistoryItems.push(...items);
+  // One batchGet of every cell the plan's lookups left unread.
+  private _lookupValue(cells: PlannedCell[]): LookupValue {
+    const unread = [
+      ...new Map(
+        cells
+          .flatMap(lookupsOf)
+          .flatMap((lookup) => (lookup.kind === "unread" ? [lookup] : []))
+          .map((lookup) => [cellKey(lookup.cell), lookup]),
+      ).values(),
+    ];
+    const titles = new Map(
+      cells.map(({ column }) => [column.sheetGid, column.tabTitle]),
+    );
+    const values = this._cellValues(
+      unread.map(({ cell }) =>
+        cellRange(titles.get(cell.sheetGid) ?? "", cell),
+      ),
+    );
+    const read = new Map(
+      unread.map((lookup, index) => [
+        cellKey(lookup.cell),
+        values[index] ?? "",
+      ]),
+    );
+    return (lookup) => {
+      if (lookup.kind === "known") return lookup.value;
+      return read.get(cellKey(lookup.cell)) ?? "";
+    };
+  }
+  // A cell whose row ID, column ID or ID column's ID is blank can't be keyed, so only version history undoes it.
+  private _keep(planned: PlannedCell, value: LookupValue): void {
+    const rowId = String(value(planned.rowId));
+    const columnId = String(value(planned.columnId));
+    const idColumnId = String(value(planned.idColumnId));
+    if (rowId === "" || columnId === "" || idColumnId === "") {
+      this.versionHistoryItems.push(planned.item);
       return;
     }
-    this.capturedColumnKeys.add(columnKey(column));
-    const {
-      sheetGid,
-      tabTitle,
-      table,
-      tableId,
-      header,
-      colIndex,
-      columnIdRowIndex,
-      idColIndex,
-    } = column;
-    this.columns.push({
-      sheetGid,
-      tabTitle,
-      table,
-      tableId,
-      header,
-      colIndex,
-      columnIdRowIndex,
-      idColIndex,
-      columnId,
-      values,
+    const column = this._columnOf(planned, { columnId, idColumnId, value });
+    const kept = column.cells.find((cell) => cell.rowId === rowId);
+    // The first flush to change a cell saw what it held before the send.
+    if (kept !== undefined) {
+      kept.after = planned.after;
+      return;
+    }
+    column.cells.push({
+      rowId,
+      before: value(planned.before),
+      after: planned.after,
     });
   }
-  private _columnValues(ranges: string[]): SheetValue[][] {
-    if (ranges.length === 0) return [];
-    return this.spreadsheet.columnValues(ranges);
+  private _columnOf(
+    planned: PlannedCell,
+    { columnId, idColumnId, value }: ColumnKeys,
+  ): SnapshotColumn {
+    const { tableId } = planned.column;
+    const kept = this.columns.find(
+      (column) => column.tableId === tableId && column.columnId === columnId,
+    );
+    if (kept !== undefined) return kept;
+    const { sheetGid, tabTitle, table, header, colIndex, columnIdRowIndex } =
+      planned.column;
+    const column: SnapshotColumn = {
+      sheetGid,
+      tabTitle,
+      table,
+      tableId,
+      header,
+      colIndex,
+      columnIdRowIndex,
+      columnId,
+      idColumnId,
+      headValues: planned.headValues.map(value),
+      cells: [],
+    };
+    this.columns.push(column);
+    return column;
   }
+  private _cellValues(ranges: string[]): SheetValue[] {
+    if (ranges.length === 0) return [];
+    return this.spreadsheet
+      .columnValues(ranges)
+      .map((column) => column[0] ?? "");
+  }
+}
+
+interface ColumnKeys {
+  columnId: string;
+  idColumnId: string;
+  value: LookupValue;
+}
+
+function lookupsOf({
+  before,
+  rowId,
+  columnId,
+  idColumnId,
+  headValues,
+}: PlannedCell): CellLookup[] {
+  return [before, rowId, columnId, idColumnId, ...headValues];
+}
+
+function cellKey({ sheetGid, rowIndex, colIndex }: GridCell): string {
+  return `${sheetGid}:${rowIndex}:${colIndex}`;
+}
+
+function cellRange(tabTitle: string, { rowIndex, colIndex }: GridCell): string {
+  const a1 = `${colLetters(colIndex)}${rowIndex + 1}`;
+  return `'${tabTitle.replaceAll("'", "''")}'!${a1}:${a1}`;
 }

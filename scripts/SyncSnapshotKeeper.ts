@@ -1,21 +1,16 @@
 import type { SyncRunResult } from "../src/01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
-import type { SendSnapshot } from "../src/nodeHost/SendSnapshotTaker.ts";
-import {
-  printSnapshotNotice,
-  type SnapshotFolder,
-  type SnapshotFolderKeepArgs,
-} from "./SnapshotFolder.ts";
+import type { SendSnapshotFile } from "./SendSnapshotFile.ts";
+import { printSnapshotNotice } from "./SnapshotFolder.ts";
 import { labelled } from "./syncLabel.ts";
 
 export interface SyncSnapshotKeeperProps {
   host: NodeHost;
-  snapshotFolder: SnapshotFolder;
-  target: string;
-  isHeldSend: boolean;
+  // Undefined on a dry run, which keeps none.
+  snapshotFile: SendSnapshotFile | undefined;
 }
 
-// What a held send prints about its snapshot: the undo lines, or why it was lost.
+// What a send prints about its snapshot: the undo lines, or why the run's report didn't reach the file.
 export interface SnapshotNotice {
   text: string;
   isLost: boolean;
@@ -26,71 +21,43 @@ interface ReturnedSyncRun {
   plan: string;
 }
 
+// Puts the run's report in the snapshot file each flush already wrote, once the run ends.
 export class SyncSnapshotKeeper {
   readonly host: NodeHost;
-  readonly snapshotFolder: SnapshotFolder;
-  readonly target: string;
-  readonly isHeldSend: boolean;
-  constructor({
-    host,
-    snapshotFolder,
-    target,
-    isHeldSend,
-  }: SyncSnapshotKeeperProps) {
+  readonly snapshotFile: SendSnapshotFile | undefined;
+  constructor({ host, snapshotFile }: SyncSnapshotKeeperProps) {
     this.host = host;
-    this.snapshotFolder = snapshotFolder;
-    this.target = target;
-    this.isHeldSend = isHeldSend;
+    this.snapshotFile = snapshotFile;
   }
   static init(props: SyncSnapshotKeeperProps): SyncSnapshotKeeper {
     return new SyncSnapshotKeeper(props);
   }
+  // A send stopped before any flush landed changed nothing, though a flush Google refused already wrote its snapshot.
   async keepReturned({
     result,
     plan,
   }: ReturnedSyncRun): Promise<SnapshotNotice | undefined> {
-    return this._keep({
-      plan,
-      takeSnapshot: () => this._landedSnapshot(result),
-    });
+    if (result.outcome.kind === "stoppedBeforeSending") {
+      this.snapshotFile?.discard();
+      return undefined;
+    }
+    return this._finish(plan);
   }
-  // Flushes that landed before a throw still get their snapshot; with no report to print, the requests are the plan.
+  // Flushes that landed before a throw keep their snapshot; with no report to print, the requests are the plan.
   async keepThrown(): Promise<void> {
     const plan = this.host.summary.lines.join("\n");
-    const notice = await this._keep({
-      plan,
-      takeSnapshot: () => this.host.sendSnapshot(),
-    });
+    const notice = await this._finish(plan);
     if (notice !== undefined) printSnapshotNotice(`${plan}\n\n${notice.text}`);
   }
-  // A send stopped before any flush landed changed nothing, though a flush Google refused already had its snapshot read.
-  private _landedSnapshot({
-    outcome,
-  }: SyncRunResult): SendSnapshot | undefined {
-    if (outcome.kind === "stoppedBeforeSending") return undefined;
-    return this.host.sendSnapshot();
-  }
-  // A confirmed or forced send prunes the old snapshots and writes its own; a forced send needs no token.
-  private async _keep({
-    plan,
-    takeSnapshot,
-  }: Pick<SnapshotFolderKeepArgs, "plan" | "takeSnapshot">): Promise<
-    SnapshotNotice | undefined
-  > {
-    if (!this.isHeldSend) return undefined;
+  private async _finish(plan: string): Promise<SnapshotNotice | undefined> {
     try {
-      const undo = await this.snapshotFolder.keep({
-        takeSnapshot,
-        target: this.target,
-        command: "sync",
-        plan,
-      });
+      const undo = await this.snapshotFile?.finish(plan);
       if (undo === undefined) return undefined;
       return { text: undo, isLost: false };
     } catch (error) {
-      // The send is already out, so a lost snapshot is reported and never takes the run's place.
+      // The send is already out, and each flush's snapshot with it, so only the report is lost.
       const text = labelled(
-        `no snapshot was written, so only the spreadsheet's version history undoes this send: ${error.message}`,
+        `the run's report didn't reach the send snapshot ${this.snapshotFile?.path}, which still holds what the send changed: ${error.message}`,
       );
       return { text, isLost: true };
     }

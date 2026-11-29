@@ -4,7 +4,10 @@ import { Val } from "@byronbroughten/utils/val";
 import type { GoogleRequest } from "../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { DropdownStyleReset } from "../00_Source/RawSource/RawSource.ts";
 import type { ForcedTrait } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-import type { HeldItem } from "./FlushClassifier/flushClassifierTypes.ts";
+import type {
+  HeldItem,
+  JudgedFlush,
+} from "./FlushClassifier/flushClassifierTypes.ts";
 import type { FlushTracker } from "./FlushClassifier/FlushTracker.ts";
 import type { JudgedReads } from "./FlushClassifier/judgedReads.ts";
 import { RequestJudge } from "./FlushClassifier/RequestJudge.ts";
@@ -44,30 +47,45 @@ export class FlushClassifier {
   static init(props: FlushClassifierProps): FlushClassifier {
     return new FlushClassifier(props);
   }
-  // Requests are judged in order, each against the grid the ones before it left.
   heldItems(): HeldItem[] {
+    return this.judgedFlush().heldItems;
+  }
+  // Requests are judged in order, each against the grid the ones before it left.
+  judgedFlush(): JudgedFlush {
     const { reads, tracker } = this.judgedReads;
     const forced: HeldItem[] = this.forcedTraits.map((trait) => ({
       kind: "forcedTrait",
       trait,
     }));
-    return this.requests.reduce((held, request, requestIndex) => {
-      held.push(
-        ...this._requestHeldItems({ request, requestIndex, reads, tracker }),
-      );
-      return held;
-    }, forced);
+    return this.requests.reduce<JudgedFlush>(
+      (flush, request, requestIndex) => {
+        const judged = this._judgedRequest({
+          request,
+          requestIndex,
+          reads,
+          tracker,
+        });
+        flush.heldItems.push(...judged.heldItems);
+        flush.heldCellChanges.push(...judged.heldCellChanges);
+        flush.writtenCells.push(...judged.writtenCells);
+        return flush;
+      },
+      { heldItems: forced, heldCellChanges: [], writtenCells: [] },
+    );
   }
-  private _requestHeldItems({
+  private _judgedRequest({
     request,
     requestIndex,
     reads,
     tracker,
-  }: RequestToJudge): HeldItem[] {
+  }: RequestToJudge): JudgedFlush {
     const verb = Obj.keys(request)[0];
-    if (verb === undefined) return [];
+    if (verb === undefined) return emptyFlush();
     if (!Obj.isKey(requestJudgements, verb)) {
-      return [{ kind: "unclassified", requestIndex, verb }];
+      return {
+        ...emptyFlush(),
+        heldItems: [{ kind: "unclassified", requestIndex, verb }],
+      };
     }
     const judge = new RequestJudge({
       reads,
@@ -77,8 +95,16 @@ export class FlushClassifier {
       dropdownStyleReset: this.dropdownStyleReset,
     });
     judgeRequest(verb, request, judge, tracker);
-    return judge.heldItems;
+    return {
+      heldItems: judge.heldItems,
+      heldCellChanges: judge.heldCellChanges,
+      writtenCells: judge.writtenCells,
+    };
   }
+}
+
+function emptyFlush(): JudgedFlush {
+  return { heldItems: [], heldCellChanges: [], writtenCells: [] };
 }
 
 function judgeRequest<CV extends ClassifiedVerb>(

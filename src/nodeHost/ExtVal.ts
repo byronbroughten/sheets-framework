@@ -1,3 +1,5 @@
+import type { SheetValue } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+
 type ExtendedValue = GoogleAppsScript.Sheets.Schema.ExtendedValue;
 
 const comparedKinds = [
@@ -22,6 +24,12 @@ export const ExtVal = {
     const shown =
       value?.stringValue ?? value?.numberValue ?? value?.boolValue ?? undefined;
     return shown === undefined ? undefined : String(shown);
+  },
+  // As values:batchGet gives a cell under FORMULA, so a read and a batchGet keep one form; a blank or an error is "".
+  sheetValue(value: ExtendedValue | undefined): SheetValue {
+    if (value === undefined) return "";
+    const { stringValue, numberValue, boolValue, formulaValue } = value;
+    return formulaValue ?? stringValue ?? numberValue ?? boolValue ?? "";
   },
   isEqual(a: ExtendedValue, b: ExtendedValue): boolean {
     return comparedKinds.some(

@@ -4,9 +4,11 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  choreSheetsConfig,
   emptySheetsTransport,
   replaceRentSheetsConfig,
   runChoreOver,
+  srcModule,
 } from "./choreFixture.ts";
 import { tokenOf } from "./runnerFixture.ts";
 import {
@@ -39,6 +41,47 @@ async function confirmedSend(sheetsConfig = replaceRentSheetsConfig()) {
   return { dryRun, sent, sheetsConfig };
 }
 
+// A chore whose one flush renames a tab, which the gate never holds.
+const renameTabSource = `
+import { googleRawRequest } from ${srcModule("00_Source/GoogleSheets/GoogleSheetsAPI.ts")};
+import { SpreadsheetRaw } from ${srcModule("02_SpreadsheetRaw/SpreadsheetRaw.ts")};
+
+export const renameTab = {
+  description: "renames a tab",
+  action() {
+    SpreadsheetRaw.init()
+      .gatherRawOperation(
+        googleRawRequest({
+          updateSheetProperties: { properties: { sheetId: 0, title: "Renamed" }, fields: "title" },
+        }),
+      )
+      .batchUpdateGSheets();
+  },
+};
+`;
+
+describe("a chore's plain send's snapshot file", () => {
+  it("is written with no --confirm, and its undo line names the 30 days it lasts", async () => {
+    const folder = snapshotsFolder();
+
+    const { output } = await runChoreOver({
+      sheetsConfig: choreSheetsConfig({
+        name: "renameTab",
+        source: renameTabSource,
+      }),
+      transport: emptySheetsTransport(),
+      argv: ["renameTab", "--send", "--snapshots", folder],
+      now: () => clock,
+    });
+
+    const { name, file } = onlySnapshot(folder);
+    expect(file).toMatchObject({ command: "chore renameTab" });
+    expect(output).toContain(
+      `undo: npm run restore -- ${name}  (restorable for 30 days, until 2026-12-25)`,
+    );
+  });
+});
+
 describe("a chore's confirmed send's snapshot file", () => {
   it("lands in the folder the caller names, with the plan, and the undo line names the restore the caller names", async () => {
     const folder = snapshotsFolder();
@@ -56,7 +99,11 @@ describe("a chore's confirmed send's snapshot file", () => {
     expect(file).toMatchObject({
       command: "chore replaceRent",
       takenAt: clock.toISOString(),
-      snapshot: { columns: [], fingerprints: [] },
+      keptUntil: "2026-12-25T12:00:00.000Z",
+      snapshot: {
+        columns: [],
+        versionHistoryItems: [expect.objectContaining({ kind: "findReplace" })],
+      },
     });
     const plan = `${file.plan}`;
     expect(plan).toContain("findReplace");

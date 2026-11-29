@@ -3,6 +3,7 @@ import type {
   SheetsHttpRead,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { ForcedTrait } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import type { ReadValue } from "./RunReads.ts";
 
 export type GoogleGridRange = GoogleAppsScript.Sheets.Schema.GridRange;
 export type GoogleGridCoordinate =
@@ -147,3 +148,22 @@ export type CellAfter =
   | { kind: "cleared" }
   | { kind: "deleted" }
   | { kind: "unknown"; label: string };
+
+// A read cell a request wrote, where the run read it, so the send snapshot can key a row on the row ID its flush fills.
+export interface WrittenCell {
+  origin: GridCell;
+  after: CellAfter;
+}
+
+// A held cell item with the read cell it names and what the request leaves in it; the token hashes only the item.
+export interface HeldCellChange extends WrittenCell {
+  item: HeldCellItem;
+  read: ReadValue;
+}
+
+// One flush as the classifier judged it.
+export interface JudgedFlush {
+  heldItems: HeldItem[];
+  heldCellChanges: HeldCellChange[];
+  writtenCells: WrittenCell[];
+}

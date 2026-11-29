@@ -1,18 +1,11 @@
-// A confirmed or forced send's snapshot file, its undo line and the prune of old snapshots, which chore and sync call; restore reads the file back. The caller names the folder; none is the package's .probe/snapshots.
-import {
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { basename, join, relative, resolve } from "node:path";
+// Every send's snapshot file, named here, and the prune of old snapshots, which chore and sync call; restore reads the file back. The caller names the folder; none is the package's .probe/snapshots, which git ignores.
+import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 
 import { Val } from "@byronbroughten/utils/val";
 
-import type { HeldItem } from "../src/nodeHost/FlushClassifier/flushClassifierTypes.ts";
 import type { SendSnapshot } from "../src/nodeHost/SendSnapshotTaker.ts";
+import { SendSnapshotFile } from "./SendSnapshotFile.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 
 // Each takes a value, which a runner reading its command's name must skip.
@@ -39,23 +32,17 @@ export interface SnapshotFolderArgs {
   now: () => Date;
 }
 
-// What one send leaves in the folder: the send's plan as it printed it, and what the send changed.
-export interface SnapshotFile {
+// What one send leaves in the folder, which restore reads back: the report the run printed, blank until the run ends, what the send changed, and the day the prune removes it.
+export interface SavedSnapshotFile {
   target: string;
   command: string;
+  takenAt: string;
+  keptUntil: string;
   plan: string;
   snapshot: SendSnapshot;
 }
 
-// The file as written, which restore reads back.
-export interface SavedSnapshotFile extends SnapshotFile {
-  takenAt: string;
-}
-
-// The snapshot is taken by the folder, after the prune, so a send with none still prunes.
-export interface SnapshotFolderKeepArgs extends Omit<SnapshotFile, "snapshot"> {
-  takeSnapshot: () => SendSnapshot | undefined;
-}
+export type SnapshotFileOpening = Pick<SavedSnapshotFile, "target" | "command">;
 
 type SnapshotFileName = Pick<
   SavedSnapshotFile,
@@ -92,19 +79,24 @@ export class SnapshotFolder {
       now,
     });
   }
-  // Prunes the old snapshots and writes this send's, returning its undo lines; a send with no snapshot returns undefined.
-  async keep({
-    takeSnapshot,
-    target,
-    command,
-    plan,
-  }: SnapshotFolderKeepArgs): Promise<string | undefined> {
+  // Prunes the old snapshots and names this send's file, which its first flush writes.
+  open({ target, command }: SnapshotFileOpening): SendSnapshotFile {
     this._prune();
-    const snapshot = takeSnapshot();
-    if (snapshot === undefined) return undefined;
-    const path = this._write({ target, command, plan, snapshot });
-    const lines = await this._undoLines(path, snapshot.versionHistoryItems);
-    return lines.join("\n");
+    const now = this.now();
+    const takenAt = now.toISOString();
+    return SendSnapshotFile.init({
+      path: join(this.dir, fileNameOf({ takenAt, target, command })),
+      dir: this.dir,
+      target,
+      command,
+      takenAt,
+      keptUntil: new Date(
+        now.getTime() + keptDays * dayMilliseconds,
+      ).toISOString(),
+      keptDays,
+      restoreScript: this.restoreScript,
+      invokedFrom: invokedFrom(),
+    });
   }
   // Removes the snapshots older than 30 days by file time, so a seeded time ages a file with no wait.
   private _prune(): void {
@@ -121,37 +113,9 @@ export class SnapshotFolder {
       if (statSync(path).mtimeMs < cutoff) rmSync(path);
     }
   }
-  // Writes one file and returns its path; a file already there is never overwritten.
-  private _write({ target, command, plan, snapshot }: SnapshotFile): string {
-    const takenAt = this.now().toISOString();
-    const path = join(this.dir, fileNameOf({ takenAt, target, command }));
-    mkdirSync(this.dir, { recursive: true });
-    const contents: SavedSnapshotFile = {
-      target,
-      command,
-      takenAt,
-      plan,
-      snapshot,
-    };
-    writeFileSync(path, `${JSON.stringify(contents, null, 2)}\n`, {
-      flag: "wx",
-    });
-    return path;
-  }
-  // The undo line, with the held items only version history undoes beside it.
-  private async _undoLines(
-    path: string,
-    versionHistoryItems: HeldItem[],
-  ): Promise<string[]> {
-    const { GateReport } = await import("../src/nodeHost/GateReport.ts");
-    return [
-      `undo: npm run ${this.restoreScript} -- ${relative(invokedFrom(), path)}`,
-      ...GateReport.versionHistoryLines(versionHistoryItems),
-    ];
-  }
 }
 
-// A held send's undo lines, or why it has none, as every runner prints them.
+// A send's undo lines, or why it has none, as every runner prints them.
 export function printSnapshotNotice(text: string | undefined): void {
   if (text !== undefined) console.log(`\n${text}`);
 }
@@ -173,12 +137,12 @@ export function readSnapshotFile(named: string): SavedSnapshotFile {
   return contents;
 }
 
-// A file from before columns carried a tableId would list every column as not restored.
+// A file from before cells were keyed by row ID holds its values by position, which restore no longer matches.
 function refusalOf(named: string, contents: unknown): string {
   if (!hasSnapshotFileFields(contents)) {
     return `${named} is not a send's snapshot file.`;
   }
-  return `${named} predates the snapshot's Table IDs, so restore can't place its columns; the spreadsheet's version history undoes that send.`;
+  return `${named} predates the snapshot's row-ID keys, so restore can't place its cells; the spreadsheet's version history undoes that send.`;
 }
 
 // The target a snapshot names: the package folder, so restore can refuse another target's file.
@@ -186,7 +150,7 @@ export function snapshotTarget(sheetsConfig: SheetsConfig): string {
   return basename(sheetsConfig.dir);
 }
 
-// The top-level fields restore reads and a string tableId on every saved column, checked; the rest is as this module wrote it.
+// The top-level fields restore reads, and a string tableId and a cells list on every saved column, checked; the rest is as this module wrote it.
 function isSavedSnapshotFile(contents: unknown): contents is SavedSnapshotFile {
   return (
     hasSnapshotFileFields(contents) &&
@@ -195,12 +159,14 @@ function isSavedSnapshotFile(contents: unknown): contents is SavedSnapshotFile {
         typeof column === "object" &&
         column !== null &&
         "tableId" in column &&
-        Val.is.string(column.tableId),
+        Val.is.string(column.tableId) &&
+        "cells" in column &&
+        Array.isArray(column.cells),
     )
   );
 }
 
-// The fields every snapshot file has carried, a file from before the snapshot's Table IDs included.
+// The fields every snapshot file has carried, a file from before the snapshot's row-ID keys included.
 function hasSnapshotFileFields(
   contents: unknown,
 ): contents is { snapshot: { columns: unknown[] } } {
@@ -215,9 +181,9 @@ function hasSnapshotFileFields(
     typeof snapshot === "object" &&
     snapshot !== null &&
     "columns" in snapshot &&
-    "fingerprints" in snapshot &&
+    "versionHistoryItems" in snapshot &&
     Array.isArray(snapshot.columns) &&
-    Array.isArray(snapshot.fingerprints)
+    Array.isArray(snapshot.versionHistoryItems)
   );
 }
 

@@ -14,6 +14,7 @@ import {
   importConstNamedAfterFile,
   loadPackageEndpoints,
 } from "./packageLoader.ts";
+import type { SendSnapshotFile } from "./SendSnapshotFile.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
   printSnapshotNotice,
@@ -47,6 +48,7 @@ export class ChoreRunner {
   readonly heldFile: HeldFile;
   readonly snapshotFolder: SnapshotFolder;
   readonly standIn: HostStandIn | undefined;
+  readonly snapshotFile: SendSnapshotFile | undefined;
   constructor({
     sheetsConfig,
     index,
@@ -65,6 +67,14 @@ export class ChoreRunner {
     this.heldFile = heldFile;
     this.snapshotFolder = snapshotFolder;
     this.standIn = standIn;
+    // Every send keeps one, written before each of its flushes.
+    this.snapshotFile =
+      isSending && choreName !== undefined
+        ? snapshotFolder.open({
+            target: snapshotTarget(sheetsConfig),
+            command: `chore ${choreName}`,
+          })
+        : undefined;
   }
   static init(
     sheetsConfig: SheetsConfig,
@@ -109,7 +119,7 @@ export class ChoreRunner {
         "Usage: npm run <app|dev>:chore <name> [-- --send [--confirm <token>]] [-- --json]",
       );
       console.log(
-        "       a --confirm send also takes [--snapshots <folder>] [--restore-script <name>]",
+        "       a --send also takes [--snapshots <folder>] [--restore-script <name>]",
       );
       console.log("  no flag    preview what it would write, writing nothing");
       console.log("  --send     apply it to the live spreadsheet");
@@ -118,10 +128,10 @@ export class ChoreRunner {
       );
       console.log("  --json     preview as raw request JSON");
       console.log(
-        "  --snapshots  with --confirm, the folder the snapshot file goes in (default .probe/snapshots)",
+        "  --snapshots  with --send, the folder the snapshot file goes in (default .probe/snapshots)",
       );
       console.log(
-        "  --restore-script  with --confirm, the npm script the undo line names (default restore)\n",
+        "  --restore-script  with --send, the npm script the undo line names (default restore)\n",
       );
       console.log(this.index.listing(this.sheetsConfig.dir));
       return;
@@ -166,20 +176,24 @@ export class ChoreRunner {
     if (held !== undefined) await reportHeld(held);
     await this._keepSnapshot(host);
   }
-  // A confirmed send prunes the old snapshots and writes its own, then prints the undo line; a send nothing held has no snapshot.
+  // Puts the requests in the snapshot file each flush already wrote, then prints the undo line; a send that flushed nothing has no snapshot.
   async _keepSnapshot(host: NodeHost): Promise<void> {
-    if (!this.isSending || this.heldFile.confirmToken === undefined) return;
-    const undo = await this.snapshotFolder.keep({
-      takeSnapshot: () => host.sendSnapshot(),
-      target: this.target,
-      command: `chore ${this.choreName}`,
-      plan: this._planText(host),
-    });
-    printSnapshotNotice(undo);
+    try {
+      printSnapshotNotice(
+        await this.snapshotFile?.finish(this._planText(host)),
+      );
+    } catch (error) {
+      console.log(
+        `\nThe requests didn't reach the send snapshot ${this.snapshotFile?.path}, which still holds what the send changed: ${error.message}`,
+      );
+      process.exitCode = 1;
+    }
   }
   async _startHost(): Promise<NodeHost> {
-    const { standIn } = this;
+    const { standIn, snapshotFile } = this;
     return startNodeHost({
+      keepSnapshot:
+        snapshotFile && ((snapshot) => snapshotFile.write(snapshot)),
       isDryRun: !this.isSending,
       sheetsConfig: this.sheetsConfig,
       configs:
