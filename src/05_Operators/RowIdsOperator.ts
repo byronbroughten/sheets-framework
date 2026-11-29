@@ -97,13 +97,12 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     );
   }
   idColumnPlan(inserts: IdColumnInsert[]): SyncPlanItem[] {
-    return inserts.flatMap(({ tableId, table }) => [
-      insertPlanItem(table),
-      fillPlanItem({
+    return inserts.flatMap(({ tableId, table }) =>
+      idColumnPlanItems({
         tableKey: table,
         rowIndexes: this.ss.raw.table(tableId).rowIndexesFull,
       }),
-    ]);
+    );
   }
   // After the access changes are recorded, which give a granted Table its ID prefix.
   mintIdColumns(inserts: IdColumnInsert[]): MintedIdColumn[] {
@@ -120,13 +119,12 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     });
   }
   mintedIdColumnPlan(minted: MintedIdColumn[]): SyncPlanItem[] {
-    return minted.flatMap(({ table, rowIds }) => [
-      insertPlanItem(table),
-      fillPlanItem(
+    return minted.flatMap(({ table, rowIds }) =>
+      idColumnPlanItems(
         { tableKey: table, rowIndexes: Arr.indexesFromUntil(0, rowIds.length) },
         rowIds,
       ),
-    ]);
+    );
   }
   // Each insert flushes alone on its Table; a one-column Table has no inside to insert at, so it appends.
   insertIdColumns(minted: MintedIdColumn[]): this {
@@ -146,9 +144,9 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     for (const { tableId, rowIds } of minted) {
       const column = this.ss.raw.table(tableId).column(idColIndex);
       column.headCell("action").updateValue(false).addCheckboxValidation();
-      rowIds.forEach((rowId, rowIndex) => {
+      for (const [rowIndex, rowId] of rowIds.entries()) {
         column.updateValue(rowIndex, rowId);
-      });
+      }
     }
     return this;
   }
@@ -209,10 +207,6 @@ function idPlanItem(tableKey: string, what: string): SyncPlanItem {
   };
 }
 
-function insertPlanItem(tableKey: string): SyncPlanItem {
-  return idPlanItem(tableKey, "insert, second in the Table");
-}
-
 function fillPlanItem(
   { tableKey, rowIndexes }: Pick<BlankIdColumn, "tableKey" | "rowIndexes">,
   rowIds?: string[],
@@ -236,6 +230,16 @@ function mintRowIds({
     rowIds.push(rowId);
   }
   return rowIds;
+}
+
+function idColumnPlanItems(
+  fill: Pick<BlankIdColumn, "tableKey" | "rowIndexes">,
+  rowIds?: string[],
+): SyncPlanItem[] {
+  return [
+    idPlanItem(fill.tableKey, "insert, second in the Table"),
+    fillPlanItem(fill, rowIds),
+  ];
 }
 
 function idColumnOf(table: TableRaw, tableKey: string): IdColumn | undefined {

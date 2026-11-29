@@ -190,7 +190,7 @@ interface FlushedPlan extends AppliedPlan {
 }
 
 interface AppliedIds {
-  filledIds: SyncPlanItem[];
+  idPlan: SyncPlanItem[];
   idColumns: MintedIdColumn[];
 }
 
@@ -515,9 +515,11 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     };
     // Grants join here only on an unstopped send; a dry run applies them after its files are built, so its configs never record a Table with no column IDs.
     // Column IDs only on an unstopped send: one minted by any other run would reach the configs but never the sheet.
-    const { filledIds, idColumns }: AppliedIds = isApplying
-      ? this._applyPlanFillingIds(applied)
-      : { filledIds: [], idColumns: [] };
+    let appliedIds: AppliedIds = { idPlan: [], idColumns: [] };
+    if (isApplying) {
+      appliedIds = this._applyPlanFillingIds(applied);
+    }
+    const { idPlan, idColumns } = appliedIds;
     const notes = this._recordUntypedColumns();
     let refetchedStop: FlushStoppedOutcome | undefined;
     if (isApplying) {
@@ -531,7 +533,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
           result: resultBuilder.flushStopped({
             planned,
             outcome: stopped.outcome,
-            rowIds: { plan: [...checkboxPlan, ...filledIds], notices },
+            rowIds: { plan: [...checkboxPlan, ...idPlan], notices },
           }),
         };
       }
@@ -583,15 +585,15 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     const { files, changes, didntLand, createdColumns, createdTables } =
       regeneration;
     // Before a withheld flush queues IDs of its own; a run that sent nothing never refetched, so this read is the one the files came from.
-    const rowIdsPlan = [
-      ...checkboxPlan,
-      ...(isApplying
-        ? filledIds
-        : [
-            ...this.rowIdsOperator.fillPlan(),
-            ...this.rowIdsOperator.idColumnPlan(idColumnInserts),
-          ]),
-    ];
+    const rowIdsPlan = [...checkboxPlan];
+    if (isApplying) {
+      rowIdsPlan.push(...idPlan);
+    } else {
+      rowIdsPlan.push(
+        ...this.rowIdsOperator.fillPlan(),
+        ...this.rowIdsOperator.idColumnPlan(idColumnInserts),
+      );
+    }
     // After the files are strings, so the host's gate judges what a send would write and the configs never see it.
     if (props.isHostWithholding && !props.isSending && !planned.isStopped) {
       // Its filled IDs are already in rowIdsPlan, from fillPlan's read.
@@ -840,7 +842,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       .deleteTables(sentTraits);
     this.tabConfigOperator.updateTabTraits(sentTraits).deleteTabs(sentTraits);
     return {
-      filledIds: [
+      idPlan: [
         ...filledIds,
         ...this.rowIdsOperator.mintedIdColumnPlan(idColumns),
       ],
