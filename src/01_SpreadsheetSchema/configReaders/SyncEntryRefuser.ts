@@ -1,9 +1,10 @@
-import { hasApiAccess } from "./apiAccessChanges.ts";
+import { apiAccessChanges, hasApiAccess } from "./apiAccessChanges.ts";
 import type { IdNameMapGeneric } from "./idNameMapTypes.ts";
 import {
   BraceRefuser,
   type NewTableAt,
 } from "./SyncEntryRefuser/BraceRefuser.ts";
+import { IdColumnRefuser } from "./SyncEntryRefuser/IdColumnRefuser.ts";
 import { NewColumnNames } from "./SyncEntryRefuser/NewColumnNames.ts";
 import { PlacementsRefuser } from "./SyncEntryRefuser/PlacementsRefuser.ts";
 import { RenamedColumnNames } from "./SyncEntryRefuser/RenamedColumnNames.ts";
@@ -101,6 +102,7 @@ export class SyncEntryRefuser {
     const columnNamesByTable = this._columnNamesByTable;
     const renamedColumnsByTable = RenamedColumnNames.byTable(this.alterations);
     const braceRefuser = this._braceRefuser;
+    const revokedTables = this._revokedTables;
     return entryRefusals({
       entry: "tables",
       mapNames: mapTables.map(({ name }) => name),
@@ -114,6 +116,10 @@ export class SyncEntryRefuser {
           ...tableTraitRefusals(table, entry),
           ...newColumns.repeatRefusals(table),
           ...new PlacementsRefuser(table, entry).refusals,
+          // Revoking access in the same run frees the ID column, since row matching then stops reading it.
+          ...(revokedTables.has(table)
+            ? []
+            : new IdColumnRefuser(table, entry).refusals),
           ...braceRefuser.tableEntryRefusals(table, entry),
           ...RuleRefuser.ofTableEntry({
             table,
@@ -125,6 +131,19 @@ export class SyncEntryRefuser {
         ];
       },
     });
+  }
+  private get _revokedTables(): Set<string> {
+    const { revokedTableIds } = apiAccessChanges({
+      alterations: this.alterations,
+      idNameMap: this.idNameMap,
+    });
+    return new Set(
+      revokedTableIds.flatMap((tableId) => {
+        const mapTable = this.idNameMap.tables[tableId];
+        if (mapTable === undefined) return [];
+        return [mapTable.name];
+      }),
+    );
   }
   private get _braceRefuser(): BraceRefuser {
     return new BraceRefuser({ columnNamesByTable: this._columnNamesByTable });
