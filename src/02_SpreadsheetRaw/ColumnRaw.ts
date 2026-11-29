@@ -20,6 +20,10 @@ import type {
 } from "../00_Source/RawSource/RawSource.ts";
 import type { ColumnTypeBaseline } from "../01_SpreadsheetSchema/columnBaseline.ts";
 import {
+  type DuplicateRowId,
+  duplicateRowIds,
+} from "../01_SpreadsheetSchema/duplicateRowIds.ts";
+import {
   type HeadRole,
   headRows,
   type HeadRowValueName,
@@ -111,6 +115,16 @@ export class ColumnRaw<
   }
   valueOrEmpty(rowIndex: number): CellValue<VN> | "" {
     return this.cell(rowIndex).valueOrEmpty();
+  }
+  // Each value two or more fetched rows hold, by sheet row number: on an ID column, its duplicate row IDs.
+  duplicateRowIds(): DuplicateRowId[] {
+    const origin = this.tableOrigin();
+    return duplicateRowIds.of(
+      this.cellIndexesFull.map((rowIndex) => ({
+        rowId: String(this.valueOrEmpty(rowIndex)),
+        rowNumber: origin.sheetRowIndex(rowIndex) + 1,
+      })),
+    );
   }
   updateValue(rowIndex: number, newValue: CellValue<VN>): this {
     this.cell(rowIndex).updateValue(newValue);
