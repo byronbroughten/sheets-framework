@@ -302,6 +302,33 @@ describe("SyncCoordinator.run new tabs and Tables", () => {
     });
   });
 
+  it("gives a new Table's body row its row ID, by the Table's minted prefix, in the flush that creates it", () => {
+    const service = seedFixture();
+    const itemEnd = itemTableEnd(service);
+
+    runItem({
+      isSending: true,
+      alterations: {
+        tabs: {
+          item: {
+            newTables: [
+              { name: "Payment Log", columns: [{ header: "Payee" }, { header: "ID" }] },
+            ],
+          },
+        },
+      },
+    });
+
+    const values = service.grid.sheet(itemGid).values();
+    const idColIndex = itemEnd + 1;
+    const columnId = String(values[colIdRowIndex]?.[idColIndex]);
+    const prefix = Val.assert(/^c:([a-z]+):/.exec(columnId)?.[1], columnId);
+    expect(String(values[tableHeaderRowIndex + 1]?.[idColIndex])).toMatch(
+      new RegExp(`^r:${prefix}:.{7}$`),
+    );
+    expect(service.batchUpdateCount()).toBe(1);
+  });
+
   it("adds two Tables right of Item in one run, the second beside the first", () => {
     const service = seedFixture();
     const itemEnd = itemTableEnd(service);

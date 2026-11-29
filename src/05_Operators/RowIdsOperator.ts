@@ -4,6 +4,7 @@ import {
   type SyncPlanItem,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
+import type { TableDuplicateRowIds } from "../01_SpreadsheetSchema/duplicateRowIds.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
 import { SpreadsheetNamed } from "../04_SpreadsheetNamed/SpreadsheetNamed.ts";
 import { SpreadsheetBaseOperator } from "./SpreadsheetBaseOperator.ts";
@@ -49,6 +50,19 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     return this._liveIdColumns().flatMap(({ tableKey, colIndex }) => {
       if (colIndex !== 0) return [];
       return [{ kind: "idFirst", table: tableKey }];
+    });
+  }
+  // Fetches the live ID columns, so it runs before any write is queued.
+  duplicateRowIds(): TableDuplicateRowIds[] {
+    const idColumns = this._liveIdColumns();
+    for (const { table, colIndex } of idColumns) {
+      table.column(colIndex).gatherFetchFull();
+    }
+    this.ss.identified.fetchAllGathered(true);
+    return idColumns.flatMap(({ table, tableKey, colIndex }) => {
+      const rowIds = table.column(colIndex).duplicateRowIds();
+      if (rowIds.length === 0) return [];
+      return [{ table: tableKey, rowIds }];
     });
   }
   // Planned from the fresh configs.

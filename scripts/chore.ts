@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import type { HeldFlushRefusal } from "../src/00_Source/RawSource/HeldFlushRefusal.ts";
 import type { DryRunHeld } from "../src/01_SpreadsheetSchema/configReaders/dryRunHeld.ts";
+import type { TableDuplicateRowIds } from "../src/01_SpreadsheetSchema/duplicateRowIds.ts";
 import type { Chore } from "../src/chores/Chore.ts";
 import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
 import { ChoreIndex } from "./choreIndex.ts";
@@ -137,9 +138,18 @@ export class ChoreRunner {
       await import("../src/04_SpreadsheetNamed/SpreadsheetNamed.ts");
     const { HeldFlushRefusal } =
       await import("../src/00_Source/RawSource/HeldFlushRefusal.ts");
+    const ss = SpreadsheetNamed.init();
+    // A chore's reach isn't known before it runs, and its first flush fills every live ID Table's blanks, so any of them holding a duplicate refuses it.
+    const idTables = ss.liveTableNamesWithIdColumn();
+    const duplicates = ss.duplicateRowIds(idTables);
+    if (duplicates.length > 0) {
+      await this._reportDuplicateRowIds(duplicates);
+      return;
+    }
+    ss.fillMissingRowIds(idTables);
     let result: string | void;
     try {
-      result = chore.action(SpreadsheetNamed.init(), {
+      result = chore.action(ss, {
         spreadsheetId: host.spreadsheetId,
       });
     } catch (error) {
@@ -223,6 +233,20 @@ export class ChoreRunner {
   _nextStep(held: DryRunHeld | undefined): string {
     if (this.isSending || held !== undefined) return "";
     return " Re-run with `-- --send` to apply.";
+  }
+  async _reportDuplicateRowIds(
+    duplicates: TableDuplicateRowIds[],
+  ): Promise<void> {
+    const { duplicateRowIds } =
+      await import("../src/01_SpreadsheetSchema/duplicateRowIds.ts");
+    console.log(
+      "\nSTOPPED before any flush: a Table holds one row ID in two or more rows.",
+    );
+    console.log(duplicates.flatMap((table) => duplicateRowIds.lines(table)).join("\n"));
+    console.log(
+      `Give each of those rows its own row ID, or clear the copies so the send fills them, then rerun npm run chore ${this.choreName}.`,
+    );
+    process.exitCode = 1;
   }
   async _reportRefusal(refusal: HeldFlushRefusal): Promise<void> {
     const { heldStoppedOutcome } =

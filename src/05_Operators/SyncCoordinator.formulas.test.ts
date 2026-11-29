@@ -87,14 +87,14 @@ describe("SyncCoordinator.run formulas", () => {
     expect(noteCellsOf(service)).toEqual([compiledNote, compiledNote]);
   });
 
-  it("reads the column before a send's flush, holding the cell a person entered", () => {
+  it("reads the column, and the ID column the fill reads, before a send's flush, holding the cell a person entered", () => {
     const [atFirstFlush] = itemAtEachFlush({
       isSending: true,
       alterations: formulaAlteration,
     });
 
     expect(atFirstFlush).toEqual({
-      colIndexesRead: [noteColIndex],
+      colIndexesRead: [noteColIndex, Object.keys(itemColumns).indexOf("id")],
       note: "kept",
     });
   });

@@ -13,6 +13,7 @@ import {
   itemGid,
   itemRowId,
   noteColIndex,
+  optionalNoteAlteration,
   runItem,
   seedFixture,
 } from "./syncCoordinatorTestSupport.ts";
@@ -73,42 +74,33 @@ describe("SyncCoordinator.run Fill Row IDs", () => {
     });
   });
 
-  it("still returns the files when the fill's send throws, stopping partway after the checkbox's flush with the error's message, the fill listed but not landed", () => {
-    const fillFailure = "socket hang up";
-    let batchCount = 0;
-    const { grid } = seedFixture({
-      item: { actionRowCells: {}, bodyRows: [{ optionalNote: "blank ID" }] },
-      service: {
-        beforeEachBatchUpdate() {
-          batchCount++;
-          if (batchCount === 2) throw new Error(fillFailure);
-        },
+  it("fills the blank IDs in the send's first flush, with the checkbox, making no ID-fill send after the regen", () => {
+    const { grid, batchUpdateCount } = seedFixture({
+      item: {
+        actionRowCells: {},
+        bodyRows: [
+          { id: itemRowId, optionalNote: "kept" },
+          { optionalNote: "blank ID" },
+        ],
       },
     });
 
-    const { result, files } = runItem({ isSending: true });
+    const { result } = runItem({ isSending: true });
 
+    expect(batchUpdateCount()).toBe(1);
     expect(
-      emittedItemColumn(Val.assert(files, "emitted files"), "id"),
-    ).toContain('"actionRowCell": {"kind":"checkbox"}');
+      itemCell(grid, expectedSheetLayout.topDataRowIndex)(idColIndex),
+    ).toBe(itemRowId);
     expect(
-      itemCell(grid, expectedSheetLayout.topDataRowIndex)(idColIndex) ?? null,
-    ).toBeNull();
+      String(
+        itemCell(grid, expectedSheetLayout.topDataRowIndex + 1)(idColIndex),
+      ),
+    ).toMatch(/^r:itm:.{7}$/);
     expect(result).toMatchObject({
-      outcome: { kind: "stoppedPartway", landedFlushes: 1, fillFailure },
-      plan: [
-        { what: "add the Fill Row IDs checkbox" },
-        {
-          subject: { table: "item", column: "id" },
-          what: expect.stringMatching(/^fill 1 blank ID: r:itm:/),
-        },
-      ],
+      outcome: { kind: "sent" },
       landed: [
-        {
-          kind: "send",
-          subject: { table: "item", column: "id" },
-          what: "add the Fill Row IDs checkbox",
-        },
+        { what: "add the Fill Row IDs checkbox" },
+        { what: expect.stringMatching(/^fill 1 blank ID: r:itm:/) },
       ],
     });
   });
@@ -124,6 +116,54 @@ describe("SyncCoordinator.run Fill Row IDs", () => {
       outcome: { kind: "sent" },
       landed: [{ kind: "send", subject: { table: "item", column: "id" } }],
       hasEmptiedAlterations: false,
+    });
+  });
+
+  describe("duplicate row IDs", () => {
+    const duplicatedRows = [
+      { id: "r:itm:twice", optionalNote: "first" },
+      { id: "r:itm:twice", optionalNote: "second" },
+      { optionalNote: "blank ID" },
+    ];
+    const firstRowNumber = expectedSheetLayout.topDataRowIndex + 1;
+    const duplicates = {
+      table: "item",
+      rowIds: [
+        {
+          rowId: "r:itm:twice",
+          rowNumbers: [firstRowNumber, firstRowNumber + 1],
+        },
+      ],
+    };
+
+    it("stops a send that touches the Table before any flush, naming the rows, and leaves the grid as it was", () => {
+      const { grid, batchUpdateCount } = seedFixture({
+        item: { bodyRows: duplicatedRows },
+      });
+      const before = JSON.stringify(grid.sheet(itemGid).values());
+
+      const { result } = runItem({
+        isSending: true,
+        alterations: optionalNoteAlteration,
+      });
+
+      expect(batchUpdateCount()).toBe(0);
+      expect(JSON.stringify(grid.sheet(itemGid).values())).toBe(before);
+      expect(result).toMatchObject({
+        outcome: { kind: "stopped" },
+        stops: [{ kind: "duplicateRowIds", ...duplicates }],
+      });
+    });
+
+    it("gives a run that leaves the Table untouched a notice naming the rows, and no stop", () => {
+      seedFixture({ item: { bodyRows: duplicatedRows } });
+
+      const { result } = runItem({ isSending: false });
+
+      expect(result.stops).toEqual([]);
+      expect(result.notices).toEqual([
+        { kind: "duplicateRowIds", ...duplicates },
+      ]);
     });
   });
 

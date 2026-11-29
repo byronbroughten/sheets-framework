@@ -4,6 +4,7 @@ import type {
   SyncConfigs,
   SyncConflict,
   SyncDryRunResult,
+  SyncDuplicateRowIds,
   SyncRunResult,
   SyncSendResult,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
@@ -1230,6 +1231,41 @@ describe("SyncRunReport's no-such-rule stop", () => {
   });
 });
 
+describe("SyncRunReport's duplicate row IDs", () => {
+  const duplicates: SyncDuplicateRowIds = {
+    kind: "duplicateRowIds",
+    table: "occCharge",
+    rowIds: [{ rowId: "r:occ:twice", rowNumbers: [5, 9, 12] }],
+  };
+
+  it("stops a run altering the Table, naming the rows", () => {
+    const lines = render({
+      ...appDryRun,
+      outcome: { kind: "stopped" },
+      stops: [duplicates],
+    });
+
+    expect(lines.join("\n")).toContain(
+      "STOP 1 · occCharge › row IDs\n  occCharge: rows 5, 9 and 12 share the row ID r:occ:twice.",
+    );
+    expect(resultLine(lines)).toBe(
+      "STOPPED: 1 Table with duplicate row IDs. Nothing was sent, and nothing will be until it is resolved.",
+    );
+  });
+
+  it("warns on a run leaving the Table alone, naming the rows", () => {
+    const text = render({
+      ...appDryRun,
+      outcome: { kind: "ready" },
+      notices: [duplicates],
+    }).join("\n");
+
+    expect(text).toContain(
+      "Warning: occCharge: rows 5, 9 and 12 share the row ID r:occ:twice.",
+    );
+  });
+});
+
 describe("SyncRunReport's unmodelable-rule stop", () => {
   const ruleHandle = 'A5:A9 | unmodelable {"gradientRule":{}}';
   const lines = render({
@@ -1330,28 +1366,6 @@ describe("SyncRunReport, a send Google refused partway", () => {
   });
 });
 
-describe("SyncRunReport, a send whose fill failed after its first flush landed", () => {
-  const lines = render({
-    ...appSend,
-    outcome: {
-      kind: "stoppedPartway",
-      landedFlushes: 1,
-      fillFailure: "socket hang up",
-    },
-    landed: [],
-    notSent: [],
-    configs: noConfigChanges,
-  });
-
-  it("words the fill's send failing, quoting the message, and says the configs were still written", () => {
-    expect(resultLine(lines)).toBe(
-      'STOPPED PARTWAY: flush 1 landed; flush 2, the Fill Row IDs send, failed: "socket hang up". The blank IDs stay blank; the configs were still written.',
-    );
-    expect(lines.join("\n")).toContain(
-      "Then rerun the dry run to fill the blank IDs: npm run app:sync",
-    );
-  });
-});
 
 describe("SyncRunReport, a send Google refused at its first flush", () => {
   const googleRefusal = 'Table "beside" would be split.';

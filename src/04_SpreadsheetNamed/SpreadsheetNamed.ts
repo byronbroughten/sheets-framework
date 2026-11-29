@@ -6,6 +6,7 @@ import { Val } from "@byronbroughten/utils/val";
 import type { SheetPropertiesFetchOptions } from "../00_Source/RawSource/RawSource.ts";
 import { SpreadsheetSchema } from "../01_SpreadsheetSchema/configReaders/SpreadsheetSchema.ts";
 import type { TableName } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import type { TableDuplicateRowIds } from "../01_SpreadsheetSchema/duplicateRowIds.ts";
 import type { FindReplaceProps } from "../02_SpreadsheetRaw/ClassTypes/StateRaw.ts";
 import { SpreadsheetRaw } from "../02_SpreadsheetRaw/SpreadsheetRaw.ts";
 import { SpreadsheetIdentified } from "../03_SpreadsheetIdentified/SpreadsheetIdentified.ts";
@@ -207,6 +208,35 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
     for (const sheet of idSheets) {
       sheet.column("id").emptyWorkingCellsToDefault();
     }
+  }
+  // Fetches the head rows: a configured Table, or ID column, a person deleted from the sheet has no IDs to read or fill.
+  liveTableNamesWithIdColumn(): SheetNameWithIdColumn[] {
+    this.ensureAllSheetPropertiesAreFetched();
+    const tables = tableNamesWithIdColumn()
+      .map((tableName) => this.table(tableName))
+      .filter(({ schema }) => this.raw.tableIdIsActive(schema.tableId));
+    for (const { identified } of tables) {
+      identified.columnResolver.gatherDataPrerequisites();
+    }
+    this.identified.fetchAllGathered();
+    return tables.flatMap(({ tableName, identified, schema }) => {
+      const { columnId } = schema.columnByName("id");
+      if (!identified.columnResolver.hasColumnId(columnId)) return [];
+      return [tableName];
+    });
+  }
+  // Fetches the ID columns, then each Table holding one row ID in two or more rows.
+  duplicateRowIds(tableNames: SheetNameWithIdColumn[]): TableDuplicateRowIds[] {
+    const tables = tableNames.map((tableName) => this.table(tableName));
+    for (const table of tables) {
+      table.column("id").prepFetchFull();
+    }
+    this.fetchAllPrepped();
+    return tables.flatMap((table): TableDuplicateRowIds[] => {
+      const rowIds = table.column("id").raw.duplicateRowIds();
+      if (rowIds.length === 0) return [];
+      return [{ table: table.tableName, rowIds }];
+    });
   }
   private _tableWithIdPrefix(
     tableName: SheetNameWithIdColumn,
