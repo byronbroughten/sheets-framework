@@ -267,6 +267,11 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
       return wholeTableRuleReading(idFormula, names);
     }
 
+    // On a column neither the delete nor the move cuts, since sync refuses a move of the ID column.
+    function noteReadingRule(names: string[]): SheetsRule {
+      return wholeTableRuleReading(`=\${@optionalNote}=""`, names);
+    }
+
     function namesMoved(
       names: string[],
       { column, before }: { column: string; before: string },
@@ -349,19 +354,19 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
     });
 
     it("rewrites after a move that follows a delete, on the layout both leave", () => {
-      const service = seedWith([idReadingRule(columnNames), handDrawnRule]);
-      const idBeforeCount = { column: "id", before: "requiredCount" } as const;
+      const service = seedWith([noteReadingRule(columnNames), handDrawnRule]);
+      const nameBeforeId = { column: "name", before: "id" } as const;
 
       const { result } = runItem({
         isSending: true,
         alterations: {
           tables: {
             item: {
-              columns: { name: { deleted: true } },
+              columns: { requiredCount: { deleted: true } },
               moves: [
                 {
-                  columns: [idBeforeCount.column],
-                  before: idBeforeCount.before,
+                  columns: [nameBeforeId.column],
+                  before: nameBeforeId.before,
                 },
               ],
             },
@@ -369,9 +374,9 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
         },
       });
 
-      const namesLeft = columnNames.filter((name) => name !== "name");
+      const namesLeft = columnNames.filter((name) => name !== "requiredCount");
       expect(rulesLeft(service)).toEqual([
-        idReadingRule(namesMoved(namesLeft, idBeforeCount)),
+        noteReadingRule(namesMoved(namesLeft, nameBeforeId)),
         handDrawnRule,
       ]);
       expect(result).toMatchObject({ outcome: { kind: "sent" }, stops: [] });

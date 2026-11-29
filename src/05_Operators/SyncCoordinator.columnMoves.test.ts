@@ -87,7 +87,7 @@ describe("SyncCoordinator.run column moves", () => {
     const service = seedFixture({ item: { bodyRows: bodyRowsWithNote } });
     const noteHeader = itemColumns.optionalNote.header;
     const tableColumns = itemTableColumns(service);
-    const moved = 2;
+    const moved = 3;
     const movedHeader = headerAt(moved);
 
     const { result, files } = runItem({
@@ -124,16 +124,11 @@ describe("SyncCoordinator.run column moves", () => {
 
     const { result } = runItem({
       isSending: true,
-      alterations: moveAlterations(nameAt(2), nameAt(0)),
+      alterations: moveAlterations(nameAt(1), nameAt(0)),
     });
 
-    const [first, second, third, ...rest] = headers;
-    expect(headersOf(itemSheetRows(service))).toEqual([
-      third,
-      first,
-      second,
-      ...rest,
-    ]);
+    const [first, second, ...rest] = headers;
+    expect(headersOf(itemSheetRows(service))).toEqual([second, first, ...rest]);
     expect(itemTableColumns(service)).toBe(tableColumns);
     expect(service.grid.sheet(itemGid).tables[0]?.range?.startColumnIndex).toBe(
       expectedSheetLayout.startTableColIndex,
@@ -244,14 +239,14 @@ describe("SyncCoordinator.run column moves", () => {
       const [first, second, third, fourth, ...rest] = columnNames;
       const alterations = groupAlterations([
         {
-          columns: [Val.assert(fourth, "fourth"), Val.assert(third, "third")],
-          before: Val.assert(second, "second"),
+          columns: [Val.assert(fourth, "fourth"), Val.assert(first, "first")],
+          before: Val.assert(third, "third"),
         },
       ]);
 
       const { result, files } = runItem({ isSending: true, alterations });
 
-      const moved = [first, fourth, third, second, ...rest].map(
+      const moved = [second, fourth, first, third, ...rest].map(
         (name) => itemColumns[Val.assert(name, "item column")].header,
       );
       expect(headersOf(itemSheetRows(service))).toEqual(moved);
@@ -279,18 +274,18 @@ describe("SyncCoordinator.run column moves", () => {
         isSending: true,
         alterations: groupAlterations([
           {
-            columns: [Val.assert(third, "third")],
+            columns: [Val.assert(fourth, "fourth")],
             before: Val.assert(second, "second"),
           },
           {
             columns: [Val.assert(first, "first")],
-            before: Val.assert(fourth, "fourth"),
+            before: Val.assert(third, "third"),
           },
         ]),
       });
 
       expect(headersOf(itemSheetRows(service))).toEqual(
-        [third, second, first, fourth, ...rest].map(
+        [fourth, second, first, third, ...rest].map(
           (name) => itemColumns[Val.assert(name, "item column")].header,
         ),
       );
@@ -298,7 +293,7 @@ describe("SyncCoordinator.run column moves", () => {
 
     it("moves a group after the same run's newColumns group lands before another column, counting from the columns the insert leaves", () => {
       const service = seedFixture();
-      const [first, second, third, ...rest] = headers;
+      const [first, second, third, fourth, ...rest] = headers;
 
       const { result, files } = runItem({
         isSending: true,
@@ -306,17 +301,18 @@ describe("SyncCoordinator.run column moves", () => {
           tables: {
             item: {
               newColumns: [{ columns: [{ header: "Ref" }], before: nameAt(1) }],
-              moves: [{ columns: [nameAt(2)], before: nameAt(0) }],
+              moves: [{ columns: [nameAt(3)], before: nameAt(2) }],
             },
           },
         },
       });
 
       expect(headersOf(itemSheetRows(service))).toEqual([
-        third,
         first,
         "Ref",
         second,
+        fourth,
+        third,
         ...rest,
       ]);
       expect(files?.alterations).toContain("makePendingAlterations({})");
@@ -339,8 +335,8 @@ describe("SyncCoordinator.run column moves", () => {
       expect(
         refusalsOf(
           groupAlterations([
-            { columns: [nameAt(2)], before: nameAt(0) },
             { columns: [nameAt(3)], before: nameAt(0) },
+            { columns: [nameAt(1)], before: nameAt(0) },
           ]),
         ),
       ).toEqual([
@@ -359,8 +355,8 @@ describe("SyncCoordinator.run column moves", () => {
       expect(
         refusalsOf(
           groupAlterations([
-            { columns: [nameAt(2)], before: nameAt(0) },
-            { columns: [nameAt(3), nameAt(2)], before: nameAt(1) },
+            { columns: [nameAt(3)], before: nameAt(0) },
+            { columns: [nameAt(1), nameAt(3)], before: nameAt(2) },
           ]),
         ),
       ).toEqual([
@@ -370,7 +366,7 @@ describe("SyncCoordinator.run column moves", () => {
           table: "item",
           path: "moves[1].columns[1]",
           otherPath: "moves[0].columns[0]",
-          column: nameAt(2),
+          column: nameAt(3),
         },
       ]);
     });
@@ -379,8 +375,8 @@ describe("SyncCoordinator.run column moves", () => {
       expect(
         refusalsOf(
           groupAlterations([
-            { columns: [nameAt(2)], before: nameAt(0) },
             { columns: [nameAt(3)], before: nameAt(2) },
+            { columns: [nameAt(0)], before: nameAt(3) },
             { columns: [nameAt(1)], before: nameAt(1) },
           ]),
         ),
@@ -391,7 +387,7 @@ describe("SyncCoordinator.run column moves", () => {
           table: "item",
           path: "moves[1].before",
           otherPath: "moves[0].columns[0]",
-          column: nameAt(2),
+          column: nameAt(3),
         },
         {
           kind: "clashingPlacements",
