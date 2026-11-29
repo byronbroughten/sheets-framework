@@ -3,6 +3,10 @@ import type {
   TabGrid,
   TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import {
+  duplicateRowIds,
+  type RowWithId,
+} from "../../01_SpreadsheetSchema/duplicateRowIds.ts";
 import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import { colLetters } from "../colLetters.ts";
 import type { SendSnapshot, SnapshotColumn } from "../SendSnapshotTaker.ts";
@@ -144,15 +148,16 @@ function rowIndexesById(
   table: TabTable,
   idColumnId: string,
 ): Map<string, number[]> {
-  const byId = new Map<string, number[]>();
   const idColIndex = colIndexOf(tab, columnIdRowOf(table), idColumnId);
-  if (idColIndex === undefined) return byId;
+  if (idColIndex === undefined) return new Map();
   const rowIds = tab.columns[idColIndex] ?? [];
   const { startRowIndex, endRowIndex } = table.range;
+  const bodyRows: RowWithId[] = [];
   for (let rowIndex = startRowIndex + 1; rowIndex < endRowIndex; rowIndex++) {
-    const rowId = String(rowIds[rowIndex] ?? "");
-    if (rowId === "") continue;
-    byId.set(rowId, [...(byId.get(rowId) ?? []), rowIndex]);
+    bodyRows.push({
+      rowId: String(rowIds[rowIndex] ?? ""),
+      rowNumber: rowIndex,
+    });
   }
-  return byId;
+  return duplicateRowIds.rowNumbersById(bodyRows);
 }

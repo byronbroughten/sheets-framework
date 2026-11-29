@@ -6,7 +6,10 @@ import {
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { tableConfigsByTableId } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
-import type { TableDuplicateRowIds } from "../01_SpreadsheetSchema/duplicateRowIds.ts";
+import {
+  duplicateRowIds,
+  type TableDuplicateRowIds,
+} from "../01_SpreadsheetSchema/duplicateRowIds.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
 import { SpreadsheetNamed } from "../04_SpreadsheetNamed/SpreadsheetNamed.ts";
 import { SpreadsheetBaseOperator } from "./SpreadsheetBaseOperator.ts";
@@ -77,11 +80,12 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       table.column(colIndex).gatherFetchFull();
     }
     this.ss.identified.fetchAllGathered(true);
-    return idColumns.flatMap(({ table, tableKey, colIndex }) => {
-      const rowIds = table.column(colIndex).duplicateRowIds();
-      if (rowIds.length === 0) return [];
-      return [{ table: tableKey, rowIds }];
-    });
+    return duplicateRowIds.held(
+      idColumns.map(({ table, tableKey, colIndex }) => ({
+        table: tableKey,
+        rowIds: table.column(colIndex).duplicateRowIds(),
+      })),
+    );
   }
   // Fetches a granted Table's header row, since a grant's head rows are otherwise read only on a send.
   lackingIdColumns(accessChanges: ApiAccessChanges): PlannedIdColumn[] {
