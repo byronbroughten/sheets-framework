@@ -13,6 +13,7 @@ import {
   itemGid,
   itemRowId,
   noteColIndex,
+  optionalNoteAlteration,
   runItem,
   seedFixture,
 } from "./syncCoordinatorTestSupport.ts";
@@ -115,6 +116,54 @@ describe("SyncCoordinator.run Fill Row IDs", () => {
       outcome: { kind: "sent" },
       landed: [{ kind: "send", subject: { table: "item", column: "id" } }],
       hasEmptiedAlterations: false,
+    });
+  });
+
+  describe("duplicate row IDs", () => {
+    const duplicatedRows = [
+      { id: "r:itm:twice", optionalNote: "first" },
+      { id: "r:itm:twice", optionalNote: "second" },
+      { optionalNote: "blank ID" },
+    ];
+    const firstRowNumber = expectedSheetLayout.topDataRowIndex + 1;
+    const duplicates = {
+      table: "item",
+      rowIds: [
+        {
+          rowId: "r:itm:twice",
+          rowNumbers: [firstRowNumber, firstRowNumber + 1],
+        },
+      ],
+    };
+
+    it("stops a send that touches the Table before any flush, naming the rows, and leaves the grid as it was", () => {
+      const { grid, batchUpdateCount } = seedFixture({
+        item: { bodyRows: duplicatedRows },
+      });
+      const before = JSON.stringify(grid.sheet(itemGid).values());
+
+      const { result } = runItem({
+        isSending: true,
+        alterations: optionalNoteAlteration,
+      });
+
+      expect(batchUpdateCount()).toBe(0);
+      expect(JSON.stringify(grid.sheet(itemGid).values())).toBe(before);
+      expect(result).toMatchObject({
+        outcome: { kind: "stopped" },
+        stops: [{ kind: "duplicateRowIds", ...duplicates }],
+      });
+    });
+
+    it("gives a run that leaves the Table untouched a notice naming the rows, and no stop", () => {
+      seedFixture({ item: { bodyRows: duplicatedRows } });
+
+      const { result } = runItem({ isSending: false });
+
+      expect(result.stops).toEqual([]);
+      expect(result.notices).toEqual([
+        { kind: "duplicateRowIds", ...duplicates },
+      ]);
     });
   });
 

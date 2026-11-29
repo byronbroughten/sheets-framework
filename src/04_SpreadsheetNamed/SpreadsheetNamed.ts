@@ -209,12 +209,21 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
       sheet.column("id").emptyWorkingCellsToDefault();
     }
   }
-  // A configured Table a person deleted from the sheet has no IDs to read or fill.
+  // Fetches the head rows: a configured Table, or ID column, a person deleted from the sheet has no IDs to read or fill.
   liveTableNamesWithIdColumn(): SheetNameWithIdColumn[] {
     this.ensureAllSheetPropertiesAreFetched();
-    return tableNamesWithIdColumn().filter((tableName) =>
-      this.raw.tableIdIsActive(this.table(tableName).schema.tableId),
-    );
+    const tables = tableNamesWithIdColumn()
+      .map((tableName) => this.table(tableName))
+      .filter(({ schema }) => this.raw.tableIdIsActive(schema.tableId));
+    for (const { identified } of tables) {
+      identified.columnResolver.gatherDataPrerequisites();
+    }
+    this.identified.fetchAllGathered();
+    return tables.flatMap(({ tableName, identified, schema }) => {
+      const { columnId } = schema.columnByName("id");
+      if (!identified.columnResolver.hasColumnId(columnId)) return [];
+      return [tableName];
+    });
   }
   // Fetches the ID columns, then each Table holding one row ID in two or more rows.
   duplicateRowIds(tableNames: SheetNameWithIdColumn[]): TableDuplicateRowIds[] {

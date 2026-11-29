@@ -2,6 +2,7 @@ import {
   beforeFirstColumnText,
   type SyncBeforeFirstColumnStop,
   type SyncConflict,
+  type SyncDuplicateRowIds,
   type SyncHeaderTakenStop,
   type SyncHeadRowsStop,
   type SyncNoSuchRuleStop,
@@ -11,6 +12,7 @@ import {
   type SyncTabTitleTakenStop,
   type SyncUnmodelableRuleStop,
 } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import { duplicateRowIds } from "../../01_SpreadsheetSchema/duplicateRowIds.ts";
 import { headerZone } from "../../01_SpreadsheetSchema/headerZone.ts";
 import { headRows } from "../../01_SpreadsheetSchema/headRows.ts";
 import { ReportText } from "../ReportText.ts";
@@ -65,6 +67,7 @@ const stopKinds: StopKind[] = [
   "tabTitleRepeated",
   "noSuchRule",
   "unmodelableRule",
+  "duplicateRowIds",
 ];
 
 const stopWords: { [SK in StopKind]: StopWords<SK> } = {
@@ -132,6 +135,13 @@ const stopWords: { [SK in StopKind]: StopWords<SK> } = {
       return `${counted(length, "unmodelable rule", "unmodelable rules")} to replace`;
     },
     block: unmodelableRuleBlock,
+  },
+  duplicateRowIds: {
+    name: "stop",
+    reason({ length }) {
+      return `${counted(length, "Table", "Tables")} with duplicate row IDs`;
+    },
+    block: duplicateRowIdsBlock,
   },
 };
 
@@ -289,6 +299,21 @@ function unmodelableRuleBlock(
       `The rule ${handle} is unmodelable: sync can't write a rule like it, so it can only be removed.`,
       "Move the handle to conditionalFormats.remove and add the rule you want instead.",
       entryStaysText,
+    ]),
+  ];
+}
+
+function duplicateRowIdsBlock(
+  stop: SyncDuplicateRowIds,
+  number: number,
+): string[] {
+  return [
+    `STOP ${number} · ${stop.table} › row IDs`,
+    ...indent(2, [
+      ...duplicateRowIds.lines(stop),
+      "A send keys every row it touches by its row ID, so this run sends nothing.",
+      "Give each of those rows its own row ID, or clear the copies so the send fills them, then rerun.",
+      "The entries stay in alterations.ts.",
     ]),
   ];
 }

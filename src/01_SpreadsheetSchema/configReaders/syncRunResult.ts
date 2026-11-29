@@ -1,4 +1,5 @@
 // What one `sync` run did or would do, as `SyncRunReport` prints it. Facts, apart from the few phrases a producer words: a stop's label and cause, a send's what, a sent summary.
+import type { TableDuplicateRowIds } from "../duplicateRowIds.ts";
 import type { DryRunHeld } from "./dryRunHeld.ts";
 import type { FlushStoppedOutcome } from "./flushStoppedOutcome.ts";
 
@@ -259,7 +260,13 @@ export type SyncSheetStop =
   | SyncBeforeFirstColumnStop
   | SyncNoSuchRuleStop
   | SyncUnmodelableRuleStop
-  | SyncNewTableStop;
+  | SyncNewTableStop
+  | SyncDuplicateRowIds;
+
+// An API-access Table holding one row ID in two or more rows: a stop when the run's alterations touch it, else a notice.
+export interface SyncDuplicateRowIds extends TableDuplicateRowIds {
+  kind: "duplicateRowIds";
+}
 
 export type SyncNewTableStop =
   SyncTableNameTakenStop | SyncTabTitleTakenStop | SyncTabTitleRepeatedStop;
@@ -388,6 +395,7 @@ export type SyncNotice =
   | SyncTableGoneNotice
   | SyncTabGoneNotice
   | SyncRuleHeldBackNotice
+  | SyncDuplicateRowIds
   | { kind: "text"; text: string };
 
 // A rule add or replace, or a column change with its rule rewrites, on a Table whose columns `shiftedBy`'s column insert or delete shifts this run; it stays in alterations.ts and is sent next run.

@@ -3,6 +3,7 @@ import {
   heldBackChangeWhat,
   type SyncNotice,
 } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import { duplicateRowIds } from "../../01_SpreadsheetSchema/duplicateRowIds.ts";
 import { ReportText } from "../ReportText.ts";
 
 export const noticeLines = {
@@ -13,6 +14,12 @@ export const noticeLines = {
     }
     if (notice.kind === "ruleHeldBack") {
       return `${ReportText.subjectLabel(notice.subject)}: ${heldBackChangeWhat(notice)}.`;
+    }
+    if (notice.kind === "duplicateRowIds") {
+      return [
+        ...duplicateRowIds.lines(notice).map((line) => `Warning: ${line}`),
+        `This run doesn't alter ${notice.table}, so it went ahead; a send that does stops until each row has its own row ID.`,
+      ].join("\n");
     }
     const { table } = notice;
     if (notice.kind === "tableGone") {

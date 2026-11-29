@@ -62,6 +62,7 @@ import type {
   ForcedTrait,
   SyncCreatedColumn,
   SyncCreatedTable,
+  SyncDuplicateRowIds,
   SyncHeldBackChange,
   SyncNotice,
   SyncOutsideReferencesCheck,
@@ -222,14 +223,14 @@ export interface SyncRun {
  * Runs sync: refuses what intended state alone can't plan, reads the live
  * Tables, plans the three-way comparison against the previous configs and
  * each new column and Table, stopping on a new column whose header its Table
- * already has, or a new Table or tab whose name a live one already gives. On
- * an unstopped --send it mints each new column's and Table's IDs, sends the
- * plan, any missing column IDs, Fill Row IDs checkboxes and new columns at a
- * Table's end in one flush, then its column deletions and the new columns
- * placed before another in a flush of their own, its moves, then its new
- * tabs and Tables, refetches, then emits every generated config file, the ID-name map and
- * the remaining alterations, or none, and fills blank
- * row IDs from the fresh configs as its own send. Every run that refreshes the
+ * already has, a new Table or tab whose name a live one already gives, or an
+ * altered Table holding duplicate row IDs. On an unstopped --send it mints
+ * each new column's and Table's IDs, sends the plan, any missing column IDs,
+ * Fill Row IDs checkboxes, blank row IDs and new columns at a Table's end in
+ * one flush, then its column deletions and the new columns placed before
+ * another in a flush of their own, its moves, then its new tabs and Tables,
+ * refetches, then emits every generated config file, the ID-name map and the
+ * remaining alterations, or none. Every run that refreshes the
  * ID-name map rewrites the pending entries naming a renamed Table, column or
  * tab, a bare or stopped run included. A bare run sends nothing but still
  * refreshes the configs from its read; on a host that withholds, it then
@@ -304,6 +305,16 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this._readLive();
     // The ID-prefix guard runs before the column-ID write it guards.
     this.tableConfigOperator.validateIdPrefixesUnchanged();
+    const alteredTables = tablesAlteredBy(alterations, tabOfTable);
+    const duplicates = this.rowIdsOperator
+      .duplicateRowIds()
+      .map((table): SyncDuplicateRowIds => ({
+        kind: "duplicateRowIds",
+        ...table,
+      }));
+    const duplicateStops = duplicates.filter(({ table }) =>
+      alteredTables.has(table),
+    );
     const checkboxPlan = this.rowIdsOperator.checkboxPlan();
     const readings = this._traitReadings();
     const plannedSends = planner.plan({
@@ -313,6 +324,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         liveTableIds: new Set(this.ss.raw.activeTableIds),
       }),
       sheetStops: [
+        ...duplicateStops,
         ...this.tableConfigOperator.grantHeadRowStops(accessChanges.grants),
         ...this.columnConfigOperator.headerTakenStops(planner.newColumns),
         ...this.columnConfigOperator.beforeFirstColumnStops(planner.newColumns),
@@ -357,6 +369,8 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         tabsByTable: tabOfTable,
       }),
       ...this.rowIdsOperator.idFirstNotices(),
+      // A copy-paste on a Table this run leaves alone doesn't stop its alterations.
+      ...duplicates.filter(({ table }) => !alteredTables.has(table)),
     ];
     if (deletedTables.size > 0 || deletedTabs.size > 0) {
       notices.push(OutsideReferences.uncheckedNotice);
@@ -1103,6 +1117,18 @@ function tabsByTable({ tables, tabs }: IdNameMapGeneric): TabsByTable {
     },
     {},
   );
+}
+
+// The Tables an entry names, by itself or by its tab.
+function tablesAlteredBy(
+  { tables = {}, tabs = {} }: PendingAlterations,
+  tabOfTable: TabsByTable,
+): Set<string> {
+  const alteredTabs = new Set(Object.keys(tabs));
+  const onAlteredTabs = Object.entries(tabOfTable).flatMap(([table, tab]) =>
+    tab !== undefined && alteredTabs.has(tab) ? [table] : [],
+  );
+  return new Set([...Object.keys(tables), ...onAlteredTabs]);
 }
 
 // Each Table or tab the plan deletes, as deletedOf names it.
