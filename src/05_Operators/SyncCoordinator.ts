@@ -187,8 +187,9 @@ interface AppliedPlan {
   reads: EnteredDataReads;
 }
 
-// What _applyPlan queued in the first flush, and what it resolved or minted for later ones.
+// The plan _applyPlan queued the first flush of, and what it resolved or minted for later ones.
 interface QueuedPlan {
+  applied: AppliedPlan;
   filledIds: SyncPlanItem[];
   deletedColumns: ColumnIdentity[];
   idColumns: MintedIdColumn[];
@@ -528,15 +529,12 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     };
     // Grants join here only on an unstopped send; a dry run applies them after its files are built, so its configs never record a Table with no column IDs.
     // Column IDs only on an unstopped send: one minted by any other run would reach the configs but never the sheet.
-    const queued = isApplying ? this._applyPlan(applied) : undefined;
+    let queued: QueuedPlan | undefined;
+    if (isApplying) queued = this._applyPlan(applied);
     const notes = this._recordUntypedColumns();
     let refetchedStop: FlushStoppedOutcome | undefined;
     if (queued !== undefined) {
-      const stopped = this._flushUnlessStopped(
-        applied,
-        queued,
-        props.previousIdNameMap,
-      );
+      const stopped = this._flushUnlessStopped(queued, props.previousIdNameMap);
       // No files: column IDs already recorded would reach the configs but not the sheet.
       if (stopped !== undefined && !stopped.writesFiles) {
         return {
@@ -544,12 +542,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
             planned,
             outcome: stopped.outcome,
             rowIds: {
-              plan: [
-                ...checkboxPlan,
-                ...idColumns.map((idColumn) =>
-                  idColumnLines.planItem(idColumn),
-                ),
-              ],
+              plan: [...checkboxPlan, ...idColumnLines.planItems(idColumns)],
               notices,
             },
           }),
@@ -608,7 +601,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       regeneration;
     // After the files are strings, so the host's gate judges what a send would write and the configs never see it.
     if (props.isHostWithholding && !props.isSending && !planned.isStopped) {
-      this._flushPlan(applied, this._applyPlan(applied));
+      this._flushPlan(this._applyPlan(applied));
     }
     const landed = [...sent.filter(hasLanded(didntLand)), ...metSubjects];
     const nameRewriter = SyncNameRewriter.init({
@@ -620,10 +613,9 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     if (landed.length > 0 || nameRewriter.rewrites.length > 0) {
       files.alterations = alterationsFileSource(nameRewriter.alterations);
     }
-    const idColumnPlan =
-      queued === undefined
-        ? idColumns.map((idColumn) => idColumnLines.planItem(idColumn))
-        : queued.idColumns.map((idColumn) => idColumnLines.planItem(idColumn));
+    const idColumnPlan = idColumnLines.planItems(
+      queued?.idColumns ?? idColumns,
+    );
     let sendStop: SyncRunSendStop | undefined;
     if (queued !== undefined && refetchedStop !== undefined) {
       // The fill rode the first flush, so it landed only if that flush did; a refused flush comes before the ID columns' own.
@@ -633,10 +625,12 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         unlanded: [...(isFillLanded ? [] : queued.filledIds), ...idColumnPlan],
       };
     }
-    const fillPlan =
-      queued === undefined
-        ? regenerator.rowIdsOperator.fillPlan()
-        : queued.filledIds;
+    let fillPlan: SyncPlanItem[];
+    if (queued === undefined) {
+      fillPlan = regenerator.rowIdsOperator.fillPlan();
+    } else {
+      fillPlan = queued.filledIds;
+    }
     return {
       result: resultBuilder.ran({
         planned,
@@ -837,19 +831,21 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.tableConfigOperator.validateHeadersInZone();
     this.columnConfigOperator.fetchHeadRows();
   }
-  private _applyPlan({
-    accessChanges,
-    sentTraits,
-    newColumns,
-    ruleRemovals,
-    idColumns,
-    reads,
-  }: AppliedPlan): QueuedPlan {
+  private _applyPlan(applied: AppliedPlan): QueuedPlan {
+    const {
+      accessChanges,
+      sentTraits,
+      newColumns,
+      ruleRemovals,
+      idColumns,
+      reads,
+    } = applied;
     this._readEnteredData(reads);
     // Indexed by the pre-send read, before any write here can stale the sheet's rule indexes.
     this.conditionalFormatConfigOperator.removeRules(ruleRemovals);
     // Before the access changes, so it sends what the pre-send read planned.
     this.rowIdsOperator.addCheckboxes();
+    // Before a revoke drops its Table's columns from the identities they're found by.
     const deletedColumns = this.columnConfigOperator.deletedColumns(sentTraits);
     this._applyApiAccessChanges(accessChanges);
     // After the grants, so a granted Table's blanks are filled too; before the tab writes, which its ID-column fetch would read back over.
@@ -866,6 +862,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.tabConfigOperator.updateTabTraits(sentTraits).deleteTabs(sentTraits);
     // After the grants, whose ID prefixes they take.
     return {
+      applied,
       filledIds,
       deletedColumns,
       idColumns: this.rowIdsOperator.mintIdColumns(idColumns),
@@ -898,13 +895,12 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   }
   // The Node host's gate refuses a held flush by throwing, as Google refuses a batch over part of a Table or over a rule's value; any other error goes on up.
   private _flushUnlessStopped(
-    applied: AppliedPlan,
     queued: QueuedPlan,
     previousIdNameMap: IdNameMapGeneric,
   ): FlushStop | undefined {
     try {
-      this._flushPlan(applied, queued);
-      this._flushNewTabTraits(applied.newTabTraits, previousIdNameMap);
+      this._flushPlan(queued);
+      this._flushNewTabTraits(queued.applied.newTabTraits, previousIdNameMap);
       return undefined;
     } catch (error) {
       if (error instanceof HeldFlushRefusal) {
@@ -926,9 +922,8 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     }
   }
   // Column deletes and inserts with the replaced, re-spanned, rewritten and added rules compiled against the layout they leave, then moves with the moved Tables' rewrites, then the ID columns, then new Tables, each flush alone: every later write is indexed by the layout the one before leaves.
-  private _flushPlan(
-    {
-      sentTraits,
+  private _flushPlan({
+    applied: {
       newColumns,
       newTables,
       ruleReplacements,
@@ -937,9 +932,10 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       reshapeRuleRewrites,
       moveRuleRewrites,
       columnMoves,
-    }: AppliedPlan,
-    { deletedColumns, idColumns }: QueuedPlan,
-  ): void {
+    },
+    deletedColumns,
+    idColumns,
+  }: QueuedPlan): void {
     this.ss.batchUpdateGSheets();
     this.columnConfigOperator.updateDeletionsAndInserts(
       deletedColumns,

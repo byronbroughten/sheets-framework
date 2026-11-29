@@ -218,6 +218,9 @@ function idPlanItem(tableKey: string, what: string): SyncPlanItem {
 }
 
 export const idColumnLines = {
+  planItems(idColumns: PlannedIdColumn[] | MintedIdColumn[]): SyncPlanItem[] {
+    return idColumns.map((idColumn) => idColumnLines.planItem(idColumn));
+  },
   planItem(idColumn: PlannedIdColumn | MintedIdColumn): SyncPlanItem {
     const { rowCount, sharedWith } = idColumn;
     const count = `${rowCount} row ${rowCount === 1 ? "ID" : "IDs"}`;
