@@ -1,6 +1,8 @@
 // The scripts project installs no configs, and valueTypesTableSheet reads them as it loads; each test imports them first too.
 import "../dev/installDevConfigs.ts";
 
+import { expect } from "vitest";
+
 import { tableLayout } from "../src/01_SpreadsheetSchema/tableLayout.ts";
 import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts";
 import {
@@ -47,4 +49,16 @@ export interface SentCase {
   fake: FakeSheetsService;
   sent: ConfirmedSend["sent"];
   restore: ConfirmedSend["restore"];
+}
+
+// The send's undo lines name the cell as one only version history undoes.
+export function expectLeftToVersionHistory(
+  { output }: SentCase["sent"],
+  cell: string,
+): void {
+  const undoLines = output.slice(output.indexOf("undo: "));
+  expect(undoLines).toContain(
+    "undone only by the spreadsheet's version history:",
+  );
+  expect(undoLines).toContain(cell);
 }

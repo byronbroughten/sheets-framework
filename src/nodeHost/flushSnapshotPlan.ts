@@ -7,8 +7,13 @@ import type {
 import type { RunReads } from "./FlushClassifier/RunReads.ts";
 import { isHeldCellItem } from "./heldGroups.ts";
 
+// A held column on a Table with an ID column, so a snapshot can key its cells by row ID.
+export interface KeyableColumn extends HeldColumn {
+  idColIndex: number;
+}
+
 export interface PlannedColumn {
-  column: HeldColumn;
+  column: KeyableColumn;
   items: HeldCellItem[];
 }
 
@@ -45,7 +50,7 @@ export function flushSnapshotPlan({
     }
     const column = hasShiftedCells ? undefined : reads.heldColumn(item.cell);
     // A snapshot keys each cell by row ID, so a Table with no ID column has no row to key it by.
-    if (column === undefined || column.idColIndex === undefined) {
+    if (column === undefined || !isKeyable(column)) {
       versionHistoryItems.push(item);
       continue;
     }
@@ -55,6 +60,10 @@ export function flushSnapshotPlan({
     columns.set(key, planned);
   }
   return { columns: [...columns.values()], versionHistoryItems };
+}
+
+function isKeyable(column: HeldColumn): column is KeyableColumn {
+  return column.idColIndex !== undefined;
 }
 
 export function columnKey({ sheetGid, colIndex }: HeldColumn): string {

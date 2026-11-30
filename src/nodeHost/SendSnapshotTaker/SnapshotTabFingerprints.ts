@@ -1,7 +1,6 @@
 import type { SheetValue } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import { colLetters } from "../colLetters.ts";
-import type { HeldColumn } from "../FlushClassifier/flushClassifierTypes.ts";
-import type { PlannedColumn } from "../flushSnapshotPlan.ts";
+import type { KeyableColumn, PlannedColumn } from "../flushSnapshotPlan.ts";
 import type {
   TabFingerprints,
   TabFingerprintsBefore,
@@ -58,7 +57,7 @@ export class SnapshotTabFingerprints {
       changed.colIndexes.add(column.colIndex);
       byTab.set(column.sheetGid, changed);
       return byTab;
-    }, new Map<number, { column: HeldColumn; colIndexes: Set<number> }>());
+    }, new Map<number, { column: KeyableColumn; colIndexes: Set<number> }>());
     return [...changedByTab.values()].map(({ column, colIndexes }) => ({
       sheetGid: column.sheetGid,
       tabTitle: column.tabTitle,
@@ -89,13 +88,11 @@ export class SnapshotTabFingerprints {
 
 // The ID column first where it isn't changed, then the tab's first columns not changed.
 function fingerprintColIndexes(
-  { idColIndex, tabColumnCount }: HeldColumn,
+  { idColIndex, tabColumnCount }: KeyableColumn,
   changed: Set<number>,
 ): number[] {
   const leading = Array.from({ length: tabColumnCount }, (_, index) => index);
-  const candidates =
-    idColIndex === undefined ? leading : [idColIndex, ...leading];
-  return [...new Set(candidates)]
+  return [...new Set([idColIndex, ...leading])]
     .filter((colIndex) => !changed.has(colIndex))
     .slice(0, fingerprintColumnLimit);
 }

@@ -21,6 +21,7 @@ import {
 import {
   colOf,
   columnValues,
+  expectLeftToVersionHistory,
   type SentCase,
   type TableCase,
   topDataRowIndex,
@@ -164,11 +165,7 @@ describe("restore of an overwriting send's snapshot", () => {
 
   it("writes nothing on a Table without an ID column, whose cells the send left to version history", async () => {
     const { fake, sent, restore } = await overwritingSend(withoutRowIds);
-    const undoLines = sent.output.slice(sent.output.indexOf("undo: "));
-    expect(undoLines).toContain(
-      "undone only by the spreadsheet's version history:",
-    );
-    expect(undoLines).toContain("valueTypes › String value");
+    expectLeftToVersionHistory(sent, "valueTypes › String value");
 
     const { exitCode } = await restore();
 

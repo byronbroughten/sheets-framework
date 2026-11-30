@@ -2,11 +2,11 @@ import {
   type HttpSpreadsheet,
   type TabGrid,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
-import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import { colLetters } from "../colLetters.ts";
 import {
   type SendSnapshot,
   type SnapshotColumn,
+  topDataRowIndexOf,
 } from "../SendSnapshotTaker.ts";
 import { SnapshotColumnRecreator } from "./SnapshotColumnRecreator.ts";
 import {
@@ -124,24 +124,6 @@ function tabRange({ title, rowCount, columnCount }: TabGrid): string {
   return `'${title.replaceAll("'", "''")}'!A1:${lastColumn}${rowCount}`;
 }
 
-// Each body row by the ID it holds now; none where the ID column, found by its column ID, is gone.
-function rowIndexesNow(
-  tab: CurrentTab,
-  { idColumnId, columnIdRowIndex }: SnapshotColumn,
-): Map<string, number> {
-  if (idColumnId === undefined) return new Map();
-  const colIndex = colIndexOf(tab, columnIdRowIndex, idColumnId);
-  if (colIndex === undefined) return new Map();
-  const dataStart = columnIdRowIndex + tableLayout.headerZoneDepth;
-  const rowIds = tab.columns[colIndex] ?? [];
-  return rowIds.reduce((byId, rowId, rowIndex) => {
-    if (rowIndex >= dataStart && rowId !== "") {
-      byId.set(String(rowId), rowIndex);
-    }
-    return byId;
-  }, new Map<string, number>());
-}
-
 function colIndexOf(
   tab: CurrentTab,
   columnIdRowIndex: number,
@@ -151,4 +133,22 @@ function colIndexOf(
     (values) => values[columnIdRowIndex] === columnId,
   );
   return colIndex === -1 ? undefined : colIndex;
+}
+
+// Each body row by the ID it holds now; none where the ID column, found by its column ID, is gone.
+function rowIndexesNow(
+  tab: CurrentTab,
+  { idColumnId, columnIdRowIndex }: SnapshotColumn,
+): Map<string, number> {
+  if (idColumnId === undefined) return new Map();
+  const colIndex = colIndexOf(tab, columnIdRowIndex, idColumnId);
+  if (colIndex === undefined) return new Map();
+  const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
+  const rowIds = tab.columns[colIndex] ?? [];
+  return rowIds.reduce((byId, rowId, rowIndex) => {
+    if (rowIndex >= topDataRowIndex && rowId !== "") {
+      byId.set(String(rowId), rowIndex);
+    }
+    return byId;
+  }, new Map<string, number>());
 }

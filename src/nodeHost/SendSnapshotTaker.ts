@@ -11,6 +11,7 @@ import type {
 import {
   columnKey,
   type FlushSnapshotPlan,
+  type KeyableColumn,
   type PlannedColumn,
 } from "./flushSnapshotPlan.ts";
 import {
@@ -18,7 +19,7 @@ import {
   wholeColumnRange,
 } from "./SendSnapshotTaker/SnapshotTabFingerprints.ts";
 
-// A body cell whose row's ID cell read blank before the send, named by its sheet row, base 1.
+// A body cell whose row's ID cell was blank or unread before the send, named by its sheet row, base 1.
 export interface UnkeyedSnapshotCell {
   sheetRow: number;
   value: SheetValue;
@@ -36,7 +37,7 @@ export interface SnapshotColumn extends Pick<
   | "columnIdRowIndex"
 > {
   columnId: string;
-  // The column ID its Table's ID column held before the send, which finds that column after a header rename; undefined where it read blank.
+  // The column ID its Table's ID column held before the send, which finds that column after a header rename; undefined where it was blank or unread.
   idColumnId?: string | undefined;
   // From the column ID row to the header row, by position: head rows have no row ID.
   headValues: SheetValue[];
@@ -48,7 +49,7 @@ export interface SnapshotColumn extends Pick<
 
 // A held column as the before-read gave it, from the tab's first row; Google trims the column's trailing blanks.
 interface CapturedColumn {
-  column: HeldColumn;
+  column: KeyableColumn;
   columnId: string;
   values: SheetValue[];
 }
@@ -138,14 +139,12 @@ export class SendSnapshotTaker {
       versionHistoryItems: this.versionHistoryItems,
     };
   }
-  // A held ID column's before-read, else the fingerprint column it is whenever the send left it alone.
+  // A held ID column's before-read, else its fingerprint column's, where it is one.
   private _idColumnBefore(
     { column }: CapturedColumn,
     fingerprints: TabFingerprints[],
   ): SheetValue[] {
     const { sheetGid, idColIndex } = column;
-    // flushSnapshotPlan leaves a Table with no ID column to version history.
-    if (idColIndex === undefined) return [];
     const held = this.columns.find(
       (each) =>
         each.column.sheetGid === sheetGid &&
@@ -154,7 +153,7 @@ export class SendSnapshotTaker {
     if (held !== undefined) return held.values;
     const tab = fingerprints.find((each) => each.sheetGid === sheetGid);
     const index = tab?.colIndexes.indexOf(idColIndex) ?? -1;
-    // An ID column the send changed but couldn't hold: no row has an ID to key it by.
+    // Unread: changed but not held, or of a Table other than the one the tab's fingerprint columns were chosen for.
     if (tab === undefined || index === -1) return [];
     return tab.before.map((row) => row[index] ?? "");
   }
@@ -171,9 +170,9 @@ export class SendSnapshotTaker {
     { column, items }: PlannedColumn,
     values: SheetValue[],
   ): void {
-    const columnId = values[column.columnIdRowIndex];
+    const columnId = columnIdOf(values[column.columnIdRowIndex]);
     // RunReads.heldColumn drops a column whose ID read blank, so this guards an ID cleared after the dry run, or one the run never read.
-    if (typeof columnId !== "string" || columnId === "") {
+    if (columnId === undefined) {
       this.versionHistoryItems.push(...items);
       return;
     }
@@ -186,6 +185,10 @@ export class SendSnapshotTaker {
   }
 }
 
+function columnIdOf(value: SheetValue | undefined): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
 // The column's head rows by position and each body row's cell by the row ID it held before the send.
 function keyedColumn(
   { column, columnId, values }: CapturedColumn,
@@ -193,11 +196,11 @@ function keyedColumn(
 ): SnapshotColumn {
   const { sheetGid, tabTitle, table, tableId, header, colIndex } = column;
   const { columnIdRowIndex } = column;
-  const dataStart = columnIdRowIndex + tableLayout.headerZoneDepth;
+  const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
   const cellsByRowId: Record<string, SheetValue> = {};
   const cellsWithoutRowId: UnkeyedSnapshotCell[] = [];
   const rowCount = Math.max(values.length, idsBefore.length);
-  for (let rowIndex = dataStart; rowIndex < rowCount; rowIndex++) {
+  for (let rowIndex = topDataRowIndex; rowIndex < rowCount; rowIndex++) {
     const value = values[rowIndex] ?? "";
     const rowId = idsBefore[rowIndex] ?? "";
     if (rowId !== "") {
@@ -215,7 +218,7 @@ function keyedColumn(
     colIndex,
     columnIdRowIndex,
     columnId,
-    idColumnId: idColumnIdOf(idsBefore[columnIdRowIndex]),
+    idColumnId: columnIdOf(idsBefore[columnIdRowIndex]),
     headValues: Array.from(
       { length: tableLayout.headerZoneDepth },
       (_, index) => values[columnIdRowIndex + index] ?? "",
@@ -225,6 +228,7 @@ function keyedColumn(
   };
 }
 
-function idColumnIdOf(value: SheetValue | undefined): string | undefined {
-  return typeof value === "string" && value !== "" ? value : undefined;
+// Save and restore both start a column's body cells here.
+export function topDataRowIndexOf(columnIdRowIndex: number): number {
+  return columnIdRowIndex + tableLayout.headerZoneDepth;
 }
