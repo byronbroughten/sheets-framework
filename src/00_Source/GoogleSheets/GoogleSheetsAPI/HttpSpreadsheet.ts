@@ -46,16 +46,45 @@ export interface TabGrid {
   tables: TabTable[];
 }
 
-interface TabGridsReply {
+// A tab and the first row a format read covers of it.
+export interface TabFormatRead {
+  sheetGid: number;
+  startRowIndex: number;
+}
+
+// A number format as entered on a cell, never one its effective format takes from the spreadsheet's default.
+export interface EnteredNumberFormat {
+  type: string;
+  pattern?: string;
+}
+
+export interface FormatCell {
+  value?: SheetValue;
+  numberFormat?: EnteredNumberFormat;
+}
+
+// A tab's Tables and cells, by absolute row and column; a cell the reply left out is missing.
+export interface TabFormatCells {
+  sheetGid: number;
+  tables: TabTable[];
+  cells: FormatCell[][];
+}
+
+interface SheetsReply {
   sheets?: GoogleSheet[];
 }
 
 type GoogleSheet = GoogleAppsScript.Sheets.Schema.Sheet;
+type GoogleGridData = GoogleAppsScript.Sheets.Schema.GridData;
+type GoogleCellData = GoogleAppsScript.Sheets.Schema.CellData;
 type GoogleTable = GoogleAppsScript.Sheets.Schema.Table;
 type GoogleTableColumn = GoogleAppsScript.Sheets.Schema.TableColumnProperties;
 
 const tableFields =
   "tables(tableId,range,columnProperties(columnIndex,columnName,columnType,dataValidationRule(condition(type,values(userEnteredValue)))))";
+
+const formatFields =
+  "sheets(properties(sheetId),tables(tableId,range),data(startRow,startColumn,rowData(values(effectiveValue,userEnteredFormat(numberFormat)))))";
 
 export class HttpSpreadsheet {
   private wire: SpreadsheetWire;
@@ -87,7 +116,7 @@ export class HttpSpreadsheet {
   // One GET of every tab's ID, title, grid size and Tables, their column properties included.
   tabGrids(): TabGrid[] {
     const fields = `sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)),${tableFields})`;
-    const { sheets = [] } = this.wire.send<TabGridsReply>({
+    const { sheets = [] } = this.wire.send<SheetsReply>({
       method: "GET",
       url: this.wire.url({ fields }),
       body: null,
@@ -99,6 +128,29 @@ export class HttpSpreadsheet {
       columnCount: properties?.gridProperties?.columnCount ?? 0,
       tables: tables.map(tabTable),
     }));
+  }
+  // One getByDataFilter of each tab from its start row down: its Tables, and each cell's effective value and entered number format.
+  tabFormatCells(reads: TabFormatRead[]): TabFormatCells[] {
+    const { sheets = [] } = this.wire.send<SheetsReply>({
+      method: "POST",
+      url: this.wire.url({ suffix: ":getByDataFilter", fields: formatFields }),
+      body: JSON.stringify({
+        includeGridData: true,
+        dataFilters: reads.map(({ sheetGid, startRowIndex }) => ({
+          gridRange: { sheetId: sheetGid, startRowIndex },
+        })),
+      }),
+    });
+    return reads.map(({ sheetGid }) => {
+      const sheet = sheets.find(
+        ({ properties }) => (properties?.sheetId ?? 0) === sheetGid,
+      );
+      return {
+        sheetGid,
+        tables: (sheet?.tables ?? []).map(tabTable),
+        cells: formatCells(sheet?.data ?? []),
+      };
+    });
   }
   // One batchUpdate, past the host's flush gate: for a caller that is itself the undo of a gated send.
   batchUpdate(
@@ -142,6 +194,39 @@ function tabTableColumn({
     ...(columnType !== undefined ? { columnType } : {}),
     ...(condition?.type !== undefined
       ? { rule: { condition: condition.type, values } }
+      : {}),
+  };
+}
+
+// Google omits a zero startRow or startColumn.
+function formatCells(blocks: GoogleGridData[]): FormatCell[][] {
+  const cells: FormatCell[][] = [];
+  for (const { startRow = 0, startColumn = 0, rowData = [] } of blocks) {
+    for (const [rowOffset, { values = [] }] of rowData.entries()) {
+      const row = (cells[startRow + rowOffset] ??= []);
+      for (const [colOffset, cell] of values.entries()) {
+        row[startColumn + colOffset] = formatCell(cell);
+      }
+    }
+  }
+  return cells;
+}
+
+function formatCell({
+  effectiveValue,
+  userEnteredFormat,
+}: GoogleCellData): FormatCell {
+  const value =
+    effectiveValue?.stringValue ??
+    effectiveValue?.numberValue ??
+    effectiveValue?.boolValue;
+  const { type, pattern } = userEnteredFormat?.numberFormat ?? {};
+  return {
+    ...(value !== undefined ? { value } : {}),
+    ...(type !== undefined
+      ? {
+          numberFormat: { type, ...(pattern !== undefined ? { pattern } : {}) },
+        }
       : {}),
   };
 }

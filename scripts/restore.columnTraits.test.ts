@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { Val } from "@byronbroughten/utils/val";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { PendingAlterations } from "../src/01_SpreadsheetSchema/configReaders/intendedState.ts";
 import { tableLayout } from "../src/01_SpreadsheetSchema/tableLayout.ts";
 import {
@@ -18,7 +19,10 @@ import {
   seedFixture,
 } from "../src/05_Operators/syncCoordinatorTestSupport.ts";
 import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
-import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts";
+import type {
+  FakeCell,
+  FakeSheetsService,
+} from "../src/testSupport/fakeSheetsService.ts";
 import { runRestoreOver } from "./choreFixture.ts";
 import { edit, writeSheetCell } from "./restoreFixture.ts";
 import { type CapturedRun, capturedRun } from "./runnerFixture.ts";
@@ -76,6 +80,8 @@ interface SendProps {
   forced?: string[];
   fake?: FakeSheetsService;
   writeSnapshotFile?: SnapshotFileWriter;
+  // Collects each URL the send's run requests, when given.
+  requestUrls?: string[];
 }
 
 interface SyncSend {
@@ -93,11 +99,12 @@ async function syncSend({
   forced = [],
   fake = seedFixture({ item: { bodyRows: bodyRowsWithNote } }),
   writeSnapshotFile,
+  requestUrls = [],
 }: SendProps = {}): Promise<SyncSend> {
   const folder = snapshotsFolder();
   const before = itemGrid(fake);
   const sheetsConfig = syncSheetsConfig(alterations);
-  const transport = fakeSheetsHttpTransport(fake);
+  const transport = recordingTransport(fake, requestUrls);
   const argv = isHeld
     ? await confirmedArgv({ sheetsConfig, transport }, forced)
     : ["--send", ...forced];
@@ -119,6 +126,17 @@ async function syncSend({
         transport,
         argv: [onlySnapshot(folder).name, ...restoreArgv],
       }),
+  };
+}
+
+function recordingTransport(
+  fake: FakeSheetsService,
+  requestUrls: string[],
+): SheetsHttpTransport {
+  const transport = fakeSheetsHttpTransport(fake);
+  return (request) => {
+    requestUrls.push(request.url);
+    return transport(request);
   };
 }
 
@@ -555,6 +573,7 @@ const countRecord = {
   after: countAfter,
 };
 const countTypeLabel = `Item › ${itemColumns.requiredCount.header}, column type and rule`;
+const secondRowId = "r:itm:second";
 
 function typedItem(): FakeSheetsService {
   return seedFixture({
@@ -611,6 +630,10 @@ describe("restore of a sync send's column type change", () => {
         tableId: "item",
         header: itemColumns.requiredCount.header,
         columnIdRowIndex: 0,
+        numberFormats: {
+          before: { [itemRowId]: null, [secondRowId]: null },
+          after: { [itemRowId]: null, [secondRowId]: null },
+        },
       },
     ]);
 
@@ -752,8 +775,219 @@ describe("restore of a sync send's column type change", () => {
   });
 });
 
+const formattedRowIndex = tableLayout.headerZoneDepth;
+
+function countCell(numberFormatType: string): FakeCell {
+  return { value: 3, numberFormatType };
+}
+
+// Two counts formatted as numbers, the first turned to currency by the send's first batch update, as a type send could.
+function formattedItem(): FakeSheetsService {
+  let isSent = false;
+  return seedFixture({
+    item: {
+      bodyRows: [
+        { id: itemRowId, requiredCount: countCell("NUMBER") },
+        { id: secondRowId, requiredCount: countCell("NUMBER") },
+      ],
+      columnTypes: recordedTypes,
+    },
+    service: {
+      afterEachBatchUpdate(spreadsheet) {
+        if (isSent) return;
+        isSent = true;
+        const row = Val.assert(
+          spreadsheet.sheets[0]?.rows[formattedRowIndex],
+          "Item's top row",
+        );
+        row[countColIndex] = countCell("CURRENCY");
+      },
+    },
+  });
+}
+
+// Each count's number format type, top row first.
+function countFormats(fake: FakeSheetsService): unknown[] {
+  return fake.grid
+    .sheet(itemGid)
+    .rows()
+    .slice(formattedRowIndex)
+    .map((row) => {
+      const cell = row[countColIndex];
+      return typeof cell === "object" && cell !== null
+        ? cell.numberFormatType
+        : undefined;
+    });
+}
+
+// A person's later format change of the second count.
+function reformatSecondCount(fake: FakeSheetsService): void {
+  edit(fake, [
+    {
+      updateCells: {
+        range: {
+          sheetId: itemGid,
+          startRowIndex: formattedRowIndex + 1,
+          endRowIndex: formattedRowIndex + 2,
+          startColumnIndex: countColIndex,
+          endColumnIndex: countColIndex + 1,
+        },
+        rows: [
+          {
+            values: [{ userEnteredFormat: { numberFormat: { type: "DATE" } } }],
+          },
+        ],
+        fields: "userEnteredFormat.numberFormat",
+      },
+    },
+  ]);
+}
+
+function isFormatRead(url: string): boolean {
+  return url.includes("userEnteredFormat");
+}
+
+describe("restore of the number formats a sync send's column type change could change", () => {
+  it("records each count's format before and after the send by row ID, and puts back the ones before", async () => {
+    const fake = formattedItem();
+    const { folder, restore } = await syncSend({
+      alterations: countRetype,
+      isHeld: true,
+      fake,
+    });
+    expect(countFormats(fake)).toEqual(["CURRENCY", "NUMBER"]);
+    expect(savedTraits(folder)).toMatchObject([
+      {
+        trait: "columnType",
+        numberFormats: {
+          before: {
+            [itemRowId]: { type: "NUMBER" },
+            [secondRowId]: { type: "NUMBER" },
+          },
+          after: {
+            [itemRowId]: { type: "CURRENCY" },
+            [secondRowId]: { type: "NUMBER" },
+          },
+        },
+      },
+    ]);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(countFormats(fake)).toEqual(["NUMBER", "NUMBER"]);
+    expect(output).toContain(`restored:\n  ${countTypeLabel}`);
+  });
+
+  it("writes nothing over a format changed since the send, naming its column type in the refusal beside a changed cell", async () => {
+    const fake = formattedItem();
+    const { restore } = await syncSend({
+      alterations: {
+        tables: {
+          item: {
+            columns: {
+              optionalNote: { formula: '="computed"' },
+              requiredCount: { columnType: countAfter },
+            },
+          },
+        },
+      },
+      isHeld: true,
+      fake,
+    });
+    reformatSecondCount(fake);
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: noteColIndex,
+      text: "typed",
+    });
+    const columnsLeft = itemColumnProperties(fake);
+    const gridLeft = itemGrid(fake);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(refused);
+    expect(output).toContain(countTypeLabel);
+    expect(output).toContain(
+      `Item › ${noteRecord.before}, row ID ${secondRowId}`,
+    );
+    expect(countFormats(fake)).toEqual(["CURRENCY", "DATE"]);
+    expect(itemColumnProperties(fake)).toEqual(columnsLeft);
+    expect(itemGrid(fake)).toEqual(gridLeft);
+  });
+
+  it("leaves the type and formats as they are with --leave-changed, restoring the header", async () => {
+    const fake = formattedItem();
+    const { restore } = await syncSend({
+      alterations: renameAndRetype,
+      isHeld: true,
+      fake,
+    });
+    reformatSecondCount(fake);
+
+    const { output, exitCode } = await restore(["--leave-changed"]);
+
+    expect(exitCode, output).toBeUndefined();
+    expect(countFormats(fake)).toEqual(["CURRENCY", "DATE"]);
+    expect(itemColumnProperties(fake)[countColIndex]).toMatchObject({
+      columnType: "CURRENCY",
+    });
+    expect(headerOf(fake, noteColIndex)).toBe(noteRecord.before);
+    expect(output).toContain(`${leftSection}\n  ${countTypeLabel}`);
+  });
+
+  it("puts back every format that differs where the file records none after the send", async () => {
+    const fake = formattedItem();
+    const { folder, restore } = await syncSend({
+      alterations: countRetype,
+      isHeld: true,
+      fake,
+    });
+    const path = join(folder, onlySnapshot(folder).name);
+    const file = JSON.parse(readFileSync(path, "utf8")) as {
+      snapshot: { traits: { numberFormats: { after?: unknown } }[] };
+    };
+    for (const { numberFormats } of file.snapshot.traits) {
+      delete numberFormats.after;
+    }
+    writeFileSync(path, JSON.stringify(file));
+    reformatSecondCount(fake);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(countFormats(fake)).toEqual(["NUMBER", "NUMBER"]);
+  });
+
+  it("reads no number format on a dry run", async () => {
+    const fake = formattedItem();
+    const requestUrls: string[] = [];
+
+    await runSyncOver({
+      sheetsConfig: syncSheetsConfig(countRetype),
+      transport: recordingTransport(fake, requestUrls),
+      argv: [],
+    });
+
+    expect(requestUrls.length).toBeGreaterThan(0);
+    expect(requestUrls.filter(isFormatRead)).toEqual([]);
+  });
+
+  it("reads no number format on a send that changes no column type", async () => {
+    const requestUrls: string[] = [];
+
+    const { sent } = await syncSend({
+      fake: formattedItem(),
+      requestUrls,
+    });
+
+    expect(sent.output).toContain("SENT:");
+    expect(requestUrls.filter(isFormatRead)).toEqual([]);
+  });
+});
+
 const topRowIndex = tableLayout.headerZoneDepth;
-const secondRowId = "r:itm:second";
 const computed = '="computed"';
 const formulaSend: PendingAlterations = {
   tables: { item: { columns: { optionalNote: { formula: computed } } } },

@@ -12,9 +12,12 @@ type GoogleSheetData = GoogleAppsScript.Sheets.Schema.Sheet["data"];
 // A fixture sheet's rows as a grid read's data blocks, shaped by the read's field mask.
 export class FakeGridPayload {
   private isFormulaOnlyMask: boolean;
+  private masksEnteredNumberFormat: boolean;
   constructor(fields: string | undefined) {
     this.isFormulaOnlyMask =
       fields?.includes("userEnteredValue(formulaValue)") ?? false;
+    this.masksEnteredNumberFormat =
+      fields?.includes("userEnteredFormat(numberFormat)") ?? false;
   }
   sheetData({
     rows,
@@ -95,6 +98,11 @@ export class FakeGridPayload {
       data.effectiveFormat = {
         numberFormat: { type: rich.numberFormatType },
       };
+      if (this.masksEnteredNumberFormat) {
+        data.userEnteredFormat = {
+          numberFormat: { type: rich.numberFormatType },
+        };
+      }
     }
     if (rich.dataValidationConditionType) {
       data.dataValidation = {

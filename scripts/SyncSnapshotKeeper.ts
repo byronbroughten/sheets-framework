@@ -61,14 +61,14 @@ export class SyncSnapshotKeeper {
       this.snapshotFolder.discard();
       return undefined;
     }
-    return this._keep({ plan, takeSnapshot: () => host.sendSnapshot() });
+    return this._keep({ plan, takeSnapshot: () => host.endedSendSnapshot() });
   }
   // Flushes that landed before a throw still get their snapshot; with no report to print, the requests are the plan.
   async keepThrown(host: NodeHost): Promise<void> {
     const plan = host.summary.lines.join("\n");
     const notice = await this._keep({
       plan,
-      takeSnapshot: () => host.sendSnapshot(),
+      takeSnapshot: () => host.endedSendSnapshot(),
     });
     if (notice !== undefined) printSnapshotNotice(`${plan}\n\n${notice.text}`);
   }

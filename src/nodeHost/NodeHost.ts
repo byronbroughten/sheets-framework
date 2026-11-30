@@ -118,6 +118,12 @@ export class NodeHost {
     if (this.enteredDataGate === undefined) return undefined;
     return this.sendSnapshotTaker.finished(this.enteredDataGate.cellWrites);
   }
+  // The same once the send has ended, with a read of each changed column type's number formats as the send left them.
+  endedSendSnapshot(): SendSnapshot | undefined {
+    if (this.enteredDataGate === undefined) return undefined;
+    this.sendSnapshotTaker.readFormatsAfter();
+    return this.sendSnapshot();
+  }
   private _gateFlush(
     requests: GoogleRequest[],
     send: (requests: GoogleRequest[]) => GoogleBatchUpdateResponse,

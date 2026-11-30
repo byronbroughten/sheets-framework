@@ -1,21 +1,25 @@
 import {
   type HttpSpreadsheet,
   type SheetValue,
+  type TabFormatCells,
   type TabGrid,
   type TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type {
   SnapshotColumnPlace,
+  SnapshotColumnTypeTrait,
   SnapshotFormulaTrait,
   SnapshotTrait,
 } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { colLetters } from "../colLetters.ts";
-import { quotedTabTitle } from "../quotedTabTitle.ts";
 import {
-  type SendSnapshot,
-  type SnapshotColumn,
-  topDataRowIndexOf,
-} from "../SendSnapshotTaker.ts";
+  type ColumnFormatRow,
+  columnFormatRows,
+  tabFormatReads,
+} from "../columnFormatRows.ts";
+import { quotedTabTitle } from "../quotedTabTitle.ts";
+import type { SendSnapshot, SnapshotColumn } from "../SendSnapshotTaker.ts";
+import { topDataRowIndexOf } from "../topDataRowIndexOf.ts";
 import { columnPropertiesWrite } from "./columnPropertiesWrite.ts";
 import { SnapshotColumnRecreator } from "./SnapshotColumnRecreator.ts";
 import {
@@ -37,6 +41,8 @@ export interface SnapshotCurrentTabsProps {
   tabs: Map<number, CurrentTab>;
   // The tabs before any column was recreated; the tabs themselves where none was.
   tabsAsRead?: Map<number, CurrentTab>;
+  // By sheet ID, read before any column was recreated, so only their rows still hold.
+  formatTabs?: Map<number, TabFormatCells>;
 }
 
 export interface SnapshotCurrentTabsReadProps {
@@ -63,15 +69,17 @@ export class SnapshotCurrentTabs {
   private snapshot: SendSnapshot;
   private tabs: Map<number, CurrentTab>;
   private tabsAsRead: Map<number, CurrentTab>;
+  private formatTabs: Map<number, TabFormatCells>;
   constructor(props: SnapshotCurrentTabsProps) {
     this.snapshot = props.snapshot;
     this.tabs = props.tabs;
     this.tabsAsRead = props.tabsAsRead ?? props.tabs;
+    this.formatTabs = props.formatTabs ?? new Map();
   }
   static init(props: SnapshotCurrentTabsProps): SnapshotCurrentTabs {
     return new SnapshotCurrentTabs(props);
   }
-  // One GET for the tabs' sizes and Tables, then one values:batchGet of each affected tab whole.
+  // One GET for the tabs' sizes and Tables, then one values:batchGet of each affected tab whole, then, where the snapshot holds number formats, one read of them.
   static read({
     spreadsheet,
     snapshot,
@@ -97,7 +105,8 @@ export class SnapshotCurrentTabs {
         { grid, columns: values[index] ?? [] },
       ]),
     );
-    return SnapshotCurrentTabs.init({ snapshot, tabs });
+    const formatTabs = readFormatTabs({ spreadsheet, snapshot }, grids);
+    return SnapshotCurrentTabs.init({ snapshot, tabs, formatTabs });
   }
   // A deleted column comes back first, so its values are written as an overwritten column's are.
   recreated(): TabsRecreation {
@@ -125,6 +134,7 @@ export class SnapshotCurrentTabs {
         snapshot: this.snapshot,
         tabs: recreated,
         tabsAsRead: this.tabsAsRead,
+        formatTabs: this.formatTabs,
       }),
       requests,
       columns,
@@ -152,7 +162,18 @@ export class SnapshotCurrentTabs {
     if (trait.trait === "header") {
       return SnapshotTraitRestorer.init({ trait, tab, colIndex });
     }
-    return SnapshotColumnTypeRestorer.init({ trait, table, colIndex });
+    return SnapshotColumnTypeRestorer.init({
+      trait,
+      table,
+      colIndex,
+      formatRowsNow: this._formatRowsNow(trait),
+    });
+  }
+  // None for a recreated column, or where the Table's ID column is gone.
+  private _formatRowsNow(trait: SnapshotColumnTypeTrait): ColumnFormatRow[] {
+    const tab = this.formatTabs.get(trait.sheetGid);
+    if (tab === undefined) return [];
+    return columnFormatRows({ tab, place: trait }) ?? [];
   }
   // One column-properties update per Table with a restored column type, naming a header restored beside it.
   columnPropertiesWrites(restored: SnapshotTrait[]): GoogleRequest[] {
@@ -222,6 +243,25 @@ export class SnapshotCurrentTabs {
     if (colIndex === undefined) return undefined;
     return tab.columns[colIndex] ?? [];
   }
+}
+
+// A tab now too short to reach its recorded column ID row isn't read, since Google refuses a range past its end.
+function readFormatTabs(
+  { spreadsheet, snapshot }: SnapshotCurrentTabsReadProps,
+  grids: TabGrid[],
+): Map<number, TabFormatCells> {
+  const rowCounts = new Map(
+    grids.map(({ sheetGid, rowCount }) => [sheetGid, rowCount]),
+  );
+  const traits = snapshot.traits.filter(
+    (trait) =>
+      trait.trait === "columnType" &&
+      trait.numberFormats !== undefined &&
+      trait.columnIdRowIndex < (rowCounts.get(trait.sheetGid) ?? 0),
+  );
+  if (traits.length === 0) return new Map();
+  const tabs = spreadsheet.tabFormatCells(tabFormatReads(traits));
+  return new Map(tabs.map((tab) => [tab.sheetGid, tab]));
 }
 
 function tabRange({ title, rowCount, columnCount }: TabGrid): string {

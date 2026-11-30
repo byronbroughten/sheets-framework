@@ -34,11 +34,28 @@ export interface SnapshotEmptyValueAllowedTrait extends SnapshotColumnPlace {
   after: boolean;
 }
 
+// A cell's entered number format; this tier can't name the Sheets module's own.
+export interface SnapshotNumberFormat {
+  type: string;
+  pattern?: string;
+}
+
+// Null where a body row has no entered number format.
+export type NumberFormatsByRowId = Record<string, SnapshotNumberFormat | null>;
+
+// Each body row's number format by its row ID; `after` is undefined in a file written before a flush, as the send hadn't ended.
+export interface SnapshotNumberFormats {
+  before: NumberFormatsByRowId;
+  after?: NumberFormatsByRowId;
+}
+
 // Raw type and rule, never brace form, which restore can't compile.
 export interface SnapshotColumnTypeTrait extends SnapshotColumnPlace {
   trait: "columnType";
   before: ColumnTypeBaseline;
   after: ColumnTypeBaseline;
+  // The host adds them; undefined where the Table has no ID column, or its column or Table couldn't be found.
+  numberFormats?: SnapshotNumberFormats;
 }
 
 // A column trait as sync plans it, before the host reads what the rows hold.

@@ -15,6 +15,8 @@ import {
 import { SnapshotCurrentTabs } from "./SendSnapshotRestorer/SnapshotCurrentTabs.ts";
 import type { SendSnapshot, SnapshotColumn } from "./SendSnapshotTaker.ts";
 
+type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
+
 export interface SendSnapshotRestorerProps extends HttpSpreadsheetProps {
   snapshot: SendSnapshot;
 }
@@ -111,6 +113,7 @@ export class SendSnapshotRestorer {
     const goneTraits: SnapshotTrait[] = [];
     const changedTraits: SnapshotTrait[] = [...fileTraits.changed];
     const changedFormulaRows: ChangedCell[] = [];
+    const formatRequests: GoogleRequest[] = [];
     for (const trait of this.snapshot.traits) {
       if (trait.trait === "formula") {
         const restored = tabs.formulaRestorer(trait)?.restore();
@@ -134,10 +137,14 @@ export class SendSnapshotRestorer {
         changedTraits.push(trait);
       } else if (restored.kind === "restored") {
         restoredTraits.push(trait);
-        requests.push(...restored.requests);
+        const traitRequests =
+          trait.trait === "columnType" ? formatRequests : requests;
+        traitRequests.push(...restored.requests);
       }
     }
     requests.push(...tabs.columnPropertiesWrites(restoredTraits));
+    // After the types, in case a type write changes number formats.
+    requests.push(...formatRequests);
     const tables = tablesSharingRowIds(sharedRowIds);
     if (tables.length > 0) return { kind: "sharedRowIds", tables };
     const changed: ChangedSinceSend = {
