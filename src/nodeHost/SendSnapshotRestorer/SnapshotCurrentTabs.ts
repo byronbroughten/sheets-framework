@@ -2,6 +2,7 @@ import {
   type HttpSpreadsheet,
   type SheetValue,
   type TabGrid,
+  type TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type {
   SnapshotColumnPlace,
@@ -46,6 +47,7 @@ interface TabsRecreation {
 // A snapshot's column found on its tab.
 interface StandingColumn {
   tab: CurrentTab;
+  table: TabTable;
   colIndex: number;
 }
 
@@ -137,12 +139,7 @@ export class SnapshotCurrentTabs {
   traitRestorer(trait: SnapshotTrait): SnapshotTraitRestorer | undefined {
     const standing = this._standingColumn(trait);
     if (standing === undefined) return undefined;
-    const { tab, colIndex } = standing;
-    return SnapshotTraitRestorer.init({
-      trait,
-      colIndex,
-      columnNow: tab.columns[colIndex] ?? [],
-    });
+    return SnapshotTraitRestorer.init({ trait, ...standing });
   }
   // Undefined where the column's tab, its Table or the column itself is gone.
   private _standingColumn(
@@ -153,7 +150,7 @@ export class SnapshotCurrentTabs {
     const table = tableOf(tab, place);
     const colIndex = colIndexOf(tab, place.columnIdRowIndex, place.columnId);
     if (table === undefined || colIndex === undefined) return undefined;
-    return { tab, colIndex };
+    return { tab, table, colIndex };
   }
   // Undefined for a recreated column, which wasn't in the tabs as read.
   private _columnAsRead(column: SnapshotColumn): SheetValue[] | undefined {

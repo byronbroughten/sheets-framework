@@ -1,3 +1,4 @@
+import type { ColumnTypeBaseline } from "../01_SpreadsheetSchema/columnBaseline.ts";
 import {
   type BraceConfigs,
   BraceFormula,
@@ -24,7 +25,10 @@ import type {
   SyncSendLine,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
-import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
+import type {
+  SnapshotColumnPlace,
+  SnapshotTrait,
+} from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { ColumnConfigsBaseOperator } from "./ClassBases/ColumnConfigsBaseOperator.ts";
 import type { NamedColumnIdentity } from "./ColumnConfigsOperator/ApiColumnIdentities.ts";
 import {
@@ -220,28 +224,51 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     }
     return this;
   }
-  // Read before the headers are queued, so each record's before value is the live one.
+  // Read before the headers and types are queued, so each record's before value is the live one; `after` is what the send compiles.
   snapshotTraits(sent: IntendedTrait[]): SnapshotTrait[] {
     const { apiColumnIdentities } = this;
-    return apiColumnIdentities
+    const headers = apiColumnIdentities
       .sentColumnTraits(sent, "header")
-      .map(({ value, ...identity }) => {
-        const { tableId, columnId } = identity;
-        const table = this.ss.raw.table(tableId);
-        const { header } = apiColumnIdentities.describedColumn(identity);
+      .map(({ value, ...identity }): SnapshotTrait => {
+        const place = this._snapshotPlace(identity);
         return {
           trait: "header",
-          sheetGid: table.sheetGid,
-          tabTitle: this.ss.raw.sheet(table.sheetGid).title,
-          table: table.name,
-          tableId,
-          columnId,
-          header,
-          columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
-          before: header,
+          ...place,
+          before: place.header,
           after: String(value),
         };
       });
+    const configs = this.installedBraceConfigs.atColumnFill(sent);
+    const columnTypes = apiColumnIdentities
+      .sentColumnTraits(sent, "columnType")
+      .map(({ value, ...identity }): SnapshotTrait => {
+        const { columnType, validationRule } =
+          apiColumnIdentities.describedColumn(identity);
+        return {
+          trait: "columnType",
+          ...this._snapshotPlace(identity),
+          before: { type: columnType ?? null, rule: validationRule ?? null },
+          after: BraceFormula.compileColumnType({
+            configs,
+            tableKey: identity.tableKey,
+            columnType: sentColumnType(value, identity),
+          }),
+        };
+      });
+    return [...headers, ...columnTypes];
+  }
+  private _snapshotPlace(identity: NamedColumnIdentity): SnapshotColumnPlace {
+    const { tableId, columnId } = identity;
+    const table = this.ss.raw.table(tableId);
+    return {
+      sheetGid: table.sheetGid,
+      tabTitle: this.ss.raw.sheet(table.sheetGid).title,
+      table: table.name,
+      tableId,
+      columnId,
+      header: this.apiColumnIdentities.describedColumn(identity).header,
+      columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
+    };
   }
   // Fills every body row with one formula; a Table copies a uniform column formula into the rows it grows by.
   updateFormulas(sent: IntendedTrait[]): this {
@@ -272,11 +299,6 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
       tableKey,
       value,
     } of this.apiColumnIdentities.sentColumnTraits(sent, "columnType")) {
-      if (typeof value !== "object") {
-        throw new Error(
-          `The columnType sent to ${tableKey} column ${columnId} isn't a type and rule.`,
-        );
-      }
       const table = this.ss.raw.table(tableId);
       table
         .column(table.columnResolver.colIndexOf(columnId))
@@ -284,7 +306,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           BraceFormula.compileColumnType({
             configs,
             tableKey,
-            columnType: value,
+            columnType: sentColumnType(value, { tableKey, columnId }),
           }),
         );
     }
@@ -483,4 +505,16 @@ function namesAfterSends(sent: IntendedTrait[]): BraceNames {
     { ...columnConfigs },
   );
   return { tableConfigs, columnConfigs: reheaded };
+}
+
+function sentColumnType(
+  value: IntendedTrait["value"],
+  { tableKey, columnId }: Pick<NamedColumnIdentity, "tableKey" | "columnId">,
+): ColumnTypeBaseline {
+  if (typeof value !== "object" || value === null) {
+    throw new Error(
+      `The columnType sent to ${tableKey} column ${columnId} isn't a type and rule.`,
+    );
+  }
+  return value;
 }

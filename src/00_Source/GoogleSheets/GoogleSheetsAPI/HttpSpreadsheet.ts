@@ -1,3 +1,4 @@
+import type { TableColumnValidationRule } from "../../RawSource/RawSource.ts";
 import type { GoogleBatchUpdateResponse } from "../GoogleSheetsAPI.ts";
 import {
   SpreadsheetWire,
@@ -21,10 +22,19 @@ export interface TableRange {
   endColumnIndex: number;
 }
 
-// A Table's ID and its range, header row first.
+// A Table column's properties as Google holds them; columnIndex counts from the Table's first column.
+export interface TabTableColumn {
+  columnIndex: number;
+  columnName?: string;
+  columnType?: string;
+  rule?: TableColumnValidationRule;
+}
+
+// A Table's ID, its range, header row first, and its columns' properties.
 export interface TabTable {
   tableId: string;
   range: TableRange;
+  columnProperties: TabTableColumn[];
 }
 
 // A tab's ID, title, grid size and Tables.
@@ -37,8 +47,14 @@ export interface TabGrid {
 }
 
 interface TabGridsReply {
-  sheets?: GoogleAppsScript.Sheets.Schema.Sheet[];
+  sheets?: GoogleSheet[];
 }
+
+type GoogleSheet = GoogleAppsScript.Sheets.Schema.Sheet;
+type GoogleTable = GoogleAppsScript.Sheets.Schema.Table;
+
+const tableFields =
+  "tables(tableId,range,columnProperties(columnIndex,columnName,columnType,dataValidationRule(condition(type,values(userEnteredValue)))))";
 
 export class HttpSpreadsheet {
   private wire: SpreadsheetWire;
@@ -67,10 +83,9 @@ export class HttpSpreadsheet {
     });
     return a1Ranges.map((_, index) => valueRanges[index]?.values ?? []);
   }
-  // One GET of every tab's ID, title, grid size and Tables.
+  // One GET of every tab's ID, title, grid size and Tables, their column properties included.
   tabGrids(): TabGrid[] {
-    const fields =
-      "sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)),tables(tableId,range))";
+    const fields = `sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)),${tableFields})`;
     const { sheets = [] } = this.wire.send<TabGridsReply>({
       method: "GET",
       url: this.wire.url({ fields }),
@@ -81,15 +96,7 @@ export class HttpSpreadsheet {
       title: properties?.title ?? "",
       rowCount: properties?.gridProperties?.rowCount ?? 0,
       columnCount: properties?.gridProperties?.columnCount ?? 0,
-      tables: tables.map(({ tableId, range }) => ({
-        tableId: tableId ?? "",
-        range: {
-          startRowIndex: range?.startRowIndex ?? 0,
-          endRowIndex: range?.endRowIndex ?? 0,
-          startColumnIndex: range?.startColumnIndex ?? 0,
-          endColumnIndex: range?.endColumnIndex ?? 0,
-        },
-      })),
+      tables: tables.map(tabTable),
     }));
   }
   // One batchUpdate, past the host's flush gate: for a caller that is itself the undo of a gated send.
@@ -98,4 +105,42 @@ export class HttpSpreadsheet {
   ): GoogleBatchUpdateResponse {
     return this.wire.postBatchUpdate({ requests });
   }
+}
+
+function tabTable({
+  tableId,
+  range,
+  columnProperties = [],
+}: GoogleTable): TabTable {
+  return {
+    tableId: tableId ?? "",
+    range: {
+      startRowIndex: range?.startRowIndex ?? 0,
+      endRowIndex: range?.endRowIndex ?? 0,
+      startColumnIndex: range?.startColumnIndex ?? 0,
+      endColumnIndex: range?.endColumnIndex ?? 0,
+    },
+    columnProperties: columnProperties.map(tabTableColumn),
+  };
+}
+
+// Google omits a zero columnIndex, as it omits other zero-valued fields.
+function tabTableColumn({
+  columnIndex,
+  columnName,
+  columnType,
+  dataValidationRule,
+}: NonNullable<GoogleTable["columnProperties"]>[number]): TabTableColumn {
+  const condition = dataValidationRule?.condition;
+  const values = (condition?.values ?? []).flatMap(({ userEnteredValue }) =>
+    userEnteredValue === undefined ? [] : [userEnteredValue],
+  );
+  return {
+    columnIndex: columnIndex ?? 0,
+    ...(columnName !== undefined ? { columnName } : {}),
+    ...(columnType !== undefined ? { columnType } : {}),
+    ...(condition?.type !== undefined
+      ? { rule: { condition: condition.type, values } }
+      : {}),
+  };
 }
