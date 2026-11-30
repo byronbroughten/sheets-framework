@@ -229,11 +229,11 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     const headers = apiColumnIdentities
       .sentColumnTraits(sent, "header")
       .map(({ value, ...identity }): PlannedTrait => {
-        const { header } = apiColumnIdentities.describedColumn(identity);
+        const place = this._snapshotColumnPlace(identity);
         return {
           trait: "header",
-          ...this._snapshotColumnPlace(identity),
-          before: header,
+          ...place,
+          before: place.header,
           after: String(value),
         };
       });
@@ -253,7 +253,15 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           }),
         };
       });
-    return [...headers, ...formulas];
+    const emptyValuesAllowed = apiColumnIdentities
+      .sentColumnTraits(sent, "emptyValueAllowed")
+      .map(({ value, ...identity }): PlannedTrait => ({
+        trait: "emptyValueAllowed",
+        ...this._snapshotColumnPlace(identity),
+        before: identity.previousEmptyValueAllowed,
+        after: Boolean(value),
+      }));
+    return [...headers, ...formulas, ...emptyValuesAllowed];
   }
   private _snapshotColumnPlace(
     identity: NamedColumnIdentity,

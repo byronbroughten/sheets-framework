@@ -26,8 +26,17 @@ export interface SnapshotFormulaTrait extends PlannedFormulaTrait {
   formulasByRowId: Record<string, string | number | boolean>;
 }
 
-// A column trait as sync plans it, before the host reads what the rows hold.
-export type PlannedTrait = SnapshotHeaderTrait | PlannedFormulaTrait;
+// Never on the sheet: restore puts it back in the generated column configs.
+export interface SnapshotEmptyValueAllowedTrait extends SnapshotColumnPlace {
+  trait: "emptyValueAllowed";
+  before: boolean;
+  after: boolean;
+}
 
-// A column trait a send changes, with its raw sheet value before the send and the one planned for it, never read back; a later trait joins the union.
-export type SnapshotTrait = SnapshotHeaderTrait | SnapshotFormulaTrait;
+// A column trait as sync plans it, before the host reads what the rows hold.
+export type PlannedTrait =
+  SnapshotHeaderTrait | PlannedFormulaTrait | SnapshotEmptyValueAllowedTrait;
+
+// A column trait a send changes, with its value before the send and the one planned for it, never read back; a later trait joins the union.
+export type SnapshotTrait =
+  SnapshotHeaderTrait | SnapshotFormulaTrait | SnapshotEmptyValueAllowedTrait;

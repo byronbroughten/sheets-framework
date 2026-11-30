@@ -1,7 +1,7 @@
 // The scripts project installs no configs, and syncCoordinatorTestSupport reads them as it loads.
 import "../dev/installDevConfigs.ts";
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -81,6 +81,7 @@ interface SyncSend {
   fake: FakeSheetsService;
   before: unknown[][];
   folder: string;
+  columnConfigsPath: string;
   sent: CapturedRun;
   restore: (argv?: string[]) => Promise<CapturedRun>;
 }
@@ -109,6 +110,7 @@ async function syncSend({
     fake,
     before,
     folder,
+    columnConfigsPath: join(sheetsConfig.generatedDir, "columnConfigs.ts"),
     sent,
     restore: (restoreArgv = []) =>
       runRestoreOver({
@@ -361,6 +363,154 @@ describe("restore when a header changed since the send", () => {
     expect(headerOf(fake, countColIndex)).toBe(
       itemColumns.requiredCount.header,
     );
+  });
+});
+
+const noteRequired: PendingAlterations = {
+  tables: { item: { columns: { optionalNote: { emptyValueAllowed: false } } } },
+};
+const noteRequiredRecord = {
+  trait: "emptyValueAllowed",
+  table: "Item",
+  columnId: itemColumns.optionalNote.columnId,
+  header: itemColumns.optionalNote.header,
+  before: true,
+  after: false,
+};
+const noteRequiredLabel = `Item › ${itemColumns.optionalNote.header}, emptyValueAllowed`;
+const staleHeader =
+  "the column configs' header stays stale until the next bare sync";
+
+// A held overwrite of the note column's cells beside its emptyValueAllowed change.
+function overwriteAndRequire(): Promise<SyncSend> {
+  return syncSend({
+    isHeld: true,
+    alterations: {
+      tables: {
+        item: {
+          columns: {
+            optionalNote: { formula: '="computed"', emptyValueAllowed: false },
+          },
+        },
+      },
+    },
+  });
+}
+
+function isNoteLine(line: string): boolean {
+  return line.includes(
+    `"columnId": ${JSON.stringify(itemColumns.optionalNote.columnId)}`,
+  );
+}
+
+function withNoteEmptyValueAllowed(text: string, value: boolean): string {
+  return text
+    .split("\n")
+    .map((line) =>
+      isNoteLine(line)
+        ? line.replace(
+            /"emptyValueAllowed": (true|false)/,
+            `"emptyValueAllowed": ${String(value)}`,
+          )
+        : line,
+    )
+    .join("\n");
+}
+
+// A later regeneration that no longer holds the note column.
+function withoutNoteLine(text: string): string {
+  return text
+    .split("\n")
+    .filter((line) => !isNoteLine(line))
+    .join("\n");
+}
+
+function editFile(path: string, edit: (text: string) => string): string {
+  const text = edit(readFileSync(path, "utf8"));
+  writeFileSync(path, text);
+  return text;
+}
+
+describe("restore of a sync send's emptyValueAllowed change", () => {
+  it("puts back the value the snapshot file recorded, leaving the rest of the column configs as the send left them", async () => {
+    const { fake, before, folder, columnConfigsPath, restore } = await syncSend(
+      { alterations: noteRequired },
+    );
+    const sentText = readFileSync(columnConfigsPath, "utf8");
+    expect(withNoteEmptyValueAllowed(sentText, false)).toBe(sentText);
+    expect(savedTraits(folder)).toEqual([
+      {
+        ...noteRequiredRecord,
+        sheetGid: itemGid,
+        tabTitle: "Item",
+        tableId: "item",
+        columnIdRowIndex: 0,
+      },
+    ]);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    const restoredText = readFileSync(columnConfigsPath, "utf8");
+    expect(restoredText).not.toBe(sentText);
+    expect(restoredText).toBe(withNoteEmptyValueAllowed(sentText, true));
+    expect(itemGrid(fake)).toEqual(before);
+    expect(output).toContain(`restored:\n  ${noteRequiredLabel}`);
+    expect(output).toContain(staleHeader);
+  });
+
+  it("writes nothing over a value already back as it was", async () => {
+    const { columnConfigsPath, restore } = await syncSend({
+      alterations: noteRequired,
+    });
+    const backText = editFile(columnConfigsPath, (text) =>
+      withNoteEmptyValueAllowed(text, true),
+    );
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(readFileSync(columnConfigsPath, "utf8")).toBe(backText);
+    expect(output).not.toContain(noteRequiredLabel);
+    expect(output).not.toContain(staleHeader);
+  });
+});
+
+describe("restore when an emptyValueAllowed changed in the column configs since the send", () => {
+  it("writes nothing to the sheet or the file, naming it and a changed cell in one refusal", async () => {
+    const { fake, columnConfigsPath, restore } = await overwriteAndRequire();
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: noteColIndex,
+      text: "typed",
+    });
+    const leftText = editFile(columnConfigsPath, withoutNoteLine);
+    const left = itemGrid(fake);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(refused);
+    expect(output).toContain(`  ${noteRequiredLabel}`);
+    expect(output).toContain(
+      `Item › ${itemColumns.optionalNote.header}, row ID r:itm:second`,
+    );
+    expect(itemGrid(fake)).toEqual(left);
+    expect(readFileSync(columnConfigsPath, "utf8")).toBe(leftText);
+  });
+
+  it("leaves and names it with --leave-changed, restoring the cells", async () => {
+    const { fake, before, columnConfigsPath, restore } =
+      await overwriteAndRequire();
+    const leftText = editFile(columnConfigsPath, withoutNoteLine);
+
+    const { output, exitCode } = await restore(["--leave-changed"]);
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemGrid(fake)[notedRowIndex]).toEqual(before[notedRowIndex]);
+    expect(readFileSync(columnConfigsPath, "utf8")).toBe(leftText);
+    expect(output).toContain(`${leftSection}\n  ${noteRequiredLabel}`);
+    expect(output).not.toContain(staleHeader);
   });
 });
 

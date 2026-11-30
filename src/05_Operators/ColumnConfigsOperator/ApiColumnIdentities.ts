@@ -83,7 +83,8 @@ export class ApiColumnIdentities {
   }
   sentColumnTraits(
     sent: IntendedTrait[],
-    trait: "header" | "columnType" | "formula" | "deleted",
+    trait:
+      "header" | "columnType" | "formula" | "emptyValueAllowed" | "deleted",
   ): SentColumnTrait[] {
     const identities = this.namedColumnIdentities();
     return sent.flatMap((intended) => {

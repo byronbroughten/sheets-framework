@@ -11,6 +11,8 @@ import type {
   ChangedCell,
   ColumnLabel,
 } from "../src/nodeHost/SendSnapshotRestorer/SnapshotColumnRestorer.ts";
+import { ColumnConfigsTraitRestorer } from "./ColumnConfigsTraitRestorer.ts";
+import { GeneratedDir } from "./GeneratedDir.ts";
 import { liveTransport } from "./nodeHost.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
@@ -20,13 +22,15 @@ import {
 } from "./SnapshotFolder.ts";
 
 const leaveChangedFlag = "--leave-changed";
+const staleConfigsHeader =
+  "the column configs' header stays stale until the next bare sync";
 
 const usage = `Usage: npm run restore -- <snapshot> [${leaveChangedFlag}]
   <snapshot>        the snapshot file a send's undo line names
-  ${leaveChangedFlag}   restore every cell and header unchanged since the send
-                    and leave the changed ones as they are; without it, any
-                    cell or header changed since the send stops the restore,
-                    writing nothing.
+  ${leaveChangedFlag}   restore every cell, header and emptyValueAllowed
+                    unchanged since the send and leave the changed ones as
+                    they are; without it, any one changed since the send
+                    stops the restore, writing nothing.
                     Rows it would write sharing a row ID stop it either way`;
 
 // A test's stand-in for Google.
@@ -84,12 +88,17 @@ export class RestoreRunner {
     );
     const { SendSnapshotRestorer } =
       await import("../src/nodeHost/SendSnapshotRestorer.ts");
+    const configsRestorer = ColumnConfigsTraitRestorer.read({
+      path: new GeneratedDir(this.sheetsConfig.generatedDir).path.columnConfigs,
+      traits: file.snapshot.traits,
+    });
     const restore = SendSnapshotRestorer.init({
       spreadsheetId: this.sheetsConfig.spreadsheetId,
       transport: this.transport,
       snapshot: file.snapshot,
-    }).restore(this.leavesChanged);
+    }).restore(this.leavesChanged, configsRestorer.checked);
     if (restore.kind === "restored") {
+      configsRestorer.write();
       console.log(restoreLines(restore).join("\n"));
       return;
     }
@@ -148,6 +157,9 @@ function restoreLines({
       "left as it is, changed since the send:",
       changedLines(leftCells, leftTraits, leftFormulaRows),
     ),
+    ...(restoredTraits.some(({ trait }) => trait === "emptyValueAllowed")
+      ? [staleConfigsHeader]
+      : []),
   ];
 }
 

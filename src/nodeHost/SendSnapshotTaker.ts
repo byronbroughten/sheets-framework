@@ -165,9 +165,9 @@ export class SendSnapshotTaker {
     }
     return this;
   }
-  // Undefined when no flush went out.
+  // Undefined when no flush went out and no trait was planned; a send that changed only the generated configs, such as an emptyValueAllowed, flushed nothing yet still has a trait to undo.
   finished(cellWrites: SendCellWrites): SendSnapshot | undefined {
-    if (!this.hasStarted) return undefined;
+    if (!this.hasStarted && this.plannedTraits.length === 0) return undefined;
     return {
       columns: this.captured.map((captured) => ({
         ...captured.column,
