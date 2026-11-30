@@ -3,6 +3,7 @@ import {
   type HttpSpreadsheetProps,
   type SheetValue,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import type {
   HeldColumn,
   HeldItem,
@@ -17,6 +18,12 @@ import {
   wholeColumnRange,
 } from "./SendSnapshotTaker/SnapshotTabFingerprints.ts";
 
+// A body cell whose row's ID cell read blank before the send, named by its sheet row, base 1.
+export interface UnkeyedSnapshotCell {
+  sheetRow: number;
+  value: SheetValue;
+}
+
 // A held column as it stood before the send, head rows included, so a deleted column can be recreated where it was.
 export interface SnapshotColumn extends Pick<
   HeldColumn,
@@ -27,10 +34,22 @@ export interface SnapshotColumn extends Pick<
   | "header"
   | "colIndex"
   | "columnIdRowIndex"
-  | "idColIndex"
 > {
   columnId: string;
-  // From the tab's first row; Google trims the column's trailing blanks.
+  // The column ID its Table's ID column held before the send, which finds that column after a header rename; undefined where it read blank.
+  idColumnId?: string | undefined;
+  // From the column ID row to the header row, by position: head rows have no row ID.
+  headValues: SheetValue[];
+  // Each body cell by the ID its row held before the send, a blank included, so restore clears a cell the send filled.
+  cellsByRowId: Record<string, SheetValue>;
+  // Only the non-blank ones, which restore names as homeless.
+  cellsWithoutRowId: UnkeyedSnapshotCell[];
+}
+
+// A held column as the before-read gave it, from the tab's first row; Google trims the column's trailing blanks.
+interface CapturedColumn {
+  column: HeldColumn;
+  columnId: string;
   values: SheetValue[];
 }
 
@@ -67,7 +86,7 @@ export type SendSnapshotTakerProps = HttpSpreadsheetProps;
 // One snapshot per send: each column is read before the first flush that changes it.
 export class SendSnapshotTaker {
   private spreadsheet: HttpSpreadsheet;
-  private columns: SnapshotColumn[];
+  private columns: CapturedColumn[];
   private capturedColumnKeys: Set<string>;
   private tabFingerprints: SnapshotTabFingerprints;
   private versionHistoryItems: HeldItem[];
@@ -112,10 +131,32 @@ export class SendSnapshotTaker {
       this._columnValues(ranges),
     );
     return {
-      columns: this.columns,
+      columns: this.columns.map((captured) =>
+        keyedColumn(captured, this._idColumnBefore(captured, fingerprints)),
+      ),
       fingerprints,
       versionHistoryItems: this.versionHistoryItems,
     };
+  }
+  // A held ID column's before-read, else the fingerprint column it is whenever the send left it alone.
+  private _idColumnBefore(
+    { column }: CapturedColumn,
+    fingerprints: TabFingerprints[],
+  ): SheetValue[] {
+    const { sheetGid, idColIndex } = column;
+    // flushSnapshotPlan leaves a Table with no ID column to version history.
+    if (idColIndex === undefined) return [];
+    const held = this.columns.find(
+      (each) =>
+        each.column.sheetGid === sheetGid &&
+        each.column.colIndex === idColIndex,
+    );
+    if (held !== undefined) return held.values;
+    const tab = fingerprints.find((each) => each.sheetGid === sheetGid);
+    const index = tab?.colIndexes.indexOf(idColIndex) ?? -1;
+    // An ID column the send changed but couldn't hold: no row has an ID to key it by.
+    if (tab === undefined || index === -1) return [];
+    return tab.before.map((row) => row[index] ?? "");
   }
   // By sheet ID, since the send may have renamed or deleted a tab; a send that changed no tab's columns takes no read.
   private _tabTitlesNow(): Map<number, string> {
@@ -137,31 +178,53 @@ export class SendSnapshotTaker {
       return;
     }
     this.capturedColumnKeys.add(columnKey(column));
-    const {
-      sheetGid,
-      tabTitle,
-      table,
-      tableId,
-      header,
-      colIndex,
-      columnIdRowIndex,
-      idColIndex,
-    } = column;
-    this.columns.push({
-      sheetGid,
-      tabTitle,
-      table,
-      tableId,
-      header,
-      colIndex,
-      columnIdRowIndex,
-      idColIndex,
-      columnId,
-      values,
-    });
+    this.columns.push({ column, columnId, values });
   }
   private _columnValues(ranges: string[]): SheetValue[][] {
     if (ranges.length === 0) return [];
     return this.spreadsheet.columnValues(ranges);
   }
+}
+
+// The column's head rows by position and each body row's cell by the row ID it held before the send.
+function keyedColumn(
+  { column, columnId, values }: CapturedColumn,
+  idsBefore: SheetValue[],
+): SnapshotColumn {
+  const { sheetGid, tabTitle, table, tableId, header, colIndex } = column;
+  const { columnIdRowIndex } = column;
+  const dataStart = columnIdRowIndex + tableLayout.headerZoneDepth;
+  const cellsByRowId: Record<string, SheetValue> = {};
+  const cellsWithoutRowId: UnkeyedSnapshotCell[] = [];
+  const rowCount = Math.max(values.length, idsBefore.length);
+  for (let rowIndex = dataStart; rowIndex < rowCount; rowIndex++) {
+    const value = values[rowIndex] ?? "";
+    const rowId = idsBefore[rowIndex] ?? "";
+    if (rowId !== "") {
+      cellsByRowId[String(rowId)] = value;
+    } else if (value !== "") {
+      cellsWithoutRowId.push({ sheetRow: rowIndex + 1, value });
+    }
+  }
+  return {
+    sheetGid,
+    tabTitle,
+    table,
+    tableId,
+    header,
+    colIndex,
+    columnIdRowIndex,
+    columnId,
+    idColumnId: idColumnIdOf(idsBefore[columnIdRowIndex]),
+    headValues: Array.from(
+      { length: tableLayout.headerZoneDepth },
+      (_, index) => values[columnIdRowIndex + index] ?? "",
+    ),
+    cellsByRowId,
+    cellsWithoutRowId,
+  };
+}
+
+function idColumnIdOf(value: SheetValue | undefined): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
 }

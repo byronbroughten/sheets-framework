@@ -47,7 +47,7 @@ function widgetCol(column: WidgetColumn): number {
   return widgetColumnNames.indexOf(column);
 }
 
-function seedFake(blankColumnIds: WidgetColumn[]) {
+function seedFake({ blankColumnIds = [], isIdColumnDeleted }: SnapshotCase) {
   const columnConfigs: Record<WidgetColumn, FakeTableColumn> = {
     ...widgetColumns,
   };
@@ -61,7 +61,9 @@ function seedFake(blankColumnIds: WidgetColumn[]) {
         title: widget.title,
         name: widget.title,
         columnConfigs,
-        columnNames: widgetColumnNames,
+        columnNames: isIdColumnDeleted
+          ? widgetColumnNames.filter((column) => column !== "id")
+          : widgetColumnNames,
         bodyRows: widgetBodyRows,
       }),
       { sheetId: scratch.gid, title: scratch.title, rows: [["kept"]] },
@@ -78,6 +80,8 @@ interface SnapshotCase {
   isColumnIdRowUnread?: boolean;
   // Columns whose column-ID cell is blank on the sheet.
   blankColumnIds?: WidgetColumn[];
+  // A person deleted the Widget Table's ID column, so the columns right of it sit one to the left.
+  isIdColumnDeleted?: boolean;
 }
 
 interface HostSeed {
@@ -94,9 +98,7 @@ function seedHost({
   return NodeHost.init({
     configs: installedConfigs(),
     spreadsheetId,
-    transport: fakeSheetsHttpTransport(
-      seedFake(snapshotCase.blankColumnIds ?? []),
-    ),
+    transport: fakeSheetsHttpTransport(seedFake(snapshotCase)),
     isDryRun,
     log: vi.fn(),
     enteredDataGate: {
@@ -245,8 +247,16 @@ const seededRows: unknown[][] = [
   ),
 ];
 
-function seededColumn(colIndex: number): unknown[] {
-  return seededRows.map((row) => row[colIndex]);
+// A seeded column as the snapshot saves it: head rows by position, each body cell by its row's ID.
+function seededColumn(column: WidgetColumn) {
+  const colIndex = widgetCol(column);
+  return {
+    headValues: seededRows.slice(0, 4).map((row) => row[colIndex]),
+    cellsByRowId: Object.fromEntries(
+      widgetBodyRows.map((row) => [row.id, row[column] ?? ""]),
+    ),
+    cellsWithoutRowId: [],
+  };
 }
 
 function seededFingerprints(colIndexes: number[]): unknown[][] {
@@ -269,8 +279,8 @@ describe("NodeHost.sendSnapshot", () => {
         columnId: "col-amount",
         colIndex: widgetCol("amount"),
         columnIdRowIndex: 0,
-        idColIndex: widgetCol("id"),
-        values: seededColumn(widgetCol("amount")),
+        idColumnId: "col-id",
+        ...seededColumn("amount"),
       },
     ]);
     const fingerprintCols = [
@@ -299,7 +309,7 @@ describe("NodeHost.sendSnapshot", () => {
         header: "Note",
         columnId: "col-note",
         colIndex: widgetCol("note"),
-        values: seededColumn(widgetCol("note")),
+        ...seededColumn("note"),
       }),
     ]);
     expect(snapshot?.fingerprints[0]?.colIndexes).toEqual([
@@ -317,8 +327,41 @@ describe("NodeHost.sendSnapshot", () => {
       ],
     });
 
-    expect(snapshot?.columns.map(({ values }) => values)).toEqual([
-      seededColumn(widgetCol("amount")),
+    expect(
+      snapshot?.columns.map(
+        ({ headValues, cellsByRowId, cellsWithoutRowId }) => ({
+          headValues,
+          cellsByRowId,
+          cellsWithoutRowId,
+        }),
+      ),
+    ).toEqual([seededColumn("amount")]);
+  });
+
+  it("leaves a held cell on a Table with no ID column to version history, saving no cell for it, as the dry run marks it", () => {
+    // The Amount column, one left of where it stands with the ID column.
+    const snapshotCase = {
+      flushes: [
+        [writeCell(widget.gid, 4, widgetCol("name"), { numberValue: 900 })],
+      ],
+      isIdColumnDeleted: true,
+    } satisfies SnapshotCase;
+
+    const text = dryRunHeldText(snapshotCase);
+
+    expect(text).toContain(
+      [
+        "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
+        `  ${versionHistoryLine}`,
+      ].join("\n"),
+    );
+    const { snapshot } = confirmedSend(snapshotCase);
+    expect(snapshot?.columns).toEqual([]);
+    expect(snapshot?.versionHistoryItems).toEqual([
+      expect.objectContaining({
+        kind: "enteredData",
+        cell: expect.objectContaining({ column: "Amount" }),
+      }),
     ]);
   });
 

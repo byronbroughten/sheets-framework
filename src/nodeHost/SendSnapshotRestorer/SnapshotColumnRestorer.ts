@@ -3,7 +3,6 @@ import type {
   TabGrid,
   TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
-import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import type { GoogleCellData } from "../FlushClassifier/flushClassifierTypes.ts";
 import type { SnapshotColumn } from "../SendSnapshotTaker.ts";
 
@@ -22,17 +21,11 @@ export interface CurrentTab {
   columns: SheetValue[][];
 }
 
-// The ID column before the send and now.
-export interface RowIds {
-  before: SheetValue[];
-  now: SheetValue[];
-}
-
 export interface SnapshotColumnRestorerProps {
   column: SnapshotColumn;
   colIndex: number;
-  rowIds: RowIds;
-  preSendRowCount: number;
+  // Each body row's index now, by the row ID it holds now.
+  rowIndexesNow: Map<string, number>;
 }
 
 export interface ColumnRestoreResult {
@@ -46,62 +39,39 @@ interface RowTarget {
   value: SheetValue;
 }
 
-// One saved column put back where it stands now: each saved row onto the row it lands on.
+// One saved column put back where it stands now: each saved cell onto the row holding its row ID.
 export class SnapshotColumnRestorer {
   private column: SnapshotColumn;
   private colIndex: number;
-  private rowIds: RowIds;
-  private preSendRowCount: number;
+  private rowIndexesNow: Map<string, number>;
   constructor(props: SnapshotColumnRestorerProps) {
     this.column = props.column;
     this.colIndex = props.colIndex;
-    this.rowIds = props.rowIds;
-    this.preSendRowCount = props.preSendRowCount;
+    this.rowIndexesNow = props.rowIndexesNow;
   }
   static init(props: SnapshotColumnRestorerProps): SnapshotColumnRestorer {
     return new SnapshotColumnRestorer(props);
   }
+  // A homeless cell is named by its row ID, or by its sheet row where its row had no ID.
   restore(): ColumnRestoreResult {
     const targets: RowTarget[] = [];
     const homelessRows: HomelessRow[] = [];
-    const { tabTitle, header } = this.column;
-    const dataStart =
-      this.column.columnIdRowIndex + tableLayout.headerZoneDepth;
-    const landings = this._landings(dataStart);
-    for (
-      let rowIndex = dataStart;
-      rowIndex < this.preSendRowCount;
-      rowIndex++
-    ) {
-      const value = this.column.values[rowIndex] ?? "";
-      const { landing, row } = landings(rowIndex);
-      if (landing !== undefined) {
-        targets.push({ rowIndex: landing, value });
+    const { tabTitle, header, cellsByRowId, cellsWithoutRowId } = this.column;
+    for (const [rowId, value] of Object.entries(cellsByRowId)) {
+      const rowIndex = this.rowIndexesNow.get(rowId);
+      if (rowIndex !== undefined) {
+        targets.push({ rowIndex, value });
       } else if (value !== "") {
-        homelessRows.push({ tabTitle, header, row });
+        homelessRows.push({ tabTitle, header, row: `row ID ${rowId}` });
       }
+    }
+    for (const { sheetRow } of cellsWithoutRowId) {
+      homelessRows.push({ tabTitle, header, row: `row ${sheetRow}` });
     }
     return {
       rowCount: targets.length,
       homelessRows,
       requests: this._cellWrites(targets),
-    };
-  }
-  // Where each saved row lands now, by its row ID, and how a homeless one is named: by sheet row where it had no row ID.
-  private _landings(
-    dataStart: number,
-  ): (rowIndex: number) => { landing: number | undefined; row: string } {
-    const { rowIds } = this;
-    const rowIndexesNow = rowIndexesById(rowIds.now, dataStart);
-    return (rowIndex) => {
-      const rowId = rowIds.before[rowIndex] ?? "";
-      if (rowId === "") {
-        return { landing: undefined, row: `row ${rowIndex + 1}` };
-      }
-      return {
-        landing: rowIndexesNow.get(String(rowId)),
-        row: `row ID ${rowId}`,
-      };
     };
   }
   // One updateCells per run of consecutive rows, so a row no saved value lands on is left alone.
@@ -143,18 +113,6 @@ export function tableOf(
   { tableId }: SnapshotColumn,
 ): TabTable | undefined {
   return tab.grid.tables.find((table) => table.tableId === tableId);
-}
-
-function rowIndexesById(
-  rowIds: SheetValue[],
-  dataStart: number,
-): Map<string, number> {
-  return rowIds.reduce((byId, rowId, rowIndex) => {
-    if (rowIndex >= dataStart && rowId !== "") {
-      byId.set(String(rowId), rowIndex);
-    }
-    return byId;
-  }, new Map<string, number>());
 }
 
 // A value as values:batchGet gave it under FORMULA, entered again; a blank clears the cell.

@@ -1,18 +1,16 @@
 import {
   type HttpSpreadsheet,
-  type SheetValue,
   type TabGrid,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import { colLetters } from "../colLetters.ts";
 import {
   type SendSnapshot,
   type SnapshotColumn,
-  type TabFingerprints,
 } from "../SendSnapshotTaker.ts";
 import { SnapshotColumnRecreator } from "./SnapshotColumnRecreator.ts";
 import {
   type CurrentTab,
-  type RowIds,
   SnapshotColumnRestorer,
   tableOf,
 } from "./SnapshotColumnRestorer.ts";
@@ -113,54 +111,35 @@ export class SnapshotCurrentTabs {
     const table = tableOf(tab, column);
     const colIndex = colIndexOf(tab, column.columnIdRowIndex, column.columnId);
     if (table === undefined || colIndex === undefined) return undefined;
-    const fingerprints = this._fingerprintsOf(column.sheetGid);
     return SnapshotColumnRestorer.init({
       column,
       colIndex,
-      rowIds: this._rowIds(column, tab),
-      preSendRowCount: Math.max(
-        column.values.length,
-        fingerprints?.before.length ?? 0,
-      ),
+      rowIndexesNow: rowIndexesNow(tab, column),
     });
-  }
-  private _fingerprintsOf(sheetGid: number): TabFingerprints | undefined {
-    return this.snapshot.fingerprints.find(
-      (fingerprints) => fingerprints.sheetGid === sheetGid,
-    );
-  }
-  // The ID column before the send and now, found now by the column ID it had then; none on a Table without one.
-  private _rowIds(column: SnapshotColumn, tab: CurrentTab): RowIds {
-    const { idColIndex, columnIdRowIndex } = column;
-    if (idColIndex === undefined) return { before: [], now: [] };
-    const before = this._idColumnBefore(column.sheetGid, idColIndex);
-    const idColumnId = before[columnIdRowIndex];
-    const nowColIndex =
-      typeof idColumnId === "string" && idColumnId !== ""
-        ? colIndexOf(tab, columnIdRowIndex, idColumnId)
-        : undefined;
-    const now =
-      nowColIndex === undefined ? [] : (tab.columns[nowColIndex] ?? []);
-    return { before, now };
-  }
-  // A saved ID column, else the fingerprint column it is whenever the send left it alone.
-  private _idColumnBefore(sheetGid: number, idColIndex: number): SheetValue[] {
-    const saved = this.snapshot.columns.find(
-      (column) =>
-        column.sheetGid === sheetGid && column.colIndex === idColIndex,
-    );
-    if (saved !== undefined) return saved.values;
-    const fingerprints = this._fingerprintsOf(sheetGid);
-    const index = fingerprints?.colIndexes.indexOf(idColIndex) ?? -1;
-    // An ID column the send changed but couldn't hold: no row can be matched.
-    if (fingerprints === undefined || index === -1) return [];
-    return fingerprints.before.map((row) => row[index] ?? "");
   }
 }
 
 function tabRange({ title, rowCount, columnCount }: TabGrid): string {
   const lastColumn = colLetters(columnCount - 1);
   return `'${title.replaceAll("'", "''")}'!A1:${lastColumn}${rowCount}`;
+}
+
+// Each body row by the ID it holds now; none where the ID column, found by its column ID, is gone.
+function rowIndexesNow(
+  tab: CurrentTab,
+  { idColumnId, columnIdRowIndex }: SnapshotColumn,
+): Map<string, number> {
+  if (idColumnId === undefined) return new Map();
+  const colIndex = colIndexOf(tab, columnIdRowIndex, idColumnId);
+  if (colIndex === undefined) return new Map();
+  const dataStart = columnIdRowIndex + tableLayout.headerZoneDepth;
+  const rowIds = tab.columns[colIndex] ?? [];
+  return rowIds.reduce((byId, rowId, rowIndex) => {
+    if (rowIndex >= dataStart && rowId !== "") {
+      byId.set(String(rowId), rowIndex);
+    }
+    return byId;
+  }, new Map<string, number>());
 }
 
 function colIndexOf(

@@ -44,7 +44,8 @@ export function flushSnapshotPlan({
       continue;
     }
     const column = hasShiftedCells ? undefined : reads.heldColumn(item.cell);
-    if (column === undefined) {
+    // A snapshot keys each cell by row ID, so a Table with no ID column has no row to key it by.
+    if (column === undefined || column.idColIndex === undefined) {
       versionHistoryItems.push(item);
       continue;
     }

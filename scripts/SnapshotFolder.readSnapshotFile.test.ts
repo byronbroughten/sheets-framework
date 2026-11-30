@@ -14,7 +14,22 @@ const savedColumn = {
   tabTitle: "Value Types",
   header: "Text",
   columnId: "c:vty:text",
-  values: ["Apple"],
+};
+
+// A column in the format before row-ID keys: its cells in one array from the tab's first row.
+const positionalColumn = {
+  ...savedColumn,
+  tableId: "1234",
+  values: ["c:vty:text", "", "", "Text", "Apple"],
+};
+
+const rowIdColumn = {
+  ...savedColumn,
+  tableId: "1234",
+  idColumnId: "c:vty:id",
+  headValues: ["c:vty:text", "", "", "Text"],
+  cellsByRowId: { "r:vty:apple": "Apple", "r:vty:pear": "" },
+  cellsWithoutRowId: [{ sheetRow: 7, value: "Plum" }],
 };
 
 function seededSnapshot(column: Record<string, unknown>): string {
@@ -37,8 +52,20 @@ describe("readSnapshotFile", () => {
       "snapshot-seeded.json predates the snapshot's Table IDs, so restore can't place its columns; the spreadsheet's version history undoes that send.",
     );
   });
-  it("reads a file whose saved columns each carry a tableId", () => {
-    const name = seededSnapshot({ ...savedColumn, tableId: "1234" });
-    expect(readSnapshotFile(name).command).toBe("chore overwrite");
+  it("refuses a file that saves cells by position, naming version history as its undo", () => {
+    const name = seededSnapshot(positionalColumn);
+    expect(() => readSnapshotFile(name)).toThrow(
+      "snapshot-seeded.json predates the row-ID snapshot, which saves each cell by its row ID, so restore can't place its cells; the spreadsheet's version history undoes that send.",
+    );
+  });
+  it("reads back whole a file whose saved columns key their cells by row ID", () => {
+    const name = seededSnapshot(rowIdColumn);
+    expect(readSnapshotFile(name)).toEqual({
+      target: "dev",
+      command: "chore overwrite",
+      takenAt: "2026-11-25T12:00:00.000Z",
+      plan: "",
+      snapshot: { columns: [rowIdColumn], fingerprints: [] },
+    });
   });
 });

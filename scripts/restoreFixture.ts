@@ -42,8 +42,9 @@ export function columnValues(
     .map((row) => row[colOf(tableCase, name)]);
 }
 
-// A confirmed send over the fake, and the restore its undo line names.
+// A confirmed send over the fake, its run, and the restore its undo line names.
 export interface SentCase {
   fake: FakeSheetsService;
+  sent: ConfirmedSend["sent"];
   restore: ConfirmedSend["restore"];
 }

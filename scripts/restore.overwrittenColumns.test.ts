@@ -102,7 +102,7 @@ async function overwritingSend(
   const fake = stubSheetsService({
     sheets: [{ ...sheet, rows: [...(sheet.rows ?? []), ...spareRows] }],
   });
-  const { restore } = await confirmedSendOver({
+  const { sent, restore } = await confirmedSendOver({
     sheetsConfig: choreSheetsConfig({
       name: "overwrite",
       source: overwriteChoreSource(tableCase, rows),
@@ -110,7 +110,7 @@ async function overwritingSend(
     transport: fakeSheetsHttpTransport(fake),
     chore: "overwrite",
   });
-  return { fake, restore };
+  return { fake, sent, restore };
 }
 
 function edit(fake: FakeSheetsService, requests: GoogleRequest[]): void {
@@ -162,10 +162,15 @@ describe("restore of an overwriting send's snapshot", () => {
     expect(output).toContain("restored:");
   });
 
-  it("writes nothing on a Table without an ID column, naming each saved value by its sheet row", async () => {
-    const { fake, restore } = await overwritingSend(withoutRowIds);
+  it("writes nothing on a Table without an ID column, whose cells the send left to version history", async () => {
+    const { fake, sent, restore } = await overwritingSend(withoutRowIds);
+    const undoLines = sent.output.slice(sent.output.indexOf("undo: "));
+    expect(undoLines).toContain(
+      "undone only by the spreadsheet's version history:",
+    );
+    expect(undoLines).toContain("valueTypes › String value");
 
-    const { output, exitCode } = await restore();
+    const { exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
     expect(columnValues(fake, withoutRowIds, "stringValue")).toEqual([
@@ -176,15 +181,6 @@ describe("restore of an overwriting send's snapshot", () => {
       false,
       false,
     ]);
-    expect(output).toContain(
-      "left to the spreadsheet's version history, with no row to land on:",
-    );
-    expect(output).toContain(
-      `  Value Types › String value, row ${topDataRowIndex + 1}`,
-    );
-    expect(output).toContain(
-      `  Value Types › String value, row ${topDataRowIndex + 2}`,
-    );
   });
 
   it("lists no recreated column when no column was deleted", async () => {

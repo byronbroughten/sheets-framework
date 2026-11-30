@@ -95,9 +95,10 @@ function savedColumn(
     header: column.header,
     colIndex,
     columnIdRowIndex: 0,
-    idColIndex: undefined,
     columnId: column.columnId,
-    values: [column.columnId, "", "", column.header, column.value],
+    headValues: [column.columnId, "", "", column.header],
+    cellsByRowId: {},
+    cellsWithoutRowId: [{ sheetRow: topDataRowIndex + 1, value: column.value }],
   };
 }
 
@@ -242,11 +243,10 @@ function stubSideBySideWithIds(dataRows: FakeCell[][]): FakeSheetsService {
   });
 }
 
-// A column as the send saved it, its Table's ID column at idColIndex.
+// A column as the send saved it, each value by its row's ID.
 function savedIdTableColumn(
   colIndex: number,
-  idColIndex: number,
-  dataValues: string[],
+  cellsByRowId: Record<string, string>,
 ): SnapshotColumn {
   const isLeft = colIndex < 2;
   return {
@@ -257,12 +257,11 @@ function savedIdTableColumn(
     header: String(headRows[headerRowIndex]?.[colIndex] ?? ""),
     colIndex,
     columnIdRowIndex: 0,
-    idColIndex,
     columnId: String(headRows[0]?.[colIndex] ?? ""),
-    values: [
-      ...headRows.map((row) => String(row[colIndex] ?? "")),
-      ...dataValues,
-    ],
+    idColumnId: isLeft ? "c:lid" : "c:rid",
+    headValues: headRows.map((row) => String(row[colIndex] ?? "")),
+    cellsByRowId,
+    cellsWithoutRowId: [],
   };
 }
 
@@ -276,10 +275,10 @@ describe("restore of two side-by-side Tables with ID columns", () => {
 
     restoreOver(fake, {
       columns: [
-        savedIdTableColumn(0, 0, ["l:1", "l:2"]),
-        savedIdTableColumn(1, 0, ["Left one", "Left two"]),
-        savedIdTableColumn(2, 2, ["r:1", "r:2"]),
-        savedIdTableColumn(3, 2, ["Right one", "Right two"]),
+        savedIdTableColumn(0, { "l:1": "l:1", "l:2": "l:2" }),
+        savedIdTableColumn(1, { "l:1": "Left one", "l:2": "Left two" }),
+        savedIdTableColumn(2, { "r:1": "r:1", "r:2": "r:2" }),
+        savedIdTableColumn(3, { "r:1": "Right one", "r:2": "Right two" }),
       ],
       fingerprints: [],
       versionHistoryItems: [],

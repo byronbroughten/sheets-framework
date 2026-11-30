@@ -70,7 +70,7 @@ async function deletingSend(
     sheets: [valueTypesTableSheet(bodyRows, tableCase)],
   });
   const gridBefore = fake.grid.sheet(valueTypesGid).values();
-  const { restore } = await confirmedSendOver({
+  const { sent, restore } = await confirmedSendOver({
     sheetsConfig: choreSheetsConfig({
       name: "remove",
       source: deleteChoreSource(tableCase, names),
@@ -79,7 +79,7 @@ async function deletingSend(
     chore: "remove",
   });
   expect(fake.grid.sheet(valueTypesGid).values()).not.toEqual(gridBefore);
-  return { fake, gridBefore, restore };
+  return { fake, gridBefore, sent, restore };
 }
 
 function tableColumnCount(fake: FakeSheetsService): number {
@@ -102,25 +102,21 @@ describe("restore of a deleting send's snapshot", () => {
     expect(output).not.toContain("not restored");
   });
 
-  it("recreates the column's head rows on a Table without an ID column, writing no value and naming each by its sheet row", async () => {
-    const { fake, gridBefore, restore } = await deletingSend(withoutRowIds, [
+  it("recreates nothing on a Table without an ID column, whose cells the send left to version history", async () => {
+    const { fake, sent, restore } = await deletingSend(withoutRowIds, [
       "checkbox",
     ]);
+    const gridSent = fake.grid.sheet(valueTypesGid).values();
+    const undoLines = sent.output.slice(sent.output.indexOf("undo: "));
+    expect(undoLines).toContain(
+      "undone only by the spreadsheet's version history:",
+    );
+    expect(undoLines).toContain("valueTypes › Checkbox");
 
-    const { output, exitCode } = await restore();
+    const { exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(
-      fake.grid.sheet(valueTypesGid).values().slice(0, topDataRowIndex),
-    ).toEqual(gridBefore.slice(0, topDataRowIndex));
-    expect(columnValues(fake, withoutRowIds, "checkbox")).toEqual([null, null]);
-    expect(tableColumnCount(fake)).toBe(withoutRowIds.columnNames.length);
-    expect(output).toContain(
-      `  Value Types › Checkbox, row ${topDataRowIndex + 1}`,
-    );
-    expect(output).toContain(
-      `  Value Types › Checkbox, row ${topDataRowIndex + 2}`,
-    );
+    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(gridSent);
   });
 
   it("recreates the Table's first column, its ID column, widening the Table again; no row holds the saved row IDs, so each is named", async () => {

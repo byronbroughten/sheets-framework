@@ -173,12 +173,15 @@ export function readSnapshotFile(named: string): SavedSnapshotFile {
   return contents;
 }
 
-// A file from before columns carried a tableId would list every column as not restored.
+// A file from before columns carried a tableId would list every column as not restored; one that saves cells by position would put them on the wrong rows.
 function refusalOf(named: string, contents: unknown): string {
   if (!hasSnapshotFileFields(contents)) {
     return `${named} is not a send's snapshot file.`;
   }
-  return `${named} predates the snapshot's Table IDs, so restore can't place its columns; the spreadsheet's version history undoes that send.`;
+  if (!contents.snapshot.columns.every(hasTableId)) {
+    return `${named} predates the snapshot's Table IDs, so restore can't place its columns; the spreadsheet's version history undoes that send.`;
+  }
+  return `${named} predates the row-ID snapshot, which saves each cell by its row ID, so restore can't place its cells; the spreadsheet's version history undoes that send.`;
 }
 
 // The target a snapshot names: the package folder, so restore can refuse another target's file.
@@ -186,17 +189,37 @@ export function snapshotTarget(sheetsConfig: SheetsConfig): string {
   return basename(sheetsConfig.dir);
 }
 
-// The top-level fields restore reads and a string tableId on every saved column, checked; the rest is as this module wrote it.
+// The top-level fields restore reads, and a string tableId and row-ID-keyed cells on every saved column, checked; the rest is as this module wrote it.
 function isSavedSnapshotFile(contents: unknown): contents is SavedSnapshotFile {
   return (
     hasSnapshotFileFields(contents) &&
     contents.snapshot.columns.every(
-      (column) =>
-        typeof column === "object" &&
-        column !== null &&
-        "tableId" in column &&
-        Val.is.string(column.tableId),
+      (column) => hasTableId(column) && hasRowIdCells(column),
     )
+  );
+}
+
+function hasTableId(column: unknown): boolean {
+  return (
+    typeof column === "object" &&
+    column !== null &&
+    "tableId" in column &&
+    Val.is.string(column.tableId)
+  );
+}
+
+// A file in the earlier format saves a column's cells as one array from the tab's first row.
+function hasRowIdCells(column: unknown): boolean {
+  if (typeof column !== "object" || column === null) return false;
+  if (!("headValues" in column && "cellsByRowId" in column)) return false;
+  if (!("cellsWithoutRowId" in column)) return false;
+  const { headValues, cellsByRowId, cellsWithoutRowId } = column;
+  return (
+    Array.isArray(headValues) &&
+    typeof cellsByRowId === "object" &&
+    cellsByRowId !== null &&
+    !Array.isArray(cellsByRowId) &&
+    Array.isArray(cellsWithoutRowId)
   );
 }
 
