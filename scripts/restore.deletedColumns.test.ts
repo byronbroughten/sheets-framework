@@ -71,7 +71,7 @@ async function deletingSend(
     sheets: [valueTypesTableSheet(bodyRows, tableCase)],
   });
   const gridBefore = fake.grid.sheet(valueTypesGid).values();
-  const { sent, restore } = await confirmedSendOver({
+  const { dryRun, sent, restore } = await confirmedSendOver({
     sheetsConfig: choreSheetsConfig({
       name: "remove",
       source: deleteChoreSource(tableCase, names),
@@ -80,7 +80,7 @@ async function deletingSend(
     chore: "remove",
   });
   expect(fake.grid.sheet(valueTypesGid).values()).not.toEqual(gridBefore);
-  return { fake, gridBefore, sent, restore };
+  return { fake, gridBefore, dryRun, sent, restore };
 }
 
 function tableColumnCount(fake: FakeSheetsService): number {
