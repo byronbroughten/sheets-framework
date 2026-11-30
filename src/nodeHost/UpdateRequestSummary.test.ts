@@ -499,6 +499,43 @@ describe("UpdateRequestSummary.lines", () => {
     );
   });
 
+  it("states a column hide by its column letter", () => {
+    expect(
+      onlyLine({
+        updateDimensionProperties: {
+          range: {
+            sheetId: itemGid,
+            dimension: "COLUMNS",
+            startIndex: 1,
+            endIndex: 2,
+          },
+          properties: { hiddenByUser: true },
+          fields: "hiddenByUser",
+        },
+      }),
+    ).toBe("updateDimensionProperties item!B:B hide 1 columns [hiddenByUser]");
+  });
+
+  it.each([
+    ["an unhide", { hiddenByUser: false }, "hiddenByUser", "unhide"],
+    ["a resize", { pixelSize: 40 }, "pixelSize", "update"],
+  ])("states %s as no hide", (_, properties, fields, verb) => {
+    expect(
+      onlyLine({
+        updateDimensionProperties: {
+          range: {
+            sheetId: itemGid,
+            dimension: "ROWS",
+            startIndex: 6,
+            endIndex: 9,
+          },
+          properties,
+          fields,
+        },
+      }),
+    ).toBe(`updateDimensionProperties item!7:9 ${verb} 3 rows [${fields}]`);
+  });
+
   it("renders a request the framework does not model as its own verb and JSON", () => {
     const line = onlyLine({
       duplicateSheet: { sourceSheetId: unknownGid },

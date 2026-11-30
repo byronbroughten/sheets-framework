@@ -1,6 +1,7 @@
 import { Arr } from "@byronbroughten/utils/arr";
 import { Val } from "@byronbroughten/utils/val";
 
+import { SheetIndex } from "../00_Source/RawSource/SheetIndex.ts";
 import type {
   ApiAccessChanges,
   ApiAccessGrant,
@@ -8,6 +9,7 @@ import type {
 import {
   fillRowIdsName,
   type SyncIdColumnGoneNotice,
+  type SyncIdColumnNotHiddenNotice,
   type SyncNotice,
   type SyncPlanItem,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
@@ -182,6 +184,25 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       }
     }
     return this;
+  }
+  // Beside the fill, after the inserts land: a hide is addressed on the sheet, and they have settled each Table's columns.
+  hideIdColumns(minted: MintedIdColumn[]): SyncIdColumnNotHiddenNotice[] {
+    return minted.flatMap(
+      ({ tableId, table }): SyncIdColumnNotHiddenNotice[] => {
+        const { startColumnIndex, sheet } = this.ss.raw.table(tableId);
+        const columnIndex = SheetIndex.col(startColumnIndex + idColIndex);
+        const sharedWith = sheet.tableIds
+          .filter((otherId) => otherId !== tableId)
+          .map((otherId) => sheet.table(otherId))
+          .filter((other) => other.coversSheetColumn(columnIndex))
+          .map((other) => this.schema.titleToName(other.name));
+        if (sharedWith.length > 0) {
+          return [{ kind: "idColumnNotHidden", table, sharedWith }];
+        }
+        sheet.queueHideColumn(columnIndex);
+        return [];
+      },
+    );
   }
   private _blankIdColumns(): BlankIdColumn[] {
     const idColumns = this._freshIdColumns();

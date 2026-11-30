@@ -124,6 +124,20 @@ export class SheetRaw extends SheetBaseRaw {
       ({ sheetId }) => sheetId !== this.sheetGid,
     );
   }
+  // Addressed on the sheet, so a column write in the same flush could move another column under it.
+  queueHideColumn(columnIndex: SheetColIndex): this {
+    if (this.hasQueuedTableColumnWrites) {
+      throw new Error(
+        `Column hide refused: a Table on ${this.label} has queued column writes, which could move another column into its place; flush them first.`,
+      );
+    }
+    this.writeOperations.hideSheetColumn.push({
+      kind: "hideSheetColumn",
+      sheetId: this.sheetGid,
+      columnIndex,
+    });
+    return this;
+  }
   updateTabProperties(properties: Partial<SheetTabProperties>): this {
     this._queueTabProperties(properties);
     this.sheetState.working.tabProperties = {

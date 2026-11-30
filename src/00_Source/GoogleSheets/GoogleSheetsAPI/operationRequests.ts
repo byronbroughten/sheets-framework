@@ -180,6 +180,21 @@ function modeledOperationToGoogleRequests(
       ];
     case "deleteSheet":
       return [{ deleteSheet: { sheetId: operation.sheetId } }];
+    case "hideSheetColumn":
+      return [
+        {
+          updateDimensionProperties: {
+            range: {
+              sheetId: operation.sheetId,
+              dimension: "COLUMNS",
+              startIndex: operation.columnIndex,
+              endIndex: operation.columnIndex + 1,
+            },
+            properties: { hiddenByUser: true },
+            fields: "hiddenByUser",
+          },
+        },
+      ];
     // Google writes addTable's own column names three columns right of the Table; observed: docs/sheets-behaviour.md#creating-and-updating-tables.
     case "addTable":
       return [

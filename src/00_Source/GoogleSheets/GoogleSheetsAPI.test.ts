@@ -712,6 +712,33 @@ describe("GoogleSheetsAPI write mapping", () => {
     ]);
   });
 
+  it("maps a hide-sheet-column operation onto a hiddenByUser update of that one column", () => {
+    const { api, batchUpdateCalls } = recordingSheets();
+
+    api.flush([
+      {
+        kind: "hideSheetColumn",
+        sheetId: 555,
+        columnIndex: SheetIndex.col(1),
+      },
+    ]);
+
+    expect(batchUpdateCalls[0]?.requests).toEqual([
+      {
+        updateDimensionProperties: {
+          range: {
+            sheetId: 555,
+            dimension: "COLUMNS",
+            startIndex: 1,
+            endIndex: 2,
+          },
+          properties: { hiddenByUser: true },
+          fields: "hiddenByUser",
+        },
+      },
+    ]);
+  });
+
   it("maps an add-sheet and an add-Table handed together onto three requests in that order, and nothing else", () => {
     const { api, batchUpdateCalls } = recordingSheets();
 

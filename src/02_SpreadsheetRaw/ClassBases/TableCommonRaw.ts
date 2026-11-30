@@ -163,6 +163,10 @@ export abstract class TableCommonRaw extends TableBaseRaw {
     const range = headAndTableRange(properties);
     return isPushedRightBy(band, range) && !fitsWithinRowsOf(range, band);
   }
+  coversSheetColumn(columnIndex: SheetColIndex): boolean {
+    const { startColumnIndex, endColumnIndex } = this._knownTableProperties();
+    return startColumnIndex <= columnIndex && columnIndex < endColumnIndex;
+  }
   // Google sees only the other Table's range, so it lets this overlap through.
   headRowsSitOn(other: TableCommonRaw): boolean {
     return (

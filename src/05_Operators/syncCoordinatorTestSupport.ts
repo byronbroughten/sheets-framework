@@ -304,22 +304,30 @@ function withUnmanagedTable(
     bodyRows: [{ Amount: 1 }],
     startColumnIndex: Object.keys(itemColumns).length + 2,
   });
-  const itemRows = item.rows ?? [];
-  const unmanagedRows = unmanaged.rows ?? [];
-  const rowCount = Math.max(itemRows.length, unmanagedRows.length);
+  return withTablesOf(item, unmanaged);
+}
+
+// Another fixture's Tables and cells added to a tab; a cell both hold keeps the tab's own.
+export function withTablesOf(
+  tab: FakeSheetProperties,
+  other: FakeSheetProperties,
+): FakeSheetProperties {
+  const tabRows = tab.rows ?? [];
+  const otherRows = other.rows ?? [];
+  const rowCount = Math.max(tabRows.length, otherRows.length);
   const rows = Array.from({ length: rowCount }, (_, rowIndex) => {
-    const itemRow = itemRows[rowIndex] ?? [];
-    const unmanagedRow = unmanagedRows[rowIndex] ?? [];
-    const colCount = Math.max(itemRow.length, unmanagedRow.length);
+    const tabRow = tabRows[rowIndex] ?? [];
+    const otherRow = otherRows[rowIndex] ?? [];
+    const colCount = Math.max(tabRow.length, otherRow.length);
     return Array.from(
       { length: colCount },
-      (_, colIndex) => itemRow[colIndex] ?? unmanagedRow[colIndex] ?? null,
+      (_, colIndex) => tabRow[colIndex] ?? otherRow[colIndex] ?? null,
     );
   });
   return {
-    ...item,
+    ...tab,
     rows,
-    tables: [...(item.tables ?? []), ...(unmanaged.tables ?? [])],
+    tables: [...(tab.tables ?? []), ...(other.tables ?? [])],
   };
 }
 

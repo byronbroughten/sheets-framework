@@ -21,6 +21,9 @@ export const noticeLines = {
     if (notice.kind === "idColumnGone") {
       return `${table}: a person deleted its ID column from the sheet, so its old row IDs are gone. sync --send adds the column back with new ones.`;
     }
+    if (notice.kind === "idColumnNotHidden") {
+      return `${table}: sync leaves its new ID column visible, since the same sheet column is also part of ${notice.sharedWith.join(" and ")}.`;
+    }
     return `${table}: ID is the first column. Sheets' Table name chip covers the cell above it, so ${table}'s ${fillRowIdsName} checkbox can't be clicked. Moving ID out of first place fixes it.`;
   },
 };

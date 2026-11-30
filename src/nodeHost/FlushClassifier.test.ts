@@ -917,6 +917,25 @@ describe("FlushClassifier.heldItems", () => {
       ).toEqual([]);
     });
 
+    it("frees a column hide", () => {
+      expect(
+        heldItems([
+          {
+            updateDimensionProperties: {
+              range: {
+                sheetId: gid,
+                dimension: "COLUMNS",
+                startIndex: amount,
+                endIndex: amount + 1,
+              },
+              properties: { hiddenByUser: true },
+              fields: "hiddenByUser",
+            },
+          },
+        ]),
+      ).toEqual([]);
+    });
+
     it("frees a conditional-format rule add", () => {
       expect(
         heldItems([

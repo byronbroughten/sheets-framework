@@ -393,6 +393,7 @@ export type SyncPlanEffect =
 export type SyncNotice =
   | { kind: "idFirst"; table: string }
   | SyncIdColumnGoneNotice
+  | SyncIdColumnNotHiddenNotice
   | SyncTableGoneNotice
   | SyncTabGoneNotice
   | SyncRuleHeldBackNotice
@@ -421,6 +422,13 @@ export function heldBackChangeWhat({
 export interface SyncIdColumnGoneNotice {
   kind: "idColumnGone";
   table: string;
+}
+
+// A Table whose new ID column shares its sheet column with the Tables in `sharedWith`, all by their codebase names.
+export interface SyncIdColumnNotHiddenNotice {
+  kind: "idColumnNotHidden";
+  table: string;
+  sharedWith: string[];
 }
 
 // A Table the previous configs hold that a person deleted from the sheet.

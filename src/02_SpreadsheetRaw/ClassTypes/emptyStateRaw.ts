@@ -17,6 +17,7 @@ export const emptyStateRaw = {
     return {
       addSheet: [],
       deleteSheet: [],
+      hideSheetColumn: [],
       addTable: [],
       deleteTable: [],
       appendTableRows: [],

@@ -175,6 +175,17 @@ const requestBody: {
   ): string {
     return dimensionBody(remove?.range, "delete");
   },
+  updateDimensionProperties(
+    update:
+      | GoogleAppsScript.Sheets.Schema.UpdateDimensionPropertiesRequest
+      | undefined,
+  ): string {
+    return dimensionBody(
+      update?.range,
+      dimensionUpdateVerb(update),
+      update?.fields,
+    );
+  },
   sortRange(
     sortRange: GoogleAppsScript.Sheets.Schema.SortRangeRequest | undefined,
   ): string {
@@ -372,9 +383,20 @@ function rawBody(request: GoogleUpdateRequest, verb: RequestVerb): string {
   );
 }
 
+function dimensionUpdateVerb(
+  update:
+    GoogleAppsScript.Sheets.Schema.UpdateDimensionPropertiesRequest | undefined,
+): DimensionVerb {
+  if (update?.fields !== "hiddenByUser") return "update";
+  return update.properties?.hiddenByUser === true ? "hide" : "unhide";
+}
+
+type DimensionVerb = "insert" | "delete" | "hide" | "unhide" | "update";
+
 function dimensionBody(
   range: DimensionRange | undefined,
-  verb: "insert" | "delete",
+  verb: DimensionVerb,
+  fields?: string,
 ): string {
   const dimension = (range?.dimension ?? "ROWS").toLowerCase();
   const startIndex = range?.startIndex ?? 0;
@@ -384,7 +406,7 @@ function dimensionBody(
     `${label.sheet(range?.sheetId)}!${span}`,
     `${verb} ${endIndex - startIndex} ${dimension}`,
     "",
-    "",
+    label.fields(fields),
   );
 }
 

@@ -216,6 +216,7 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
       ...queued.updateConditionalFormatRule,
       ...queued.deleteProtectedRange,
       ...queued.addProtectedRange,
+      ...queued.hideSheetColumn,
       // Gathered against the layout before the row deletes, like the rules above.
       ...queued.deleteTable,
       ...this._deleteOperationsDescending(),

@@ -269,6 +269,7 @@ describe("SyncRunReport, case C: a dropdown reset under ask, a rule added first,
     notices: [
       { kind: "idFirst", table: "item" },
       { kind: "idColumnGone", table: "log" },
+      { kind: "idColumnNotHidden", table: "log", sharedWith: ["deskNotes"] },
     ],
   });
   const text = lines.join("\n");
@@ -325,6 +326,12 @@ describe("SyncRunReport, case C: a dropdown reset under ask, a rule added first,
   it("says a deleted ID column's old row IDs are gone", () => {
     expect(text).toContain(
       "log: a person deleted its ID column from the sheet, so its old row IDs are gone. sync --send adds the column back with new ones.",
+    );
+  });
+
+  it("says which Table keeps a new ID column's sheet column visible", () => {
+    expect(text).toContain(
+      "log: sync leaves its new ID column visible, since the same sheet column is also part of deskNotes.",
     );
   });
 });

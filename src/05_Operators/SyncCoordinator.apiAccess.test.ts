@@ -9,7 +9,9 @@ import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
 import {
   type FakeSheetProperties,
   type FakeSheetsService,
+  type FakeSheetsServiceOptions,
 } from "../testSupport/fakeSheetsService.ts";
+import { type FakeTablePlacement } from "../testSupport/fakeSheetsService/fakeTables.ts";
 import { fakeTableSheet } from "../testSupport/fakeSheetsService/fakeTableSheet.ts";
 import { parseIdNameMapFileSource } from "./parseIdNameMapFileSource.ts";
 import { SyncCoordinator, type SyncRun } from "./SyncCoordinator.ts";
@@ -29,6 +31,7 @@ import {
   runItem,
   type RunOptions,
   seedFixture,
+  withTablesOf,
 } from "./syncCoordinatorTestSupport.ts";
 
 beforeEach(() => {
@@ -95,6 +98,19 @@ describe("SyncCoordinator.run API access", () => {
     expect(headerRow).toEqual([first, "ID", ...rest]);
     expect(columnIdRow?.[1]).toMatch(new RegExp(`^c:${idPrefix}:`));
     expect(actionRow?.[1]).toBe(false);
+  }
+
+  // Where sync puts an added ID column: second in a Table at the expected origin.
+  const addedIdSheetCol = expectedSheetLayout.startTableColIndex + 1;
+
+  function hiddenColumnsByTab(
+    grid: FakeSheetsService["grid"],
+  ): Record<string, number[]> {
+    return Object.fromEntries(
+      grid
+        .sheetTitles()
+        .map((title) => [title, grid.sheetByTitle(title).hiddenColumnIndexes]),
+    );
   }
 
   function runNotes({ isSending, alterations = {} }: RunOptions): SyncRun {
@@ -361,6 +377,10 @@ describe("SyncCoordinator.run API access", () => {
 
         const emitted = Val.assert(files, "emitted files");
         expectIdColumnSecond(grid, headers);
+        expect(hiddenColumnsByTab(grid)).toEqual({
+          Item: [],
+          Notes: [addedIdSheetCol],
+        });
         const idColumnId = notesRow(grid, expectedSheetLayout.colIdRowIndex)[1];
         expect(emitted.tableConfigs).toMatch(
           /"deskNotes": \{[^}]*"hasIdColumn": true/,
@@ -403,9 +423,13 @@ describe("SyncCoordinator.run API access", () => {
         "Call back",
         expect.stringMatching(/^r:dnt:/),
       ]);
+      expect(hiddenColumnsByTab(grid)).toEqual({
+        Item: [],
+        Notes: [addedIdSheetCol],
+      });
     });
 
-    it("inserts nothing on a Table that already has an ID column, leaving its IDs unchanged", () => {
+    it("inserts and hides nothing on a Table that already has an ID column, leaving its IDs unchanged", () => {
       const rows = [
         { Note: "Call back", ID: "r:dnt:aaaaaaa", Owner: "Ann" },
         { Note: "Send quote", ID: "r:dnt:bbbbbbb", Owner: "Bo" },
@@ -425,6 +449,7 @@ describe("SyncCoordinator.run API access", () => {
         ["Call back", "r:dnt:aaaaaaa", "Ann"],
         ["Send quote", "r:dnt:bbbbbbb", "Bo"],
       ]);
+      expect(hiddenColumnsByTab(grid)).toEqual({ Item: [], Notes: [] });
       expect("landed" in result ? result.landed : []).not.toContainEqual(
         expect.objectContaining({ what: "insert, second in the Table" }),
       );
@@ -458,6 +483,83 @@ describe("SyncCoordinator.run API access", () => {
         ],
       });
     });
+
+    describe("beside another Table on its tab", () => {
+      const headers = ["Note", "Owner"];
+      // Leaves the lower Table's head rows clear of Desk Notes.
+      const lowerHeaderRowIndex = expectedSheetLayout.topDataRowIndex + 10;
+      const notHidden = {
+        kind: "idColumnNotHidden",
+        table: "deskNotes",
+        sharedWith: ["oldNotes"],
+      };
+
+      function seedBeside(
+        placement: FakeTablePlacement,
+        service: Omit<FakeSheetsServiceOptions, "sheets"> = {},
+      ): FakeSheetsService {
+        const other = fakeTableSheet.build({
+          sheetId: notesGid,
+          title: "Notes",
+          tableId: "oldNotes",
+          name: "Old Notes",
+          columnConfigs: columnsByHeader(headers),
+          columnNames: headers,
+          bodyRows: [{ Note: "Archive" }],
+          ...placement,
+        });
+        const tab = withTablesOf(notesSheetWith(headers), other);
+        return seedFixture({ extraSheets: [tab], service });
+      }
+
+      it("inserts and fills the ID column on a send but leaves its sheet column visible where the other Table covers it, naming both Tables", () => {
+        const { grid } = seedBeside({ startRowIndex: lowerHeaderRowIndex });
+
+        const { result } = runNotes({ isSending: true, alterations: grant });
+
+        expectIdColumnSecond(grid, headers);
+        expect(hiddenColumnsByTab(grid)).toEqual({ Item: [], Notes: [] });
+        expect(result).toMatchObject({
+          outcome: { kind: "sent" },
+          notices: [notHidden],
+        });
+      });
+
+      it("gives the notice on a dry run whose host withholds", () => {
+        seedBeside({ startRowIndex: lowerHeaderRowIndex }, { isDryRun: true });
+
+        const { result } = SyncCoordinator.init().run({
+          isSending: false,
+          intendedState: { alterations: grant },
+          previousIdNameMap: previousMapWithNotes(),
+          forcedTraits: [],
+          frame,
+          isHostWithholding: true,
+        });
+
+        expect(result).toMatchObject({
+          outcome: { kind: "ready" },
+          notices: [notHidden],
+        });
+      });
+
+      it("hides the sheet column where the other Table sits wholly right of it", () => {
+        const { grid } = seedBeside({
+          startColumnIndex: addedIdSheetCol + headers.length + 1,
+        });
+
+        const { result } = runNotes({ isSending: true, alterations: grant });
+
+        expect(hiddenColumnsByTab(grid)).toEqual({
+          Item: [],
+          Notes: [addedIdSheetCol],
+        });
+        expect(result).toMatchObject({
+          outcome: { kind: "sent" },
+          notices: [],
+        });
+      });
+    });
   });
 
   describe("a kept API-access Table without an ID column", () => {
@@ -467,11 +569,32 @@ describe("SyncCoordinator.run API access", () => {
       ({ header }) => header,
     );
 
-    function runLog(isSending: boolean): SyncRun {
+    function unhideRequest(
+      sheetId: number,
+      columnIndex: number,
+    ): GoogleAppsScript.Sheets.Schema.Request {
+      return {
+        updateDimensionProperties: {
+          range: {
+            sheetId,
+            dimension: "COLUMNS",
+            startIndex: columnIndex,
+            endIndex: columnIndex + 1,
+          },
+          properties: { hiddenByUser: false },
+          fields: "hiddenByUser",
+        },
+      };
+    }
+
+    function runLog(
+      isSending: boolean,
+      previousIdNameMap = previousItemAndLogMap(),
+    ): SyncRun {
       return SyncCoordinator.init().run({
         isSending,
         intendedState: { alterations: {} },
-        previousIdNameMap: previousItemAndLogMap(),
+        previousIdNameMap,
         forcedTraits: [],
         frame,
       });
@@ -496,10 +619,36 @@ describe("SyncCoordinator.run API access", () => {
       });
       expect(topRow[1]).toMatch(new RegExp(`^r:${logIdPrefix}:`));
       expect(grid.sheet(notesGid).values()).toEqual(notesBefore);
+      expect(hiddenColumnsByTab(grid)).toEqual({
+        Item: [],
+        Log: [addedIdSheetCol],
+        Notes: [],
+      });
       expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
         /"log": \{[^}]*"hasIdColumn": true/,
       );
       expect(result).toMatchObject({ outcome: { kind: "sent" }, notices: [] });
+    });
+
+    it("leaves the column visible on a send after a person unhid it", () => {
+      const { grid, sheets } = seedFixture({ extraSheets: [logSheet("=1")] });
+      const { files } = runLog(true);
+      expect(hiddenColumnsByTab(grid)).toEqual({
+        Item: [],
+        Log: [addedIdSheetCol],
+      });
+      sheets.Spreadsheets.batchUpdate(
+        { requests: [unhideRequest(logGid, addedIdSheetCol)] },
+        "",
+      );
+
+      const { result } = runLog(
+        true,
+        parseIdNameMapFileSource(Val.assert(files, "emitted files").idNameMap),
+      );
+
+      expect(result).toMatchObject({ outcome: { kind: "sent" } });
+      expect(hiddenColumnsByTab(grid)).toEqual({ Item: [], Log: [] });
     });
 
     it("lists the insert and its fill in a bare run's plan, writing nothing", () => {
@@ -556,6 +705,7 @@ describe("SyncCoordinator.run API access", () => {
         expect.stringMatching(/^r:itm:/),
       ]);
       expect(new Set(rowIds).size).toBe(2);
+      expect(hiddenColumnsByTab(grid)).toEqual({ Item: [addedIdSheetCol] });
       expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
         /"item": \{[^}]*"hasIdColumn": true/,
       );

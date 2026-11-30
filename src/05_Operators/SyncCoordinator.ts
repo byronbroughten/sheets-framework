@@ -221,6 +221,11 @@ interface FlushStop {
   writesFiles: boolean;
 }
 
+interface FlushResult {
+  stop: FlushStop | undefined;
+  notices: SyncNotice[];
+}
+
 interface DeletionEffectsProps {
   planned: SyncPlannerResult;
   deletedTables: Set<string>;
@@ -531,10 +536,11 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     const notes = this._recordUntypedColumns();
     let refetchedStop: FlushStoppedOutcome | undefined;
     if (isApplying) {
-      const stopped = this._flushUnlessStopped(
+      const { stop: stopped, notices: flushNotices } = this._flushUnlessStopped(
         { ...applied, idColumns },
         props.previousIdNameMap,
       );
+      notices.push(...flushNotices);
       // No files: column IDs already recorded would reach the configs but not the sheet.
       if (stopped !== undefined && !stopped.writesFiles) {
         return {
@@ -606,7 +612,13 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     if (props.isHostWithholding && !props.isSending && !planned.isStopped) {
       // Its filled IDs are already in rowIdsPlan, from fillPlan's read.
       const withheld = this._applyPlanFillingIds(applied);
-      this._flushPlan({ ...applied, idColumns: withheld.idColumns });
+      notices.push(
+        ...this._flushExistingTables({
+          ...applied,
+          idColumns: withheld.idColumns,
+        }),
+      );
+      this._flushNewTables(applied.newTables);
     }
     const landed = [...sent.filter(hasLanded(didntLand)), ...metSubjects];
     const nameRewriter = SyncNameRewriter.init({
@@ -886,35 +898,40 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   private _flushUnlessStopped(
     applied: FlushedPlan,
     previousIdNameMap: IdNameMapGeneric,
-  ): FlushStop | undefined {
+  ): FlushResult {
+    // Outside the try, so a later flush's stop still reports what the ID columns' landed flush left visible.
+    let notices: SyncNotice[] = [];
     try {
-      this._flushPlan(applied);
+      notices = this._flushExistingTables(applied);
+      this._flushNewTables(applied.newTables);
       this._flushNewTabTraits(applied.newTabTraits, previousIdNameMap);
-      return undefined;
+      return { stop: undefined, notices };
     } catch (error) {
-      if (error instanceof HeldFlushRefusal) {
-        return { outcome: heldStoppedOutcome(error), writesFiles: false };
-      }
-      if (
-        error instanceof PartialTableRefusal ||
-        error instanceof RuleFlushRefusal
-      ) {
-        return {
-          outcome: refusedStoppedOutcome(
-            this.ss.raw.landedFlushCount,
-            error.message,
-          ),
-          writesFiles: error instanceof RuleFlushRefusal,
-        };
-      }
-      throw error;
+      return { stop: this._flushStopOf(error), notices };
     }
   }
-  // Column deletes and inserts with the replaced, re-spanned, rewritten and added rules compiled against the layout they leave, then moves with the moved Tables' rewrites, then ID-column inserts, then their fills, then new Tables, each flush alone: every later write is indexed by the layout the one before leaves.
-  private _flushPlan({
+  private _flushStopOf(error: unknown): FlushStop {
+    if (error instanceof HeldFlushRefusal) {
+      return { outcome: heldStoppedOutcome(error), writesFiles: false };
+    }
+    if (
+      error instanceof PartialTableRefusal ||
+      error instanceof RuleFlushRefusal
+    ) {
+      return {
+        outcome: refusedStoppedOutcome(
+          this.ss.raw.landedFlushCount,
+          error.message,
+        ),
+        writesFiles: error instanceof RuleFlushRefusal,
+      };
+    }
+    throw error;
+  }
+  // Column deletes and inserts with the replaced, re-spanned, rewritten and added rules compiled against the layout they leave, then moves with the moved Tables' rewrites, then ID-column inserts, then their fills and hides, each flush alone: every later write is indexed by the layout the one before leaves.
+  private _flushExistingTables({
     sentTraits,
     newColumns,
-    newTables,
     ruleReplacements,
     ruleAdditions,
     ruleRespans,
@@ -922,7 +939,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     moveRuleRewrites,
     columnMoves,
     idColumns,
-  }: FlushedPlan): void {
+  }: FlushedPlan): SyncNotice[] {
     this.ss.batchUpdateGSheets();
     this.columnConfigOperator.updateDeletionsAndInserts(sentTraits, newColumns);
     this.conditionalFormatConfigOperator
@@ -937,12 +954,16 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.conditionalFormatConfigOperator.replaceRules(moveRuleRewrites);
     this.ss.batchUpdateGSheets();
     // After every rule write, so a neighbour's rules land on the layout they were compiled for and Sheets shifts them with the insert; a Table's own rules shift with it too, and a shifted Table's insert was held back.
-    if (idColumns.length > 0) {
-      this.rowIdsOperator.insertIdColumns(idColumns);
-      this.ss.batchUpdateGSheets();
-      this.rowIdsOperator.fillIdColumns(idColumns);
-      this.ss.batchUpdateGSheets();
-    }
+    if (idColumns.length === 0) return [];
+    this.rowIdsOperator.insertIdColumns(idColumns);
+    this.ss.batchUpdateGSheets();
+    this.rowIdsOperator.fillIdColumns(idColumns);
+    const notices = this.rowIdsOperator.hideIdColumns(idColumns);
+    this.ss.batchUpdateGSheets();
+    return notices;
+  }
+  // In the same order's last flush, so a new Table is placed on the layout the ID columns leave.
+  private _flushNewTables(newTables: MintedNewTable[]): void {
     if (newTables.length === 0) return;
     this.tableConfigOperator.createTables(newTables);
     this.ss.batchUpdateGSheets();

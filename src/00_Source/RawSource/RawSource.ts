@@ -197,6 +197,7 @@ export interface GridCellSnapshot {
 export type LocalWriteOperation =
   | AddSheetOperation
   | DeleteSheetOperation
+  | HideSheetColumnOperation
   | AddTableOperation
   | DeleteTableOperation
   | AppendDimensionOperation
@@ -236,6 +237,12 @@ export interface DeleteSheetOperation {
   kind: "deleteSheet";
   sheetId: number;
   tableIds: string[];
+}
+
+export interface HideSheetColumnOperation {
+  kind: "hideSheetColumn";
+  sheetId: number;
+  columnIndex: SheetColIndex;
 }
 
 // Google's own tableId arrives only in the reply, too late for the same-batch updateTable (sheets-framework#59).

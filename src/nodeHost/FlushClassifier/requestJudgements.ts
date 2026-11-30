@@ -165,6 +165,7 @@ export const requestJudgements: {
   sortRange(sort, _judge, tracker): void {
     if (sort.range) tracker.reorder(sort.range);
   },
+  updateDimensionProperties(): void {},
   addConditionalFormatRule(): void {},
   updateConditionalFormatRule(): void {},
   deleteConditionalFormatRule(): void {},

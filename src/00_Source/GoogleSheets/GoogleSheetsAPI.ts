@@ -34,6 +34,7 @@ export type ModeledRequestVerb =
   | "appendDimension"
   | "insertDimension"
   | "deleteDimension"
+  | "updateDimensionProperties"
   | "insertRange"
   | "deleteRange"
   | "copyPaste"
