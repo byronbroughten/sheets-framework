@@ -10,9 +10,11 @@ import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSh
 import type { PendingAlterations } from "../src/01_SpreadsheetSchema/configReaders/intendedState.ts";
 import {
   bodyRowsWithNote,
+  itemColumns,
   itemRowId,
   seedFixture,
 } from "../src/05_Operators/syncCoordinatorTestSupport.ts";
+import type { SendSnapshot } from "../src/nodeHost/SendSnapshotTaker.ts";
 import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
 import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts";
 import { capturedRun } from "./runnerFixture.ts";
@@ -102,6 +104,53 @@ describe("a sync's confirmed send's snapshot file", () => {
     expect(itemValues(fake)).not.toContain("kept");
   });
 
+  it("keys rows whose blank IDs the send fills by those IDs, when a Table rename, a tab trait and a new column go out ahead of the fill", async () => {
+    const folder = snapshotsFolder();
+    const fake = seedFixture({
+      item: {
+        name: "item",
+        bodyRows: [
+          { id: itemRowId },
+          { optionalNote: "kept" },
+          { optionalNote: "kept too" },
+        ],
+      },
+    });
+    const props = {
+      sheetsConfig: syncSheetsConfig({
+        tables: {
+          item: {
+            name: "thing",
+            columns: { optionalNote: { formula: '="computed"' } },
+            newColumns: [{ columns: [{ header: "Extra" }] }],
+          },
+        },
+        tabs: { item: { color: "#ff0000", frozenRows: 1 } },
+      }),
+      transport: fakeSheetsHttpTransport(fake),
+    };
+    const argv = await confirmedArgv(props);
+
+    await runSyncOver({
+      ...props,
+      argv: [...argv, ...namedFolderArgs(folder)],
+    });
+
+    const { columns } = onlySnapshot(folder).file.snapshot as SendSnapshot;
+    const noteColumn = columns.find(
+      ({ columnId }) => columnId === itemColumns.optionalNote.columnId,
+    );
+    expect(noteColumn?.cellsWithoutRowId).toEqual([]);
+    expect(Object.values(noteColumn?.cellsByRowId ?? {})).toEqual([
+      "",
+      "kept",
+      "kept too",
+    ]);
+    expect(itemValues(fake)).toEqual(
+      expect.arrayContaining(Object.keys(noteColumn?.cellsByRowId ?? {})),
+    );
+  });
+
   it("is not written by a dry run, which prints no undo line", async () => {
     const folder = snapshotsFolder();
     const fake = itemWithNote();
@@ -112,6 +161,7 @@ describe("a sync's confirmed send's snapshot file", () => {
       argv: namedFolderArgs(folder),
     });
 
+    expect(snapshotFiles(folder)).toEqual([]);
     expect(output).not.toContain("undo:");
     expect(itemValues(fake)).toContain("kept");
   });
@@ -140,6 +190,7 @@ describe("a sync's confirmed send's snapshot file", () => {
     });
 
     expect(output).toContain("before any flush landed");
+    expect(snapshotFiles(folder)).toEqual([]);
     expect(output).not.toContain("undo:");
   });
 });

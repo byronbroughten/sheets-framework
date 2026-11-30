@@ -3,13 +3,18 @@ import type { SheetValue } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/Ht
 import type { RequestVerb } from "../FlushClassifier/flushClassifierTypes.ts";
 import { fieldMask } from "../FlushClassifier/requestJudgements/fieldMask.ts";
 
-// The requests known to move no cell, so one after them still writes at the row read before the flush.
+type InsertRange = NonNullable<GoogleRequest["insertRange"]>;
+
+// The requests known to move no cell, so one after them still writes at the row read before the flush; a grid resized by updateSheetProperties changes only at its end.
 const inPlaceVerbs: ReadonlySet<string> = new Set<RequestVerb>([
   "updateCells",
   "repeatCell",
   "pasteData",
   "setDataValidation",
+  "appendDimension",
   "updateDimensionProperties",
+  "updateSheetProperties",
+  "updateTable",
   "addConditionalFormatRule",
   "updateConditionalFormatRule",
   "deleteConditionalFormatRule",
@@ -32,7 +37,7 @@ interface WrittenId {
 // The ID column with each blank body cell the flush fills holding the ID it writes there.
 export function rowIdsAfterFill(props: RowIdsAfterFillProps): SheetValue[] {
   const { idsBefore, topDataRowIndex } = props;
-  const writtenIds = leadingInPlace(props.requests).flatMap((request) =>
+  const writtenIds = requestsBeforeIdColumnMoves(props).flatMap((request) =>
     writtenIdsOf(request, props),
   );
   const idsByRow = new Map(
@@ -52,11 +57,32 @@ export function rowIdsAfterFill(props: RowIdsAfterFillProps): SheetValue[] {
   return rowIds;
 }
 
-function leadingInPlace(requests: GoogleRequest[]): GoogleRequest[] {
-  const end = requests.findIndex(
-    (request) => !Object.keys(request).every((verb) => inPlaceVerbs.has(verb)),
-  );
+function requestsBeforeIdColumnMoves(
+  props: RowIdsAfterFillProps,
+): GoogleRequest[] {
+  const { requests } = props;
+  const end = requests.findIndex((request) => mayMoveIdColumn(request, props));
   return end === -1 ? requests : requests.slice(0, end);
+}
+
+function mayMoveIdColumn(
+  { insertRange, ...others }: GoogleRequest,
+  props: RowIdsAfterFillProps,
+): boolean {
+  if (!Object.keys(others).every((verb) => inPlaceVerbs.has(verb))) return true;
+  return insertRange !== undefined && mayInsertMoveIdColumn(insertRange, props);
+}
+
+// A column added right of the ID column, as at a Table's end, or anything inserted on another tab, leaves it where it was.
+function mayInsertMoveIdColumn(
+  { range, shiftDimension }: InsertRange,
+  { sheetGid, idColIndex }: RowIdsAfterFillProps,
+): boolean {
+  if (range === undefined) return true;
+  if ((range.sheetId ?? 0) !== sheetGid) return false;
+  return (
+    shiftDimension !== "COLUMNS" || (range.startColumnIndex ?? 0) <= idColIndex
+  );
 }
 
 // Only updateCells over one cell, which is how every fill writes an ID.

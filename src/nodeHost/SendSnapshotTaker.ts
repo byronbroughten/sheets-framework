@@ -18,7 +18,7 @@ import {
 } from "./flushSnapshotPlan.ts";
 import { rowIdsAfterFill } from "./SendSnapshotTaker/rowIdsAfterFill.ts";
 
-// A body cell whose row's ID cell was blank before the send and not filled by it, named by its sheet row, base 1.
+// A body cell whose row's ID cell was blank before the flush that changed the column, which gave it no ID `rowIdsAfterFill` could key it by; named by its sheet row, base 1.
 export interface UnkeyedSnapshotCell {
   sheetRow: number;
   value: SheetValue;
@@ -52,11 +52,17 @@ export interface SendSnapshot {
   versionHistoryItems: HeldItem[];
 }
 
-// A column and its Table's ID column, as one read before the flush gave them, from the tab's first row; Google trims trailing blanks.
-interface ColumnRead {
+// A planned column and its Table's ID column, as one read before the flush gave them, from the tab's first row; Google trims trailing blanks.
+interface ColumnAtFlush extends PlannedColumn {
   values: SheetValue[];
   idsBefore: SheetValue[];
+  flushRequests: GoogleRequest[];
 }
+
+type RowIdsForProps = Pick<
+  ColumnAtFlush,
+  "column" | "idsBefore" | "flushRequests"
+>;
 
 interface KeyedColumnProps {
   column: KeyableColumn;
@@ -100,11 +106,12 @@ export class SendSnapshotTaker {
     );
     for (const planned of freshColumns) {
       const { column } = planned;
-      const read: ColumnRead = {
+      this._keepColumn({
+        ...planned,
         values: valuesByColumn.get(columnKey(column)) ?? [],
         idsBefore: valuesByColumn.get(idColumnKey(column)) ?? [],
-      };
-      this._keepColumn(planned, read, flushRequests);
+        flushRequests,
+      });
     }
     return this;
   }
@@ -138,11 +145,13 @@ export class SendSnapshotTaker {
       ]),
     );
   }
-  private _keepColumn(
-    { column, items }: PlannedColumn,
-    { values, idsBefore }: ColumnRead,
-    flushRequests: GoogleRequest[],
-  ): void {
+  private _keepColumn({
+    column,
+    items,
+    values,
+    idsBefore,
+    flushRequests,
+  }: ColumnAtFlush): void {
     const columnId = columnIdOf(values[column.columnIdRowIndex]);
     // RunReads.heldColumn drops a column whose ID read blank, so this guards an ID cleared after the dry run, or one the run never read.
     if (columnId === undefined) {
@@ -150,7 +159,7 @@ export class SendSnapshotTaker {
       return;
     }
     this.capturedColumnKeys.add(columnKey(column));
-    const rowIds = rowIdsFor(column, idsBefore, flushRequests);
+    const rowIds = rowIdsFor({ column, idsBefore, flushRequests });
     this.columns.push(keyedColumn({ column, columnId, values, rowIds }));
   }
 }
@@ -169,18 +178,19 @@ function columnIdOf(value: SheetValue | undefined): string | undefined {
 }
 
 // The ID column itself takes no filled ID, so restore never blanks one the send minted.
-function rowIdsFor(
-  { sheetGid, colIndex, idColIndex, columnIdRowIndex }: KeyableColumn,
-  idsBefore: SheetValue[],
-  requests: GoogleRequest[],
-): SheetValue[] {
+function rowIdsFor({
+  column,
+  idsBefore,
+  flushRequests,
+}: RowIdsForProps): SheetValue[] {
+  const { sheetGid, colIndex, idColIndex, columnIdRowIndex } = column;
   if (colIndex === idColIndex) return idsBefore;
   return rowIdsAfterFill({
     idsBefore,
     sheetGid,
     idColIndex,
     topDataRowIndex: topDataRowIndexOf(columnIdRowIndex),
-    requests,
+    requests: flushRequests,
   });
 }
 
