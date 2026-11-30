@@ -1,3 +1,4 @@
+import type { EnteredNumberFormat } from "../00_Source/RawSource/RawSource.ts";
 import type { ColumnTypeBaseline } from "./columnBaseline.ts";
 import type { LocatedColumn } from "./locatedColumn.ts";
 
@@ -34,14 +35,8 @@ export interface SnapshotEmptyValueAllowedTrait extends SnapshotColumnPlace {
   after: boolean;
 }
 
-// A cell's entered number format; this tier can't name the Sheets module's own.
-export interface SnapshotNumberFormat {
-  type: string;
-  pattern?: string;
-}
-
 // Null where a body row has no entered number format.
-export type NumberFormatsByRowId = Record<string, SnapshotNumberFormat | null>;
+export type NumberFormatsByRowId = Record<string, EnteredNumberFormat | null>;
 
 // Each body row's number format by its row ID; `after` is undefined in a file written before a flush, as the send hadn't ended.
 export interface SnapshotNumberFormats {

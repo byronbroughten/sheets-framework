@@ -68,6 +68,7 @@ export const fakeCells = {
     }
     if (fields.has("numberFormat")) {
       rich.numberFormatType = data.userEnteredFormat?.numberFormat?.type;
+      rich.numberFormatPattern = data.userEnteredFormat?.numberFormat?.pattern;
     }
     if (fields.has("dataValidation")) {
       rich.dataValidationConditionType = data.dataValidation?.condition?.type;

@@ -95,13 +95,14 @@ export class FakeGridPayload {
       data.userEnteredValue = {};
     }
     if (rich.numberFormatType) {
-      data.effectiveFormat = {
-        numberFormat: { type: rich.numberFormatType },
+      const { numberFormatType: type, numberFormatPattern: pattern } = rich;
+      const numberFormat = {
+        type,
+        ...(pattern !== undefined ? { pattern } : {}),
       };
+      data.effectiveFormat = { numberFormat };
       if (this.masksEnteredNumberFormat) {
-        data.userEnteredFormat = {
-          numberFormat: { type: rich.numberFormatType },
-        };
+        data.userEnteredFormat = { numberFormat };
       }
     }
     if (rich.dataValidationConditionType) {

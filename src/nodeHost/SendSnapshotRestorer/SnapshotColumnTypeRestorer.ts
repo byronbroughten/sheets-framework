@@ -1,18 +1,16 @@
+import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { TabTable } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import type { EnteredNumberFormat } from "../../00_Source/RawSource/RawSource.ts";
 import type {
   ColumnTypeBaseline,
   ColumnValidationRule,
 } from "../../01_SpreadsheetSchema/columnBaseline.ts";
-import type {
-  SnapshotColumnTypeTrait,
-  SnapshotNumberFormat,
-} from "../../01_SpreadsheetSchema/snapshotTraits.ts";
-import type { ColumnFormatRow } from "../columnFormatRows.ts";
+import type { SyncSharedRowId } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import type { SnapshotColumnTypeTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
+import type { ColumnFormatRow } from "../ColumnFormatTabs.ts";
 import { columnNumberFormatWrite } from "./columnNumberFormatWrite.ts";
 import { liveColumnType } from "./liveTableColumns.ts";
 import type { TraitRestoreResult } from "./SnapshotTraitRestorer.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export interface SnapshotColumnTypeRestorerProps {
   trait: SnapshotColumnTypeTrait;
@@ -24,6 +22,8 @@ export interface SnapshotColumnTypeRestorerProps {
 
 interface FormatRestore {
   requests: GoogleRequest[];
+  // Only the IDs whose rows hold a format to put back.
+  sharedRowIds: SyncSharedRowId[];
   hasChanged: boolean;
 }
 
@@ -51,8 +51,11 @@ export class SnapshotColumnTypeRestorer {
     if (!isTypeBack && !isSameColumnType(now, after)) {
       return { kind: "changed" };
     }
-    const { requests, hasChanged } = this._formatRestore();
+    const { requests, sharedRowIds, hasChanged } = this._formatRestore();
     if (hasChanged) return { kind: "changed" };
+    if (sharedRowIds.length > 0) {
+      return { kind: "sharedRowIds", shared: sharedRowIds };
+    }
     if (isTypeBack && requests.length === 0) return { kind: "alreadyBack" };
     return { kind: "restored", requests };
   }
@@ -60,21 +63,40 @@ export class SnapshotColumnTypeRestorer {
   private _formatRestore(): FormatRestore {
     const { numberFormats, sheetGid } = this.trait;
     const requests: GoogleRequest[] = [];
+    const sharedRowIds: SyncSharedRowId[] = [];
     let hasChanged = false;
-    for (const { rowId, rowIndex, numberFormat } of this.formatRowsNow) {
+    for (const [rowId, rows] of rowsById(this.formatRowsNow)) {
       const before = numberFormats?.before[rowId];
       if (before === undefined) continue;
-      if (isSameNumberFormat(numberFormat, before)) continue;
       const after = numberFormats?.after?.[rowId];
-      if (after !== undefined && !isSameNumberFormat(numberFormat, after)) {
+      const [differing] = rows.filter(
+        ({ numberFormat }) => !isSameNumberFormat(numberFormat, before),
+      );
+      if (differing === undefined) continue;
+      const { rowIndex, numberFormat } = differing;
+      if (rows.length > 1) {
+        const sheetRows = rows.map((row) => row.rowIndex + 1);
+        sharedRowIds.push({ rowId, sheetRows });
+      } else if (
+        after !== undefined &&
+        !isSameNumberFormat(numberFormat, after)
+      ) {
         hasChanged = true;
-        continue;
+      } else {
+        const cell = { sheetGid, rowIndex, colIndex: this.colIndex };
+        requests.push(columnNumberFormatWrite(cell, before));
       }
-      const cell = { sheetGid, rowIndex, colIndex: this.colIndex };
-      requests.push(columnNumberFormatWrite(cell, before));
     }
-    return { requests, hasChanged };
+    return { requests, sharedRowIds, hasChanged };
   }
+}
+
+// Every row of an ID rows share.
+function rowsById(rows: ColumnFormatRow[]): Map<string, ColumnFormatRow[]> {
+  return rows.reduce(
+    (byId, row) => byId.set(row.rowId, [...(byId.get(row.rowId) ?? []), row]),
+    new Map<string, ColumnFormatRow[]>(),
+  );
 }
 
 function isSameColumnType(
@@ -85,8 +107,8 @@ function isSameColumnType(
 }
 
 function isSameNumberFormat(
-  one: SnapshotNumberFormat | null,
-  other: SnapshotNumberFormat | null,
+  one: EnteredNumberFormat | null,
+  other: EnteredNumberFormat | null,
 ): boolean {
   return one?.type === other?.type && one?.pattern === other?.pattern;
 }

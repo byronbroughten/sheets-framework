@@ -27,6 +27,7 @@ const cellPastes: Record<CopyPasteType, CellPaste> = {
     return fakeCells.withPastedFacts(cell, source, [
       "backgroundColor",
       "numberFormatType",
+      "numberFormatPattern",
     ]);
   },
   PASTE_DATA_VALIDATION(cell, source) {

@@ -121,7 +121,7 @@ export class NodeHost {
   // The same once the send has ended, with a read of each changed column type's number formats as the send left them.
   endedSendSnapshot(): SendSnapshot | undefined {
     if (this.enteredDataGate === undefined) return undefined;
-    this.sendSnapshotTaker.readFormatsAfter();
+    this.sendSnapshotTaker.fetchFormatsAfter();
     return this.sendSnapshot();
   }
   private _gateFlush(

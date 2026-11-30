@@ -275,6 +275,12 @@ export interface TableColumnValidationRule {
   values: string[];
 }
 
+// A number format as entered on a cell, never one its effective format takes from the spreadsheet's default.
+export interface EnteredNumberFormat {
+  type: string;
+  pattern?: string;
+}
+
 // Adds rows or columns past the grid's edge, so it can't split a Table (sheets-framework#59).
 export interface AppendDimensionOperation {
   kind: "appendDimension";

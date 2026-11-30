@@ -60,6 +60,7 @@ export interface FakeRichCellValue {
   isFormula?: boolean;
   formula?: string;
   numberFormatType?: string;
+  numberFormatPattern?: string;
   dataValidationConditionType?: string;
   backgroundColor?: GoogleAppsScript.Sheets.Schema.Color;
 }

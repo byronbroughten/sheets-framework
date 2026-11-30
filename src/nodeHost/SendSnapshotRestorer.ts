@@ -1,9 +1,11 @@
+import type { GoogleRequest } from "../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import {
   HttpSpreadsheet,
   type HttpSpreadsheetProps,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type { SyncSharedRowId } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type {
+  SnapshotColumnPlace,
   SnapshotEmptyValueAllowedTrait,
   SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
@@ -14,8 +16,6 @@ import {
 } from "./SendSnapshotRestorer/SnapshotColumnRestorer.ts";
 import { SnapshotCurrentTabs } from "./SendSnapshotRestorer/SnapshotCurrentTabs.ts";
 import type { SendSnapshot, SnapshotColumn } from "./SendSnapshotTaker.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export interface SendSnapshotRestorerProps extends HttpSpreadsheetProps {
   snapshot: SendSnapshot;
@@ -53,7 +53,7 @@ export interface TableSharedRowIds {
 }
 
 interface ColumnSharedRowIds {
-  column: SnapshotColumn;
+  column: SnapshotColumnPlace;
   shared: SyncSharedRowId[];
 }
 
@@ -135,6 +135,8 @@ export class SendSnapshotRestorer {
         goneTraits.push(trait);
       } else if (restored.kind === "changed") {
         changedTraits.push(trait);
+      } else if (restored.kind === "sharedRowIds") {
+        sharedRowIds.push({ column: trait, shared: restored.shared });
       } else if (restored.kind === "restored") {
         restoredTraits.push(trait);
         const traitRequests =
@@ -174,7 +176,7 @@ export class SendSnapshotRestorer {
   }
 }
 
-// One entry per Table and row ID, though each of the Table's saved columns finds it.
+// One entry per Table and row ID, though each of the Table's columns finds it.
 function tablesSharingRowIds(
   byColumn: ColumnSharedRowIds[],
 ): TableSharedRowIds[] {

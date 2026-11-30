@@ -3,27 +3,20 @@ import type {
   GoogleCellData,
   GridCell,
 } from "../FlushClassifier/flushClassifierTypes.ts";
+import { columnUpdateCells } from "./columnUpdateCells.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 // One column's values written down from its top cell.
 export function columnCellsWrite(
-  { sheetGid, rowIndex, colIndex }: GridCell,
+  topCell: GridCell,
   values: SheetValue[],
 ): GoogleRequest {
-  return {
-    updateCells: {
-      range: {
-        sheetId: sheetGid,
-        startRowIndex: rowIndex,
-        endRowIndex: rowIndex + values.length,
-        startColumnIndex: colIndex,
-        endColumnIndex: colIndex + 1,
-      },
-      rows: values.map((value) => ({ values: [enteredCell(value)] })),
-      fields: "userEnteredValue",
-    },
-  };
+  return columnUpdateCells(
+    topCell,
+    values.map(enteredCell),
+    "userEnteredValue",
+  );
 }
 
 // A value as values:batchGet gave it under FORMULA, entered again; a blank clears the cell.

@@ -1,3 +1,4 @@
+import type { SyncSharedRowId } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type {
   SnapshotColumnTypeTrait,
   SnapshotHeaderTrait,
@@ -21,7 +22,9 @@ export interface SnapshotTraitRestorerProps {
 export type TraitRestoreResult =
   | { kind: "restored"; requests: GoogleRequest[] }
   | { kind: "alreadyBack" }
-  | { kind: "changed" };
+  | { kind: "changed" }
+  // Left out of the requests, as a format could land on the wrong row.
+  | { kind: "sharedRowIds"; shared: SyncSharedRowId[] };
 
 // A header a send changed, put back where its column stands now.
 export class SnapshotTraitRestorer {

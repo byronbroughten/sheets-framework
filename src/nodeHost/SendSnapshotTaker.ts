@@ -7,7 +7,6 @@ import {
   type SheetValue,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type {
-  NumberFormatsByRowId,
   PlannedFormulaTrait,
   PlannedTrait,
   SnapshotColumnPlace,
@@ -16,11 +15,6 @@ import type {
   SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
-import {
-  columnFormatRows,
-  numberFormatsByRowId,
-  tabFormatReads,
-} from "./columnFormatRows.ts";
 import type { HeldItem } from "./FlushClassifier/flushClassifierTypes.ts";
 import type { SendCellWrites } from "./FlushClassifier/SendCellWrites.ts";
 import {
@@ -31,6 +25,7 @@ import {
 } from "./flushSnapshotPlan.ts";
 import type { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
 import { ColumnBeforeFlush } from "./SendSnapshotTaker/ColumnBeforeFlush.ts";
+import { ColumnFormatsTaker } from "./SendSnapshotTaker/ColumnFormatsTaker.ts";
 import { rowIdsAfterFill } from "./SendSnapshotTaker/rowIdsAfterFill.ts";
 import { topDataRowIndexOf } from "./topDataRowIndexOf.ts";
 
@@ -105,8 +100,6 @@ type CellsByRowIdProps = Pick<KeyedColumnProps, "values" | "rowIds"> & {
 
 type FormulaRows = Pick<SnapshotFormulaTrait, "idColumnId" | "formulasByRowId">;
 
-type FormatsByTrait = Map<SnapshotColumnTypeTrait, NumberFormatsByRowId>;
-
 type FormulaRowsProps = Pick<
   ColumnAtFlush,
   "column" | "values" | "idsBefore" | "flushRequests"
@@ -124,10 +117,7 @@ export class SendSnapshotTaker {
   private plannedTraits: PlannedTrait[];
   // Undefined until the first flush after the traits are planned reads their rows.
   private formulaRowsByTrait: Map<PlannedFormulaTrait, FormulaRows> | undefined;
-  // Undefined until that same flush, so a dry run, which captures none, makes no format read.
-  private formatsBefore: FormatsByTrait | undefined;
-  // Undefined until the send has ended.
-  private formatsAfter: FormatsByTrait | undefined;
+  private columnFormats: ColumnFormatsTaker;
   constructor(props: SendSnapshotTakerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
     this.captured = [];
@@ -136,8 +126,10 @@ export class SendSnapshotTaker {
     this.hasStarted = false;
     this.plannedTraits = [];
     this.formulaRowsByTrait = undefined;
-    this.formatsBefore = undefined;
-    this.formatsAfter = undefined;
+    this.columnFormats = ColumnFormatsTaker.init({
+      spreadsheet: this.spreadsheet,
+      traits: [],
+    });
   }
   static init(props: SendSnapshotTakerProps): SendSnapshotTaker {
     return new SendSnapshotTaker(props);
@@ -146,8 +138,10 @@ export class SendSnapshotTaker {
   planTraits(traits: PlannedTrait[]): this {
     this.plannedTraits = traits;
     this.formulaRowsByTrait = undefined;
-    this.formatsBefore = undefined;
-    this.formatsAfter = undefined;
+    this.columnFormats = ColumnFormatsTaker.init({
+      spreadsheet: this.spreadsheet,
+      traits: traits.filter(isColumnTypeTrait),
+    });
     return this;
   }
   // Called just before a covered flush goes out, so any flush starts the snapshot; a plan holding nothing takes no read, and one its reads cover takes none, but for the first flush's read of a planned column type's number formats.
@@ -165,12 +159,7 @@ export class SendSnapshotTaker {
     if (this.formulaRowsByTrait === undefined) {
       this.formulaRowsByTrait = this._formulaRowsByTrait(reads, flushRequests);
     }
-    if (this.formatsBefore === undefined) {
-      this.formatsBefore = this._readFormats(
-        this.plannedTraits.filter(isColumnTypeTrait),
-        flushRequests,
-      );
-    }
+    this.columnFormats.fetchBefore(flushRequests);
     const freshColumns = columns.filter(
       ({ column }) => !this._isCaptured(column, reads.columnIdAt(column)),
     );
@@ -194,9 +183,8 @@ export class SendSnapshotTaker {
     return this;
   }
   // Called once the send has ended, since without it restore can't tell a later format edit from the send's own change.
-  readFormatsAfter(): this {
-    if (this.formatsBefore === undefined) return this;
-    this.formatsAfter = this._readFormats([...this.formatsBefore.keys()], []);
+  fetchFormatsAfter(): this {
+    this.columnFormats.fetchAfter();
     return this;
   }
   // Undefined when no flush went out and no trait was planned; a send that changed only the generated configs, such as an emptyValueAllowed, flushed nothing yet still has a trait to undo.
@@ -208,40 +196,15 @@ export class SendSnapshotTaker {
         writtenByRowId: writtenByRowId(captured, cellWrites),
       })),
       traits: this.plannedTraits.map((trait) => {
-        if (trait.trait === "columnType") return this._withFormats(trait);
+        if (trait.trait === "columnType") {
+          return this.columnFormats.withFormats(trait);
+        }
         if (trait.trait !== "formula") return trait;
         const rows = this.formulaRowsByTrait?.get(trait);
         return { ...trait, ...(rows ?? { formulasByRowId: {} }) };
       }),
       versionHistoryItems: this.versionHistoryItems,
     };
-  }
-  private _withFormats(
-    trait: SnapshotColumnTypeTrait,
-  ): SnapshotColumnTypeTrait {
-    const before = this.formatsBefore?.get(trait);
-    if (before === undefined) return trait;
-    const after = this.formatsAfter?.get(trait);
-    return {
-      ...trait,
-      numberFormats: { before, ...(after !== undefined ? { after } : {}) },
-    };
-  }
-  // One read, and none for no trait; a trait whose Table, column or ID column is missing is left out.
-  private _readFormats(
-    traits: SnapshotColumnTypeTrait[],
-    flushRequests: GoogleRequest[],
-  ): FormatsByTrait {
-    if (traits.length === 0) return new Map();
-    const tabs = this.spreadsheet.tabFormatCells(tabFormatReads(traits));
-    const tabsByGid = new Map(tabs.map((tab) => [tab.sheetGid, tab]));
-    return new Map(
-      traits.flatMap((trait) => {
-        const tab = Val.assert(tabsByGid.get(trait.sheetGid), "the tab read");
-        const rows = columnFormatRows({ tab, place: trait, flushRequests });
-        return rows === undefined ? [] : [[trait, numberFormatsByRowId(rows)]];
-      }),
-    );
   }
   // A column with no ID column, or one the reads can't place, keeps no rows, so restore treats each as added since.
   private _formulaRowsByTrait(

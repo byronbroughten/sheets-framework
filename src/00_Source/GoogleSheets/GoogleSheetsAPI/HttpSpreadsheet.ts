@@ -1,4 +1,7 @@
-import type { TableColumnValidationRule } from "../../RawSource/RawSource.ts";
+import type {
+  EnteredNumberFormat,
+  TableColumnValidationRule,
+} from "../../RawSource/RawSource.ts";
 import type { GoogleBatchUpdateResponse } from "../GoogleSheetsAPI.ts";
 import {
   SpreadsheetWire,
@@ -50,12 +53,6 @@ export interface TabGrid {
 export interface TabFormatRead {
   sheetGid: number;
   startRowIndex: number;
-}
-
-// A number format as entered on a cell, never one its effective format takes from the spreadsheet's default.
-export interface EnteredNumberFormat {
-  type: string;
-  pattern?: string;
 }
 
 export interface FormatCell {
