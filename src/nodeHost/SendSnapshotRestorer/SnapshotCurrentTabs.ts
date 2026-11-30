@@ -16,13 +16,14 @@ import {
   type SnapshotColumn,
   topDataRowIndexOf,
 } from "../SendSnapshotTaker.ts";
-import { columnTypesWrite } from "./columnTypesWrite.ts";
+import { columnPropertiesWrite } from "./columnPropertiesWrite.ts";
 import { SnapshotColumnRecreator } from "./SnapshotColumnRecreator.ts";
 import {
   type CurrentTab,
   SnapshotColumnRestorer,
   tableOf,
 } from "./SnapshotColumnRestorer.ts";
+import { SnapshotColumnTypeRestorer } from "./SnapshotColumnTypeRestorer.ts";
 import { SnapshotFormulaRestorer } from "./SnapshotFormulaRestorer.ts";
 import {
   type ColumnPropertyTrait,
@@ -142,13 +143,19 @@ export class SnapshotCurrentTabs {
     });
   }
   // Undefined where the trait's tab, Table or column is gone.
-  traitRestorer(trait: ColumnPropertyTrait): SnapshotTraitRestorer | undefined {
+  traitRestorer(
+    trait: ColumnPropertyTrait,
+  ): SnapshotTraitRestorer | SnapshotColumnTypeRestorer | undefined {
     const standing = this._standingColumn(trait);
     if (standing === undefined) return undefined;
-    return SnapshotTraitRestorer.init({ trait, ...standing });
+    const { tab, table, colIndex } = standing;
+    if (trait.trait === "header") {
+      return SnapshotTraitRestorer.init({ trait, tab, colIndex });
+    }
+    return SnapshotColumnTypeRestorer.init({ trait, table, colIndex });
   }
   // One column-properties update per Table with a restored column type, naming a header restored beside it.
-  columnTypesWrites(restored: SnapshotTrait[]): GoogleRequest[] {
+  columnPropertiesWrites(restored: SnapshotTrait[]): GoogleRequest[] {
     const tableIds = new Set(
       restored.flatMap(({ trait, tableId }) =>
         trait === "columnType" ? [tableId] : [],
@@ -163,7 +170,7 @@ export class SnapshotCurrentTabs {
       const [first] = standing;
       if (first === undefined) return [];
       const { tab, table } = first;
-      return [columnTypesWrite({ tab, table, restored: standing })];
+      return [columnPropertiesWrite({ tab, table, restored: standing })];
     });
   }
   // Undefined where the trait's tab, Table or column is gone.

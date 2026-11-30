@@ -6,6 +6,7 @@ import type {
 import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import type { SnapshotColumn } from "../SendSnapshotTaker.ts";
 import { columnCellsWrite } from "./columnCellsWrite.ts";
+import { tableColIndexOf } from "./liveTableColumns.ts";
 import type { CurrentTab } from "./SnapshotColumnRestorer.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
@@ -125,7 +126,7 @@ export class RecreatedColumn {
   // The recreated column gets no properties of its own; those at or right of it shift one column right.
   private get _widenedTable(): TabTable {
     const range = this._widenedRange;
-    const insertedIndex = this.band.colIndex - range.startColumnIndex;
+    const insertedIndex = tableColIndexOf(range, this.band.colIndex);
     return {
       ...this.table,
       range,

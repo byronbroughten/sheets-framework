@@ -137,7 +137,7 @@ export class SendSnapshotRestorer {
         requests.push(...restored.requests);
       }
     }
-    requests.push(...tabs.columnTypesWrites(restoredTraits));
+    requests.push(...tabs.columnPropertiesWrites(restoredTraits));
     const tables = tablesSharingRowIds(sharedRowIds);
     if (tables.length > 0) return { kind: "sharedRowIds", tables };
     const changed: ChangedSinceSend = {

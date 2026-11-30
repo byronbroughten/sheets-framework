@@ -537,6 +537,16 @@ const countAfter = {
 const countRetype: PendingAlterations = {
   tables: { item: { columns: { requiredCount: { columnType: countAfter } } } },
 };
+const renameAndRetype: PendingAlterations = {
+  tables: {
+    item: {
+      columns: {
+        optionalNote: { header: "Mine" },
+        requiredCount: { columnType: countAfter },
+      },
+    },
+  },
+};
 const countRecord = {
   trait: "columnType",
   table: "Item",
@@ -615,16 +625,7 @@ describe("restore of a sync send's column type change", () => {
     const fake = typedItem();
     const columnsBefore = itemColumnProperties(fake);
     const { before, restore } = await syncSend({
-      alterations: {
-        tables: {
-          item: {
-            columns: {
-              optionalNote: { header: "Mine" },
-              requiredCount: { columnType: countAfter },
-            },
-          },
-        },
-      },
+      alterations: renameAndRetype,
       isHeld: true,
       fake,
     });
@@ -636,14 +637,14 @@ describe("restore of a sync send's column type change", () => {
     expect(itemGrid(fake)).toEqual(before);
   });
 
-  it("writes nothing over a type changed since the send, naming it in the refusal beside a changed header", async () => {
+  it("writes nothing over a type changed since the send, naming it in the refusal beside a changed header and cell", async () => {
     const fake = typedItem();
     const { restore } = await syncSend({
       alterations: {
         tables: {
           item: {
             columns: {
-              optionalNote: { header: "Mine" },
+              optionalNote: { header: "Mine", formula: '="computed"' },
               requiredCount: { columnType: countAfter },
             },
           },
@@ -658,7 +659,13 @@ describe("restore of a sync send's column type change", () => {
       colIndex: noteColIndex,
       text: "Later",
     });
-    const left = itemColumnProperties(fake);
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: noteColIndex,
+      text: "typed",
+    });
+    const columnsLeft = itemColumnProperties(fake);
+    const gridLeft = itemGrid(fake);
 
     const { output, exitCode } = await restore();
 
@@ -666,22 +673,17 @@ describe("restore of a sync send's column type change", () => {
     expect(output).toContain(refused);
     expect(output).toContain(countTypeLabel);
     expect(output).toContain(`Item › ${noteRecord.before}, header`);
-    expect(itemColumnProperties(fake)).toEqual(left);
+    expect(output).toContain(
+      `Item › ${noteRecord.before}, row ID r:itm:second`,
+    );
+    expect(itemColumnProperties(fake)).toEqual(columnsLeft);
+    expect(itemGrid(fake)).toEqual(gridLeft);
   });
 
   it("leaves and names it with --leave-changed, restoring the header", async () => {
     const fake = typedItem();
     const { restore } = await syncSend({
-      alterations: {
-        tables: {
-          item: {
-            columns: {
-              optionalNote: { header: "Mine" },
-              requiredCount: { columnType: countAfter },
-            },
-          },
-        },
-      },
+      alterations: renameAndRetype,
       isHeld: true,
       fake,
     });

@@ -52,6 +52,7 @@ interface TabGridsReply {
 
 type GoogleSheet = GoogleAppsScript.Sheets.Schema.Sheet;
 type GoogleTable = GoogleAppsScript.Sheets.Schema.Table;
+type GoogleTableColumn = GoogleAppsScript.Sheets.Schema.TableColumnProperties;
 
 const tableFields =
   "tables(tableId,range,columnProperties(columnIndex,columnName,columnType,dataValidationRule(condition(type,values(userEnteredValue)))))";
@@ -130,7 +131,7 @@ function tabTableColumn({
   columnName,
   columnType,
   dataValidationRule,
-}: NonNullable<GoogleTable["columnProperties"]>[number]): TabTableColumn {
+}: GoogleTableColumn): TabTableColumn {
   const condition = dataValidationRule?.condition;
   const values = (condition?.values ?? []).flatMap(({ userEnteredValue }) =>
     userEnteredValue === undefined ? [] : [userEnteredValue],
