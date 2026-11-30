@@ -9,7 +9,6 @@ import {
   type SnapshotColumn,
   type TabFingerprints,
 } from "../SendSnapshotTaker.ts";
-import { fingerprintRows } from "../SendSnapshotTaker/SnapshotTabFingerprints.ts";
 import { SnapshotColumnRecreator } from "./SnapshotColumnRecreator.ts";
 import {
   type CurrentTab,
@@ -37,7 +36,7 @@ interface TabsRecreation {
   columns: SnapshotColumn[];
 }
 
-// The snapshot's tabs as they stand now, by sheet ID. Recreating deleted columns returns a new one, so a moved-check made on the tabs as read can't see the recreated ones.
+// The snapshot's tabs as they stand now, by sheet ID. Recreating deleted columns returns a new one, so a lookup made on the tabs as read can't see the recreated ones.
 export class SnapshotCurrentTabs {
   private snapshot: SendSnapshot;
   private tabs: Map<number, CurrentTab>;
@@ -77,17 +76,6 @@ export class SnapshotCurrentTabs {
     );
     return SnapshotCurrentTabs.init({ snapshot, tabs });
   }
-  // A tab whose fingerprint columns differ from just after the send: rows were added, removed or reordered.
-  hasMoved(fingerprints: TabFingerprints): boolean {
-    const tab = this.tabs.get(fingerprints.sheetGid);
-    // A tab the send deleted, still gone, leaves the others to restore.
-    if ("isGoneAfterSend" in fingerprints) return tab !== undefined;
-    if (tab === undefined) return true;
-    const now = fingerprintRows(
-      fingerprints.colIndexes.map((colIndex) => tab.columns[colIndex] ?? []),
-    );
-    return JSON.stringify(now) !== JSON.stringify(fingerprints.after);
-  }
   // A deleted column comes back first, so its values are written as an overwritten column's are.
   recreated(): TabsRecreation {
     const recreated = new Map(this.tabs);
@@ -119,24 +107,17 @@ export class SnapshotCurrentTabs {
     };
   }
   // Undefined where the column's tab or Table, found by its recorded ID, is gone, so it couldn't be recreated.
-  columnRestorer(
-    column: SnapshotColumn,
-    movedGids: Set<number>,
-  ): SnapshotColumnRestorer | undefined {
+  columnRestorer(column: SnapshotColumn): SnapshotColumnRestorer | undefined {
     const tab = this.tabs.get(column.sheetGid);
     if (tab === undefined) return undefined;
     const table = tableOf(tab, column);
     const colIndex = colIndexOf(tab, column.columnIdRowIndex, column.columnId);
     if (table === undefined || colIndex === undefined) return undefined;
     const fingerprints = this._fingerprintsOf(column.sheetGid);
-    // Fingerprints that still match mean no row moved, so position is exact, even for a row whose ID the send filled.
-    const isUnmoved =
-      fingerprints !== undefined && !movedGids.has(column.sheetGid);
     return SnapshotColumnRestorer.init({
       column,
-      table,
       colIndex,
-      rowIds: isUnmoved ? undefined : this._rowIds(column, tab),
+      rowIds: this._rowIds(column, tab),
       preSendRowCount: Math.max(
         column.values.length,
         fingerprints?.before.length ?? 0,
@@ -148,10 +129,10 @@ export class SnapshotCurrentTabs {
       (fingerprints) => fingerprints.sheetGid === sheetGid,
     );
   }
-  // The ID column before the send and now, found now by the column ID it had then.
-  private _rowIds(column: SnapshotColumn, tab: CurrentTab): RowIds | undefined {
+  // The ID column before the send and now, found now by the column ID it had then; none on a Table without one.
+  private _rowIds(column: SnapshotColumn, tab: CurrentTab): RowIds {
     const { idColIndex, columnIdRowIndex } = column;
-    if (idColIndex === undefined) return undefined;
+    if (idColIndex === undefined) return { before: [], now: [] };
     const before = this._idColumnBefore(column.sheetGid, idColIndex);
     const idColumnId = before[columnIdRowIndex];
     const nowColIndex =

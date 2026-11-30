@@ -11,7 +11,7 @@ type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export type ColumnLabel = Pick<SnapshotColumn, "tabTitle" | "header">;
 
-// A saved value whose row is gone, named by its row ID or, on a Table without one, its sheet row.
+// A saved value whose row is gone, named by its row ID or, on a row without one, its sheet row.
 export interface HomelessRow extends ColumnLabel {
   row: string;
 }
@@ -30,11 +30,8 @@ export interface RowIds {
 
 export interface SnapshotColumnRestorerProps {
   column: SnapshotColumn;
-  // The Table the column stands in now.
-  table: TabTable;
   colIndex: number;
-  // Undefined where rows match by position: a Table without an ID column, or a tab whose rows didn't move.
-  rowIds: RowIds | undefined;
+  rowIds: RowIds;
   preSendRowCount: number;
 }
 
@@ -52,13 +49,11 @@ interface RowTarget {
 // One saved column put back where it stands now: each saved row onto the row it lands on.
 export class SnapshotColumnRestorer {
   private column: SnapshotColumn;
-  private table: TabTable;
   private colIndex: number;
-  private rowIds: RowIds | undefined;
+  private rowIds: RowIds;
   private preSendRowCount: number;
   constructor(props: SnapshotColumnRestorerProps) {
     this.column = props.column;
-    this.table = props.table;
     this.colIndex = props.colIndex;
     this.rowIds = props.rowIds;
     this.preSendRowCount = props.preSendRowCount;
@@ -92,18 +87,11 @@ export class SnapshotColumnRestorer {
       requests: this._cellWrites(targets),
     };
   }
-  // Where each saved row lands now, by row ID or by position, and how a homeless one is named.
-  // By position the Table's last row ends the tab, not the grid's, as a live tab keeps spare blank rows below its Table.
+  // Where each saved row lands now, by its row ID, and how a homeless one is named: by sheet row where it had no row ID.
   private _landings(
     dataStart: number,
   ): (rowIndex: number) => { landing: number | undefined; row: string } {
-    const { rowIds, table } = this;
-    if (rowIds === undefined) {
-      return (rowIndex) => ({
-        landing: rowIndex < table.range.endRowIndex ? rowIndex : undefined,
-        row: `row ${rowIndex + 1}`,
-      });
-    }
+    const { rowIds } = this;
     const rowIndexesNow = rowIndexesById(rowIds.now, dataStart);
     return (rowIndex) => {
       const rowId = rowIds.before[rowIndex] ?? "";

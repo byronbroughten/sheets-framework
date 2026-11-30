@@ -81,6 +81,18 @@ async function deletingSend(
   return { fake, gridBefore, restore };
 }
 
+function dataValues(
+  fake: FakeSheetsService,
+  tableCase: TableCase,
+  name: ValueTypesColumnName,
+): unknown[] {
+  return fake.grid
+    .sheet(valueTypesGid)
+    .values()
+    .slice(topDataRowIndex)
+    .map((row) => row[colOf(tableCase, name)]);
+}
+
 function tableColumnCount(fake: FakeSheetsService): number {
   const range = fake.grid.sheet(valueTypesGid).tables[0]?.range ?? {};
   return (range.endColumnIndex ?? 0) - (range.startColumnIndex ?? 0);
@@ -101,28 +113,47 @@ describe("restore of a deleting send's snapshot", () => {
     expect(output).not.toContain("not restored");
   });
 
-  it("recreates the column where it was on a Table without an ID column, its values matched by position", async () => {
+  it("recreates the column's head rows on a Table without an ID column, writing no value and naming each by its sheet row", async () => {
     const { fake, gridBefore, restore } = await deletingSend(withoutRowIds, [
       "checkbox",
     ]);
 
-    const { exitCode } = await restore();
+    const { output, exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(gridBefore);
+    expect(
+      fake.grid.sheet(valueTypesGid).values().slice(0, topDataRowIndex),
+    ).toEqual(gridBefore.slice(0, topDataRowIndex));
+    expect(dataValues(fake, withoutRowIds, "checkbox")).toEqual([null, null]);
     expect(tableColumnCount(fake)).toBe(withoutRowIds.columnNames.length);
+    expect(output).toContain(
+      `  Value Types › Checkbox, row ${topDataRowIndex + 1}`,
+    );
+    expect(output).toContain(
+      `  Value Types › Checkbox, row ${topDataRowIndex + 2}`,
+    );
   });
 
-  it("recreates the Table's first column, widening the Table again", async () => {
-    const firstName = withoutRowIds.columnNames[0] ?? "stringValue";
-    const { fake, gridBefore, restore } = await deletingSend(withoutRowIds, [
+  it("recreates the Table's first column, its ID column, widening the Table again; no row holds the saved row IDs, so each is named", async () => {
+    const firstName = withRowIds.columnNames[0] ?? "id";
+    expect(firstName).toBe("id");
+    const { fake, gridBefore, restore } = await deletingSend(withRowIds, [
       firstName,
     ]);
 
-    await restore();
+    const { output } = await restore();
 
-    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(gridBefore);
-    expect(tableColumnCount(fake)).toBe(withoutRowIds.columnNames.length);
+    expect(
+      fake.grid.sheet(valueTypesGid).values().slice(0, topDataRowIndex),
+    ).toEqual(gridBefore.slice(0, topDataRowIndex));
+    expect(dataValues(fake, withRowIds, "id")).toEqual([null, null]);
+    expect(dataValues(fake, withRowIds, "stringValue")).toEqual([
+      "Apple",
+      "Pear",
+    ]);
+    expect(tableColumnCount(fake)).toBe(withRowIds.columnNames.length);
+    expect(output).toContain("  Value Types › ID, row ID r:vty:apple");
+    expect(output).toContain("  Value Types › ID, row ID r:vty:pear");
   });
 
   it("recreates the Table's last column, widening the Table again", async () => {
@@ -172,8 +203,8 @@ describe("restore of a deleting send, naming what a recreated column lacks", () 
   });
 });
 
-describe("restore of a deleting send when rows moved since", () => {
-  it("recreates nothing without --force", async () => {
+describe("restore of a deleting send when a row was added since", () => {
+  it("recreates the column, its values on the rows holding their row IDs below the added row", async () => {
     const { fake, restore } = await deletingSend(withRowIds, ["stringValue"]);
     fake.sheets.Spreadsheets.batchUpdate(
       {
@@ -192,14 +223,21 @@ describe("restore of a deleting send when rows moved since", () => {
       },
       "spreadsheet-under-test",
     );
-    const before = fake.grid.sheet(valueTypesGid).values();
-    const columnCountBefore = tableColumnCount(fake);
 
     const { output, exitCode } = await restore();
 
-    expect(exitCode).toBe(1);
-    expect(output).toContain("RESTORE STOPPED");
-    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(before);
-    expect(tableColumnCount(fake)).toBe(columnCountBefore);
+    expect(exitCode).toBeUndefined();
+    expect(dataValues(fake, withRowIds, "id")).toEqual([
+      null,
+      "r:vty:apple",
+      "r:vty:pear",
+    ]);
+    expect(dataValues(fake, withRowIds, "stringValue")).toEqual([
+      null,
+      "Apple",
+      "Pear",
+    ]);
+    expect(tableColumnCount(fake)).toBe(withRowIds.columnNames.length);
+    expect(output).not.toContain("with no row to land on");
   });
 });

@@ -16,10 +16,9 @@ const usage = `Usage: sheets-framework <command> [args]
                        dry-run a chore (or apply it with --send); no name lists them;
                        a --confirm send writes its snapshot to the folder and
                        prints the undo line naming the script
-  restore <snapshot> [--force]
-                       put a send's snapshot back, each saved column
-                       by its column ID; stops if rows moved since the send,
-                       unless --force
+  restore <snapshot>   put a send's snapshot back, each saved column
+                       by its column ID, each saved row onto the row
+                       holding its row ID
   probe --fields|--filter|--path ...
                        one read-only Sheets request; no args prints its usage
   setup-auth           mint the Node host's clasp credential

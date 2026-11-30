@@ -11,7 +11,7 @@ import {
   SendSnapshotRestorer,
   type SnapshotRestore,
 } from "./SendSnapshotRestorer.ts";
-import type { SnapshotColumn } from "./SendSnapshotTaker.ts";
+import type { SendSnapshot, SnapshotColumn } from "./SendSnapshotTaker.ts";
 
 const sheetGid = 7;
 const leftTableId = `fake-table-${sheetGid}`;
@@ -103,14 +103,24 @@ function savedColumn(
 
 function restoreOver(
   fake: FakeSheetsService,
-  column: SnapshotColumn,
+  snapshot: SendSnapshot,
 ): SnapshotRestore {
   return SendSnapshotRestorer.init({
     spreadsheetId: "spreadsheet-under-test",
     transport: fakeSheetsHttpTransport(fake),
-    snapshot: { columns: [column], fingerprints: [], versionHistoryItems: [] },
-    isForced: false,
+    snapshot,
   }).restore();
+}
+
+function restoreColumnOver(
+  fake: FakeSheetsService,
+  column: SnapshotColumn,
+): SnapshotRestore {
+  return restoreOver(fake, {
+    columns: [column],
+    fingerprints: [],
+    versionHistoryItems: [],
+  });
 }
 
 function tableSpans(fake: FakeSheetsService): [string, number, number][] {
@@ -125,8 +135,11 @@ function tableSpans(fake: FakeSheetsService): [string, number, number][] {
 
 const allColumns = [...leftColumns, ...rightColumns];
 
-// Both Tables at their pre-send spans, every column's head rows back in place.
-function expectBothTablesWhole(fake: FakeSheetsService): void {
+// Both Tables at their pre-send spans, every column's head rows back in place, the recreated column's data row blank.
+function expectBothTablesWhole(
+  fake: FakeSheetsService,
+  recreated: SideColumn,
+): void {
   expect(tableSpans(fake)).toEqual([
     [leftTableId, 0, leftColumns.length],
     [rightTableId, leftColumns.length, allColumns.length],
@@ -134,29 +147,48 @@ function expectBothTablesWhole(fake: FakeSheetsService): void {
   const values = fake.grid.sheet(sheetGid).values();
   expect(values[0]).toEqual(headRow(allColumns, "columnId"));
   expect(values[headerRowIndex]).toEqual(headRow(allColumns, "header"));
+  expect(values[topDataRowIndex]).toEqual(
+    allColumns.map((column) => (column === recreated ? null : column.value)),
+  );
+}
+
+// The fixture's Tables have no ID column, so a saved value has no row to land on.
+function expectNamedBySheetRow(
+  restore: SnapshotRestore,
+  column: SideColumn,
+): void {
+  expect(restore.homelessRows).toEqual([
+    {
+      tabTitle: "Side By Side",
+      header: column.header,
+      row: `row ${topDataRowIndex + 1}`,
+    },
+  ]);
 }
 
 describe("restore of a column deleted on the shared edge of two side-by-side Tables", () => {
-  it("recreates the right Table's first column inside the right Table", () => {
+  it("recreates the right Table's first column inside the right Table, naming its saved value by sheet row", () => {
     const fake = stubSideBySide(rightFirst);
 
-    restoreOver(
+    const restore = restoreColumnOver(
       fake,
       savedColumn(rightFirst, leftColumns.length, rightTableId),
     );
 
-    expectBothTablesWhole(fake);
+    expectBothTablesWhole(fake, rightFirst);
+    expectNamedBySheetRow(restore, rightFirst);
   });
 
-  it("recreates the left Table's last column inside the left Table", () => {
+  it("recreates the left Table's last column inside the left Table, naming its saved value by sheet row", () => {
     const fake = stubSideBySide(leftLast);
 
-    restoreOver(
+    const restore = restoreColumnOver(
       fake,
       savedColumn(leftLast, leftColumns.length - 1, leftTableId),
     );
 
-    expectBothTablesWhole(fake);
+    expectBothTablesWhole(fake, leftLast);
+    expectNamedBySheetRow(restore, leftLast);
   });
 
   it("lists a column whose Table's ID is gone as not restored, recreating nothing", () => {
@@ -168,11 +200,94 @@ describe("restore of a column deleted on the shared edge of two side-by-side Tab
       "fake-table-gone",
     );
 
-    const restore = restoreOver(fake, column);
+    const restore = restoreColumnOver(fake, column);
 
-    expect(restore.kind === "restored" && restore.goneColumns).toEqual([
-      column,
-    ]);
+    expect(restore.goneColumns).toEqual([column]);
     expect(fake.grid.sheet(sheetGid).values()).toEqual(before);
+  });
+});
+
+// Two Tables on one header row, each an ID column then a value column, with two data rows.
+const headRows: FakeCell[][] = [
+  ["c:lid", "c:lval", "c:rid", "c:rval"],
+  [],
+  [],
+  ["Left ID", "Left value", "Right ID", "Right value"],
+];
+
+function stubSideBySideWithIds(dataRows: FakeCell[][]): FakeSheetsService {
+  const endRowIndex = topDataRowIndex + dataRows.length;
+  return stubSheetsService({
+    sheets: [
+      {
+        sheetId: sheetGid,
+        title: "Side By Side",
+        rows: [...headRows, ...dataRows],
+        tables: [
+          {
+            startRowIndex: headerRowIndex,
+            startColumnIndex: 0,
+            endRowIndex,
+            endColumnIndex: 2,
+          },
+          {
+            startRowIndex: headerRowIndex,
+            startColumnIndex: 2,
+            endRowIndex,
+            endColumnIndex: 4,
+          },
+        ],
+      },
+    ],
+  });
+}
+
+// A column as the send saved it, its Table's ID column at idColIndex.
+function savedIdTableColumn(
+  colIndex: number,
+  idColIndex: number,
+  dataValues: string[],
+): SnapshotColumn {
+  const isLeft = colIndex < 2;
+  return {
+    sheetGid,
+    tabTitle: "Side By Side",
+    table: isLeft ? "Left" : "Right",
+    tableId: isLeft ? leftTableId : rightTableId,
+    header: String(headRows[headerRowIndex]?.[colIndex] ?? ""),
+    colIndex,
+    columnIdRowIndex: 0,
+    idColIndex,
+    columnId: String(headRows[0]?.[colIndex] ?? ""),
+    values: [
+      ...headRows.map((row) => String(row[colIndex] ?? "")),
+      ...dataValues,
+    ],
+  };
+}
+
+describe("restore of two side-by-side Tables with ID columns", () => {
+  it("puts each Table's saved values on the rows holding its own row IDs", () => {
+    // The left Table's rows swapped since the send, the right Table's not; both value columns overwritten.
+    const fake = stubSideBySideWithIds([
+      ["l:2", "overwritten", "r:1", "overwritten"],
+      ["l:1", "overwritten", "r:2", "overwritten"],
+    ]);
+
+    restoreOver(fake, {
+      columns: [
+        savedIdTableColumn(0, 0, ["l:1", "l:2"]),
+        savedIdTableColumn(1, 0, ["Left one", "Left two"]),
+        savedIdTableColumn(2, 2, ["r:1", "r:2"]),
+        savedIdTableColumn(3, 2, ["Right one", "Right two"]),
+      ],
+      fingerprints: [],
+      versionHistoryItems: [],
+    });
+
+    expect(fake.grid.sheet(sheetGid).values().slice(topDataRowIndex)).toEqual([
+      ["l:2", "Left two", "r:1", "Right one"],
+      ["l:1", "Left one", "r:2", "Right two"],
+    ]);
   });
 });

@@ -10,9 +10,8 @@ import {
   snapshotTarget,
 } from "./SnapshotFolder.ts";
 
-const usage = `Usage: npm run restore -- <snapshot> [--force]
-  <snapshot>  the snapshot file a send's undo line names
-  --force     restore though rows were added, removed or reordered since the send`;
+const usage = `Usage: npm run restore -- <snapshot>
+  <snapshot>  the snapshot file a send's undo line names`;
 
 // A test's stand-in for Google.
 export interface RestoreStandIn {
@@ -22,24 +21,16 @@ export interface RestoreStandIn {
 interface RestoreRunnerProps {
   sheetsConfig: SheetsConfig;
   snapshotPath: string | undefined;
-  isForced: boolean;
   transport: SheetsHttpTransport;
 }
 
 export class RestoreRunner {
   readonly sheetsConfig: SheetsConfig;
   readonly snapshotPath: string | undefined;
-  readonly isForced: boolean;
   readonly transport: SheetsHttpTransport;
-  constructor({
-    sheetsConfig,
-    snapshotPath,
-    isForced,
-    transport,
-  }: RestoreRunnerProps) {
+  constructor({ sheetsConfig, snapshotPath, transport }: RestoreRunnerProps) {
     this.sheetsConfig = sheetsConfig;
     this.snapshotPath = snapshotPath;
-    this.isForced = isForced;
     this.transport = transport;
   }
   static init(
@@ -50,7 +41,6 @@ export class RestoreRunner {
     return new RestoreRunner({
       sheetsConfig,
       snapshotPath: argv.find((arg) => !arg.startsWith("--")),
-      isForced: argv.includes("--force"),
       transport: standIn?.transport ?? liveTransport(),
     });
   }
@@ -73,10 +63,8 @@ export class RestoreRunner {
       spreadsheetId: this.sheetsConfig.spreadsheetId,
       transport: this.transport,
       snapshot: file.snapshot,
-      isForced: this.isForced,
     }).restore();
     console.log(restoreLines(restore).join("\n"));
-    if (restore.kind === "stopped") process.exitCode = 1;
   }
   // A snapshot of another target's spreadsheet would land on the wrong one.
   _snapshotFile(path: string): SavedSnapshotFile {
@@ -90,26 +78,13 @@ export class RestoreRunner {
   }
 }
 
-function restoreLines(restore: SnapshotRestore): string[] {
-  if (restore.kind === "stopped") {
-    return [
-      "RESTORE STOPPED — nothing was written. Rows were added, removed or reordered since the send on:",
-      ...restore.changedTabs.map((tab) => `  ${tab}`),
-      "Re-run with `-- --force` to restore anyway.",
-    ];
-  }
-  const {
-    changedTabs,
-    restoredColumns,
-    recreatedColumns,
-    goneColumns,
-    homelessRows,
-  } = restore;
+function restoreLines({
+  restoredColumns,
+  recreatedColumns,
+  goneColumns,
+  homelessRows,
+}: SnapshotRestore): string[] {
   return [
-    ...section(
-      "restored anyway, though rows moved since the send, on:",
-      changedTabs.map((tab) => `  ${tab}`),
-    ),
     ...section(
       "restored:",
       restoredColumns.map(
