@@ -4,6 +4,7 @@ import { sharedRowIdText } from "../src/01_SpreadsheetSchema/configReaders/syncR
 import type { LocatedColumn } from "../src/01_SpreadsheetSchema/locatedColumn.ts";
 import type { SnapshotTrait } from "../src/01_SpreadsheetSchema/snapshotTraits.ts";
 import type {
+  ChangedSinceSend,
   RestoreRefusal,
   SnapshotRestore,
 } from "../src/nodeHost/SendSnapshotRestorer.ts";
@@ -122,11 +123,9 @@ function restoreLines({
   recreatedColumns,
   goneColumns,
   homelessRows,
-  leftCells,
   restoredTraits,
   goneTraits,
-  leftTraits,
-  leftFormulaRows,
+  left,
 }: SnapshotRestore): string[] {
   return [
     ...section("restored:", [
@@ -153,10 +152,7 @@ function restoreLines({
       "left to the spreadsheet's version history, with no row to land on:",
       homelessRows.map((row) => `  ${columnLabel(row)}, ${row.row}`),
     ),
-    ...section(
-      "left as it is, changed since the send:",
-      changedLines(leftCells, leftTraits, leftFormulaRows),
-    ),
+    ...section("left as it is, changed since the send:", changedLines(left)),
     ...(restoredTraits.some(({ trait }) => trait === "emptyValueAllowed")
       ? [staleConfigsHeader]
       : []),
@@ -179,15 +175,15 @@ function refusalLines(refusal: RestoreRefusal): string[] {
   return [
     stopped,
     `changed since the send, so restoring would overwrite a later edit; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
-    ...changedLines(refusal.cells, refusal.traits, refusal.formulaRows),
+    ...changedLines(refusal.changed),
   ];
 }
 
-function changedLines(
-  cells: ChangedCell[],
-  traits: SnapshotTrait[],
-  formulaRows: ChangedCell[],
-): string[] {
+function changedLines({
+  cells,
+  traits,
+  formulaRows,
+}: ChangedSinceSend): string[] {
   return [
     ...cells.map((cell) => `  ${changedCellLabel(cell)}`),
     ...traits.map((trait) => `  ${traitLabel(trait)}`),

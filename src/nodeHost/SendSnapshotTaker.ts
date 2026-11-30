@@ -91,6 +91,10 @@ interface KeyedColumnProps {
   rowIds: SheetValue[];
 }
 
+type CellsByRowIdProps = Pick<KeyedColumnProps, "values" | "rowIds"> & {
+  columnIdRowIndex: number;
+};
+
 type FormulaRows = Pick<SnapshotFormulaTrait, "idColumnId" | "formulasByRowId">;
 
 type FormulaRowsProps = Pick<
@@ -322,15 +326,19 @@ function formulaRows({
   const rowIds = rowIdsFor({ column, idsBefore, flushRequests });
   return {
     idColumnId: columnIdOf(rowIds[column.columnIdRowIndex]),
-    formulasByRowId: cellsByRowIdOf(values, rowIds, column.columnIdRowIndex),
+    formulasByRowId: cellsByRowIdOf({
+      values,
+      rowIds,
+      columnIdRowIndex: column.columnIdRowIndex,
+    }),
   };
 }
 
-function cellsByRowIdOf(
-  values: SheetValue[],
-  rowIds: SheetValue[],
-  columnIdRowIndex: number,
-): Record<string, SheetValue> {
+function cellsByRowIdOf({
+  values,
+  rowIds,
+  columnIdRowIndex,
+}: CellsByRowIdProps): Record<string, SheetValue> {
   return Object.fromEntries(
     [...rowIndexById(rowIds, columnIdRowIndex)].map(([rowId, rowIndex]) => [
       rowId,
@@ -349,7 +357,7 @@ function keyedColumn({
   const { sheetGid, tabTitle, table, tableId, header, colIndex } = column;
   const { columnIdRowIndex } = column;
   const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
-  const cellsByRowId = cellsByRowIdOf(values, rowIds, columnIdRowIndex);
+  const cellsByRowId = cellsByRowIdOf({ values, rowIds, columnIdRowIndex });
   const cellsWithoutRowId: UnkeyedSnapshotCell[] = [];
   for (const [rowIndex, value] of values.entries()) {
     if (rowIndex < topDataRowIndex || value === "") continue;

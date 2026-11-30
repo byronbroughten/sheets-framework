@@ -113,7 +113,7 @@ export class NodeHost {
     this.sendSnapshotTaker.planTraits(traits);
     return this;
   }
-  // What the send's held items changed, read just before each flush that held them; undefined when no flush went out.
+  // What the send's held items changed, read just before each flush that held them; undefined when no flush went out and no trait was planned.
   sendSnapshot(): SendSnapshot | undefined {
     if (this.enteredDataGate === undefined) return undefined;
     return this.sendSnapshotTaker.finished(this.enteredDataGate.cellWrites);

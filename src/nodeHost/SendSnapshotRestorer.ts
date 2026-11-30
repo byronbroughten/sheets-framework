@@ -30,14 +30,18 @@ export interface SnapshotRestore {
   recreatedColumns: SnapshotColumn[];
   goneColumns: SnapshotColumn[];
   homelessRows: HomelessRow[];
-  // The cells changed since the send that a restore leaving them left as they are.
-  leftCells: ChangedCell[];
-  // The traits put back; one already back as it was is in none of these lists.
+  // The traits put back; one already back as it was is in neither these lists nor left.
   restoredTraits: SnapshotTrait[];
   goneTraits: SnapshotTrait[];
-  leftTraits: SnapshotTrait[];
-  // Rows whose formula changed since a send's fill, which a restore leaving them left as they are.
-  leftFormulaRows: ChangedCell[];
+  // What changed since the send, which a restore leaving it left as it is.
+  left: ChangedSinceSend;
+}
+
+// The parts a restore would write that changed since the send: cells, traits, and rows whose formula changed since a send's fill.
+export interface ChangedSinceSend {
+  cells: ChangedCell[];
+  traits: SnapshotTrait[];
+  formulaRows: ChangedCell[];
 }
 
 // Rows one Table's restore would write that share a row ID now.
@@ -60,12 +64,7 @@ export interface CheckedFileTraits {
 // A refused restore, which wrote nothing.
 export type RestoreRefusal =
   | { kind: "sharedRowIds"; tables: TableSharedRowIds[] }
-  | {
-      kind: "changedSince";
-      cells: ChangedCell[];
-      traits: SnapshotTrait[];
-      formulaRows: ChangedCell[];
-    };
+  | { kind: "changedSince"; changed: ChangedSinceSend };
 
 // Puts a send's snapshot back: each saved column by its column ID, a deleted one recreated first, each saved row onto the row that holds its row ID now.
 export class SendSnapshotRestorer {
@@ -140,18 +139,16 @@ export class SendSnapshotRestorer {
     }
     const tables = tablesSharingRowIds(sharedRowIds);
     if (tables.length > 0) return { kind: "sharedRowIds", tables };
+    const changed: ChangedSinceSend = {
+      cells: changedCells,
+      traits: changedTraits,
+      formulaRows: changedFormulaRows,
+    };
     const hasChanged =
       changedCells.length > 0 ||
       changedTraits.length > 0 ||
       changedFormulaRows.length > 0;
-    if (hasChanged && !leavesChanged) {
-      return {
-        kind: "changedSince",
-        cells: changedCells,
-        traits: changedTraits,
-        formulaRows: changedFormulaRows,
-      };
-    }
+    if (hasChanged && !leavesChanged) return { kind: "changedSince", changed };
     if (requests.length > 0) {
       // Past the entered-data gate: a restore undoes a send the gate already held.
       this.spreadsheet.batchUpdate(requests);
@@ -162,11 +159,9 @@ export class SendSnapshotRestorer {
       recreatedColumns,
       goneColumns,
       homelessRows,
-      leftCells: changedCells,
       restoredTraits,
       goneTraits,
-      leftTraits: changedTraits,
-      leftFormulaRows: changedFormulaRows,
+      left: changed,
     };
   }
 }
