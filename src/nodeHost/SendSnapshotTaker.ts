@@ -1,3 +1,5 @@
+import { Val } from "@byronbroughten/utils/val";
+
 import type { GoogleRequest } from "../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import {
   HttpSpreadsheet,
@@ -5,9 +7,7 @@ import {
   type SheetValue,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
-import { colLetters } from "./colLetters.ts";
 import type {
-  GridCell,
   HeldColumn,
   HeldItem,
 } from "./FlushClassifier/flushClassifierTypes.ts";
@@ -19,6 +19,7 @@ import {
   type PlannedColumn,
 } from "./flushSnapshotPlan.ts";
 import type { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
+import { ColumnBeforeFlush } from "./SendSnapshotTaker/ColumnBeforeFlush.ts";
 import { rowIdsAfterFill } from "./SendSnapshotTaker/rowIdsAfterFill.ts";
 
 // A body cell whose row's ID cell was blank before the flush that changed the column, which gave it no ID `rowIdsAfterFill` could key it by; named by its sheet row, base 1.
@@ -65,21 +66,10 @@ interface ColumnAtFlush extends PlannedColumn {
   landedEventCount: number;
 }
 
-// A column's cells from the reads, by row index; undefined for a cell they don't cover.
-type ColumnFromReads = (SheetValue | undefined)[];
-
-// A run of a column's cells the reads don't cover; no end runs to the tab's.
-interface CellGap {
-  key: string;
-  a1Range: string;
-  startRowIndex: number;
-}
-
-interface ColumnTop {
-  tabTitle: string;
-  sheetGid: number;
-  colIndex: number;
-  columnIdRowIndex: number;
+// A saved column's identity across flushes, which may move it.
+interface CapturedColumnId {
+  tableId: string;
+  columnId: string;
 }
 
 type RowIdsForProps = Pick<
@@ -147,8 +137,11 @@ export class SendSnapshotTaker {
       const { column } = planned;
       this._keepColumn({
         ...planned,
-        values: valuesByColumn.get(columnKey(column)) ?? [],
-        idsBefore: valuesByColumn.get(idColumnKey(column)) ?? [],
+        values: Val.assert(valuesByColumn.get(columnKey(column)), "values"),
+        idsBefore: Val.assert(
+          valuesByColumn.get(idColumnKey(column)),
+          "idsBefore",
+        ),
         flushRequests,
         landedEventCount,
       });
@@ -173,7 +166,7 @@ export class SendSnapshotTaker {
   ): boolean {
     return (
       columnId !== undefined &&
-      this.capturedColumnKeys.has(capturedKey(tableId, columnId))
+      this.capturedColumnKeys.has(capturedKey({ tableId, columnId }))
     );
   }
   // The columns and their Tables' ID columns, each column once, by column key: from the reads, with one read of the cells they don't cover.
@@ -181,34 +174,30 @@ export class SendSnapshotTaker {
     columns: KeyableColumn[],
     reads: ReadsBeforeFlush,
   ): Map<string, SheetValue[]> {
-    const tops = new Map(
+    const propsByKey = new Map(
       columns.flatMap((column) => [
-        [columnKey(column), columnTop(column, column.colIndex)],
-        [idColumnKey(column), columnTop(column, column.idColIndex)],
+        [columnKey(column), { column, colIndex: column.colIndex, reads }],
+        [idColumnKey(column), { column, colIndex: column.idColIndex, reads }],
       ]),
     );
-    const cellsByColumn = new Map<string, ColumnFromReads>();
-    const gaps: CellGap[] = [];
-    for (const [key, top] of tops) {
-      const cells = reads.cellsDown(columnTopCell(top));
-      cellsByColumn.set(key, [...(cells ?? [])]);
-      gaps.push(...cellGaps(key, top, cells));
-    }
+    const columnsByKey = new Map(
+      [...propsByKey].map(([key, props]) => [
+        key,
+        ColumnBeforeFlush.init(props),
+      ]),
+    );
+    const gaps = [...columnsByKey.values()].flatMap((column) =>
+      column.gaps.map((gap) => ({ column, gap })),
+    );
     const freshValues =
       gaps.length === 0
         ? []
-        : this.spreadsheet.columnValues(gaps.map(({ a1Range }) => a1Range));
-    for (const [index, { key, startRowIndex }] of gaps.entries()) {
-      const cells = cellsByColumn.get(key) ?? [];
-      for (const [offset, value] of (freshValues[index] ?? []).entries()) {
-        cells[startRowIndex + offset] = value;
-      }
+        : this.spreadsheet.columnValues(gaps.map(({ gap }) => gap.a1Range));
+    for (const [index, { column, gap }] of gaps.entries()) {
+      column.fill(gap, freshValues[index] ?? []);
     }
     return new Map(
-      [...cellsByColumn].map(([key, cells]) => [
-        key,
-        Array.from(cells, (value) => value ?? ""),
-      ]),
+      [...columnsByKey].map(([key, column]) => [key, column.values]),
     );
   }
   private _keepColumn({
@@ -226,7 +215,9 @@ export class SendSnapshotTaker {
       return;
     }
     if (this._isCaptured(column, columnId)) return;
-    this.capturedColumnKeys.add(capturedKey(column.tableId, columnId));
+    this.capturedColumnKeys.add(
+      capturedKey({ tableId: column.tableId, columnId }),
+    );
     const rowIds = rowIdsFor({ column, idsBefore, flushRequests });
     this.captured.push({
       column: keyedColumn({ column, columnId, values, rowIds }),
@@ -240,60 +231,8 @@ function idColumnKey({ sheetGid, idColIndex }: KeyableColumn): string {
   return columnKey({ sheetGid, colIndex: idColIndex });
 }
 
-function capturedKey(tableId: string, columnId: string): string {
+function capturedKey({ tableId, columnId }: CapturedColumnId): string {
   return `${tableId}:${columnId}`;
-}
-
-function columnTop(column: KeyableColumn, colIndex: number): ColumnTop {
-  const { tabTitle, sheetGid, columnIdRowIndex } = column;
-  return { tabTitle, sheetGid, colIndex, columnIdRowIndex };
-}
-
-function columnTopCell({
-  sheetGid,
-  colIndex,
-  columnIdRowIndex,
-}: ColumnTop): GridCell {
-  return { sheetGid, colIndex, rowIndex: columnIdRowIndex };
-}
-
-// Each run of uncovered cells from the column-ID row down; the whole column down where the reads gave no tab size.
-function cellGaps(
-  key: string,
-  top: ColumnTop,
-  cells: ColumnFromReads | undefined,
-): CellGap[] {
-  const { columnIdRowIndex } = top;
-  if (cells === undefined) {
-    return [cellGap(key, top, columnIdRowIndex, undefined)];
-  }
-  const gaps: CellGap[] = [];
-  let gapStartIndex: number | undefined;
-  for (let rowIndex = columnIdRowIndex; rowIndex <= cells.length; rowIndex++) {
-    const isUncovered =
-      rowIndex < cells.length && cells[rowIndex] === undefined;
-    if (isUncovered && gapStartIndex === undefined) gapStartIndex = rowIndex;
-    if (!isUncovered && gapStartIndex !== undefined) {
-      gaps.push(cellGap(key, top, gapStartIndex, rowIndex));
-      gapStartIndex = undefined;
-    }
-  }
-  return gaps;
-}
-
-function cellGap(
-  key: string,
-  { tabTitle, colIndex }: ColumnTop,
-  startRowIndex: number,
-  endRowIndex: number | undefined,
-): CellGap {
-  const letters = colLetters(colIndex);
-  const end = `${letters}${endRowIndex ?? ""}`;
-  return {
-    key,
-    a1Range: `'${tabTitle.replaceAll("'", "''")}'!${letters}${startRowIndex + 1}:${end}`,
-    startRowIndex,
-  };
 }
 
 function columnIdOf(value: SheetValue | undefined): string | undefined {

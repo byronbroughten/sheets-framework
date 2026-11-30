@@ -28,8 +28,6 @@ export class FlushTracker {
   private cellWrites: SendCellWrites;
   private gridSizes: Map<number, GridSize>;
   private addedTableIds: Set<string>;
-  // Once a request inserted, deleted, moved or cut cells, a read cell's index may no longer name the cell standing there.
-  hasShiftedCells: boolean;
   // Once a findReplace or an unmeasured request ran, a read cell may no longer hold what was read.
   hasUntoldChanges: boolean;
   constructor(
@@ -40,7 +38,6 @@ export class FlushTracker {
     this.cellWrites = cellWrites;
     this.gridSizes = new Map(gridSizes);
     this.addedTableIds = new Set();
-    this.hasShiftedCells = false;
     this.hasUntoldChanges = false;
   }
   // The grid as the requests so far left it, which later requests leave as it is; it records no writes.
@@ -48,7 +45,6 @@ export class FlushTracker {
     const copy = new FlushTracker(this.gridSizes);
     copy.layers = [...this.layers];
     copy.addedTableIds = new Set(this.addedTableIds);
-    copy.hasShiftedCells = this.hasShiftedCells;
     copy.hasUntoldChanges = this.hasUntoldChanges;
     return copy;
   }
@@ -77,7 +73,6 @@ export class FlushTracker {
       this.grow(shift.sheetGid, shift.dimension, shift.count);
     }
     this._pushLayer(new ShiftLayer(shift));
-    this.hasShiftedCells = true;
     return this;
   }
   grow(sheetGid: number, dimension: ShiftDimension, count: number): this {
@@ -89,7 +84,6 @@ export class FlushTracker {
   }
   move(move: DimensionMove): this {
     this._pushLayer(new MoveLayer(move));
-    this.hasShiftedCells = true;
     return this;
   }
   // Writes: the cells it moves within its own source, and those it empties.
@@ -97,7 +91,6 @@ export class FlushTracker {
     const layer = new CutLayer(cut);
     this.layers.push(layer);
     this.cellWrites.record({ kind: "cut", source: cut.source, layer, writes });
-    this.hasShiftedCells = true;
     return this;
   }
   write(writes: CellWrite[]): this {

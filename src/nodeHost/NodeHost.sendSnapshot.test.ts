@@ -829,6 +829,23 @@ describe("NodeHost.sendSnapshot", () => {
     ]);
   });
 
+  it("reads fresh a later flush's held column once an earlier flush ran a findReplace, so it saves the replaced value", () => {
+    const renameCog = writeCell(widget.gid, 4, widgetCol("name"), {
+      stringValue: "Cogwheel",
+    });
+
+    const { snapshot } = confirmedSend({
+      flushes: [[replaceSprocket], [renameCog]],
+    });
+
+    expect(snapshot?.columns).toEqual([
+      expect.objectContaining({
+        columnId: "col-name",
+        cellsByRowId: { "row-1": "Cog", "row-2": "Gizmo" },
+      }),
+    ]);
+  });
+
   it("names a findReplace and a cell no Table read covers as undone only by version history", () => {
     const { snapshot } = confirmedSend({
       flushes: [[replaceSprocket], [overwriteScratch]],

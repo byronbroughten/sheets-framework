@@ -4,6 +4,7 @@ import {
   type TabGrid,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import { colLetters } from "../colLetters.ts";
+import { quotedTabTitle } from "../quotedTabTitle.ts";
 import {
   type SendSnapshot,
   type SnapshotColumn,
@@ -133,7 +134,7 @@ export class SnapshotCurrentTabs {
 
 function tabRange({ title, rowCount, columnCount }: TabGrid): string {
   const lastColumn = colLetters(columnCount - 1);
-  return `'${title.replaceAll("'", "''")}'!A1:${lastColumn}${rowCount}`;
+  return `${quotedTabTitle(title)}!A1:${lastColumn}${rowCount}`;
 }
 
 function colIndexOf(

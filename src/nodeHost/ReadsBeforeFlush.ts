@@ -6,34 +6,28 @@ import type {
   HeldColumn,
 } from "./FlushClassifier/flushClassifierTypes.ts";
 import type { FlushTracker } from "./FlushClassifier/FlushTracker.ts";
+import type { JudgedReads } from "./FlushClassifier/judgedReads.ts";
 import type { RunReads } from "./FlushClassifier/RunReads.ts";
-import type { KeyableColumn } from "./flushSnapshotPlan.ts";
+import { columnIdCell, type KeyableColumn } from "./flushSnapshotPlan.ts";
 
 // The reads a flush was judged against, and the grid the flushes judged against them before it left, so a cell standing there just before the flush maps back to the cell the run read.
 export class ReadsBeforeFlush {
   private reads: RunReads;
-  private earlier: FlushTracker;
-  constructor(reads: RunReads, earlier: FlushTracker) {
+  private trackerBeforeFlush: FlushTracker;
+  constructor(reads: RunReads, trackerBeforeFlush: FlushTracker) {
     this.reads = reads;
-    this.earlier = earlier;
+    this.trackerBeforeFlush = trackerBeforeFlush;
   }
-  // As the run read it.
-  heldColumn(cell: HeldCell): HeldColumn | undefined {
-    return this.reads.heldColumn(cell);
+  static init({ reads, tracker }: JudgedReads): ReadsBeforeFlush {
+    return new ReadsBeforeFlush(reads, tracker.copy());
   }
-  // A column the reads name, where it stood just before the flush; undefined once an earlier flush split it from its column-ID cell.
-  columnAtFlush(column: KeyableColumn): KeyableColumn | undefined {
-    const { sheetGid, colIndex, idColIndex, columnIdRowIndex } = column;
-    const at = this._cellAtFlush({
-      sheetGid,
-      rowIndex: columnIdRowIndex,
-      colIndex,
-    });
-    const idAt = this._cellAtFlush({
-      sheetGid,
-      rowIndex: columnIdRowIndex,
-      colIndex: idColIndex,
-    });
+  // A held cell names its column as the run read it, so an earlier flush's shift is followed to where the column stands now; undefined once an earlier flush split it from its column-ID cell.
+  keyableColumnAtFlush(cell: HeldCell): KeyableColumn | undefined {
+    const column = this.reads.heldColumn(cell);
+    // A snapshot keys each cell by row ID, so a Table with no ID column has no row to key it by.
+    if (column === undefined || !isKeyable(column)) return undefined;
+    const at = this._cellAtFlush(columnIdCell(column, column.colIndex));
+    const idAt = this._cellAtFlush(columnIdCell(column, column.idColIndex));
     if (at === undefined || idAt === undefined) return undefined;
     return {
       ...column,
@@ -43,22 +37,14 @@ export class ReadsBeforeFlush {
     };
   }
   // Undefined where the reads leave its column-ID cell blank or uncovered.
-  columnIdAt({
-    sheetGid,
-    colIndex,
-    columnIdRowIndex,
-  }: KeyableColumn): string | undefined {
-    const value = this._valueAt({
-      sheetGid,
-      rowIndex: columnIdRowIndex,
-      colIndex,
-    });
+  columnIdAt(column: KeyableColumn): string | undefined {
+    const value = this._valueAt(columnIdCell(column, column.colIndex));
     return typeof value === "string" && value !== "" ? value : undefined;
   }
   // A column's cells just before the flush, from `top` to the tab's end and by row index, rows above it blank; undefined for a cell no read covered or an earlier flush changed, and for the whole column where no read gave the tab's size.
   cellsDown(top: GridCell): (SheetValue | undefined)[] | undefined {
     const { sheetGid, rowIndex, colIndex } = top;
-    const rowCount = this.earlier.bounded({
+    const rowCount = this.trackerBeforeFlush.bounded({
       sheetId: sheetGid,
       startColumnIndex: colIndex,
       endColumnIndex: colIndex + 1,
@@ -70,7 +56,7 @@ export class ReadsBeforeFlush {
     });
   }
   private _cellAtFlush(cell: GridCell): GridCell | undefined {
-    const now = this.earlier.follow({
+    const now = this.trackerBeforeFlush.follow({
       sheetGid: cell.sheetGid,
       rows: { startIndex: cell.rowIndex, endIndex: cell.rowIndex + 1 },
       cols: { startIndex: cell.colIndex, endIndex: cell.colIndex + 1 },
@@ -82,13 +68,19 @@ export class ReadsBeforeFlush {
       colIndex: now.cols.startIndex,
     };
   }
+  // Once an earlier flush ran a findReplace or an unmeasured request, no read cell is known to hold what was read.
   private _valueAt(cell: GridCell): SheetValue | undefined {
-    const origin = this.earlier.resolve(cell);
+    if (this.trackerBeforeFlush.hasUntoldChanges) return undefined;
+    const origin = this.trackerBeforeFlush.resolve(cell);
     if (origin.kind !== "read") return undefined;
     const read = this.reads.valueAt(origin.cell);
     if (read.kind === "unread") return undefined;
     return sheetValueOf(read.value);
   }
+}
+
+function isKeyable(column: HeldColumn): column is KeyableColumn {
+  return column.idColIndex !== undefined;
 }
 
 // As a FORMULA batchGet gives it; an error that isn't a formula's is left to that read.

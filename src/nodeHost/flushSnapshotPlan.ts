@@ -1,5 +1,6 @@
 import type { ForcedTrait } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type {
+  GridCell,
   HeldCellItem,
   HeldColumn,
   HeldItem,
@@ -50,7 +51,7 @@ export function flushSnapshotPlan({
       versionHistoryItems.push(item);
       continue;
     }
-    const column = keyableColumnAtFlush(reads, item);
+    const column = reads.keyableColumnAtFlush(item.cell);
     if (column === undefined) {
       versionHistoryItems.push(item);
       continue;
@@ -68,24 +69,20 @@ export function flushSnapshotPlan({
   };
 }
 
-// A held cell names its column as the run read it, so an earlier flush's shift is followed to where the column stands now.
-function keyableColumnAtFlush(
-  reads: ReadsBeforeFlush,
-  item: HeldCellItem,
-): KeyableColumn | undefined {
-  const column = reads.heldColumn(item.cell);
-  // A snapshot keys each cell by row ID, so a Table with no ID column has no row to key it by.
-  if (column === undefined || !isKeyable(column)) return undefined;
-  return reads.columnAtFlush(column);
-}
-
-function isKeyable(column: HeldColumn): column is KeyableColumn {
-  return column.idColIndex !== undefined;
-}
-
 export function columnKey({
   sheetGid,
   colIndex,
 }: Pick<HeldColumn, "sheetGid" | "colIndex">): string {
   return `${sheetGid}:${colIndex}`;
+}
+
+// The cell in a column's column-ID row, for the column at `colIndex` on the same tab.
+export function columnIdCell(
+  {
+    sheetGid,
+    columnIdRowIndex,
+  }: Pick<HeldColumn, "sheetGid" | "columnIdRowIndex">,
+  colIndex: number,
+): GridCell {
+  return { sheetGid, rowIndex: columnIdRowIndex, colIndex };
 }

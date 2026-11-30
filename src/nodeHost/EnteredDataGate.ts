@@ -76,10 +76,7 @@ export class EnteredDataGate {
     this.landedFlushes = 0;
     this.latestSnapshotPlan = {
       columns: [],
-      reads: new ReadsBeforeFlush(
-        this.judgedReads.reads,
-        this.judgedReads.tracker.copy(),
-      ),
+      reads: ReadsBeforeFlush.init(this.judgedReads),
       versionHistoryItems: [],
       landedEventCount: 0,
     };
@@ -113,10 +110,7 @@ export class EnteredDataGate {
     }
     const { judgedReads } = this;
     // Taken before the classifier walks this flush's requests, so a cell maps back through the earlier flushes only.
-    const readsBeforeFlush = new ReadsBeforeFlush(
-      judgedReads.reads,
-      judgedReads.tracker.copy(),
-    );
+    const readsBeforeFlush = ReadsBeforeFlush.init(judgedReads);
     const landedEventCount = this.sendCellWrites.startFlush().landedEventCount;
     // Judged with a host's fill ahead, but numbered from the first request, so a dry run without the fill holds the same list.
     const items = renumberedPastFill(
