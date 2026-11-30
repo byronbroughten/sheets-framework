@@ -11,10 +11,15 @@ import type {
 } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { colLetters } from "../colLetters.ts";
 import { ColumnFormatTabs } from "../ColumnFormatTabs.ts";
+import { isDropdownColumn } from "../isDropdownColumn.ts";
 import { quotedTabTitle } from "../quotedTabTitle.ts";
 import type { SendSnapshot, SnapshotColumn } from "../SendSnapshotTaker.ts";
 import { topDataRowIndexOf } from "../topDataRowIndexOf.ts";
-import { columnPropertiesWrite } from "./columnPropertiesWrite.ts";
+import {
+  columnPropertiesUpdates,
+  columnPropertiesWrite,
+  type ColumnPropertiesWriteProps,
+} from "./columnPropertiesWrite.ts";
 import { SnapshotColumnRecreator } from "./SnapshotColumnRecreator.ts";
 import {
   type CurrentTab,
@@ -169,6 +174,23 @@ export class SnapshotCurrentTabs {
   }
   // One column-properties update per Table with a restored column type, naming a header restored beside it.
   columnPropertiesWrites(restored: SnapshotTrait[]): GoogleRequest[] {
+    return this._columnPropertiesWriteProps(restored).map(
+      columnPropertiesWrite,
+    );
+  }
+  // The IDs of the Tables whose column-properties write would carry a dropdown, which resets its style.
+  dropdownTableIds(restored: SnapshotTrait[]): Set<string> {
+    return new Set(
+      this._columnPropertiesWriteProps(restored).flatMap((props) =>
+        columnPropertiesUpdates(props).some(isDropdownColumn)
+          ? [props.table.tableId]
+          : [],
+      ),
+    );
+  }
+  private _columnPropertiesWriteProps(
+    restored: SnapshotTrait[],
+  ): ColumnPropertiesWriteProps[] {
     const tableIds = new Set(
       restored.flatMap(({ trait, tableId }) =>
         trait === "columnType" ? [tableId] : [],
@@ -183,7 +205,7 @@ export class SnapshotCurrentTabs {
       const [first] = standing;
       if (first === undefined) return [];
       const { tab, table } = first;
-      return [columnPropertiesWrite({ tab, table, restored: standing })];
+      return [{ tab, table, restored: standing }];
     });
   }
   // Undefined where the trait's tab, Table or column is gone.

@@ -8,7 +8,6 @@ import {
   defaultDropdownStyleReset,
   type DropdownStyleReset,
 } from "../00_Source/RawSource/RawSource.ts";
-import type { ForcedTrait } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { FlushClassifier } from "./FlushClassifier.ts";
 import type { HeldItem } from "./FlushClassifier/flushClassifierTypes.ts";
 import {
@@ -43,8 +42,6 @@ export interface EnteredDataGateProps {
   dropdownStyleReset: DropdownStyleReset | undefined;
   // Injected by the Node half, since src/ takes no Node API.
   hash: (input: string) => string;
-  // What a sync --force forces; only the send snapshot reads them, so a forced send needs no token.
-  forcedTraits?: ForcedTrait[];
 }
 
 // ADR 0034: holds each flush the classifier holds until a hash-bound token covers it; the host withholds a dry run's flushes.
@@ -53,7 +50,6 @@ export class EnteredDataGate {
   private confirmedList: ConfirmedList | undefined;
   private dropdownStyleReset: DropdownStyleReset;
   private hash: (input: string) => string;
-  private forcedTraits: ForcedTrait[];
   private reads: SheetsHttpRead[];
   private readonly sendCellWrites: SendCellWrites;
   private judgedReads: JudgedReads;
@@ -67,7 +63,6 @@ export class EnteredDataGate {
     this.dropdownStyleReset =
       props.dropdownStyleReset ?? defaultDropdownStyleReset;
     this.hash = props.hash;
-    this.forcedTraits = props.forcedTraits ?? [];
     this.reads = [];
     this.sendCellWrites = new SendCellWrites();
     this.judgedReads = judgedReadsOf([], this.sendCellWrites);
@@ -128,7 +123,6 @@ export class EnteredDataGate {
     this.latestSnapshotPlan = flushSnapshotPlan({
       reads: readsBeforeFlush,
       items,
-      forcedTraits: this.flushes.length === 0 ? this.forcedTraits : [],
       landedEventCount,
     });
     this.flushes.push(items);

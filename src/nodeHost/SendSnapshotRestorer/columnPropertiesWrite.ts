@@ -24,14 +24,23 @@ export interface ColumnPropertiesWriteProps {
   restored: RestoredColumnTrait[];
 }
 
+export function columnPropertiesWrite(
+  props: ColumnPropertiesWriteProps,
+): GoogleRequest {
+  return columnPropertiesRequest(
+    props.table.tableId,
+    columnPropertiesUpdates(props),
+  );
+}
+
 // The Table's full column list, as a partial one replaces the columns it leaves out: each restored type and header swapped in, every other column as it stands; a null type or rule is left out, as the forward send leaves it out.
-export function columnPropertiesWrite({
+export function columnPropertiesUpdates({
   tab,
   table,
   restored,
-}: ColumnPropertiesWriteProps): GoogleRequest {
+}: ColumnPropertiesWriteProps): TableColumnPropertiesUpdate[] {
   const { range } = table;
-  const columns = Array.from(
+  return Array.from(
     { length: range.endColumnIndex - range.startColumnIndex },
     (_, offset): TableColumnPropertiesUpdate => {
       const colIndex = range.startColumnIndex + offset;
@@ -53,7 +62,6 @@ export function columnPropertiesWrite({
       };
     },
   );
-  return columnPropertiesRequest(table.tableId, columns);
 }
 
 type TraitKind = SnapshotTrait["trait"];

@@ -1,4 +1,3 @@
-import type { ForcedTrait } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type {
   GridCell,
   HeldCellItem,
@@ -30,22 +29,16 @@ export interface FlushSnapshotPlan {
 export interface FlushSnapshotPlanProps {
   reads: ReadsBeforeFlush;
   items: HeldItem[];
-  // Forced traits name no cell; the first flush's plan names them once for the send.
-  forcedTraits: ForcedTrait[];
   landedEventCount: number;
 }
 
 export function flushSnapshotPlan({
   reads,
   items,
-  forcedTraits,
   landedEventCount,
 }: FlushSnapshotPlanProps): FlushSnapshotPlan {
   const columns = new Map<string, PlannedColumn>();
-  const versionHistoryItems: HeldItem[] = forcedTraits.map((trait) => ({
-    kind: "forcedTrait",
-    trait,
-  }));
+  const versionHistoryItems: HeldItem[] = [];
   for (const item of items) {
     if (!isHeldCellItem(item)) {
       versionHistoryItems.push(item);

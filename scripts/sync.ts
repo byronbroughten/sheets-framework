@@ -155,7 +155,6 @@ export class SyncRunner {
       enteredDataGate: {
         target,
         confirmedList: this.heldFile.confirmedList,
-        forcedTraits: this.forcedTraits,
       },
       beforeFlush: (snapshot, summary) =>
         keeper.saveBeforeFlush(snapshot, summary),

@@ -3,9 +3,14 @@ import {
   HttpSpreadsheet,
   type HttpSpreadsheetProps,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import {
+  defaultDropdownStyleReset,
+  type DropdownStyleReset,
+} from "../00_Source/RawSource/RawSource.ts";
 import type { SyncSharedRowId } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type {
   SnapshotColumnPlace,
+  SnapshotColumnTypeTrait,
   SnapshotEmptyValueAllowedTrait,
   SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
@@ -19,6 +24,8 @@ import type { SendSnapshot, SnapshotColumn } from "./SendSnapshotTaker.ts";
 
 export interface SendSnapshotRestorerProps extends HttpSpreadsheetProps {
   snapshot: SendSnapshot;
+  // Undefined when the app sets none.
+  dropdownStyleReset?: DropdownStyleReset | undefined;
 }
 
 export interface RestoredColumn extends ColumnLabel {
@@ -37,6 +44,8 @@ export interface SnapshotRestore {
   goneTraits: SnapshotTrait[];
   // What changed since the send, which a restore leaving it left as it is.
   left: ChangedSinceSend;
+  // Under "ask", each type and rule left as it is, since writing it would reset a dropdown's style.
+  dropdownResets: SnapshotColumnTypeTrait[];
 }
 
 // The parts a restore would write that changed since the send: cells, traits, and rows whose formula changed since a send's fill.
@@ -66,15 +75,22 @@ export interface CheckedFileTraits {
 // A refused restore, which wrote nothing.
 export type RestoreRefusal =
   | { kind: "sharedRowIds"; tables: TableSharedRowIds[] }
-  | { kind: "changedSince"; changed: ChangedSinceSend };
+  | {
+      kind: "leavableParts";
+      changed: ChangedSinceSend;
+      dropdownResets: SnapshotColumnTypeTrait[];
+    };
 
 // Puts a send's snapshot back: each saved column by its column ID, a deleted one recreated first, each saved row onto the row that holds its row ID now.
 export class SendSnapshotRestorer {
   private spreadsheet: HttpSpreadsheet;
   private snapshot: SendSnapshot;
+  private dropdownStyleReset: DropdownStyleReset;
   constructor(props: SendSnapshotRestorerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
     this.snapshot = props.snapshot;
+    this.dropdownStyleReset =
+      props.dropdownStyleReset ?? defaultDropdownStyleReset;
   }
   static init(props: SendSnapshotRestorerProps): SendSnapshotRestorer {
     return new SendSnapshotRestorer(props);
@@ -113,7 +129,7 @@ export class SendSnapshotRestorer {
     const goneTraits: SnapshotTrait[] = [];
     const changedTraits: SnapshotTrait[] = [...fileTraits.changed];
     const changedFormulaRows: ChangedCell[] = [];
-    const formatRequests: GoogleRequest[] = [];
+    const formatRequests = new Map<SnapshotTrait, GoogleRequest[]>();
     for (const trait of this.snapshot.traits) {
       if (trait.trait === "formula") {
         const restored = tabs.formulaRestorer(trait)?.restore();
@@ -139,14 +155,23 @@ export class SendSnapshotRestorer {
         sharedRowIds.push({ column: trait, shared: restored.shared });
       } else if (restored.kind === "restored") {
         restoredTraits.push(trait);
-        const traitRequests =
-          trait.trait === "columnType" ? formatRequests : requests;
-        traitRequests.push(...restored.requests);
+        if (trait.trait === "columnType") {
+          formatRequests.set(trait, restored.requests);
+        } else {
+          requests.push(...restored.requests);
+        }
       }
     }
-    requests.push(...tabs.columnPropertiesWrites(restoredTraits));
+    const dropdownResets = this._dropdownResets(tabs, restoredTraits);
+    const resetTraits = new Set<SnapshotTrait>(dropdownResets);
+    const writtenTraits = restoredTraits.filter(
+      (trait) => !resetTraits.has(trait),
+    );
+    requests.push(...tabs.columnPropertiesWrites(writtenTraits));
     // After the types, in case a type write changes number formats.
-    requests.push(...formatRequests);
+    requests.push(
+      ...writtenTraits.flatMap((trait) => formatRequests.get(trait) ?? []),
+    );
     const tables = tablesSharingRowIds(sharedRowIds);
     if (tables.length > 0) return { kind: "sharedRowIds", tables };
     const changed: ChangedSinceSend = {
@@ -154,11 +179,14 @@ export class SendSnapshotRestorer {
       traits: changedTraits,
       formulaRows: changedFormulaRows,
     };
-    const hasChanged =
+    const hasLeavableParts =
       changedCells.length > 0 ||
       changedTraits.length > 0 ||
-      changedFormulaRows.length > 0;
-    if (hasChanged && !leavesChanged) return { kind: "changedSince", changed };
+      changedFormulaRows.length > 0 ||
+      dropdownResets.length > 0;
+    if (hasLeavableParts && !leavesChanged) {
+      return { kind: "leavableParts", changed, dropdownResets };
+    }
     if (requests.length > 0) {
       // Past the entered-data gate: a restore undoes a send the gate already held.
       this.spreadsheet.batchUpdate(requests);
@@ -169,10 +197,23 @@ export class SendSnapshotRestorer {
       recreatedColumns,
       goneColumns,
       homelessRows,
-      restoredTraits,
+      restoredTraits: writtenTraits,
       goneTraits,
       left: changed,
+      dropdownResets,
     };
+  }
+  // Under "ask", each restored type and rule of a Table whose column-properties write would carry a dropdown, which the snapshot can't give back its style.
+  private _dropdownResets(
+    tabs: SnapshotCurrentTabs,
+    restoredTraits: SnapshotTrait[],
+  ): SnapshotColumnTypeTrait[] {
+    if (this.dropdownStyleReset === "allow") return [];
+    const tableIds = tabs.dropdownTableIds(restoredTraits);
+    return restoredTraits.filter(
+      (trait): trait is SnapshotColumnTypeTrait =>
+        trait.trait === "columnType" && tableIds.has(trait.tableId),
+    );
   }
 }
 

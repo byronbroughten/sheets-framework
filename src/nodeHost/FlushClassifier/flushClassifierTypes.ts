@@ -132,7 +132,7 @@ export type HeldItem =
   | { kind: "forcedTrait"; trait: ForcedTrait }
   | { kind: "unclassified"; requestIndex: number; verb: RequestVerb };
 
-// The held items that name a cell; every other kind is undone only by version history.
+// The held items that name a cell; every other kind but a forced trait, which the send's trait records undo, is undone only by version history.
 export type HeldCellItem = Extract<
   HeldItem,
   { kind: "enteredData" | "unreadCell" }

@@ -2,7 +2,10 @@
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { sharedRowIdText } from "../src/01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type { LocatedColumn } from "../src/01_SpreadsheetSchema/locatedColumn.ts";
-import type { SnapshotTrait } from "../src/01_SpreadsheetSchema/snapshotTraits.ts";
+import type {
+  SnapshotColumnTypeTrait,
+  SnapshotTrait,
+} from "../src/01_SpreadsheetSchema/snapshotTraits.ts";
 import type {
   ChangedSinceSend,
   RestoreRefusal,
@@ -15,6 +18,7 @@ import type {
 import { ColumnConfigsTraitRestorer } from "./ColumnConfigsTraitRestorer.ts";
 import { GeneratedDir } from "./GeneratedDir.ts";
 import { liveTransport } from "./nodeHost.ts";
+import { loadDropdownStyleReset } from "./packageLoader.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
   readSnapshotFile,
@@ -28,10 +32,11 @@ const staleConfigsHeader =
 
 const usage = `Usage: npm run restore -- <snapshot> [${leaveChangedFlag}]
   <snapshot>        the snapshot file a send's undo line names
-  ${leaveChangedFlag}   restore every cell, header and emptyValueAllowed
-                    unchanged since the send and leave the changed ones as
-                    they are; without it, any one changed since the send
-                    stops the restore, writing nothing.
+  ${leaveChangedFlag}   restore every cell and column trait unchanged since
+                    the send and leave the changed ones as they are, along
+                    with each column type or rule whose write would reset a
+                    dropdown style under dropdownStyleReset "ask"; without
+                    it, any one of those stops the restore, writing nothing.
                     Rows it would write sharing a row ID stop it either way`;
 
 // A test's stand-in for Google.
@@ -97,6 +102,7 @@ export class RestoreRunner {
       spreadsheetId: this.sheetsConfig.spreadsheetId,
       transport: this.transport,
       snapshot: file.snapshot,
+      dropdownStyleReset: await loadDropdownStyleReset(this.sheetsConfig),
     }).restore(this.leavesChanged, configsRestorer.checked);
     if (restore.kind === "restored") {
       configsRestorer.write();
@@ -126,6 +132,7 @@ function restoreLines({
   restoredTraits,
   goneTraits,
   left,
+  dropdownResets,
 }: SnapshotRestore): string[] {
   return [
     ...section("restored:", [
@@ -153,6 +160,10 @@ function restoreLines({
       homelessRows.map((row) => `  ${columnLabel(row)}, ${row.row}`),
     ),
     ...section("left as it is, changed since the send:", changedLines(left)),
+    ...dropdownResetLines(
+      "left as it is, since writing it would reset its Table's dropdown styles:",
+      dropdownResets,
+    ),
     ...(restoredTraits.some(({ trait }) => trait === "emptyValueAllowed")
       ? [staleConfigsHeader]
       : []),
@@ -174,8 +185,26 @@ function refusalLines(refusal: RestoreRefusal): string[] {
   }
   return [
     stopped,
-    `changed since the send, so restoring would overwrite a later edit; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
-    ...changedLines(refusal.changed),
+    ...section(
+      `changed since the send, so restoring would overwrite a later edit; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
+      changedLines(refusal.changed),
+    ),
+    ...dropdownResetLines(
+      `writing it would reset its Table's dropdown styles; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
+      refusal.dropdownResets,
+    ),
+  ];
+}
+
+function dropdownResetLines(
+  heading: string,
+  dropdownResets: SnapshotColumnTypeTrait[],
+): string[] {
+  if (dropdownResets.length === 0) return [];
+  return [
+    heading,
+    ...dropdownResets.map((trait) => `  ${traitLabel(trait)}`),
+    "the snapshot saves no dropdown style, so put back that Table's type or rule with its dropdown styles from the spreadsheet's version history",
   ];
 }
 

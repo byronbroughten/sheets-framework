@@ -8,6 +8,7 @@ import { Val } from "@byronbroughten/utils/val";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
+import type { DropdownStyleReset } from "../src/00_Source/RawSource/RawSource.ts";
 import type { PendingAlterations } from "../src/01_SpreadsheetSchema/configReaders/intendedState.ts";
 import { tableLayout } from "../src/01_SpreadsheetSchema/tableLayout.ts";
 import {
@@ -26,6 +27,7 @@ import type {
 import { runRestoreOver } from "./choreFixture.ts";
 import { edit, writeSheetCell } from "./restoreFixture.ts";
 import { type CapturedRun, capturedRun } from "./runnerFixture.ts";
+import type { SheetsConfig } from "./sheetsConfig.ts";
 import { onlySnapshot, snapshotsFolder } from "./snapshotFixture.ts";
 import type { SnapshotFileWriter } from "./SnapshotFolder.ts";
 import {
@@ -91,7 +93,11 @@ interface SyncSend {
   sent: CapturedRun;
   // Each URL requested, the restore's too.
   requestUrls: string[];
-  restore: (argv?: string[]) => Promise<CapturedRun>;
+  // The send runs on no dropdownStyleReset setting; the restore runs on the one given, or none.
+  restore: (
+    argv?: string[],
+    dropdownStyleReset?: DropdownStyleReset,
+  ) => Promise<CapturedRun>;
 }
 
 async function syncSend({
@@ -121,13 +127,27 @@ async function syncSend({
     columnConfigsPath: join(sheetsConfig.generatedDir, "columnConfigs.ts"),
     sent,
     requestUrls,
-    restore: (restoreArgv = []) =>
+    restore: (restoreArgv = [], dropdownStyleReset = undefined) =>
       runRestoreOver({
-        sheetsConfig,
+        sheetsConfig: withDropdownStyleReset(sheetsConfig, dropdownStyleReset),
         transport,
         argv: [onlySnapshot(folder).name, ...restoreArgv],
       }),
   };
+}
+
+// The package with an endpoint module exporting the setting, or as it is when there's none.
+function withDropdownStyleReset(
+  sheetsConfig: SheetsConfig,
+  setting: DropdownStyleReset | undefined,
+): SheetsConfig {
+  if (setting === undefined) return sheetsConfig;
+  const endpointModule = join(sheetsConfig.dir, "endpoints.mjs");
+  writeFileSync(
+    endpointModule,
+    `export const dropdownStyleReset = ${JSON.stringify(setting)};\n`,
+  );
+  return { ...sheetsConfig, endpointModule };
 }
 
 interface RecordingTransport {
@@ -782,6 +802,86 @@ describe("restore of a sync send's column type change", () => {
   });
 });
 
+const versionHistoryLine =
+  "the snapshot saves no dropdown style, so put back that Table's type or rule with its dropdown styles from the spreadsheet's version history";
+
+// A count retype sent, then a person's dropdown on the note column, which a write of Item's column properties would reset the style of.
+async function retypeThenDropdown(): Promise<SyncSend> {
+  const send = await syncSend({
+    alterations: countRetype,
+    isHeld: true,
+    fake: typedItem(),
+  });
+  const columnProperties = itemColumnProperties(send.fake).map((column) =>
+    (column.columnIndex ?? 0) === noteColIndex
+      ? {
+          ...column,
+          columnType: "DROPDOWN",
+          dataValidationRule: {
+            condition: {
+              type: "ONE_OF_LIST",
+              values: [{ userEnteredValue: "a" }],
+            },
+          },
+        }
+      : column,
+  );
+  edit(send.fake, [
+    {
+      updateTable: {
+        table: { tableId: "item", columnProperties },
+        fields: "columnProperties",
+      },
+    },
+  ]);
+  return send;
+}
+
+describe("restore of a column type change beside a dropdown", () => {
+  it('writes nothing under "ask", naming the type and version history', async () => {
+    const { fake, restore } = await retypeThenDropdown();
+    const columnsLeft = itemColumnProperties(fake);
+
+    const { output, exitCode } = await restore([], "ask");
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(refused);
+    expect(output).toContain(countTypeLabel);
+    expect(output).toContain(versionHistoryLine);
+    expect(itemColumnProperties(fake)).toEqual(columnsLeft);
+  });
+
+  it('leaves and names it under "ask" with --leave-changed', async () => {
+    const { fake, restore } = await retypeThenDropdown();
+
+    const { output, exitCode } = await restore(["--leave-changed"], "ask");
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemColumnProperties(fake)[countColIndex]).toMatchObject({
+      columnType: "CURRENCY",
+    });
+    expect(output).toContain(
+      `left as it is, since writing it would reset its Table's dropdown styles:\n  ${countTypeLabel}`,
+    );
+    expect(output).toContain(versionHistoryLine);
+  });
+
+  it('puts the type back under "allow"', async () => {
+    const { fake, restore } = await retypeThenDropdown();
+
+    const { output, exitCode } = await restore([], "allow");
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemColumnProperties(fake)[countColIndex]).toMatchObject({
+      columnType: "DOUBLE",
+    });
+    expect(itemColumnProperties(fake)[noteColIndex]).toMatchObject({
+      columnType: "DROPDOWN",
+    });
+    expect(output).toContain(`restored:\n  ${countTypeLabel}`);
+  });
+});
+
 function countCell(numberFormatType: string): FakeCell {
   return { value: 3, numberFormatType };
 }
@@ -1322,13 +1422,34 @@ describe("a sync send's trait records", () => {
 
     expect(savedTraits(folder)).toMatchObject([noteRecord]);
   });
+});
 
-  it("leave out a forced header, which only version history undoes", async () => {
-    const { folder } = await syncSend({
+describe("restore of a sync --force send's header", () => {
+  function forcedSend(): Promise<SyncSend> {
+    return syncSend({
       forced: forceNoteHeader,
       fake: itemWithRenamedNote([{ id: itemRowId, requiredCount: 1 }]),
     });
+  }
 
-    expect(savedTraits(folder)).toEqual([]);
+  it("records the live header it sent over, and leaves nothing to version history", async () => {
+    const { folder } = await forcedSend();
+
+    expect(savedTraits(folder)).toMatchObject([
+      { ...noteRecord, header: "Theirs", before: "Theirs" },
+    ]);
+    expect(onlySnapshot(folder).file).toMatchObject({
+      snapshot: { versionHistoryItems: [] },
+    });
+  });
+
+  it("puts that live header back", async () => {
+    const { fake, restore } = await forcedSend();
+    expect(headerOf(fake, noteColIndex)).toBe("Mine");
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(headerOf(fake, noteColIndex)).toBe("Theirs");
   });
 });

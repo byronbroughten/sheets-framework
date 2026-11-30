@@ -1,5 +1,6 @@
 import type { DropdownStyleReset } from "../../00_Source/RawSource/RawSource.ts";
 import { ExtVal } from "../ExtVal.ts";
+import { isDropdownColumn } from "../isDropdownColumn.ts";
 import { clearedWrites } from "./clearedWrites.ts";
 import type {
   BoundedRange,
@@ -16,8 +17,6 @@ import { Grid } from "./Grid.ts";
 import type { ReadValue, RunReads } from "./RunReads.ts";
 
 type GoogleTable = GoogleAppsScript.Sheets.Schema.Table;
-type GoogleTableColumnProperties =
-  GoogleAppsScript.Sheets.Schema.TableColumnProperties;
 
 export interface RequestJudgeProps {
   reads: RunReads;
@@ -139,7 +138,7 @@ export class RequestJudge {
     if (tableNow.kind === "unfollowed") return undefined;
     const indexes: number[] = [];
     const readDropdowns = (read.columnProperties ?? []).filter(
-      dropdowns.isColumn,
+      isDropdownColumn,
     );
     for (const { columnIndex = 0 } of readDropdowns) {
       const colIndex = tableNow.read.cols.startIndex + columnIndex;
@@ -284,7 +283,7 @@ const deletedAfter: CellAfter = { kind: "deleted" };
 
 const dropdowns = {
   isIn(table: GoogleTable): boolean {
-    return (table.columnProperties ?? []).some(dropdowns.isColumn);
+    return (table.columnProperties ?? []).some(isDropdownColumn);
   },
   // A read dropdown the sent Table retypes is being removed, with no style to keep; one it leaves out is held, since this judge doesn't model what a partial list does to it.
   isLeftOut(readDropdowns: number[], sent: GoogleTable): boolean {
@@ -292,12 +291,6 @@ const dropdowns = {
     return readDropdowns.some(
       (readIndex) =>
         !sentColumns.some(({ columnIndex }) => columnIndex === readIndex),
-    );
-  },
-  isColumn(column: GoogleTableColumnProperties): boolean {
-    return (
-      column.columnType === "DROPDOWN" ||
-      column.dataValidationRule !== undefined
     );
   },
 };

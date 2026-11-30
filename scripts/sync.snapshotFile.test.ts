@@ -56,6 +56,8 @@ const noteDeletion: PendingAlterations = {
 const noteRename: PendingAlterations = {
   tables: { item: { columns: { optionalNote: { header: "Mine" } } } },
 };
+// The forced header's trait record, by the live header it sent over.
+const forcedHeaderBefore = '"before":"Theirs"';
 function itemWithNote(): FakeSheetsService {
   return seedFixture({ item: { bodyRows: bodyRowsWithNote } });
 }
@@ -203,7 +205,7 @@ describe("a sync's confirmed send's snapshot file", () => {
 });
 
 describe("a sync's forced send's snapshot file", () => {
-  it("is written without --confirm, naming the forced trait as undone only by version history", async () => {
+  it("is written without --confirm, recording the forced trait for restore rather than leaving it to version history", async () => {
     const folder = snapshotsFolder();
     const fake = itemWithRenamedNote();
 
@@ -218,10 +220,11 @@ describe("a sync's forced send's snapshot file", () => {
     const afterUndo = output.slice(
       output.indexOf(`undo: npm run app:restore -- ${name}`),
     );
-    expect(afterUndo).toContain(
+    expect(afterUndo).not.toContain(
       "undone only by the spreadsheet's version history:",
     );
-    expect(afterUndo).toContain("sent over the live value by --force");
+    expect(JSON.stringify(file.snapshot)).toContain(forcedHeaderBefore);
+    expect(file).toMatchObject({ snapshot: { versionHistoryItems: [] } });
     expect(itemValues(fake)).toContain("Mine");
   });
 
@@ -494,10 +497,10 @@ describe("a sync's send of several flushes", () => {
     expect(exitCode, output).toBe(0);
     expect(writes.length).toBeGreaterThan(2);
     const [first, second] = writes;
-    expect(first?.snapshot).toContain("forcedTrait");
+    expect(first?.snapshot).toContain(forcedHeaderBefore);
     expect(first?.grid).toContain("Theirs");
     expect(first?.snapshot).not.toContain(`:${deletedCount}`);
-    expect(second?.snapshot).toContain("forcedTrait");
+    expect(second?.snapshot).toContain(forcedHeaderBefore);
     expect(second?.snapshot).toContain(`:${deletedCount}`);
     expect(second?.grid).toContain(deletedCount);
     expect(itemValues(fake)).not.toContain(deletedCount);
@@ -526,7 +529,7 @@ describe("a sync's send of several flushes", () => {
     );
     const { name, file } = onlySnapshot(folder);
     expect(output).toContain(`undo: npm run app:restore -- ${name}`);
-    expect(JSON.stringify(file.snapshot)).toContain("forcedTrait");
+    expect(JSON.stringify(file.snapshot)).toContain(forcedHeaderBefore);
     expect(itemValues(fake)).toContain("Mine");
     expect(itemValues(fake)).toContain(deletedCount);
     expect(readdirSync(folder)).toEqual([name]);

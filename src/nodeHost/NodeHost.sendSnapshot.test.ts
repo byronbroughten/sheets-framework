@@ -8,7 +8,10 @@ import {
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { SheetIndex } from "../00_Source/RawSource/SheetIndex.ts";
 import { installedConfigs } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
-import type { ForcedTrait } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import type {
+  PlannedTrait,
+  SnapshotHeaderTrait,
+} from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { fakeSheetsHttpTransport } from "../testSupport/fakeSheetsHttpTransport.ts";
 import { stubSheetsService } from "../testSupport/fakeSheetsService.ts";
 import {
@@ -77,7 +80,8 @@ function seedFake({
 
 interface SnapshotCase {
   flushes: GoogleRequest[][];
-  forcedTraits?: ForcedTrait[];
+  // The traits sync plans before the first flush.
+  plannedTraits?: PlannedTrait[];
   // No read before the flushes, so every cell they write is unread.
   isWidgetUnread?: boolean;
   // The flushes, by index, the Widget tab is read again before.
@@ -113,10 +117,9 @@ function seedHost({
       target: gateTarget,
       confirmedList,
       dropdownStyleReset: undefined,
-      forcedTraits: snapshotCase.forcedTraits,
       hash: (input) => `hash(${input})`,
     },
-  });
+  }).planSnapshotTraits(snapshotCase.plannedTraits ?? []);
 }
 
 interface WidgetRows {
@@ -1010,17 +1013,29 @@ describe("NodeHost.sendSnapshot", () => {
   });
 
   it("snapshots a forced send's traits though the send holds no cell", () => {
-    const trait = { table: widget.title, column: "Amount", trait: "valueName" };
+    // A forced header, recorded by the live header it sent over.
+    const trait: SnapshotHeaderTrait = {
+      trait: "header",
+      sheetGid: widget.gid,
+      tabTitle: widget.title,
+      table: widget.title,
+      tableId: "widget-table",
+      header: "Theirs",
+      columnIdRowIndex: 0,
+      columnId: widgetColumns.amount.columnId,
+      before: "Theirs",
+      after: widgetColumns.amount.header,
+    };
 
     const { snapshot } = confirmedSend({
       flushes: [[noteSprocket]],
-      forcedTraits: [trait],
+      plannedTraits: [trait],
     });
 
     expect(snapshot).toEqual({
       columns: [],
-      traits: [],
-      versionHistoryItems: [{ kind: "forcedTrait", trait }],
+      traits: [trait],
+      versionHistoryItems: [],
     });
   });
 

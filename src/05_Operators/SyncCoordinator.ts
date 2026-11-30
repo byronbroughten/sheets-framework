@@ -50,8 +50,6 @@ import {
   columnGroupMoveLines,
   deletedTableOf,
   deletedTabOf,
-  forcedTraitFor,
-  type IntendedTrait,
   isSheetTrait,
   newColumnLines,
   type PlanProps,
@@ -554,9 +552,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     let appliedIds: AppliedIds = { idPlan: [], idColumns: [] };
     if (isApplying) {
       props.onTraitsPlanned?.(
-        this.columnConfigOperator.snapshotTraits(
-          withoutForcedTraits(planned.sentTraits, props.forcedTraits),
-        ),
+        this.columnConfigOperator.snapshotTraits(planned.sentTraits),
       );
       appliedIds = this._applyPlanFillingIds(applied);
     }
@@ -1068,15 +1064,6 @@ function isHeldBackOf(
 // By the Table, column and path a plan line and its alterations.ts entry share.
 function subjectKey({ table, column, path }: SyncTableSubject): string {
   return JSON.stringify([table, column, path]);
-}
-
-function withoutForcedTraits(
-  sent: IntendedTrait[],
-  forcedTraits: ForcedTrait[],
-): IntendedTrait[] {
-  return sent.filter(
-    (intended) => forcedTraitFor(intended, forcedTraits) === undefined,
-  );
 }
 
 // Every new column of a held Table waits, appends too: they share one subject path, so an append's landing would drop the held insert from alterations.ts.
