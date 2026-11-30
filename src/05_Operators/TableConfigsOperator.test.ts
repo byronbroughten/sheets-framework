@@ -118,11 +118,11 @@ describe("TableConfigsOperator.newTableConfigs Table identity and position", () 
   });
 
   it.each([
-    { headers: ["Name"], hasIdColumn: false, hasNameColumn: true },
+    { headers: ["Name"], hasIdColumn: true, hasNameColumn: true },
     { headers: ["ID", "Name"], hasIdColumn: true, hasNameColumn: true },
     { headers: ["ID", "Title"], hasIdColumn: true, hasNameColumn: false },
   ])(
-    "emits has-ID $hasIdColumn and has-name $hasNameColumn for header row $headers",
+    "emits has-ID $hasIdColumn and has-name $hasNameColumn for header row $headers, on a Table the previous configs give an ID column",
     ({ headers, hasIdColumn, hasNameColumn }) => {
       stubTables({ widget: { name: "Widget", columnIds: [], headers } });
 
@@ -132,6 +132,15 @@ describe("TableConfigsOperator.newTableConfigs Table identity and position", () 
       });
     },
   );
+
+  it("emits has-ID false for a Table that never had an ID column", () => {
+    stubTables({
+      widget: { name: "Widget", columnIds: [] },
+      gadget: { name: "Gadget", columnIds: [], headers: ["Name"] },
+    });
+
+    expect(syncedOperator().newTableConfigs().gadget?.hasIdColumn).toBe(false);
+  });
 });
 
 describe("TableConfigsOperator Table keys and prefixes", () => {

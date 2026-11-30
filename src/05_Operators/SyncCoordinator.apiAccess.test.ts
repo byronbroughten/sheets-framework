@@ -486,7 +486,7 @@ describe("SyncCoordinator.run API access", () => {
       expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
         /"log": \{[^}]*"hasIdColumn": true/,
       );
-      expect(result).toMatchObject({ outcome: { kind: "sent" } });
+      expect(result).toMatchObject({ outcome: { kind: "sent" }, notices: [] });
     });
 
     it("lists the insert and its fill in a bare run's plan, writing nothing", () => {
@@ -502,7 +502,108 @@ describe("SyncCoordinator.run API access", () => {
       expect(result).toMatchObject({
         outcome: { kind: "ready" },
         plan: logIdInsertPlan,
+        notices: [],
       });
+    });
+  });
+
+  describe("an API-access Table whose ID column a person deleted", () => {
+    const keptColumnNames = Object.keys(itemColumns).filter(
+      (columnName) => columnName !== "id",
+    );
+    const keptHeaders = Object.entries(itemColumns).flatMap(
+      ([columnName, { header }]) => (columnName === "id" ? [] : [header]),
+    );
+    const idColumnGone = { kind: "idColumnGone", table: "item" };
+
+    function seedWithoutIdColumn(): FakeSheetsService {
+      return seedFixture({
+        item: {
+          columnNames: keptColumnNames,
+          bodyRows: [{ optionalNote: "first" }, { optionalNote: "second" }],
+          actionRowCells: {},
+        },
+      });
+    }
+
+    function itemRow(
+      grid: FakeSheetsService["grid"],
+      sheetRowIndex: number,
+    ): unknown[] {
+      return (grid.sheet(itemGid).values()[sheetRowIndex] ?? []).slice(
+        expectedSheetLayout.startTableColIndex,
+      );
+    }
+
+    it("adds a filled ID column back second on a send, and reports the old row IDs gone", () => {
+      const { grid } = seedWithoutIdColumn();
+
+      const { result, files } = runItem({ isSending: true });
+
+      const [first, ...rest] = keptHeaders;
+      expect(itemRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
+        first,
+        "ID",
+        ...rest,
+      ]);
+      expect(itemRow(grid, expectedSheetLayout.colIdRowIndex)[1]).toMatch(
+        /^c:itm:/,
+      );
+      expect(itemRow(grid, expectedSheetLayout.actionRowIndex)[1]).toBe(false);
+      const rowIds = [0, 1].map(
+        (rowIndex) =>
+          itemRow(grid, expectedSheetLayout.topDataRowIndex + rowIndex)[1],
+      );
+      expect(rowIds).toEqual([
+        expect.stringMatching(/^r:itm:/),
+        expect.stringMatching(/^r:itm:/),
+      ]);
+      expect(new Set(rowIds).size).toBe(2);
+      expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
+        /"item": \{[^}]*"hasIdColumn": true/,
+      );
+      expect(result).toMatchObject({
+        outcome: { kind: "sent" },
+        notices: [idColumnGone],
+      });
+    });
+
+    it("lists the insert and the notice on a bare run, writing nothing and keeping the configs' record of the column", () => {
+      const { grid, batchUpdateCount } = seedWithoutIdColumn();
+      const before = grid.sheet(itemGid).values();
+
+      const { result, files } = runItem({ isSending: false });
+
+      expect(batchUpdateCount()).toBe(0);
+      expect(grid.sheet(itemGid).values()).toEqual(before);
+      expect(result).toMatchObject({
+        outcome: { kind: "ready" },
+        plan: [
+          {
+            subject: { table: "item", column: "id" },
+            what: "insert, second in the Table",
+          },
+          {
+            subject: { table: "item", column: "id" },
+            what: "fill 2 blank IDs",
+          },
+        ],
+        notices: [idColumnGone],
+      });
+      // The next run tells a deleted ID column from a missing one by this.
+      expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
+        /"item": \{[^}]*"hasIdColumn": true/,
+      );
+    });
+
+    it("gives no notice when the ID column is still there under another header", () => {
+      seedFixture({
+        item: { columns: { id: { ...itemColumns.id, header: "Key" } } },
+      });
+
+      const { result } = runItem({ isSending: false });
+
+      expect(result).toMatchObject({ notices: [] });
     });
   });
 

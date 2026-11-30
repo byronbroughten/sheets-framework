@@ -11,6 +11,7 @@ import {
   BraceFormula,
   type BraceNames,
 } from "../01_SpreadsheetSchema/configReaders/BraceFormula.ts";
+import { columnConfigsByName } from "../01_SpreadsheetSchema/configReaders/columnConfigsTypes.ts";
 import {
   type ColumnReference,
   type IdNameMapGeneric,
@@ -45,6 +46,7 @@ import {
   IdPrefixesByTableId,
   type IdPrefixLabel,
 } from "../01_SpreadsheetSchema/idPrefixes.ts";
+import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import { TableOrigin } from "../01_SpreadsheetSchema/TableOrigin.ts";
 import type { CreatedTablePlacement } from "../02_SpreadsheetRaw/ClassTypes/StateRaw.ts";
 import type { SheetRaw } from "../02_SpreadsheetRaw/SheetRaw.ts";
@@ -351,13 +353,28 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
         tableName,
         sheetGid: table.sheetGid,
         idPrefix,
-        hasIdColumn: headerRow.hasValue(this.schema.idHeader),
+        hasIdColumn:
+          headerRow.hasValue(this.schema.idHeader) ||
+          this.idColumnIsGone(tableId),
         hasNameColumn: headerRow.hasValue(this.schema.nameHeader),
       };
       idPrefixLabels.push({ label: tableName, idPrefix });
     });
     idPrefixes.assertUnique(idPrefixLabels);
     return tableConfigs;
+  }
+  // A column the configs still hold an ID for is there under another header; one a bare run dropped from them has none.
+  idColumnIsGone(tableId: string): boolean {
+    const previous = tableConfigsByTableId().get(tableId);
+    if (previous?.hasIdColumn !== true) return false;
+    const table = this.ss.raw.table(tableId);
+    if (table.headRow("header").hasValue(this.schema.idHeader)) return false;
+    const columnId =
+      columnConfigsByName()[previous.tableKey]?.[tableLayout.idColumnName]
+        ?.columnId;
+    return (
+      columnId === undefined || !table.columnResolver.hasColumnId(columnId)
+    );
   }
   private _apiAccessTables(): TableRaw[] {
     return this.tableIdsApiAccesses().map((tableId) =>

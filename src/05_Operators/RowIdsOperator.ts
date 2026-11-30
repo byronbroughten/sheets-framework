@@ -7,6 +7,7 @@ import type {
 } from "../01_SpreadsheetSchema/configReaders/apiAccessChanges.ts";
 import {
   fillRowIdsName,
+  type SyncIdColumnGoneNotice,
   type SyncNotice,
   type SyncPlanItem,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
@@ -74,6 +75,11 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       if (colIndex !== 0) return [];
       return [{ kind: "idFirst", table: tableKey }];
     });
+  }
+  idColumnGoneNotices(inserts: IdColumnInsert[]): SyncIdColumnGoneNotice[] {
+    return inserts
+      .filter(({ tableId }) => this.tableConfigOperator.idColumnIsGone(tableId))
+      .map(({ table }) => ({ kind: "idColumnGone", table }));
   }
   fillPlan(): SyncPlanItem[] {
     return this._blankIdColumns().map((column) => fillPlanItem(column));
@@ -194,15 +200,13 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       return [{ ...idColumn, rowIndexes }];
     });
   }
+  // A Table whose ID column is missing is filled by its insert instead.
   private _freshIdColumns(): (IdColumn & { idPrefix: string })[] {
     const { raw } = this.ss;
     return Object.entries(this.tableConfigOperator.newTableConfigs()).flatMap(
-      ([tableKey, { tableId, idPrefix, hasIdColumn }]) => {
-        if (!hasIdColumn) return [];
+      ([tableKey, { tableId, idPrefix }]) => {
         const idColumn = idColumnOf(raw.table(tableId), tableKey);
-        if (idColumn === undefined) {
-          throw new Error(`Table "${tableKey}" has no ID column to fill.`);
-        }
+        if (idColumn === undefined) return [];
         return [{ ...idColumn, idPrefix }];
       },
     );

@@ -392,6 +392,7 @@ export type SyncPlanEffect =
 
 export type SyncNotice =
   | { kind: "idFirst"; table: string }
+  | SyncIdColumnGoneNotice
   | SyncTableGoneNotice
   | SyncTabGoneNotice
   | SyncRuleHeldBackNotice
@@ -414,6 +415,12 @@ export function heldBackChangeWhat({
   shiftedBy,
 }: SyncHeldBackChange): string {
   return `held back: ${shiftedBy}'s column change shifts ${subject.table}'s columns this run, so it is sent next run`;
+}
+
+// A Table with API access whose ID column a person deleted, by its codebase name.
+export interface SyncIdColumnGoneNotice {
+  kind: "idColumnGone";
+  table: string;
 }
 
 // A Table the previous configs hold that a person deleted from the sheet.

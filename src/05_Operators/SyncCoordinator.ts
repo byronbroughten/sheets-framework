@@ -381,6 +381,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         tabsByTable: tabOfTable,
       }),
       ...this.rowIdsOperator.idFirstNotices(),
+      ...this.rowIdsOperator.idColumnGoneNotices(idColumnInserts),
     ];
     if (deletedTables.size > 0 || deletedTabs.size > 0) {
       notices.push(OutsideReferences.uncheckedNotice);

@@ -73,7 +73,7 @@ A unit of work the spreadsheet can be asked to do, wired to one column and trigg
 _Avoid_: handler, command, action
 
 **Framework endpoint**:
-An endpoint the framework itself provides, present in every spreadsheet whatever endpoints the app adds: Fill Row IDs, wired to the ID column of every Table with API access that has one. An app's own endpoint can't be wired to an ID column, so the two never share a column.
+An endpoint the framework itself provides, present in every spreadsheet whatever endpoints the app adds: Fill Row IDs, wired to the ID column of every Table with API access. An app's own endpoint can't be wired to an ID column, so the two never share a column.
 _Avoid_: base endpoint, built-in endpoint, core endpoint, system endpoint
 
 **Runner**:

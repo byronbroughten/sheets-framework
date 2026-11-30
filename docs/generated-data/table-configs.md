@@ -1,6 +1,6 @@
 # `tableConfigs`: the Tables with API access
 
-Part of [generated data](../generated-data.md). `tableConfigs` holds the Tables with API access, which is a Table's presence in the previous `tableConfigs`, changed only by a `letApiAccess` alteration; `hasIdColumn`, `hasNameColumn` and `idPrefix` are sampled from the described Table. Beside it, `generated/tabConfigs.ts` holds `tabConfigs`, the tab list, and `generated/retiredIdPrefixes.ts` holds `retiredIdPrefixes`.
+Part of [generated data](../generated-data.md). `tableConfigs` holds the Tables with API access, which is a Table's presence in the previous `tableConfigs`, changed only by a `letApiAccess` alteration; `hasIdColumn`, `hasNameColumn` and `idPrefix` are sampled from the described Table, though [a deleted ID column](#granting-and-revoking-api-access) keeps `hasIdColumn` true. Beside it, `generated/tabConfigs.ts` holds `tabConfigs`, the tab list, and `generated/retiredIdPrefixes.ts` holds `retiredIdPrefixes`.
 
 ## How `tableConfigs` is generated
 
@@ -10,7 +10,7 @@ Part of [generated data](../generated-data.md). `tableConfigs` holds the Tables 
 
 **`letApiAccess: true` in `alterations.ts` grants API access, and `letApiAccess: false` revokes it.** A grant's `--send` writes the Table's column IDs on its column ID row and takes it into `tableConfigs`; a dry run plans it and writes nothing. A grant takes its own run: any other entry naming that Table is refused before reading, while other Tables' entries share the run. A grant on a Table whose header row is outside the header zone stops the run, naming the Table and saying to move it. Any other entry naming a Table without API access is refused before reading, saying to grant `letApiAccess` first. A revoke drops the Table from the configs and leaves it on the sheet.
 
-**`hasIdColumn` is *sampled*** at emit time from whether the Table's header row contains the ID header (`tableLayout`'s `ID`). **`hasNameColumn` is sampled** the same way, from the `Name` header; a Table with both is one `TableNamed.rowIdByName` can search. **`idPrefix` is *sampled*** from the column ID row, generated from the Table name when that row has no column IDs yet, and checked against the previous `tableConfigs` entry with the same `tableId`. A difference is reported, not failed. ID prefixes must be unique across entries, and `makeTableConfigs` and the emit share that check.
+**`hasIdColumn` is *sampled*** at emit time from whether the Table's header row contains the ID header (`tableLayout`'s `ID`). It stays true after a person deletes the ID column, until `sync` adds it back, so a bare run in between doesn't lose the record that the column was deleted (`TableConfigsOperator.idColumnIsGone`). **`hasNameColumn` is sampled** the same way, from the `Name` header; a Table with both is one `TableNamed.rowIdByName` can search. **`idPrefix` is *sampled*** from the column ID row, generated from the Table name when that row has no column IDs yet, and checked against the previous `tableConfigs` entry with the same `tableId`. A difference is reported, not failed. ID prefixes must be unique across entries, and `makeTableConfigs` and the emit share that check.
 
 ## `tabConfigs`: the tab list
 

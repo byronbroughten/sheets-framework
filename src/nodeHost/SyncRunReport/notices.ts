@@ -18,6 +18,9 @@ export const noticeLines = {
     if (notice.kind === "tableGone") {
       return `${table}: a person deleted this Table from the sheet, so sync dropped it from the configs and retired its ID prefix.`;
     }
+    if (notice.kind === "idColumnGone") {
+      return `${table}: a person deleted its ID column from the sheet, so its old row IDs are gone. sync --send adds the column back with new ones.`;
+    }
     return `${table}: ID is the first column. Sheets' Table name chip covers the cell above it, so ${table}'s ${fillRowIdsName} checkbox can't be clicked. Moving ID out of first place fixes it.`;
   },
 };
