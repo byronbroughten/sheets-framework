@@ -76,7 +76,7 @@ export class EnteredDataGate {
     this.latestSnapshotPlan = {
       columns: [],
       versionHistoryItems: [],
-      writeDepth: 0,
+      landedEventCount: 0,
     };
   }
   static init(props: EnteredDataGateProps): EnteredDataGate {
@@ -108,7 +108,7 @@ export class EnteredDataGate {
     }
     const { judgedReads } = this;
     const hasShiftedCells = judgedReads.tracker.hasShiftedCells;
-    const writeDepth = this.sendCellWrites.startFlush().depth;
+    const landedEventCount = this.sendCellWrites.startFlush().landedEventCount;
     // Judged with a host's fill ahead, but numbered from the first request, so a dry run without the fill holds the same list.
     const items = renumberedPastFill(
       FlushClassifier.init({
@@ -124,7 +124,7 @@ export class EnteredDataGate {
       items,
       forcedTraits: this.flushes.length === 0 ? this.forcedTraits : [],
       hasShiftedCells,
-      writeDepth,
+      landedEventCount,
     });
     this.flushes.push(items);
     this.versionHistoryItems.push(this.latestSnapshotPlan.versionHistoryItems);

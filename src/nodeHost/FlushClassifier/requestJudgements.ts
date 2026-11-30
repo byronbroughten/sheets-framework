@@ -3,6 +3,7 @@ import type {
   ModeledRequestVerb,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { Rfc4180 } from "../Rfc4180.ts";
+import { clearedWrites } from "./clearedWrites.ts";
 import type {
   BoundedRange,
   CellAfter,
@@ -78,7 +79,7 @@ export const requestJudgements: {
     judge.delete(Grid.cells(measured.bounded));
     tracker.shift({ ...measured.shift, count: -measured.shift.count });
   },
-  copyPaste(copy, judge): void {
+  copyPaste(copy, judge, tracker): void {
     if (!valuePasteTypes.has(copy.pasteType ?? "PASTE_NORMAL")) return;
     if (!copy.source || !copy.destination) {
       judge.holdUnmeasured("a copy without a source or destination");
@@ -94,20 +95,23 @@ export const requestJudgements: {
       rows: tiledSpan(destination.rows, sourceHeight),
       cols: tiledSpan(destination.cols, sourceWidth),
     };
-    const afters = Grid.cells(pasted).map((cell) => ({
-      cell,
-      isCopied: true,
-      after: judge.afterFrom({
-        sheetGid: source.sheetGid,
-        rowIndex:
-          source.rows.startIndex +
-          ((cell.rowIndex - pasted.rows.startIndex) % sourceHeight),
-        colIndex:
-          source.cols.startIndex +
-          ((cell.colIndex - pasted.cols.startIndex) % sourceWidth),
+    judge.write(
+      Grid.cells(pasted).map((cell) => {
+        const after = judge.afterFrom({
+          sheetGid: source.sheetGid,
+          rowIndex:
+            source.rows.startIndex +
+            ((cell.rowIndex - pasted.rows.startIndex) % sourceHeight),
+          colIndex:
+            source.cols.startIndex +
+            ((cell.colIndex - pasted.cols.startIndex) % sourceWidth),
+        });
+        // A copy shifts a formula's relative references, or pastes its result.
+        const isValueUntold =
+          tracker.hasUntoldChanges || cellAfter.isFormula(after);
+        return { cell, after, isValueUntold };
       }),
-    }));
-    judge.write(afters);
+    );
   },
   cutPaste(cut, judge, tracker): void {
     const coordinate = cut.destination;
@@ -119,9 +123,7 @@ export const requestJudgements: {
     if (!source) return;
     // Google cuts all the source whatever the paste type, so a paste without values empties it and leaves the destination's values.
     if (!valuePasteTypes.has(cut.pasteType ?? "PASTE_NORMAL")) {
-      judge.write(
-        Grid.cells(source).map((cell) => ({ cell, after: clearedAfter })),
-      );
+      judge.write(clearedWrites(Grid.cells(source)));
       return;
     }
     // A cell the cut lands on that it also lifts from loses nothing: its content moves with the rest.
@@ -132,12 +134,13 @@ export const requestJudgements: {
         from.colIndex - source.cols.startIndex,
       ),
       after: judge.afterFrom(from),
+      isValueUntold: tracker.hasUntoldChanges,
     }));
     judge.write(pasted.filter(({ cell }) => !Grid.isInBounded(source, cell)));
     const pastedKeys = new Set(pasted.map(({ cell }) => Grid.cellKey(cell)));
-    const emptied = Grid.cells(source)
-      .filter((cell) => !pastedKeys.has(Grid.cellKey(cell)))
-      .map((cell) => ({ cell, after: clearedAfter }));
+    const emptied = clearedWrites(
+      Grid.cells(source).filter((cell) => !pastedKeys.has(Grid.cellKey(cell))),
+    );
     tracker.cut({
       source,
       destination: Grid.cellAt(coordinate, 0, 0),
@@ -245,7 +248,14 @@ export const requestJudgements: {
       return;
     }
     const after = cellAfter.written(repeat.cell);
-    judge.write(rangeWrites(repeat.range, judge, () => after));
+    // Google shifts a repeated formula's relative references at each cell.
+    const isValueUntold = cellAfter.isFormula(after);
+    judge.write(
+      rangeWrites(repeat.range, judge, () => after).map((write) => ({
+        ...write,
+        isValueUntold,
+      })),
+    );
   },
   pasteData(paste, judge): void {
     if (!valuePasteTypes.has(paste.type ?? "PASTE_NORMAL")) return;
@@ -260,13 +270,12 @@ export const requestJudgements: {
           record.map((field, colOffset) => ({
             cell: Grid.cellAt(coordinate, rowOffset, colOffset),
             after: cellAfter.pasted(field),
+            isValueUntold: cellAfter.mayParsePasted(field),
           })),
       ),
     );
   },
 };
-
-const clearedAfter: CellAfter = { kind: "cleared" };
 
 function shiftDimension(dimension: string | undefined): ShiftDimension {
   return dimension === "COLUMNS" ? "COLUMNS" : "ROWS";

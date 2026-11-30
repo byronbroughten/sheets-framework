@@ -1,5 +1,6 @@
 import type { DropdownStyleReset } from "../../00_Source/RawSource/RawSource.ts";
 import { ExtVal } from "../ExtVal.ts";
+import { clearedWrites } from "./clearedWrites.ts";
 import type {
   BoundedRange,
   CellAfter,
@@ -106,9 +107,7 @@ export class RequestJudge {
     }
     const cells = Grid.cells(tableNow.now);
     this.delete(cells);
-    this.tracker.write(
-      cells.map((cell) => ({ cell, after: { kind: "cleared" } })),
-    );
+    this.tracker.write(clearedWrites(cells));
     return this;
   }
   judgeDropdownReset(table: GoogleTable): this {
@@ -175,7 +174,7 @@ export class RequestJudge {
     return { kind: "followed", read, now };
   }
   holdFindReplace(find: string, replacement: string): this {
-    this.tracker.findReplace();
+    this.tracker.recordFindReplace();
     this.held.push({
       kind: "findReplace",
       requestIndex: this.requestIndex,
@@ -185,7 +184,7 @@ export class RequestJudge {
     return this;
   }
   holdUnmeasured(detail: string): this {
-    this.tracker.unmeasured();
+    this.tracker.recordUnmeasured();
     this._holdUnmeasured(detail);
     return this;
   }

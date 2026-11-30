@@ -60,7 +60,7 @@ interface ColumnAtFlush extends PlannedColumn {
   values: SheetValue[];
   idsBefore: SheetValue[];
   flushRequests: GoogleRequest[];
-  writeDepth: number;
+  landedEventCount: number;
 }
 
 type RowIdsForProps = Pick<
@@ -72,7 +72,7 @@ type RowIdsForProps = Pick<
 interface CapturedSnapshotColumn {
   column: SnapshotColumn;
   rowIds: SheetValue[];
-  writeDepth: number;
+  landedEventCount: number;
 }
 
 interface KeyedColumnProps {
@@ -103,7 +103,7 @@ export class SendSnapshotTaker {
   }
   // Called just before a covered flush goes out; a plan holding nothing takes no read.
   capture(
-    { columns, versionHistoryItems, writeDepth }: FlushSnapshotPlan,
+    { columns, versionHistoryItems, landedEventCount }: FlushSnapshotPlan,
     flushRequests: GoogleRequest[],
   ): this {
     if (columns.length === 0 && versionHistoryItems.length === 0) return this;
@@ -122,7 +122,7 @@ export class SendSnapshotTaker {
         values: valuesByColumn.get(columnKey(column)) ?? [],
         idsBefore: valuesByColumn.get(idColumnKey(column)) ?? [],
         flushRequests,
-        writeDepth,
+        landedEventCount,
       });
     }
     return this;
@@ -166,7 +166,7 @@ export class SendSnapshotTaker {
     values,
     idsBefore,
     flushRequests,
-    writeDepth,
+    landedEventCount,
   }: ColumnAtFlush): void {
     const columnId = columnIdOf(values[column.columnIdRowIndex]);
     // RunReads.heldColumn drops a column whose ID read blank, so this guards an ID cleared after the dry run, or one the run never read.
@@ -179,7 +179,7 @@ export class SendSnapshotTaker {
     this.captured.push({
       column: keyedColumn({ column, columnId, values, rowIds }),
       rowIds,
-      writeDepth,
+      landedEventCount,
     });
   }
 }
@@ -224,15 +224,16 @@ function keyedColumn({
   const { sheetGid, tabTitle, table, tableId, header, colIndex } = column;
   const { columnIdRowIndex } = column;
   const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
-  const cellsByRowId: Record<string, SheetValue> = {};
+  const cellsByRowId = Object.fromEntries(
+    [...rowIndexById(rowIds, columnIdRowIndex)].map(([rowId, rowIndex]) => [
+      rowId,
+      values[rowIndex] ?? "",
+    ]),
+  );
   const cellsWithoutRowId: UnkeyedSnapshotCell[] = [];
-  const rowCount = Math.max(values.length, rowIds.length);
-  for (let rowIndex = topDataRowIndex; rowIndex < rowCount; rowIndex++) {
-    const value = values[rowIndex] ?? "";
-    const rowId = rowIds[rowIndex] ?? "";
-    if (rowId !== "") {
-      cellsByRowId[String(rowId)] = value;
-    } else if (value !== "") {
+  for (const [rowIndex, value] of values.entries()) {
+    if (rowIndex < topDataRowIndex || value === "") continue;
+    if ((rowIds[rowIndex] ?? "") === "") {
       cellsWithoutRowId.push({ sheetRow: rowIndex + 1, value });
     }
   }
@@ -255,9 +256,8 @@ function keyedColumn({
   };
 }
 
-// A row ID two rows shared is its last row's, as in cellsByRowId.
 function writtenByRowId(
-  { column, rowIds, writeDepth }: CapturedSnapshotColumn,
+  { column, rowIds, landedEventCount }: CapturedSnapshotColumn,
   cellWrites: SendCellWrites,
 ): Record<string, SheetValue> {
   const { sheetGid, colIndex, columnIdRowIndex } = column;
@@ -265,21 +265,28 @@ function writtenByRowId(
     sheetGid,
     colIndex,
     columnIdRowIndex,
-    depth: writeDepth,
+    landedEventCount,
   });
+  return Object.fromEntries(
+    [...rowIndexById(rowIds, columnIdRowIndex)].flatMap(([rowId, rowIndex]) => {
+      const value = writtenByRow.get(rowIndex);
+      return value === undefined ? [] : [[rowId, value]];
+    }),
+  );
+}
+
+// A row ID two rows shared is its last row's.
+function rowIndexById(
+  rowIds: SheetValue[],
+  columnIdRowIndex: number,
+): Map<string, number> {
   const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
-  const rowIndexById = new Map(
+  return new Map(
     rowIds.flatMap((rowId, rowIndex) =>
       rowIndex >= topDataRowIndex && rowId !== ""
         ? [[String(rowId), rowIndex]]
         : [],
     ),
-  );
-  return Object.fromEntries(
-    [...rowIndexById].flatMap(([rowId, rowIndex]) => {
-      const value = writtenByRow.get(rowIndex);
-      return value === undefined ? [] : [[rowId, value]];
-    }),
   );
 }
 

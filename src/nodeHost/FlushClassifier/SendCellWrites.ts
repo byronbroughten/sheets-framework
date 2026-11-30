@@ -14,7 +14,7 @@ export class SendCellWrites {
     this.flush = [];
   }
   // How many events the landed flushes made: where in the send a column was captured.
-  get depth(): number {
+  get landedEventCount(): number {
     return this.landed.length;
   }
   record(event: SendGridEvent): this {
@@ -33,6 +33,6 @@ export class SendCellWrites {
   }
   // The last value the send wrote to each cell of a column, by the row it stood on when captured.
   writtenIn(column: CapturedColumn): Map<number, SheetValue> {
-    return new ColumnCellWrites(column).integrate(this.landed).byRowIndex;
+    return new ColumnCellWrites(column).replay(this.landed).byRowIndex;
   }
 }

@@ -21,8 +21,8 @@ export interface PlannedColumn {
 export interface FlushSnapshotPlan {
   columns: PlannedColumn[];
   versionHistoryItems: HeldItem[];
-  // How far the send's recorded writes ran before the flush.
-  writeDepth: number;
+  // How many recorded events had landed before the flush.
+  landedEventCount: number;
 }
 
 export interface FlushSnapshotPlanProps {
@@ -32,7 +32,7 @@ export interface FlushSnapshotPlanProps {
   forcedTraits: ForcedTrait[];
   // An earlier flush judged against the same reads shifted cells, so a read column's index may name another live column: every held cell goes to version history.
   hasShiftedCells: boolean;
-  writeDepth: number;
+  landedEventCount: number;
 }
 
 export function flushSnapshotPlan({
@@ -40,7 +40,7 @@ export function flushSnapshotPlan({
   items,
   forcedTraits,
   hasShiftedCells,
-  writeDepth,
+  landedEventCount,
 }: FlushSnapshotPlanProps): FlushSnapshotPlan {
   const columns = new Map<string, PlannedColumn>();
   const versionHistoryItems: HeldItem[] = forcedTraits.map((trait) => ({
@@ -66,7 +66,7 @@ export function flushSnapshotPlan({
   return {
     columns: [...columns.values()],
     versionHistoryItems,
-    writeDepth,
+    landedEventCount,
   };
 }
 

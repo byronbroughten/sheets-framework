@@ -67,7 +67,7 @@ export class FlushClassifier {
     const verb = Obj.keys(request)[0];
     if (verb === undefined) return [];
     if (!Obj.isKey(requestJudgements, verb)) {
-      tracker.unmeasured();
+      tracker.recordUnmeasured();
       return [{ kind: "unclassified", requestIndex, verb }];
     }
     const judge = new RequestJudge({

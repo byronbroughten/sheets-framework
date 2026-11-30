@@ -1,3 +1,4 @@
+import { backThrough } from "./backThrough.ts";
 import type {
   BoundedRange,
   CellOrigin,
@@ -29,6 +30,8 @@ export class FlushTracker {
   private addedTableIds: Set<string>;
   // Once a request inserted, deleted, moved or cut cells, a read cell's index may no longer name the cell standing there.
   hasShiftedCells: boolean;
+  // Once a findReplace or an unmeasured request ran, a read cell may no longer hold what was read.
+  hasUntoldChanges: boolean;
   constructor(
     gridSizes: Map<number, GridSize>,
     cellWrites: SendCellWrites = new SendCellWrites(),
@@ -38,15 +41,11 @@ export class FlushTracker {
     this.gridSizes = new Map(gridSizes);
     this.addedTableIds = new Set();
     this.hasShiftedCells = false;
+    this.hasUntoldChanges = false;
   }
   resolve(cell: GridCell): CellOrigin {
-    let current = cell;
-    for (const layer of [...this.layers].reverse()) {
-      const earlier = layer.back(current);
-      if ("kind" in earlier) return earlier;
-      current = earlier;
-    }
-    return { kind: "read", cell: current };
+    const back = backThrough(this.layers, cell);
+    return "kind" in back ? back : { kind: "read", cell: back };
   }
   // Where a read range's cells stand now, the inverse of resolve; undefined once a request split them.
   follow(range: BoundedRange): BoundedRange | undefined {
@@ -123,12 +122,14 @@ export class FlushTracker {
     this.addedTableIds.add(tableId);
     return this;
   }
-  findReplace(): this {
+  recordFindReplace(): this {
+    this.hasUntoldChanges = true;
     this.cellWrites.record({ kind: "findReplace" });
     return this;
   }
   // A request that may have written or moved cells the tracker can't name.
-  unmeasured(): this {
+  recordUnmeasured(): this {
+    this.hasUntoldChanges = true;
     this.cellWrites.record({ kind: "unmeasured" });
     return this;
   }

@@ -23,4 +23,16 @@ export const cellAfter = {
     }
     return { kind: "value", value: { stringValue: field } };
   },
+  // Text pasted() leaves as a string that Google may parse as a date, percent, currency or the like, by the sheet's locale.
+  mayParsePasted(field: string): boolean {
+    const after = cellAfter.pasted(field);
+    return (
+      after.kind === "value" &&
+      after.value.stringValue !== undefined &&
+      (/\d/.test(field) || !/^\p{L}/u.test(field))
+    );
+  },
+  isFormula(after: CellAfter): boolean {
+    return after.kind === "value" && after.value.formulaValue !== undefined;
+  },
 };

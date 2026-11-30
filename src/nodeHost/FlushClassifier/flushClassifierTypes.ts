@@ -150,7 +150,8 @@ export type CellAfter =
 export interface CellWrite {
   cell: GridCell;
   after: CellAfter;
-  isCopied?: boolean;
+  // The plan can't tell the value written, though the gate shows after as what the request gives.
+  isValueUntold?: boolean;
 }
 
 // One thing a flush did to the grid, in order, as the send-long record keeps it.
