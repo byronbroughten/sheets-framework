@@ -188,6 +188,22 @@ export class SnapshotCurrentTabs {
       ),
     );
   }
+  // Undefined where the trait's tab, Table or column is gone.
+  formulaRestorer(
+    trait: SnapshotFormulaTrait,
+  ): SnapshotFormulaRestorer | undefined {
+    const standing = this._standingColumn(trait);
+    if (standing === undefined) return undefined;
+    const { tab, colIndex, table } = standing;
+    return SnapshotFormulaRestorer.init({
+      trait,
+      colIndex,
+      columnNow: tab.columns[colIndex] ?? [],
+      rowIdsNow: idColumnNow(tab, trait),
+      bodyEndRowIndex: table.range.endRowIndex,
+      savedRowIds: this._savedRowIds(trait),
+    });
+  }
   private _columnPropertiesWriteProps(
     restored: SnapshotTrait[],
   ): ColumnPropertiesWriteProps[] {
@@ -206,22 +222,6 @@ export class SnapshotCurrentTabs {
       if (first === undefined) return [];
       const { tab, table } = first;
       return [{ tab, table, restored: standing }];
-    });
-  }
-  // Undefined where the trait's tab, Table or column is gone.
-  formulaRestorer(
-    trait: SnapshotFormulaTrait,
-  ): SnapshotFormulaRestorer | undefined {
-    const standing = this._standingColumn(trait);
-    if (standing === undefined) return undefined;
-    const { tab, colIndex, table } = standing;
-    return SnapshotFormulaRestorer.init({
-      trait,
-      colIndex,
-      columnNow: tab.columns[colIndex] ?? [],
-      rowIdsNow: idColumnNow(tab, trait),
-      bodyEndRowIndex: table.range.endRowIndex,
-      savedRowIds: this._savedRowIds(trait),
     });
   }
   // A saved column puts its own rows back, so the formula record leaves them to it.

@@ -27,6 +27,8 @@ import {
 } from "./SnapshotFolder.ts";
 
 const leaveChangedFlag = "--leave-changed";
+const dropdownResetReason =
+  "writing it would reset its Table's dropdown styles";
 const staleConfigsHeader =
   "the column configs' header stays stale until the next bare sync";
 
@@ -159,9 +161,9 @@ function restoreLines({
       "left to the spreadsheet's version history, with no row to land on:",
       homelessRows.map((row) => `  ${columnLabel(row)}, ${row.row}`),
     ),
-    ...section("left as it is, changed since the send:", changedLines(left)),
+    ...section(leftHeading("changed since the send"), changedLines(left)),
     ...dropdownResetLines(
-      "left as it is, since writing it would reset its Table's dropdown styles:",
+      leftHeading(`since ${dropdownResetReason}`),
       dropdownResets,
     ),
     ...(restoredTraits.some(({ trait }) => trait === "emptyValueAllowed")
@@ -186,14 +188,24 @@ function refusalLines(refusal: RestoreRefusal): string[] {
   return [
     stopped,
     ...section(
-      `changed since the send, so restoring would overwrite a later edit; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
+      refusedHeading(
+        "changed since the send, so restoring would overwrite a later edit",
+      ),
       changedLines(refusal.changed),
     ),
     ...dropdownResetLines(
-      `writing it would reset its Table's dropdown styles; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
+      refusedHeading(dropdownResetReason),
       refusal.dropdownResets,
     ),
   ];
+}
+
+function leftHeading(reason: string): string {
+  return `left as it is, ${reason}:`;
+}
+
+function refusedHeading(reason: string): string {
+  return `${reason}; ${leaveChangedFlag} restores the rest and leaves these as they are:`;
 }
 
 function dropdownResetLines(
