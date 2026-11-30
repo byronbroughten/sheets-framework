@@ -4,9 +4,11 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  choreSheetsConfig,
   emptySheetsTransport,
   replaceRentSheetsConfig,
   runChoreOver,
+  srcModule,
 } from "./choreFixture.ts";
 import { tokenOf } from "./runnerFixture.ts";
 import {
@@ -52,7 +54,9 @@ describe("a chore's confirmed send's snapshot file", () => {
     ]);
 
     const { name, file } = onlySnapshot(folder);
-    expect(output).toContain(`undo: npm run app:restore -- ${name}`);
+    expect(output).toContain(
+      `undo: npm run app:restore -- ${name} (kept 30 days)`,
+    );
     expect(file).toMatchObject({
       command: "chore replaceRent",
       takenAt: clock.toISOString(),
@@ -105,6 +109,66 @@ describe("a chore's confirmed send's snapshot file", () => {
 
     expect(snapshotFiles(folder)).toEqual([]);
     expect(dryRun.output).not.toContain("undo:");
+  });
+});
+
+// A chore whose one flush adds a tab, which the gate lets through.
+const addTabChoreSource = `
+import { googleRawRequest } from ${srcModule("00_Source/GoogleSheets/GoogleSheetsAPI.ts")};
+import { SpreadsheetRaw } from ${srcModule("02_SpreadsheetRaw/SpreadsheetRaw.ts")};
+
+export const addTab = {
+  description: "adds a Notes tab",
+  action() {
+    SpreadsheetRaw.init()
+      .gatherRawOperation(
+        googleRawRequest({ addSheet: { properties: { title: "Notes" } } }),
+      )
+      .batchUpdateGSheets();
+  },
+};
+`;
+
+// A chore that sends no flush.
+const idleChoreSource = `
+export const idle = {
+  description: "does nothing",
+  action() {},
+};
+`;
+
+function unheldSend(name: string, source: string, folder: string) {
+  return runChoreOver({
+    sheetsConfig: choreSheetsConfig({ name, source }),
+    transport: emptySheetsTransport(),
+    argv: [name, "--send", "--snapshots", folder],
+    now: () => clock,
+  });
+}
+
+describe("a chore's send with nothing held", () => {
+  it("writes its snapshot file, with no saved column, and prints the undo line naming the window", async () => {
+    const folder = snapshotsFolder();
+
+    const { output } = await unheldSend("addTab", addTabChoreSource, folder);
+
+    expect(output).not.toContain("STOPPED");
+    const { name, file } = onlySnapshot(folder);
+    expect(file).toMatchObject({
+      command: "chore addTab",
+      takenAt: clock.toISOString(),
+      snapshot: { columns: [], versionHistoryItems: [] },
+    });
+    expect(output).toContain(`undo: npm run restore -- ${name} (kept 30 days)`);
+  });
+
+  it("writes none, and prints no undo line, when it sends no flush", async () => {
+    const folder = snapshotsFolder();
+
+    const { output } = await unheldSend("idle", idleChoreSource, folder);
+
+    expect(snapshotFiles(folder)).toEqual([]);
+    expect(output).not.toContain("undo:");
   });
 });
 

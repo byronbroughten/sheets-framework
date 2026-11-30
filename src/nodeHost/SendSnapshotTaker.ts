@@ -113,7 +113,7 @@ export class SendSnapshotTaker {
   static init(props: SendSnapshotTakerProps): SendSnapshotTaker {
     return new SendSnapshotTaker(props);
   }
-  // Called just before a covered flush goes out; a plan holding nothing takes no read, and one its reads cover takes none.
+  // Called just before a covered flush goes out, so any flush starts the snapshot; a plan holding nothing takes no read, and one its reads cover takes none.
   capture(
     {
       columns,
@@ -123,7 +123,6 @@ export class SendSnapshotTaker {
     }: FlushSnapshotPlan,
     flushRequests: GoogleRequest[],
   ): this {
-    if (columns.length === 0 && versionHistoryItems.length === 0) return this;
     this.hasStarted = true;
     this.versionHistoryItems.push(...versionHistoryItems);
     const freshColumns = columns.filter(
@@ -148,7 +147,7 @@ export class SendSnapshotTaker {
     }
     return this;
   }
-  // Undefined when the send held nothing.
+  // Undefined when no flush went out.
   finished(cellWrites: SendCellWrites): SendSnapshot | undefined {
     if (!this.hasStarted) return undefined;
     return {

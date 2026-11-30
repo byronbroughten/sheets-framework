@@ -109,7 +109,7 @@ export class ChoreRunner {
         "Usage: npm run <app|dev>:chore <name> [-- --send [--confirm <token>]] [-- --json]",
       );
       console.log(
-        "       a --confirm send also takes [--snapshots <folder>] [--restore-script <name>]",
+        "       a --send also takes [--snapshots <folder>] [--restore-script <name>]",
       );
       console.log("  no flag    preview what it would write, writing nothing");
       console.log("  --send     apply it to the live spreadsheet");
@@ -118,10 +118,10 @@ export class ChoreRunner {
       );
       console.log("  --json     preview as raw request JSON");
       console.log(
-        "  --snapshots  with --confirm, the folder the snapshot file goes in (default .probe/snapshots)",
+        "  --snapshots  with --send, the folder the snapshot file goes in (default .probe/snapshots)",
       );
       console.log(
-        "  --restore-script  with --confirm, the npm script the undo line names (default restore)\n",
+        "  --restore-script  with --send, the npm script the undo line names (default restore)\n",
       );
       console.log(this.index.listing(this.sheetsConfig.dir));
       return;
@@ -164,9 +164,9 @@ export class ChoreRunner {
     if (held !== undefined) await reportHeld(held);
     await this._keepSnapshot(host);
   }
-  // A confirmed send prunes the old snapshots and writes its own, then prints the undo line; a send nothing held has no snapshot.
+  // Every send prunes the old snapshots and writes its own, held or not, then prints the undo line; a send with no flush has no snapshot.
   async _keepSnapshot(host: NodeHost): Promise<void> {
-    if (!this.isSending || this.heldFile.confirmToken === undefined) return;
+    if (!this.isSending) return;
     const undo = await this.snapshotFolder.keep({
       takeSnapshot: () => host.sendSnapshot(),
       target: this.target,

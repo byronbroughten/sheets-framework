@@ -1,4 +1,4 @@
-// A confirmed or forced send's snapshot file, its undo line and the prune of old snapshots, which chore and sync call; restore reads the file back. The caller names the folder; none is the package's .probe/snapshots.
+// A send's snapshot file, its undo line and the prune of old snapshots, which chore and sync call; restore reads the file back. The caller names the folder; none is the package's .probe/snapshots.
 import {
   mkdirSync,
   readdirSync,
@@ -106,7 +106,7 @@ export class SnapshotFolder {
     const lines = await this._undoLines(path, snapshot.versionHistoryItems);
     return lines.join("\n");
   }
-  // Removes the snapshots older than 30 days by file time, so a seeded time ages a file with no wait.
+  // Removes the snapshots older than keptDays by file time, so a seeded time ages a file with no wait.
   private _prune(): void {
     let names: string[];
     try {
@@ -138,20 +138,21 @@ export class SnapshotFolder {
     });
     return path;
   }
-  // The undo line, with the held items only version history undoes beside it.
+  // The undo line, naming the window the prune leaves it, with the held items only version history undoes beside it.
   private async _undoLines(
     path: string,
     versionHistoryItems: HeldItem[],
   ): Promise<string[]> {
     const { GateReport } = await import("../src/nodeHost/GateReport.ts");
+    const shown = relative(invokedFrom(), path);
     return [
-      `undo: npm run ${this.restoreScript} -- ${relative(invokedFrom(), path)}`,
+      `undo: npm run ${this.restoreScript} -- ${shown} (kept ${keptDays} days)`,
       ...GateReport.versionHistoryLines(versionHistoryItems),
     ];
   }
 }
 
-// A held send's undo lines, or why it has none, as every runner prints them.
+// A send's undo lines, or why it has none, as every runner prints them.
 export function printSnapshotNotice(text: string | undefined): void {
   if (text !== undefined) console.log(`\n${text}`);
 }

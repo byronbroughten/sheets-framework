@@ -47,7 +47,7 @@ interface SyncRunnerProps {
   standIn: SyncStandIn | undefined;
 }
 
-// A run with what its held send says of its snapshot, when it says anything.
+// A run with what its send says of its snapshot, when it says anything.
 interface KeptSyncRun extends SyncRun {
   snapshotNotice?: SnapshotNotice;
 }
@@ -101,12 +101,6 @@ export class SyncRunner {
   }
   get target(): string {
     return snapshotTarget(this.sheetsConfig);
-  }
-  // A confirmed or forced send.
-  get isHeldSend(): boolean {
-    const isConfirmed = this.heldFile.confirmToken !== undefined;
-    const isForced = this.forcedTraits.length > 0;
-    return this.isSending && (isConfirmed || isForced);
   }
   async run(): Promise<void> {
     const synced = await this._sync();
@@ -165,7 +159,7 @@ export class SyncRunner {
       host,
       snapshotFolder: this.snapshotFolder,
       target,
-      isHeldSend: this.isHeldSend,
+      isSending: this.isSending,
     });
     let run: SyncRun;
     try {

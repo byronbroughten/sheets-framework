@@ -75,8 +75,8 @@ SpreadsheetRaw / EndpointRun tests inject a RawSource (`stubSheetsService`). The
 - `GoogleSheetsAPI.test.ts` asserts mapping: local operations in, Google requests out; Google payload in, Raw-facing snapshot out. It also tests the Node host's HTTP transport at the wire: with a dry run armed, a real framework write through `SpreadsheetRaw` puts nothing on the wire while a read still reaches it. That is the whole safety property in one assertion, and it is the most valuable test around the Node host.
 - `NodeHost.test.ts` tests the same dry-run wire property from the Node host.
 - `scripts/chore.test.ts` tests the runner's entered-data gate, at the Node host with only its Sheets transport stood in for: a held `--send`, its dry run, then `--send --confirm`.
-- `scripts/chore.snapshotFile.test.ts` asserts the snapshot file, the undo line and the 30-day prune of a confirmed send, with an injected clock and seeded file times.
-- `scripts/sync.snapshotFile.test.ts` asserts the same for a confirmed or forced `sync`, run whole over the fake transport.
+- `scripts/chore.snapshotFile.test.ts` asserts the snapshot file, the undo line and the 30-day prune of a confirmed send and a send that holds nothing, with an injected clock and seeded file times.
+- `scripts/sync.snapshotFile.test.ts` asserts the same for a confirmed, forced or unheld `sync`, run whole over the fake transport.
 - `scripts/chore.fakeTransport.test.ts` asserts the grid a sent chore leaves, over [`fakeSheetsHttpTransport`](#fakesheetshttptransport-the-node-hosts-wire-over-the-same-fake).
 - `scripts/chore.fillRowIds.test.ts` asserts the same way the blank row IDs a chore's send fills in its first flush, and its stop on duplicate row IDs.
 

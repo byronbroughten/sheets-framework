@@ -12,10 +12,10 @@ export interface SyncSnapshotKeeperProps {
   host: NodeHost;
   snapshotFolder: SnapshotFolder;
   target: string;
-  isHeldSend: boolean;
+  isSending: boolean;
 }
 
-// What a held send prints about its snapshot: the undo lines, or why it was lost.
+// What a send prints about its snapshot: the undo lines, or why it was lost.
 export interface SnapshotNotice {
   text: string;
   isLost: boolean;
@@ -30,17 +30,17 @@ export class SyncSnapshotKeeper {
   readonly host: NodeHost;
   readonly snapshotFolder: SnapshotFolder;
   readonly target: string;
-  readonly isHeldSend: boolean;
+  readonly isSending: boolean;
   constructor({
     host,
     snapshotFolder,
     target,
-    isHeldSend,
+    isSending,
   }: SyncSnapshotKeeperProps) {
     this.host = host;
     this.snapshotFolder = snapshotFolder;
     this.target = target;
-    this.isHeldSend = isHeldSend;
+    this.isSending = isSending;
   }
   static init(props: SyncSnapshotKeeperProps): SyncSnapshotKeeper {
     return new SyncSnapshotKeeper(props);
@@ -70,14 +70,14 @@ export class SyncSnapshotKeeper {
     if (outcome.kind === "stoppedBeforeSending") return undefined;
     return this.host.sendSnapshot();
   }
-  // A confirmed or forced send prunes the old snapshots and writes its own; a forced send needs no token.
+  // Every send prunes the old snapshots and writes its own, held or not; a dry run keeps none.
   private async _keep({
     plan,
     takeSnapshot,
   }: Pick<SnapshotFolderKeepArgs, "plan" | "takeSnapshot">): Promise<
     SnapshotNotice | undefined
   > {
-    if (!this.isHeldSend) return undefined;
+    if (!this.isSending) return undefined;
     try {
       const undo = await this.snapshotFolder.keep({
         takeSnapshot,

@@ -1029,9 +1029,14 @@ describe("NodeHost.sendSnapshot", () => {
     ).toBeUndefined();
   });
 
-  it("takes none on a send with nothing held", () => {
-    expect(
-      confirmedSend({ flushes: [[noteSprocket]] }).snapshot,
-    ).toBeUndefined();
+  it("takes an empty one on a send with nothing held", () => {
+    expect(confirmedSend({ flushes: [[noteSprocket]] }).snapshot).toEqual({
+      columns: [],
+      versionHistoryItems: [],
+    });
+  });
+
+  it("takes none on a send with no flush", () => {
+    expect(confirmedSend({ flushes: [] }).snapshot).toBeUndefined();
   });
 });

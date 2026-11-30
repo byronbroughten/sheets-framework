@@ -99,7 +99,7 @@ describe("a sync's confirmed send's snapshot file", () => {
     expect(plan).toContain("item › optionalNote › deleted: delete the column");
     expect(output).toContain(plan);
     expect(
-      output.indexOf(`undo: npm run app:restore -- ${name}`),
+      output.indexOf(`undo: npm run app:restore -- ${name} (kept 30 days)`),
     ).toBeGreaterThan(output.indexOf(plan));
     expect(itemValues(fake)).not.toContain("kept");
   });
@@ -360,6 +360,63 @@ describe("a sync's held send whose snapshot or generated files fail", () => {
 
     const { name } = onlySnapshot(folder);
     expect(output).toContain(`undo: npm run app:restore -- ${name}`);
+  });
+});
+
+describe("a sync's send with nothing held", () => {
+  it("writes its snapshot file, with the printed plan, before the undo line naming the window", async () => {
+    const folder = snapshotsFolder();
+    const fake = itemWithNote();
+
+    const { output, exitCode } = await runSyncOver({
+      sheetsConfig: syncSheetsConfig(noteRename),
+      transport: fakeSheetsHttpTransport(fake),
+      argv: ["--send", ...namedFolderArgs(folder)],
+    });
+
+    expect(exitCode, output).toBe(0);
+    const { name, file } = onlySnapshot(folder);
+    expect(file).toMatchObject({
+      command: "sync",
+      takenAt: clock.toISOString(),
+    });
+    const plan = `${file.plan}`;
+    expect(output).toContain(plan);
+    const undo = `undo: npm run app:restore -- ${name} (kept 30 days)`;
+    expect(output.indexOf(undo)).toBeGreaterThan(output.indexOf(plan));
+    expect(itemValues(fake)).toContain("Mine");
+  });
+
+  it("writes none, and prints no undo line, when it sends no flush", async () => {
+    const folder = snapshotsFolder();
+
+    const { output } = await runSyncOver({
+      sheetsConfig: syncSheetsConfig({}),
+      transport: fakeSheetsHttpTransport(itemWithNote()),
+      argv: ["--send", ...namedFolderArgs(folder)],
+    });
+
+    expect(snapshotFiles(folder)).toEqual([]);
+    expect(output).not.toContain("undo:");
+  });
+
+  it("says only version history undoes it when its snapshot is lost, still writes the generated files, and exits 1", async () => {
+    const folder = snapshotsFolder();
+    const sheetsConfig = syncSheetsConfig(noteRename);
+    const tableConfigs = join(sheetsConfig.generatedDir, "tableConfigs.ts");
+
+    const { output, exitCode } = await runSyncOver({
+      sheetsConfig,
+      transport: fakeSheetsHttpTransport(itemWithNote()),
+      argv: ["--send", ...namedFolderArgs(unwritableFolder(folder))],
+    });
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(
+      "sync: no snapshot was written, so only the spreadsheet's version history undoes this send: EEXIST",
+    );
+    expect(existsSync(tableConfigs)).toBe(true);
+    expect(output).not.toContain("undo:");
   });
 });
 
