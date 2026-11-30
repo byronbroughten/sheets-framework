@@ -1,4 +1,5 @@
 import type { SyncRunResult } from "../src/01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import type { SnapshotTrait } from "../src/01_SpreadsheetSchema/snapshotTraits.ts";
 import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
 import type { SendSnapshot } from "../src/nodeHost/SendSnapshotTaker.ts";
 import type { UpdateRequestSummary } from "../src/nodeHost/UpdateRequestSummary.ts";
@@ -34,10 +35,12 @@ export class SyncSnapshotKeeper {
   readonly snapshotFolder: SnapshotFolder;
   readonly target: string;
   readonly isSending: boolean;
+  private traits: SnapshotTrait[];
   constructor({ snapshotFolder, target, isSending }: SyncSnapshotKeeperProps) {
     this.snapshotFolder = snapshotFolder;
     this.target = target;
     this.isSending = isSending;
+    this.traits = [];
   }
   static init(props: SyncSnapshotKeeperProps): SyncSnapshotKeeper {
     return new SyncSnapshotKeeper(props);
@@ -48,8 +51,12 @@ export class SyncSnapshotKeeper {
       target: this.target,
       command,
       plan: summary.lines.join("\n"),
-      snapshot,
+      snapshot: this._withTraits(snapshot),
     });
+  }
+  // Called before the first flush, so every file the send writes holds them.
+  recordTraits(traits: SnapshotTrait[]): void {
+    this.traits = traits;
   }
   async keepReturned({
     host,
@@ -82,7 +89,12 @@ export class SyncSnapshotKeeper {
     if (!this.isSending) return undefined;
     try {
       const undo = await this.snapshotFolder.keep({
-        takeSnapshot,
+        takeSnapshot: () => {
+          const snapshot = takeSnapshot();
+          return snapshot === undefined
+            ? undefined
+            : this._withTraits(snapshot);
+        },
         target: this.target,
         command,
         plan,
@@ -92,6 +104,9 @@ export class SyncSnapshotKeeper {
     } catch (error) {
       return this._lostEnd(error.message);
     }
+  }
+  private _withTraits(snapshot: SendSnapshot): SendSnapshot {
+    return { ...snapshot, traits: this.traits };
   }
   // The file written before the last flush still undoes every landed flush, so its undo line still prints.
   private async _lostEnd(reason: string): Promise<SnapshotNotice> {

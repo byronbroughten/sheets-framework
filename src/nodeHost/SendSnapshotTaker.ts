@@ -6,6 +6,7 @@ import {
   type HttpSpreadsheetProps,
   type SheetValue,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import type {
   HeldColumn,
@@ -55,6 +56,8 @@ export interface SnapshotColumn extends Pick<
 // What a send changes, as it stood just before the send, and the held items only version history undoes.
 export interface SendSnapshot {
   columns: SnapshotColumn[];
+  // Planned by sync, whose runner adds them to every file its send writes.
+  traits: SnapshotTrait[];
   versionHistoryItems: HeldItem[];
 }
 
@@ -155,6 +158,7 @@ export class SendSnapshotTaker {
         ...captured.column,
         writtenByRowId: writtenByRowId(captured, cellWrites),
       })),
+      traits: [],
       versionHistoryItems: this.versionHistoryItems,
     };
   }

@@ -179,6 +179,7 @@ export class SyncRunner {
         },
         isHostWithholding: true,
         dropdownStyleReset,
+        onTraitsPlanned: (traits) => keeper.recordTraits(traits),
       });
     } catch (error) {
       await keeper.keepThrown(host);

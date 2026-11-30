@@ -24,6 +24,7 @@ import type {
   SyncSendLine,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
+import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { ColumnConfigsBaseOperator } from "./ClassBases/ColumnConfigsBaseOperator.ts";
 import type { NamedColumnIdentity } from "./ColumnConfigsOperator/ApiColumnIdentities.ts";
 import {
@@ -218,6 +219,29 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
       this.ss.raw.table(tableId).updateHeader(columnId, String(value));
     }
     return this;
+  }
+  // Read before the headers are queued, so each record's before value is the live one.
+  snapshotTraits(sent: IntendedTrait[]): SnapshotTrait[] {
+    const { apiColumnIdentities } = this;
+    return apiColumnIdentities
+      .sentColumnTraits(sent, "header")
+      .map(({ value, ...identity }) => {
+        const { tableId, columnId } = identity;
+        const table = this.ss.raw.table(tableId);
+        const { header } = apiColumnIdentities.describedColumn(identity);
+        return {
+          trait: "header",
+          sheetGid: table.sheetGid,
+          tabTitle: this.ss.raw.sheet(table.sheetGid).title,
+          table: table.name,
+          tableId,
+          columnId,
+          header,
+          columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
+          before: header,
+          after: String(value),
+        };
+      });
   }
   // Fills every body row with one formula; a Table copies a uniform column formula into the rows it grows by.
   updateFormulas(sent: IntendedTrait[]): this {

@@ -1019,6 +1019,7 @@ describe("NodeHost.sendSnapshot", () => {
 
     expect(snapshot).toEqual({
       columns: [],
+      traits: [],
       versionHistoryItems: [{ kind: "forcedTrait", trait }],
     });
   });
@@ -1032,6 +1033,7 @@ describe("NodeHost.sendSnapshot", () => {
   it("takes an empty one on a send with nothing held", () => {
     expect(confirmedSend({ flushes: [[noteSprocket]] }).snapshot).toEqual({
       columns: [],
+      traits: [],
       versionHistoryItems: [],
     });
   });

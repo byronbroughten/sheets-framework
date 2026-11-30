@@ -84,6 +84,7 @@ import {
   type SyncRunSendStop,
 } from "../01_SpreadsheetSchema/configReaders/SyncRunResultBuilder.ts";
 import { typedTraitChanges } from "../01_SpreadsheetSchema/configReaders/typedTraitChanges.ts";
+import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import {
   SpreadsheetBaseNamed,
@@ -158,6 +159,8 @@ export interface SyncRunProps {
   isHostWithholding?: boolean;
   // The app's setting, which a column type's plan item names; unset is the default.
   dropdownStyleReset?: DropdownStyleReset;
+  // Called just before a send's first flush with the trait records its snapshot holds; a forced trait, which the send leaves to version history, has none.
+  onTraitsPlanned?: (traits: SnapshotTrait[]) => void;
 }
 
 interface Regeneration {
@@ -548,6 +551,11 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     // Column IDs only on an unstopped send: one minted by any other run would reach the configs but never the sheet.
     let appliedIds: AppliedIds = { idPlan: [], idColumns: [] };
     if (isApplying) {
+      props.onTraitsPlanned?.(
+        this.columnConfigOperator.snapshotTraits(
+          withoutForcedTraits(planned.sentTraits, props.forcedTraits),
+        ),
+      );
       appliedIds = this._applyPlanFillingIds(applied);
     }
     const { idPlan, idColumns } = appliedIds;
@@ -1058,6 +1066,22 @@ function isHeldBackOf(
 // By the Table, column and path a plan line and its alterations.ts entry share.
 function subjectKey({ table, column, path }: SyncTableSubject): string {
   return JSON.stringify([table, column, path]);
+}
+
+function withoutForcedTraits(
+  sent: SyncPlannerResult["sentTraits"],
+  forcedTraits: ForcedTrait[],
+): SyncPlannerResult["sentTraits"] {
+  return sent.filter(
+    (intended) =>
+      intended.kind !== "column" ||
+      !forcedTraits.some(
+        ({ table, column, trait }) =>
+          intended.table === table &&
+          intended.column === column &&
+          intended.trait === trait,
+      ),
+  );
 }
 
 // Every new column of a held Table waits, appends too: they share one subject path, so an append's landing would drop the held insert from alterations.ts.
