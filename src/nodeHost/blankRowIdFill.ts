@@ -12,9 +12,8 @@ import {
 // Fills every blank row ID on a fresh spreadsheet and flushes it, for the caller to catch; returns the duplicates in the ID columns it read.
 export function fillBlankRowIds(): DuplicateRowIds[] {
   const ss = SpreadsheetNamed.init().fetchAllSheetProperties();
-  // A fixture or a fresh spreadsheet may lack a configured Table.
   const tableNames = tableNamesWithIdColumn().filter((tableName) =>
-    ss.raw.tableIdIsActive(getTableTraitByName(tableName, "tableId")),
+    hasLiveIdColumn(ss, tableName),
   );
   ss.fillMissingRowIds(tableNames);
   const duplicates = tableNames.flatMap((tableName) =>
@@ -22,6 +21,20 @@ export function fillBlankRowIds(): DuplicateRowIds[] {
   );
   ss.batchUpdateGSheets();
   return duplicates;
+}
+
+// The sheet may lack a configured Table, or a Table its ID column until sync adds it back.
+function hasLiveIdColumn(
+  ss: SpreadsheetNamed,
+  tableName: SheetNameWithIdColumn,
+): boolean {
+  if (!ss.raw.tableIdIsActive(getTableTraitByName(tableName, "tableId"))) {
+    return false;
+  }
+  const table = ss.table(tableName);
+  return table.raw.columnResolver.hasColumnId(
+    table.schema.columnByName("id").columnId,
+  );
 }
 
 // A minted ID is unique, so checking after the working fill finds what the read held.

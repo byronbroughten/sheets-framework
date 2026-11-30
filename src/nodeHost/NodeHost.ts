@@ -126,9 +126,7 @@ export class NodeHost {
   }
   // Prepended, so its row positions are the ones read before the flush's own inserts shift them.
   private _firstFlushFill(requests: GoogleRequest[]): GoogleRequest[] {
-    if (!this.fillsBlankRowIds || this.isDryRun || this.flushCount > 0) {
-      return [];
-    }
+    if (!this.fillsBlankRowIds || this.flushCount > 0) return [];
     const fill: GoogleRequest[] = [];
     this.fillRequests = fill;
     let duplicates: DuplicateRowIds[];
@@ -137,6 +135,8 @@ export class NodeHost {
     } finally {
       this.fillRequests = undefined;
     }
+    // A dry run still reads the ID columns, since the read names held rows by row ID and the send's token must match.
+    if (this.isDryRun) return [];
     const written = duplicates.filter(({ sheetGid }) =>
       writesToSheet(requests, sheetGid),
     );
