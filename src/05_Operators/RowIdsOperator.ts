@@ -111,6 +111,13 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     this.ss.identified.fetchAllGathered(true);
     return this;
   }
+  // Read during the live read, since a granted Table's head rows are otherwise fetched only on a send.
+  private _fetchGrantedHeaders(grants: ApiAccessGrant[]): void {
+    for (const { tableId } of this._activeGrants(grants)) {
+      this.ss.raw.table(tableId).headRow("header").gatherFetchFull();
+    }
+    this.ss.identified.fetchAllGathered(true);
+  }
   // Each API-access Table with rows sharing a row ID, one granted this run included; a blank ID is the fill's, never shared.
   duplicateRowIds(grants: ApiAccessGrant[]): DuplicateRowIds[] {
     return this._idColumnsWithGrants(grants).flatMap(
@@ -146,13 +153,6 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
         );
         return [{ tableId, table: tableKey }];
       });
-  }
-  // Read during the live read, since a granted Table's head rows are otherwise fetched only on a send.
-  private _fetchGrantedHeaders(grants: ApiAccessGrant[]): void {
-    for (const { tableId } of this._activeGrants(grants)) {
-      this.ss.raw.table(tableId).headRow("header").gatherFetchFull();
-    }
-    this.ss.identified.fetchAllGathered(true);
   }
   private _activeGrants(grants: ApiAccessGrant[]): ApiAccessGrant[] {
     return grants.filter(({ tableId }) => this.ss.raw.tableIdIsActive(tableId));
@@ -291,20 +291,6 @@ function idPlanItem(tableKey: string, what: string): SyncPlanItem {
   };
 }
 
-function sharedRowIds({ table, colIndex }: IdColumn): SyncSharedRowId[] {
-  const column = table.column(colIndex);
-  const sheetRowsById = new Map<string, number[]>();
-  for (const rowIndex of column.cellIndexesFull) {
-    const rowId = String(column.valueOrEmpty(rowIndex));
-    if (rowId === "") continue;
-    const sheetRows = sheetRowsById.get(rowId) ?? [];
-    sheetRowsById.set(rowId, [...sheetRows, table.origin.rowNumber(rowIndex)]);
-  }
-  return [...sheetRowsById].flatMap(([rowId, sheetRows]) =>
-    sheetRows.length > 1 ? [{ rowId, sheetRows }] : [],
-  );
-}
-
 function fillPlanItem(
   { tableKey, rowIndexes }: Pick<BlankIdColumn, "tableKey" | "rowIndexes">,
   rowIds?: string[],
@@ -328,6 +314,20 @@ function mintRowIds({
     rowIds.push(rowId);
   }
   return rowIds;
+}
+
+function sharedRowIds({ table, colIndex }: IdColumn): SyncSharedRowId[] {
+  const column = table.column(colIndex);
+  const sheetRowsById = new Map<string, number[]>();
+  for (const rowIndex of column.cellIndexesFull) {
+    const rowId = String(column.valueOrEmpty(rowIndex));
+    if (rowId === "") continue;
+    const sheetRows = sheetRowsById.get(rowId) ?? [];
+    sheetRowsById.set(rowId, [...sheetRows, table.origin.rowNumber(rowIndex)]);
+  }
+  return [...sheetRowsById]
+    .filter(([, sheetRows]) => sheetRows.length > 1)
+    .map(([rowId, sheetRows]) => ({ rowId, sheetRows }));
 }
 
 function idColumnPlanItems(

@@ -1191,6 +1191,36 @@ function tabsByTable({ tables, tabs }: IdNameMapGeneric): TabsByTable {
   );
 }
 
+interface PartitionedDuplicateRowIds {
+  touched: SyncDuplicateRowIds[];
+  untouched: SyncDuplicateRowIds[];
+}
+
+// A touched Table's duplicates stop the run; an untouched one's are noticed.
+function partitionedDuplicateRowIds(
+  duplicates: DuplicateRowIds[],
+  reads: EnteredDataReads,
+): PartitionedDuplicateRowIds {
+  const touchedTables = new Set([
+    ...reads.tableIds,
+    ...reads.columns.map(({ tableId }) => tableId),
+  ]);
+  const touchedTabs = new Set(reads.tabGids);
+  const partitioned: PartitionedDuplicateRowIds = {
+    touched: [],
+    untouched: [],
+  };
+  for (const { tableId, sheetGid, table, shared } of duplicates) {
+    const isTouched = touchedTables.has(tableId) || touchedTabs.has(sheetGid);
+    partitioned[isTouched ? "touched" : "untouched"].push({
+      kind: "duplicateRowIds",
+      table,
+      shared,
+    });
+  }
+  return partitioned;
+}
+
 // Each Table or tab the plan deletes, as deletedOf names it.
 function deletionsOf(
   plan: SyncPlanItem[],
@@ -1227,36 +1257,6 @@ function partitionedIdColumnInserts(
       ];
     }),
   };
-}
-
-interface PartitionedDuplicateRowIds {
-  touched: SyncDuplicateRowIds[];
-  untouched: SyncDuplicateRowIds[];
-}
-
-// A touched Table's duplicates stop the run; an untouched one's are noticed.
-function partitionedDuplicateRowIds(
-  duplicates: DuplicateRowIds[],
-  reads: EnteredDataReads,
-): PartitionedDuplicateRowIds {
-  const touchedTables = new Set([
-    ...reads.tableIds,
-    ...reads.columns.map(({ tableId }) => tableId),
-  ]);
-  const touchedTabs = new Set(reads.tabGids);
-  const partitioned: PartitionedDuplicateRowIds = {
-    touched: [],
-    untouched: [],
-  };
-  for (const { tableId, sheetGid, table, shared } of duplicates) {
-    const isTouched = touchedTables.has(tableId) || touchedTabs.has(sheetGid);
-    partitioned[isTouched ? "touched" : "untouched"].push({
-      kind: "duplicateRowIds",
-      table,
-      shared,
-    });
-  }
-  return partitioned;
 }
 
 interface GoneNoticesProps {

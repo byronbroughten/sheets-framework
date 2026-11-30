@@ -1,4 +1,5 @@
 import {
+  duplicateRowIdWords,
   fillRowIdsName,
   heldBackChangeWhat,
   sharedRowIdText,
@@ -26,7 +27,8 @@ export const noticeLines = {
       return `${table}: sync leaves its new ID column visible, since the same sheet column is also part of ${notice.sharedWith.join(" and ")}.`;
     }
     if (notice.kind === "duplicateRowIds") {
-      return `${table}: rows share a row ID, ${notice.shared.map(sharedRowIdText).join("; ")}. Keep each ID on one row and clear it on the others; sync --send gives a blank a new one.`;
+      const { shared, keepOne, blankGetsOne } = duplicateRowIdWords;
+      return `${table}: rows ${shared}, ${notice.shared.map(sharedRowIdText).join("; ")}. ${keepOne}; ${blankGetsOne}.`;
     }
     return `${table}: ID is the first column. Sheets' Table name chip covers the cell above it, so ${table}'s ${fillRowIdsName} checkbox can't be clicked. Moving ID out of first place fixes it.`;
   },

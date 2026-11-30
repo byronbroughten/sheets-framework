@@ -1,5 +1,6 @@
 import {
   beforeFirstColumnText,
+  duplicateRowIdWords,
   sharedRowIdText,
   type SyncBeforeFirstColumnStop,
   type SyncConflict,
@@ -154,7 +155,7 @@ interface StopHeadingProps {
   path: string;
 }
 
-// A stop on a Table's entry is headed by the entry's path; the duplicate-row-ID, new-Table and new-tab stops, which have none, word their own.
+// A stop on a Table's entry is headed by the entry's path; the duplicate-row-ID stop, which can come from several of a Table's entries or its tab's, heads by Table, and the new-Table and new-tab stops, which have none, word their own.
 function stopHeading({ number, table, path }: StopHeadingProps): string {
   return `STOP ${number} · ${table} › ${path}`;
 }
@@ -206,12 +207,13 @@ function duplicateRowIdsBlock(
   { table, shared }: SyncDuplicateRowIds,
   number: number,
 ): string[] {
+  const { keepOne, blankGetsOne } = duplicateRowIdWords;
   return [
     `STOP ${number} · ${table}`,
     ...indent(2, [
-      "Rows share a row ID, and this run deletes the Table, its tab or one of its columns:",
+      `Rows ${duplicateRowIdWords.shared}, and this run deletes the Table, its tab or one of its columns:`,
       ...indent(2, shared.map(sharedRowIdText)),
-      "Keep each ID on one row and clear it on the others, then rerun: --send gives a blank a new one.",
+      `${keepOne}, then rerun: ${blankGetsOne}.`,
       entryStaysText,
     ]),
   ];

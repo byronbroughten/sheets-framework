@@ -1099,7 +1099,7 @@ describe("SyncRunReport's duplicate row IDs", () => {
         "  Rows share a row ID, and this run deletes the Table, its tab or one of its columns:",
         "    r:itm:a1b2c3d on sheet rows 5, 6",
         "    r:itm:e4f5g6h on sheet rows 8, 9, 12",
-        "  Keep each ID on one row and clear it on the others, then rerun: --send gives a blank a new one.",
+        "  Keep each ID on one row and clear it on the others, then rerun: sync --send gives a blank a new one.",
         "  The entry stays in alterations.ts.",
       ].join("\n"),
     );

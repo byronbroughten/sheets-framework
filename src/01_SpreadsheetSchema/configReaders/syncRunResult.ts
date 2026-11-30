@@ -286,6 +286,13 @@ export function sharedRowIdText({ rowId, sheetRows }: SyncSharedRowId): string {
   return `${rowId} on sheet rows ${sheetRows.join(", ")}`;
 }
 
+// The words the stop's block and the notice share around those phrases.
+export const duplicateRowIdWords = {
+  shared: "share a row ID",
+  keepOne: "Keep each ID on one row and clear it on the others",
+  blankGetsOne: "sync --send gives a blank a new one",
+} as const;
+
 export type SyncNewTableStop =
   SyncTableNameTakenStop | SyncTabTitleTakenStop | SyncTabTitleRepeatedStop;
 
