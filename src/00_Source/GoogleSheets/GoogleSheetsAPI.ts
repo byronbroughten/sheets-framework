@@ -164,10 +164,10 @@ export interface GoogleSheetsAPIHttpProps {
   spreadsheetId: string;
   transport: SheetsHttpTransport;
   reportRead: (read: SheetsHttpRead) => void;
-  // Sends the flush by calling send, or withholds it by not calling it.
+  // Sends the flush by calling send, or withholds it by not calling it; send takes the requests, so the gate may add to them.
   gateFlush: (
     requests: GoogleRequest[],
-    send: () => GoogleBatchUpdateResponse,
+    send: (requests: GoogleRequest[]) => GoogleBatchUpdateResponse,
   ) => GoogleBatchUpdateResponse;
 }
 

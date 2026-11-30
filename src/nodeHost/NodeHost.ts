@@ -9,8 +9,11 @@ import {
   type Configs,
   installConfigs,
 } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
+import type { DuplicateRowIds } from "../05_Operators/RowIdsOperator.ts";
 import type { Endpoints } from "../06_API/Endpoints.ts";
 import { installEndpoints } from "../06_API/feedbackColumnIds.ts";
+import { fillBlankRowIds } from "./blankRowIdFill.ts";
+import { DuplicateRowIdsRefusal } from "./DuplicateRowIdsRefusal.ts";
 import {
   EnteredDataGate,
   type EnteredDataGateProps,
@@ -29,6 +32,8 @@ export interface NodeHostProps {
   log: (message: string) => void;
   // Sync and chores pass one; without it, every flush goes out unclassified.
   enteredDataGate?: EnteredDataGateProps;
+  // A chore's send sets it; sync fills its own IDs, so leaves it out.
+  fillsBlankRowIds?: boolean;
 }
 
 // The framework's second host — Sheets only, in Node. See docs/how-it-runs/node-host.md.
@@ -42,6 +47,10 @@ export class NodeHost {
   private log: (message: string) => void;
   private sentRequests: GoogleRequest[];
   private sendSnapshotTaker: SendSnapshotTaker;
+  private fillsBlankRowIds: boolean;
+  private flushCount: number;
+  // Set while the first flush's fill runs, so its own flush is caught here rather than sent.
+  private fillRequests: GoogleRequest[] | undefined;
   constructor(props: NodeHostProps) {
     this.configs = props.configs;
     this.endpoints = props.endpoints ?? {};
@@ -55,6 +64,9 @@ export class NodeHost {
       spreadsheetId: props.spreadsheetId,
       transport: props.transport,
     });
+    this.fillsBlankRowIds = props.fillsBlankRowIds ?? false;
+    this.flushCount = 0;
+    this.fillRequests = undefined;
   }
   static init(props: NodeHostProps): NodeHost {
     return new NodeHost(props);
@@ -89,19 +101,83 @@ export class NodeHost {
   }
   private _gateFlush(
     requests: GoogleRequest[],
-    send: () => GoogleBatchUpdateResponse,
+    send: (requests: GoogleRequest[]) => GoogleBatchUpdateResponse,
   ): GoogleBatchUpdateResponse {
-    this.sentRequests.push(...requests);
+    if (this.fillRequests !== undefined) {
+      this.fillRequests.push(...requests);
+      return {};
+    }
+    const fill = this._firstFlushFill(requests);
+    const flushRequests = [...fill, ...requests];
+    this.flushCount += 1;
+    this.sentRequests.push(...flushRequests);
     const gate = this.enteredDataGate;
-    gate?.classify(requests);
+    gate?.classify(requests, fill);
     if (this.isDryRun) return {};
-    if (gate === undefined) return send();
+    // The fill's replies come off the front, so the caller's line up with its own requests.
+    if (gate === undefined) {
+      return withoutLeadingReplies(send(flushRequests), fill.length);
+    }
     // The gate calls this only once a token covers the flush, so a refused flush takes no snapshot.
     return gate.flush(() => {
       this.sendSnapshotTaker.capture(gate.snapshotPlan);
-      return send();
+      return withoutLeadingReplies(send(flushRequests), fill.length);
     });
   }
+  // Prepended, so its row positions are the ones read before the flush's own inserts shift them.
+  private _firstFlushFill(requests: GoogleRequest[]): GoogleRequest[] {
+    if (!this.fillsBlankRowIds || this.isDryRun || this.flushCount > 0) {
+      return [];
+    }
+    const fill: GoogleRequest[] = [];
+    this.fillRequests = fill;
+    let duplicates: DuplicateRowIds[];
+    try {
+      duplicates = fillBlankRowIds();
+    } finally {
+      this.fillRequests = undefined;
+    }
+    const written = duplicates.filter(({ sheetGid }) =>
+      writesToSheet(requests, sheetGid),
+    );
+    if (written.length > 0) {
+      throw new DuplicateRowIdsRefusal(
+        written.map(({ table, shared }) => ({
+          kind: "duplicateRowIds",
+          table,
+          shared,
+        })),
+      );
+    }
+    return fill;
+  }
+}
+
+function withoutLeadingReplies(
+  response: GoogleBatchUpdateResponse,
+  count: number,
+): GoogleBatchUpdateResponse {
+  if (count === 0 || response.replies === undefined) return response;
+  return { ...response, replies: response.replies.slice(count) };
+}
+
+// A request naming no sheet, as an all-sheets findReplace, may write to any.
+function writesToSheet(requests: GoogleRequest[], sheetGid: number): boolean {
+  return requests.some((request) => {
+    const sheetIds = sheetIdsIn(request);
+    return sheetIds.size === 0 || sheetIds.has(sheetGid);
+  });
+}
+
+// Every sheetId a request names, at any depth: a range, a start cell or a Table's range.
+function sheetIdsIn(value: unknown): Set<number> {
+  if (typeof value !== "object" || value === null) return new Set();
+  return new Set(
+    Object.entries(value).flatMap(([key, inner]) => {
+      if (key === "sheetId" && typeof inner === "number") return [inner];
+      return [...sheetIdsIn(inner)];
+    }),
+  );
 }
 
 function gateFor(

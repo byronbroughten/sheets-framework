@@ -21,7 +21,7 @@ import { SpreadsheetNamed } from "../04_SpreadsheetNamed/SpreadsheetNamed.ts";
 import { SpreadsheetBaseOperator } from "./SpreadsheetBaseOperator.ts";
 import { TableConfigsOperator } from "./TableConfigsOperator.ts";
 
-interface IdColumn {
+export interface IdColumn {
   table: TableRaw;
   tableKey: string;
   colIndex: number;
@@ -120,14 +120,7 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
   }
   // Each API-access Table with rows sharing a row ID, one granted this run included; a blank ID is the fill's, never shared.
   duplicateRowIds(grants: ApiAccessGrant[]): DuplicateRowIds[] {
-    return this._idColumnsWithGrants(grants).flatMap(
-      (idColumn): DuplicateRowIds[] => {
-        const shared = sharedRowIds(idColumn);
-        if (shared.length === 0) return [];
-        const { tableId, sheetGid } = idColumn.table;
-        return [{ tableId, sheetGid, table: idColumn.tableKey, shared }];
-      },
-    );
+    return this._idColumnsWithGrants(grants).flatMap(tableDuplicateRowIds);
   }
   // Every API-access Table has an ID column, so one kept or granted this run without one gets it.
   idColumnInserts({
@@ -314,6 +307,14 @@ function mintRowIds({
     rowIds.push(rowId);
   }
   return rowIds;
+}
+
+// One Table's entry for the duplicate check, empty when no two rows share an ID; a chore's send runs it too.
+export function tableDuplicateRowIds(idColumn: IdColumn): DuplicateRowIds[] {
+  const shared = sharedRowIds(idColumn);
+  if (shared.length === 0) return [];
+  const { tableId, sheetGid } = idColumn.table;
+  return [{ tableId, sheetGid, table: idColumn.tableKey, shared }];
 }
 
 function sharedRowIds({ table, colIndex }: IdColumn): SyncSharedRowId[] {

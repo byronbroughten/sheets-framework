@@ -43,8 +43,8 @@ export function httpSheetsTransport(
         return spreadsheet;
       },
       batchUpdate: (resource, spreadsheetId) =>
-        props.gateFlush(resource.requests ?? [], () =>
-          wireOf(spreadsheetId).postBatchUpdate(resource),
+        props.gateFlush(resource.requests ?? [], (requests) =>
+          wireOf(spreadsheetId).postBatchUpdate({ ...resource, requests }),
         ),
     },
   };

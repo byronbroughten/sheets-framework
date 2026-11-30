@@ -90,19 +90,23 @@ export class EnteredDataGate {
     this.reads.push(read);
   }
   // A flush with no reads of its own is judged against the last ones, as docs/how-it-runs/sync.md's entered-data gate says.
-  classify(requests: GoogleRequest[]): this {
+  // A host's fill goes ahead of the requests and is judged with them, but held items count only the requests, so a dry run without it holds the same list.
+  classify(requests: GoogleRequest[], fill: GoogleRequest[] = []): this {
     if (this.reads.length > 0) {
       this.judgedReads = judgedReadsOf(this.reads);
       this.reads = [];
     }
     const { judgedReads } = this;
     const hasShiftedCells = judgedReads.tracker.hasShiftedCells;
-    const items = FlushClassifier.init({
-      judgedReads,
-      requests,
-      dropdownStyleReset: this.dropdownStyleReset,
-      forcedTraits: [],
-    }).heldItems();
+    const items = withoutFill(
+      FlushClassifier.init({
+        judgedReads,
+        requests: [...fill, ...requests],
+        dropdownStyleReset: this.dropdownStyleReset,
+        forcedTraits: [],
+      }).heldItems(),
+      fill.length,
+    );
     this.latestSnapshotPlan = flushSnapshotPlan({
       reads: judgedReads.reads,
       items,
@@ -147,4 +151,19 @@ export class EnteredDataGate {
   private _tokenFor(flushes: unknown[][]): string {
     return this.hash(JSON.stringify({ target: this.target, flushes }));
   }
+}
+
+// The fill writes only cells its own read found blank, so an item it holds is a bug, not a send to refuse.
+function withoutFill(items: HeldItem[], fillCount: number): HeldItem[] {
+  if (fillCount === 0) return items;
+  return items.map((item) => {
+    if (!("requestIndex" in item)) return item;
+    const requestIndex = item.requestIndex - fillCount;
+    if (requestIndex < 0) {
+      throw new Error(
+        `The blank row ID fill held request ${item.requestIndex} (${item.kind}); it should write only blank cells.`,
+      );
+    }
+    return { ...item, requestIndex };
+  });
 }

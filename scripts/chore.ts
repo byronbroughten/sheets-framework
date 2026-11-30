@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { HeldFlushRefusal } from "../src/00_Source/RawSource/HeldFlushRefusal.ts";
 import type { DryRunHeld } from "../src/01_SpreadsheetSchema/configReaders/dryRunHeld.ts";
 import type { Chore } from "../src/chores/Chore.ts";
+import type { DuplicateRowIdsRefusal } from "../src/nodeHost/DuplicateRowIdsRefusal.ts";
 import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
 import { ChoreIndex } from "./choreIndex.ts";
 import { HeldFile, parseConfirmToken } from "./HeldFile.ts";
@@ -137,12 +138,19 @@ export class ChoreRunner {
       await import("../src/04_SpreadsheetNamed/SpreadsheetNamed.ts");
     const { HeldFlushRefusal } =
       await import("../src/00_Source/RawSource/HeldFlushRefusal.ts");
+    const { DuplicateRowIdsRefusal } =
+      await import("../src/nodeHost/DuplicateRowIdsRefusal.ts");
     let result: string | void;
     try {
       result = chore.action(SpreadsheetNamed.init(), {
         spreadsheetId: host.spreadsheetId,
       });
     } catch (error) {
+      // The duplicate stop comes before the first flush, so nothing landed to snapshot.
+      if (error instanceof DuplicateRowIdsRefusal) {
+        await reportDuplicateRowIds(error);
+        return;
+      }
       // Flushes that landed before the stop still get their snapshot.
       const isRefusal = error instanceof HeldFlushRefusal;
       if (isRefusal) await this._reportRefusal(error);
@@ -182,6 +190,7 @@ export class ChoreRunner {
         target: this.target,
         confirmedList: this.heldFile.confirmedList,
       },
+      fillsBlankRowIds: true,
       transport: standIn?.transport,
     });
   }
@@ -234,6 +243,29 @@ export class ChoreRunner {
     console.log(GateReport.rerunDryRunLine(`npm run chore ${this.choreName}`));
     process.exitCode = 1;
   }
+}
+
+// A block per Table in sync's words for the shared IDs, without its sync-only advice.
+async function reportDuplicateRowIds({
+  duplicates,
+}: DuplicateRowIdsRefusal): Promise<void> {
+  const { duplicateRowIdWords, sharedRowIdText } =
+    await import("../src/01_SpreadsheetSchema/configReaders/syncRunResult.ts");
+  console.log(
+    "\nThe send stopped before its first flush: nothing was written.",
+  );
+  for (const [index, { table, shared }] of duplicates.entries()) {
+    console.log(
+      `\nSTOP ${index + 1} · ${table}: these rows ${duplicateRowIdWords.shared}`,
+    );
+    for (const sharedRowId of shared) {
+      console.log(`  ${sharedRowIdText(sharedRowId)}`);
+    }
+    console.log(
+      `  ${duplicateRowIdWords.keepOne}; a chore's send gives a blank a new one.`,
+    );
+  }
+  process.exitCode = 1;
 }
 
 async function reportHeld(held: DryRunHeld): Promise<void> {

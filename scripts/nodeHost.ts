@@ -184,6 +184,7 @@ export async function startNodeHost({
   configs,
   endpoints,
   enteredDataGate,
+  fillsBlankRowIds,
   transport = liveTransport(),
 }: {
   isDryRun: boolean;
@@ -191,6 +192,7 @@ export async function startNodeHost({
   configs: Configs;
   endpoints?: Endpoints;
   enteredDataGate?: EnteredDataGateTerms;
+  fillsBlankRowIds?: boolean;
   // A test's stand-in for Google; the live one otherwise.
   transport?: SheetsHttpTransport;
 }): Promise<NodeHost> {
@@ -203,6 +205,7 @@ export async function startNodeHost({
     isDryRun,
     log: (message) => console.log(`  log: ${message}`),
     enteredDataGate: await gateProps(sheetsConfig, enteredDataGate),
+    fillsBlankRowIds,
   }).ensureGlobals();
 }
 

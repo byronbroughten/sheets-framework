@@ -1904,7 +1904,7 @@ describe("GoogleSheetsAPI HTTP transport", () => {
       reportRead: (read) => reads.push(read),
       gateFlush: (requests, send) => {
         reported.push(...requests);
-        return props.isDryRun ? {} : send();
+        return props.isDryRun ? {} : send(requests);
       },
     });
     return { api, transport, reported, reads };
