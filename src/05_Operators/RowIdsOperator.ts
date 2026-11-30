@@ -11,6 +11,7 @@ import {
   type SyncIdColumnNotHiddenNotice,
   type SyncNotice,
   type SyncPlanItem,
+  type SyncSharedRowId,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { tableConfigsByTableId } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
@@ -41,6 +42,14 @@ export interface IdColumnInsert {
 export interface MintedIdColumn extends IdColumnInsert {
   columnId: string;
   rowIds: string[];
+}
+
+// A Table's shared row IDs, with what tells whether a run touches it.
+export interface DuplicateRowIds {
+  tableId: string;
+  sheetGid: number;
+  table: string;
+  shared: SyncSharedRowId[];
 }
 
 // Second, whatever the first column is (ADR 0036).
@@ -93,13 +102,33 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     }
     return items;
   }
+  // The run's one read of the ID columns, before planning, so the duplicate check and the fill share it.
+  fetchIdColumns(grants: ApiAccessGrant[]): this {
+    this._fetchGrantedHeaders(grants);
+    for (const { table, colIndex } of this._idColumnsWithGrants(grants)) {
+      table.column(colIndex).gatherFetchFull();
+    }
+    this.ss.identified.fetchAllGathered(true);
+    return this;
+  }
+  // Each API-access Table with rows sharing a row ID, one granted this run included; a blank ID is the fill's, never shared.
+  duplicateRowIds(grants: ApiAccessGrant[]): DuplicateRowIds[] {
+    return this._idColumnsWithGrants(grants).flatMap(
+      (idColumn): DuplicateRowIds[] => {
+        const shared = sharedRowIds(idColumn);
+        if (shared.length === 0) return [];
+        const { tableId, sheetGid } = idColumn.table;
+        return [{ tableId, sheetGid, table: idColumn.tableKey, shared }];
+      },
+    );
+  }
   // Every API-access Table has an ID column, so one kept or granted this run without one gets it.
   idColumnInserts({
     grants,
     revokedTableIds,
   }: ApiAccessChanges): IdColumnInsert[] {
     const kept = this._keptApiAccessTables(revokedTableIds);
-    return [...kept, ...this._fetchedGrants(grants)].filter(
+    return [...kept, ...this._activeGrants(grants)].filter(
       ({ tableId }) => !this.tableConfigOperator.hasLiveIdHeader(tableId),
     );
   }
@@ -119,16 +148,14 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       });
   }
   // Read during the live read, since a granted Table's head rows are otherwise fetched only on a send.
-  private _fetchedGrants(grants: ApiAccessGrant[]): ApiAccessGrant[] {
-    const { raw } = this.ss;
-    const granted = grants.filter(({ tableId }) =>
-      raw.tableIdIsActive(tableId),
-    );
-    for (const { tableId } of granted) {
-      raw.table(tableId).headRow("header").gatherFetchFull();
+  private _fetchGrantedHeaders(grants: ApiAccessGrant[]): void {
+    for (const { tableId } of this._activeGrants(grants)) {
+      this.ss.raw.table(tableId).headRow("header").gatherFetchFull();
     }
     this.ss.identified.fetchAllGathered(true);
-    return granted;
+  }
+  private _activeGrants(grants: ApiAccessGrant[]): ApiAccessGrant[] {
+    return grants.filter(({ tableId }) => this.ss.raw.tableIdIsActive(tableId));
   }
   idColumnPlan(inserts: IdColumnInsert[]): SyncPlanItem[] {
     return inserts.flatMap(({ tableId, table }) =>
@@ -202,13 +229,9 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     }
     return notices;
   }
+  // From fetchIdColumns' read.
   private _blankIdColumns(): BlankIdColumn[] {
-    const idColumns = this._freshIdColumns();
-    for (const { table, colIndex } of idColumns) {
-      table.column(colIndex).gatherFetchFull();
-    }
-    this.ss.identified.fetchAllGathered(true);
-    return idColumns.flatMap((idColumn): BlankIdColumn[] => {
+    return this._freshIdColumns().flatMap((idColumn): BlankIdColumn[] => {
       const column = idColumn.table.column(idColumn.colIndex);
       const rowIndexes = column.cellIndexesFull.filter(
         (rowIndex) => column.valueOrEmpty(rowIndex) === "",
@@ -235,16 +258,26 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
         table.column(colIndex).headCell("action").valueOrEmpty() === "",
     );
   }
+  // Before the access changes are recorded, so the live ID columns leave the grants out.
+  private _idColumnsWithGrants(grants: ApiAccessGrant[]): IdColumn[] {
+    return [
+      ...this._liveIdColumns(),
+      ...this._idColumnsOf(
+        this._activeGrants(grants).map(({ tableId }) => tableId),
+      ),
+    ];
+  }
   private _liveIdColumns(): IdColumn[] {
+    return this._idColumnsOf(this.tableConfigOperator.tableIdsApiAccesses());
+  }
+  private _idColumnsOf(tableIds: string[]): IdColumn[] {
     const { raw } = this.ss;
-    return this.tableConfigOperator
-      .tableIdsApiAccesses()
-      .flatMap((tableId): IdColumn[] => {
-        const table = raw.table(tableId);
-        const idColumn = idColumnOf(table, this.schema.titleToName(table.name));
-        if (idColumn === undefined) return [];
-        return [idColumn];
-      });
+    return tableIds.flatMap((tableId): IdColumn[] => {
+      const table = raw.table(tableId);
+      const idColumn = idColumnOf(table, this.schema.titleToName(table.name));
+      if (idColumn === undefined) return [];
+      return [idColumn];
+    });
   }
 }
 
@@ -256,6 +289,20 @@ function idPlanItem(tableKey: string, what: string): SyncPlanItem {
     what,
     effects: [],
   };
+}
+
+function sharedRowIds({ table, colIndex }: IdColumn): SyncSharedRowId[] {
+  const column = table.column(colIndex);
+  const sheetRowsById = new Map<string, number[]>();
+  for (const rowIndex of column.cellIndexesFull) {
+    const rowId = String(column.valueOrEmpty(rowIndex));
+    if (rowId === "") continue;
+    const sheetRows = sheetRowsById.get(rowId) ?? [];
+    sheetRowsById.set(rowId, [...sheetRows, table.origin.rowNumber(rowIndex)]);
+  }
+  return [...sheetRowsById].flatMap(([rowId, sheetRows]) =>
+    sheetRows.length > 1 ? [{ rowId, sheetRows }] : [],
+  );
 }
 
 function fillPlanItem(

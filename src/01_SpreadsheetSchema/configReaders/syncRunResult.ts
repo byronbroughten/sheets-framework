@@ -266,7 +266,25 @@ export type SyncSheetStop =
   | SyncBeforeFirstColumnStop
   | SyncNoSuchRuleStop
   | SyncUnmodelableRuleStop
+  | SyncDuplicateRowIds
   | SyncNewTableStop;
+
+export interface SyncSharedRowId {
+  rowId: string;
+  sheetRows: number[];
+}
+
+// An API-access Table with rows sharing a row ID: a stop where the run touches the Table, a notice where it doesn't.
+export interface SyncDuplicateRowIds {
+  kind: "duplicateRowIds";
+  table: string;
+  shared: SyncSharedRowId[];
+}
+
+// The one phrase for it, in the stop's block and in the notice.
+export function sharedRowIdText({ rowId, sheetRows }: SyncSharedRowId): string {
+  return `${rowId} on sheet rows ${sheetRows.join(", ")}`;
+}
 
 export type SyncNewTableStop =
   SyncTableNameTakenStop | SyncTabTitleTakenStop | SyncTabTitleRepeatedStop;
@@ -394,6 +412,7 @@ export type SyncNotice =
   | { kind: "idFirst"; table: string }
   | SyncIdColumnGoneNotice
   | SyncIdColumnNotHiddenNotice
+  | SyncDuplicateRowIds
   | SyncTableGoneNotice
   | SyncTabGoneNotice
   | SyncRuleHeldBackNotice

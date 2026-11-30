@@ -4,6 +4,7 @@ import type {
   SyncConfigs,
   SyncConflict,
   SyncDryRunResult,
+  SyncDuplicateRowIds,
   SyncRunResult,
   SyncSendResult,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
@@ -1068,6 +1069,51 @@ describe("SyncRunReport's head-row overlap stop", () => {
 
     expect(resultLine(twoNeighbours)).toBe(
       "STOPPED: 1 Table can't take head rows. Nothing was sent, and nothing will be until they are resolved.",
+    );
+  });
+});
+
+describe("SyncRunReport's duplicate row IDs", () => {
+  const itemDuplicates: SyncDuplicateRowIds = {
+    kind: "duplicateRowIds",
+    table: "item",
+    shared: [
+      { rowId: "r:itm:a1b2c3d", sheetRows: [5, 6] },
+      { rowId: "r:itm:e4f5g6h", sheetRows: [8, 9, 12] },
+    ],
+  };
+
+  it("stops on a touched Table, naming it, each shared ID and its sheet rows", () => {
+    const stopped = render({
+      ...appDryRun,
+      outcome: { kind: "stopped" },
+      stops: [itemDuplicates],
+    });
+
+    expect(resultLine(stopped)).toBe(
+      "STOPPED: 1 Table with duplicate row IDs. Nothing was sent, and nothing will be until it is resolved.",
+    );
+    expect(stopped.join("\n")).toContain(
+      [
+        "STOP 1 · item",
+        "  Rows share a row ID, and this run deletes the Table, its tab or one of its columns:",
+        "    r:itm:a1b2c3d on sheet rows 5, 6",
+        "    r:itm:e4f5g6h on sheet rows 8, 9, 12",
+        "  Keep each ID on one row and clear it on the others, then rerun: --send gives a blank a new one.",
+        "  The entry stays in alterations.ts.",
+      ].join("\n"),
+    );
+  });
+
+  it("warns of an untouched Table's in a notice naming the same things", () => {
+    const warned = render({
+      ...appDryRun,
+      outcome: { kind: "ready" },
+      notices: [itemDuplicates],
+    });
+
+    expect(warned.join("\n")).toContain(
+      "item: rows share a row ID, r:itm:a1b2c3d on sheet rows 5, 6; r:itm:e4f5g6h on sheet rows 8, 9, 12. Keep each ID on one row and clear it on the others; sync --send gives a blank a new one.",
     );
   });
 });

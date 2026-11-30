@@ -62,6 +62,7 @@ import type {
   ForcedTrait,
   SyncCreatedColumn,
   SyncCreatedTable,
+  SyncDuplicateRowIds,
   SyncHeldBackChange,
   SyncNotice,
   SyncOutsideReferencesCheck,
@@ -111,6 +112,7 @@ import {
   idNameMapFileSource,
 } from "./configFileSource.ts";
 import {
+  type DuplicateRowIds,
   type IdColumnInsert,
   type MintedIdColumn,
   RowIdsOperator,
@@ -241,9 +243,10 @@ export interface SyncRun {
 
 /**
  * Runs sync: refuses what intended state alone can't plan, reads the live
- * Tables, plans the three-way comparison against the previous configs and
- * each new column and Table, stopping on a new column whose header its Table
- * already has, or a new Table or tab whose name a live one already gives. On
+ * Tables and the ID columns, plans the three-way comparison against the
+ * previous configs and each new column and Table, stopping on a new column
+ * whose header its Table already has, a new Table or tab whose name a live one
+ * already gives, or a deletion on a Table whose rows share a row ID. On
  * an unstopped --send it mints each new column's and Table's IDs, sends the
  * plan, any missing column IDs, Fill Row IDs checkboxes, the blank row IDs of
  * every API-access Table and new columns at a Table's end in one flush, then
@@ -325,6 +328,16 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this._readLive();
     // The ID-prefix guard runs before the column-ID write it guards.
     this.tableConfigOperator.validateIdPrefixesUnchanged();
+    this.rowIdsOperator.fetchIdColumns(accessChanges.grants);
+    const duplicateRowIds = partitionedDuplicateRowIds(
+      this.rowIdsOperator.duplicateRowIds(accessChanges.grants),
+      // The alterations' part alone: a sheet stop joins before the plan's sent traits exist.
+      enteredDataReads({
+        alterations,
+        sentTraits: [],
+        idNameMap: props.previousIdNameMap,
+      }),
+    );
     const checkboxPlan = this.rowIdsOperator.checkboxPlan();
     const plannedIdColumnInserts =
       this.rowIdsOperator.idColumnInserts(accessChanges);
@@ -337,6 +350,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       }),
       sheetStops: [
         ...this.tableConfigOperator.grantHeadRowStops(accessChanges.grants),
+        ...duplicateRowIds.touched,
         ...this.columnConfigOperator.headerTakenStops(planner.newColumns),
         ...this.columnConfigOperator.beforeFirstColumnStops(planner.newColumns),
         ...this.tableConfigOperator.newTableStops(planner.newTables),
@@ -387,6 +401,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       }),
       ...this.rowIdsOperator.idFirstNotices(),
       ...this.rowIdsOperator.idColumnGoneNotices(idColumnInserts),
+      ...duplicateRowIds.untouched,
     ];
     if (deletedTables.size > 0 || deletedTabs.size > 0) {
       notices.push(OutsideReferences.uncheckedNotice);
@@ -1212,6 +1227,36 @@ function partitionedIdColumnInserts(
       ];
     }),
   };
+}
+
+interface PartitionedDuplicateRowIds {
+  touched: SyncDuplicateRowIds[];
+  untouched: SyncDuplicateRowIds[];
+}
+
+// A touched Table's duplicates stop the run; an untouched one's are noticed.
+function partitionedDuplicateRowIds(
+  duplicates: DuplicateRowIds[],
+  reads: EnteredDataReads,
+): PartitionedDuplicateRowIds {
+  const touchedTables = new Set([
+    ...reads.tableIds,
+    ...reads.columns.map(({ tableId }) => tableId),
+  ]);
+  const touchedTabs = new Set(reads.tabGids);
+  const partitioned: PartitionedDuplicateRowIds = {
+    touched: [],
+    untouched: [],
+  };
+  for (const { tableId, sheetGid, table, shared } of duplicates) {
+    const isTouched = touchedTables.has(tableId) || touchedTabs.has(sheetGid);
+    partitioned[isTouched ? "touched" : "untouched"].push({
+      kind: "duplicateRowIds",
+      table,
+      shared,
+    });
+  }
+  return partitioned;
 }
 
 interface GoneNoticesProps {

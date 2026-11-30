@@ -1,6 +1,7 @@
 import {
   fillRowIdsName,
   heldBackChangeWhat,
+  sharedRowIdText,
   type SyncNotice,
 } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { ReportText } from "../ReportText.ts";
@@ -23,6 +24,9 @@ export const noticeLines = {
     }
     if (notice.kind === "idColumnNotHidden") {
       return `${table}: sync leaves its new ID column visible, since the same sheet column is also part of ${notice.sharedWith.join(" and ")}.`;
+    }
+    if (notice.kind === "duplicateRowIds") {
+      return `${table}: rows share a row ID, ${notice.shared.map(sharedRowIdText).join("; ")}. Keep each ID on one row and clear it on the others; sync --send gives a blank a new one.`;
     }
     return `${table}: ID is the first column. Sheets' Table name chip covers the cell above it, so ${table}'s ${fillRowIdsName} checkbox can't be clicked. Moving ID out of first place fixes it.`;
   },

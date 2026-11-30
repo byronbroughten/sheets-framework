@@ -1,7 +1,9 @@
 import {
   beforeFirstColumnText,
+  sharedRowIdText,
   type SyncBeforeFirstColumnStop,
   type SyncConflict,
+  type SyncDuplicateRowIds,
   type SyncHeaderTakenStop,
   type SyncHeadRowsStop,
   type SyncNoSuchRuleStop,
@@ -58,6 +60,7 @@ interface StopWords<SK extends StopKind> {
 const stopKinds: StopKind[] = [
   "conflict",
   "headRows",
+  "duplicateRowIds",
   "headerTaken",
   "beforeFirstColumn",
   "tableNameTaken",
@@ -83,6 +86,13 @@ const stopWords: { [SK in StopKind]: StopWords<SK> } = {
       return `${counted(tables.size, "Table", "Tables")} can't take head rows`;
     },
     block: headRowsBlock,
+  },
+  duplicateRowIds: {
+    name: "stop",
+    reason({ length }) {
+      return `${counted(length, "Table", "Tables")} with duplicate row IDs`;
+    },
+    block: duplicateRowIdsBlock,
   },
   headerTaken: {
     name: "stop",
@@ -144,7 +154,7 @@ interface StopHeadingProps {
   path: string;
 }
 
-// A stop on a Table's entry is headed by the entry's path; the new-Table and new-tab stops, which have none, word their own.
+// A stop on a Table's entry is headed by the entry's path; the duplicate-row-ID, new-Table and new-tab stops, which have none, word their own.
 function stopHeading({ number, table, path }: StopHeadingProps): string {
   return `STOP ${number} · ${table} › ${path}`;
 }
@@ -189,6 +199,21 @@ function headRowsReason(stop: SyncHeadRowsStop): string[] {
     `${table}'s header row is on row ${headerRow} of its tab, ${tab}. A Table needs its header on ${headerPlace} to take head rows,`,
     `${headRows.aboveHeaderLabel}. Move ${table} so its header sits on ${headerPlace}, then rerun.`,
     entryStaysText,
+  ];
+}
+
+function duplicateRowIdsBlock(
+  { table, shared }: SyncDuplicateRowIds,
+  number: number,
+): string[] {
+  return [
+    `STOP ${number} · ${table}`,
+    ...indent(2, [
+      "Rows share a row ID, and this run deletes the Table, its tab or one of its columns:",
+      ...indent(2, shared.map(sharedRowIdText)),
+      "Keep each ID on one row and clear it on the others, then rerun: --send gives a blank a new one.",
+      entryStaysText,
+    ]),
   ];
 }
 
