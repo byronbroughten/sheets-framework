@@ -10,7 +10,6 @@ import {
 } from "../src/testSupport/fakeSheetsService.ts";
 import {
   type ValueTypesBodyRow,
-  type ValueTypesColumnName,
   valueTypesGid,
   valueTypesTableSheet,
 } from "../src/testSupport/valueTypesTableSheet.ts";
@@ -21,6 +20,7 @@ import {
 } from "./choreFixture.ts";
 import {
   colOf,
+  columnValues,
   type SentCase,
   type TableCase,
   topDataRowIndex,
@@ -111,18 +111,6 @@ async function overwritingSend(
     chore: "overwrite",
   });
   return { fake, restore };
-}
-
-function columnValues(
-  fake: FakeSheetsService,
-  tableCase: TableCase,
-  name: ValueTypesColumnName,
-): unknown[] {
-  return fake.grid
-    .sheet(valueTypesGid)
-    .values()
-    .slice(topDataRowIndex)
-    .map((row) => row[colOf(tableCase, name)]);
 }
 
 function edit(fake: FakeSheetsService, requests: GoogleRequest[]): void {

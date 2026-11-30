@@ -17,6 +17,7 @@ import {
 import { choreSheetsConfig, confirmedSendOver } from "./choreFixture.ts";
 import {
   colOf,
+  columnValues,
   type SentCase,
   type TableCase,
   topDataRowIndex,
@@ -81,18 +82,6 @@ async function deletingSend(
   return { fake, gridBefore, restore };
 }
 
-function dataValues(
-  fake: FakeSheetsService,
-  tableCase: TableCase,
-  name: ValueTypesColumnName,
-): unknown[] {
-  return fake.grid
-    .sheet(valueTypesGid)
-    .values()
-    .slice(topDataRowIndex)
-    .map((row) => row[colOf(tableCase, name)]);
-}
-
 function tableColumnCount(fake: FakeSheetsService): number {
   const range = fake.grid.sheet(valueTypesGid).tables[0]?.range ?? {};
   return (range.endColumnIndex ?? 0) - (range.startColumnIndex ?? 0);
@@ -124,7 +113,7 @@ describe("restore of a deleting send's snapshot", () => {
     expect(
       fake.grid.sheet(valueTypesGid).values().slice(0, topDataRowIndex),
     ).toEqual(gridBefore.slice(0, topDataRowIndex));
-    expect(dataValues(fake, withoutRowIds, "checkbox")).toEqual([null, null]);
+    expect(columnValues(fake, withoutRowIds, "checkbox")).toEqual([null, null]);
     expect(tableColumnCount(fake)).toBe(withoutRowIds.columnNames.length);
     expect(output).toContain(
       `  Value Types › Checkbox, row ${topDataRowIndex + 1}`,
@@ -146,8 +135,8 @@ describe("restore of a deleting send's snapshot", () => {
     expect(
       fake.grid.sheet(valueTypesGid).values().slice(0, topDataRowIndex),
     ).toEqual(gridBefore.slice(0, topDataRowIndex));
-    expect(dataValues(fake, withRowIds, "id")).toEqual([null, null]);
-    expect(dataValues(fake, withRowIds, "stringValue")).toEqual([
+    expect(columnValues(fake, withRowIds, "id")).toEqual([null, null]);
+    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
       "Apple",
       "Pear",
     ]);
@@ -227,12 +216,12 @@ describe("restore of a deleting send when a row was added since", () => {
     const { output, exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(dataValues(fake, withRowIds, "id")).toEqual([
+    expect(columnValues(fake, withRowIds, "id")).toEqual([
       null,
       "r:vty:apple",
       "r:vty:pear",
     ]);
-    expect(dataValues(fake, withRowIds, "stringValue")).toEqual([
+    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
       null,
       "Apple",
       "Pear",

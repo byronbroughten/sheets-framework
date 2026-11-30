@@ -6,6 +6,7 @@ import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts"
 import {
   type ValueTypesColumnName,
   valueTypesColumnNames,
+  valueTypesGid,
 } from "../src/testSupport/valueTypesTableSheet.ts";
 import type { ConfirmedSend } from "./choreFixture.ts";
 
@@ -26,6 +27,19 @@ export function colOf(
   name: ValueTypesColumnName,
 ): number {
   return columnNames.indexOf(name);
+}
+
+// One column's values on the Table's data rows, as the fake's grid holds them now.
+export function columnValues(
+  fake: FakeSheetsService,
+  tableCase: TableCase,
+  name: ValueTypesColumnName,
+): unknown[] {
+  return fake.grid
+    .sheet(valueTypesGid)
+    .values()
+    .slice(topDataRowIndex)
+    .map((row) => row[colOf(tableCase, name)]);
 }
 
 // A confirmed send over the fake, and the restore its undo line names.
