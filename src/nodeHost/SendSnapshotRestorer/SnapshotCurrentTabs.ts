@@ -1,5 +1,6 @@
 import {
   type HttpSpreadsheet,
+  type SheetValue,
   type TabGrid,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import { colLetters } from "../colLetters.ts";
@@ -20,6 +21,8 @@ type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 export interface SnapshotCurrentTabsProps {
   snapshot: SendSnapshot;
   tabs: Map<number, CurrentTab>;
+  // The tabs before any column was recreated; the tabs themselves where none was.
+  tabsAsRead?: Map<number, CurrentTab>;
 }
 
 export interface SnapshotCurrentTabsReadProps {
@@ -38,9 +41,11 @@ interface TabsRecreation {
 export class SnapshotCurrentTabs {
   private snapshot: SendSnapshot;
   private tabs: Map<number, CurrentTab>;
+  private tabsAsRead: Map<number, CurrentTab>;
   constructor(props: SnapshotCurrentTabsProps) {
     this.snapshot = props.snapshot;
     this.tabs = props.tabs;
+    this.tabsAsRead = props.tabsAsRead ?? props.tabs;
   }
   static init(props: SnapshotCurrentTabsProps): SnapshotCurrentTabs {
     return new SnapshotCurrentTabs(props);
@@ -96,6 +101,7 @@ export class SnapshotCurrentTabs {
       tabs: SnapshotCurrentTabs.init({
         snapshot: this.snapshot,
         tabs: recreated,
+        tabsAsRead: this.tabsAsRead,
       }),
       requests,
       columns,
@@ -111,8 +117,17 @@ export class SnapshotCurrentTabs {
     return SnapshotColumnRestorer.init({
       column,
       colIndex,
+      columnNow: this._columnAsRead(column),
       rowIndexesNow: rowIndexesNow(tab, column),
     });
+  }
+  // Undefined for a recreated column, which wasn't in the tabs as read.
+  private _columnAsRead(column: SnapshotColumn): SheetValue[] | undefined {
+    const tab = this.tabsAsRead.get(column.sheetGid);
+    if (tab === undefined) return undefined;
+    const colIndex = colIndexOf(tab, column.columnIdRowIndex, column.columnId);
+    if (colIndex === undefined) return undefined;
+    return tab.columns[colIndex] ?? [];
   }
 }
 
@@ -132,11 +147,11 @@ function colIndexOf(
   return colIndex === -1 ? undefined : colIndex;
 }
 
-// Each body row by the ID it holds now; none where the ID column, found by its column ID, is gone.
+// Each body row by the ID it holds now, every row of an ID rows share; none where the ID column, found by its column ID, is gone.
 function rowIndexesNow(
   tab: CurrentTab,
   { idColumnId, columnIdRowIndex }: SnapshotColumn,
-): Map<string, number> {
+): Map<string, number[]> {
   if (idColumnId === undefined) return new Map();
   const colIndex = colIndexOf(tab, columnIdRowIndex, idColumnId);
   if (colIndex === undefined) return new Map();
@@ -144,8 +159,9 @@ function rowIndexesNow(
   const rowIds = tab.columns[colIndex] ?? [];
   return rowIds.reduce((byId, rowId, rowIndex) => {
     if (rowIndex >= topDataRowIndex && rowId !== "") {
-      byId.set(String(rowId), rowIndex);
+      const key = String(rowId);
+      byId.set(key, [...(byId.get(key) ?? []), rowIndex]);
     }
     return byId;
-  }, new Map<string, number>());
+  }, new Map<string, number[]>());
 }

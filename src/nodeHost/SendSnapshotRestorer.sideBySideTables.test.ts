@@ -98,6 +98,7 @@ function savedColumn(
     columnId: column.columnId,
     headValues: [column.columnId, "", "", column.header],
     cellsByRowId: {},
+    writtenByRowId: {},
     cellsWithoutRowId: [{ sheetRow: topDataRowIndex + 1, value: column.value }],
   };
 }
@@ -106,11 +107,15 @@ function restoreOver(
   fake: FakeSheetsService,
   snapshot: SendSnapshot,
 ): SnapshotRestore {
-  return SendSnapshotRestorer.init({
+  const restore = SendSnapshotRestorer.init({
     spreadsheetId: "spreadsheet-under-test",
     transport: fakeSheetsHttpTransport(fake),
     snapshot,
-  }).restore();
+  }).restore({ leaveChanged: false });
+  if (restore.kind !== "restored") {
+    throw new Error(`The restore was refused: ${JSON.stringify(restore)}`);
+  }
+  return restore;
 }
 
 function restoreColumnOver(
@@ -242,12 +247,16 @@ function stubSideBySideWithIds(dataRows: FakeCell[][]): FakeSheetsService {
   });
 }
 
-// A column as the send saved it, each value by its row's ID.
+// A column as the send saved it, each value by its row's ID; the send overwrote each value column's cells and none of an ID column's.
 function savedIdTableColumn(
   colIndex: number,
   cellsByRowId: Record<string, string>,
 ): SnapshotColumn {
   const isLeft = colIndex < 2;
+  const isIdColumn = colIndex % 2 === 0;
+  const writtenByRowId = Object.fromEntries(
+    Object.keys(cellsByRowId).map((rowId) => [rowId, "overwritten"]),
+  );
   return {
     sheetGid,
     tabTitle: "Side By Side",
@@ -260,6 +269,7 @@ function savedIdTableColumn(
     idColumnId: isLeft ? "c:lid" : "c:rid",
     headValues: headRows.map((row) => String(row[colIndex] ?? "")),
     cellsByRowId,
+    writtenByRowId: isIdColumn ? {} : writtenByRowId,
     cellsWithoutRowId: [],
   };
 }

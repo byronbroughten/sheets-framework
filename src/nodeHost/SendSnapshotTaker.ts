@@ -43,8 +43,8 @@ export interface SnapshotColumn extends Pick<
   headValues: SheetValue[];
   // Each body cell by the ID its row held before the send, or had filled by the flush that changed the column; a blank included, so restore clears a cell the send filled.
   cellsByRowId: Record<string, SheetValue>;
-  // The last value the send wrote to each of those cells, taken from the plan; a cell it wrote none to, or one the plan can't tell, is left out. Undefined in a file saved before it was recorded.
-  writtenByRowId?: Record<string, SheetValue>;
+  // The last value the send wrote to each of those cells, taken from the plan; a cell it wrote none to, or one the plan can't tell, is left out.
+  writtenByRowId: Record<string, SheetValue>;
   // Only the non-blank ones, which restore names as homeless.
   cellsWithoutRowId: UnkeyedSnapshotCell[];
 }
@@ -69,8 +69,11 @@ type RowIdsForProps = Pick<
 >;
 
 // A saved column and where its cells stood when saved, for the send's writes to be joined to it.
+// A saved column before the send ends, so before its written values are known.
+type KeyedSnapshotColumn = Omit<SnapshotColumn, "writtenByRowId">;
+
 interface CapturedSnapshotColumn {
-  column: SnapshotColumn;
+  column: KeyedSnapshotColumn;
   rowIds: SheetValue[];
   landedEventCount: number;
 }
@@ -220,7 +223,7 @@ function keyedColumn({
   columnId,
   values,
   rowIds,
-}: KeyedColumnProps): SnapshotColumn {
+}: KeyedColumnProps): KeyedSnapshotColumn {
   const { sheetGid, tabTitle, table, tableId, header, colIndex } = column;
   const { columnIdRowIndex } = column;
   const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);

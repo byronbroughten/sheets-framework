@@ -4,13 +4,26 @@ import "../dev/installDevConfigs.ts";
 import { expect } from "vitest";
 
 import { tableLayout } from "../src/01_SpreadsheetSchema/tableLayout.ts";
-import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts";
+import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
 import {
+  type FakeSheetsService,
+  stubSheetsService,
+} from "../src/testSupport/fakeSheetsService.ts";
+import {
+  type ValueTypesBodyRow,
   type ValueTypesColumnName,
   valueTypesColumnNames,
   valueTypesGid,
+  valueTypesTableSheet,
 } from "../src/testSupport/valueTypesTableSheet.ts";
-import type { ConfirmedSend } from "./choreFixture.ts";
+import {
+  choreSheetsConfig,
+  type ConfirmedSend,
+  confirmedSendOver,
+  srcModule,
+} from "./choreFixture.ts";
+
+type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export const topDataRowIndex = tableLayout.headerZoneDepth;
 
@@ -61,4 +74,127 @@ export function expectLeftToVersionHistory(
     "undone only by the spreadsheet's version history:",
   );
   expect(undoLines).toContain(cell);
+}
+
+export const bodyRows: ValueTypesBodyRow[] = [
+  { id: "r:vty:apple", stringValue: "Apple", checkbox: true },
+  { id: "r:vty:pear", stringValue: "Pear", checkbox: true },
+];
+
+export function writeCell(
+  rowIndex: number,
+  colIndex: number,
+  userEnteredValue: GoogleAppsScript.Sheets.Schema.ExtendedValue,
+): GoogleRequest {
+  return {
+    updateCells: {
+      range: {
+        sheetId: valueTypesGid,
+        startRowIndex: rowIndex,
+        endRowIndex: rowIndex + 1,
+        startColumnIndex: colIndex,
+        endColumnIndex: colIndex + 1,
+      },
+      rows: [{ values: [{ userEnteredValue }] }],
+      fields: "userEnteredValue",
+    },
+  };
+}
+
+// What the send writes to Text, and to Checkbox as false, on its first rows.
+interface ChoreWrites {
+  rowCount: number;
+  text: string;
+}
+
+// Reads Text and Checkbox, then overwrites both on its rows, which the gate holds.
+function overwriteChoreSource(
+  tableCase: TableCase,
+  { rowCount, text }: ChoreWrites,
+): string {
+  const bodyIndexes = Array.from({ length: rowCount }, (_, index) => index);
+  const requests = bodyIndexes.flatMap((bodyIndex) => [
+    writeCell(topDataRowIndex + bodyIndex, colOf(tableCase, "stringValue"), {
+      stringValue: text,
+    }),
+    writeCell(topDataRowIndex + bodyIndex, colOf(tableCase, "checkbox"), {
+      boolValue: false,
+    }),
+  ]);
+  return `
+import { googleRawRequest } from ${srcModule("00_Source/GoogleSheets/GoogleSheetsAPI.ts")};
+import { SpreadsheetRaw } from ${srcModule("02_SpreadsheetRaw/SpreadsheetRaw.ts")};
+
+export const overwrite = {
+  description: "overwrites Text and Checkbox",
+  action(ss) {
+    ss.table("valueTypes").prepFetchColumnsFull("stringValue", "checkbox");
+    ss.fetchAllPrepped();
+    const raw = SpreadsheetRaw.init();
+    for (const request of ${JSON.stringify(requests)}) {
+      raw.gatherRawOperation(googleRawRequest(request));
+    }
+    raw.batchUpdateGSheets();
+  },
+};
+`;
+}
+
+export interface OverwritingSendProps {
+  rows?: ValueTypesBodyRow[];
+  // Spare blank rows below the Table, as a live tab keeps; the fake otherwise sizes its grid to the Table.
+  spareRowCount?: number;
+  // The send writes its rows from the top, every row by default.
+  writtenRowCount?: number;
+  writtenText?: string;
+}
+
+export async function overwritingSend(
+  tableCase: TableCase,
+  {
+    rows = bodyRows,
+    spareRowCount = 0,
+    writtenRowCount = rows.length,
+    writtenText = "Overwritten",
+  }: OverwritingSendProps = {},
+): Promise<SentCase> {
+  const sheet = valueTypesTableSheet(rows, tableCase);
+  const spareRows = Array.from({ length: spareRowCount }, () => []);
+  const fake = stubSheetsService({
+    sheets: [{ ...sheet, rows: [...(sheet.rows ?? []), ...spareRows] }],
+  });
+  const { sent, restore } = await confirmedSendOver({
+    sheetsConfig: choreSheetsConfig({
+      name: "overwrite",
+      source: overwriteChoreSource(tableCase, {
+        rowCount: writtenRowCount,
+        text: writtenText,
+      }),
+    }),
+    transport: fakeSheetsHttpTransport(fake),
+    chore: "overwrite",
+  });
+  return { fake, sent, restore };
+}
+
+export function edit(fake: FakeSheetsService, requests: GoogleRequest[]): void {
+  fake.sheets.Spreadsheets.batchUpdate({ requests }, "spreadsheet-under-test");
+}
+
+// The Table's data rows sorted by row ID, last first.
+export function reorderRows(rowCount: number): GoogleRequest {
+  return {
+    sortRange: {
+      range: {
+        sheetId: valueTypesGid,
+        startRowIndex: topDataRowIndex,
+        endRowIndex: topDataRowIndex + rowCount,
+        startColumnIndex: 0,
+        endColumnIndex: withRowIds.columnNames.length,
+      },
+      sortSpecs: [
+        { dimensionIndex: colOf(withRowIds, "id"), sortOrder: "DESCENDING" },
+      ],
+    },
+  };
 }

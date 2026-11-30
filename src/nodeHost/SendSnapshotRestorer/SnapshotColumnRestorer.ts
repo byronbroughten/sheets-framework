@@ -3,6 +3,7 @@ import type {
   TabGrid,
   TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import type { SyncSharedRowId } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type { GoogleCellData } from "../FlushClassifier/flushClassifierTypes.ts";
 import type { SnapshotColumn } from "../SendSnapshotTaker.ts";
 
@@ -15,6 +16,11 @@ export interface HomelessRow extends ColumnLabel {
   row: string;
 }
 
+// A saved cell whose value now is neither what the send last wrote to it nor, where it wrote none, its before value.
+export interface ChangedCell extends Pick<SnapshotColumn, "table" | "header"> {
+  rowId: string;
+}
+
 // A tab as it stands now, each column from its first row.
 export interface CurrentTab {
   grid: TabGrid;
@@ -24,13 +30,19 @@ export interface CurrentTab {
 export interface SnapshotColumnRestorerProps {
   column: SnapshotColumn;
   colIndex: number;
-  // Each body row's index now, by the row ID it holds now.
-  rowIndexesNow: Map<string, number>;
+  // The column's values from the tab's first row as read, before any column was recreated; undefined where it is recreated, so it has no cells to compare.
+  columnNow: SheetValue[] | undefined;
+  // Each body row's index now, by the row ID it holds now; more than one where rows share it.
+  rowIndexesNow: Map<string, number[]>;
 }
 
 export interface ColumnRestoreResult {
   rowCount: number;
   homelessRows: HomelessRow[];
+  // Left out of the requests, so a person's later edit is never overwritten.
+  changedCells: ChangedCell[];
+  // Left out of the requests, as a value could land on the wrong row.
+  sharedRowIds: SyncSharedRowId[];
   requests: GoogleRequest[];
 }
 
@@ -43,10 +55,12 @@ interface RowTarget {
 export class SnapshotColumnRestorer {
   private column: SnapshotColumn;
   private colIndex: number;
-  private rowIndexesNow: Map<string, number>;
+  private columnNow: SheetValue[] | undefined;
+  private rowIndexesNow: Map<string, number[]>;
   constructor(props: SnapshotColumnRestorerProps) {
     this.column = props.column;
     this.colIndex = props.colIndex;
+    this.columnNow = props.columnNow;
     this.rowIndexesNow = props.rowIndexesNow;
   }
   static init(props: SnapshotColumnRestorerProps): SnapshotColumnRestorer {
@@ -56,13 +70,24 @@ export class SnapshotColumnRestorer {
   restore(): ColumnRestoreResult {
     const targets: RowTarget[] = [];
     const homelessRows: HomelessRow[] = [];
-    const { tabTitle, header, cellsByRowId, cellsWithoutRowId } = this.column;
+    const changedCells: ChangedCell[] = [];
+    const sharedRowIds: SyncSharedRowId[] = [];
+    const { tabTitle, table, header, cellsByRowId, cellsWithoutRowId } =
+      this.column;
     for (const [rowId, value] of Object.entries(cellsByRowId)) {
-      const rowIndex = this.rowIndexesNow.get(rowId);
-      if (rowIndex !== undefined) {
+      const rowIndexes = this.rowIndexesNow.get(rowId) ?? [];
+      const [rowIndex] = rowIndexes;
+      if (rowIndexes.length > 1) {
+        const sheetRows = rowIndexes.map((index) => index + 1);
+        sharedRowIds.push({ rowId, sheetRows });
+      } else if (rowIndex === undefined) {
+        if (value !== "") {
+          homelessRows.push({ tabTitle, header, row: `row ID ${rowId}` });
+        }
+      } else if (this._hasChanged(rowId, rowIndex)) {
+        changedCells.push({ table, header, rowId });
+      } else {
         targets.push({ rowIndex, value });
-      } else if (value !== "") {
-        homelessRows.push({ tabTitle, header, row: `row ID ${rowId}` });
       }
     }
     for (const { sheetRow } of cellsWithoutRowId) {
@@ -71,8 +96,19 @@ export class SnapshotColumnRestorer {
     return {
       rowCount: targets.length,
       homelessRows,
+      changedCells,
+      sharedRowIds,
       requests: this._cellWrites(targets),
     };
+  }
+  // A blank the send wrote is a written value, so the lookup checks the key, not the value.
+  private _hasChanged(rowId: string, rowIndex: number): boolean {
+    if (this.columnNow === undefined) return false;
+    const { cellsByRowId, writtenByRowId } = this.column;
+    const sendLeft = Object.hasOwn(writtenByRowId, rowId)
+      ? writtenByRowId[rowId]
+      : cellsByRowId[rowId];
+    return (this.columnNow[rowIndex] ?? "") !== sendLeft;
   }
   // One updateCells per run of consecutive rows, so a row no saved value lands on is left alone.
   private _cellWrites(targets: RowTarget[]): GoogleRequest[] {

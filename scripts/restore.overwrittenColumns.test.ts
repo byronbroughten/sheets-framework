@@ -3,27 +3,16 @@ import "../dev/installDevConfigs.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
-import {
-  type FakeSheetsService,
-  stubSheetsService,
-} from "../src/testSupport/fakeSheetsService.ts";
 import {
   type ValueTypesBodyRow,
   valueTypesGid,
-  valueTypesTableSheet,
 } from "../src/testSupport/valueTypesTableSheet.ts";
 import {
-  choreSheetsConfig,
-  confirmedSendOver,
-  srcModule,
-} from "./choreFixture.ts";
-import {
-  colOf,
   columnValues,
+  edit,
   expectLeftToVersionHistory,
-  type SentCase,
-  type TableCase,
+  overwritingSend,
+  reorderRows,
   topDataRowIndex,
   withoutRowIds,
   withRowIds,
@@ -34,89 +23,6 @@ type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 afterEach(() => {
   vi.unstubAllEnvs();
 });
-
-const bodyRows: ValueTypesBodyRow[] = [
-  { id: "r:vty:apple", stringValue: "Apple", checkbox: true },
-  { id: "r:vty:pear", stringValue: "Pear", checkbox: true },
-];
-
-function writeCell(
-  rowIndex: number,
-  colIndex: number,
-  userEnteredValue: GoogleAppsScript.Sheets.Schema.ExtendedValue,
-): GoogleRequest {
-  return {
-    updateCells: {
-      range: {
-        sheetId: valueTypesGid,
-        startRowIndex: rowIndex,
-        endRowIndex: rowIndex + 1,
-        startColumnIndex: colIndex,
-        endColumnIndex: colIndex + 1,
-      },
-      rows: [{ values: [{ userEnteredValue }] }],
-      fields: "userEnteredValue",
-    },
-  };
-}
-
-// Reads Text and Checkbox, then overwrites both on every row, which the gate holds.
-function overwriteChoreSource(
-  tableCase: TableCase,
-  rows: ValueTypesBodyRow[],
-): string {
-  const requests = rows.flatMap((_, bodyIndex) => [
-    writeCell(topDataRowIndex + bodyIndex, colOf(tableCase, "stringValue"), {
-      stringValue: "Overwritten",
-    }),
-    writeCell(topDataRowIndex + bodyIndex, colOf(tableCase, "checkbox"), {
-      boolValue: false,
-    }),
-  ]);
-  return `
-import { googleRawRequest } from ${srcModule("00_Source/GoogleSheets/GoogleSheetsAPI.ts")};
-import { SpreadsheetRaw } from ${srcModule("02_SpreadsheetRaw/SpreadsheetRaw.ts")};
-
-export const overwrite = {
-  description: "overwrites Text and Checkbox on every row",
-  action(ss) {
-    ss.table("valueTypes").prepFetchColumnsFull("stringValue", "checkbox");
-    ss.fetchAllPrepped();
-    const raw = SpreadsheetRaw.init();
-    for (const request of ${JSON.stringify(requests)}) {
-      raw.gatherRawOperation(googleRawRequest(request));
-    }
-    raw.batchUpdateGSheets();
-  },
-};
-`;
-}
-
-// Spare blank rows below the Table, as a live tab keeps; the fake otherwise sizes its grid to the Table.
-async function overwritingSend(
-  tableCase: TableCase,
-  rows: ValueTypesBodyRow[] = bodyRows,
-  spareRowCount = 0,
-): Promise<SentCase> {
-  const sheet = valueTypesTableSheet(rows, tableCase);
-  const spareRows = Array.from({ length: spareRowCount }, () => []);
-  const fake = stubSheetsService({
-    sheets: [{ ...sheet, rows: [...(sheet.rows ?? []), ...spareRows] }],
-  });
-  const { sent, restore } = await confirmedSendOver({
-    sheetsConfig: choreSheetsConfig({
-      name: "overwrite",
-      source: overwriteChoreSource(tableCase, rows),
-    }),
-    transport: fakeSheetsHttpTransport(fake),
-    chore: "overwrite",
-  });
-  return { fake, sent, restore };
-}
-
-function edit(fake: FakeSheetsService, requests: GoogleRequest[]): void {
-  fake.sheets.Spreadsheets.batchUpdate({ requests }, "spreadsheet-under-test");
-}
 
 function insertRowAbove(rowIndex: number): GoogleRequest {
   return {
@@ -191,10 +97,12 @@ describe("restore of an overwriting send's snapshot", () => {
   });
 
   it("puts a saved row back whose blank row ID the send filled", async () => {
-    const { fake, restore } = await overwritingSend(withRowIds, [
-      { id: "r:vty:apple", stringValue: "Apple", checkbox: true },
-      { stringValue: "Pear", checkbox: true },
-    ]);
+    const { fake, restore } = await overwritingSend(withRowIds, {
+      rows: [
+        { id: "r:vty:apple", stringValue: "Apple", checkbox: true },
+        { stringValue: "Pear", checkbox: true },
+      ],
+    });
 
     const { output, exitCode } = await restore();
 
@@ -218,27 +126,11 @@ const threeRows: ValueTypesBodyRow[] = [
   { id: "r:vty:quince", stringValue: "Quince", checkbox: false },
 ];
 
-// The Table's data rows sorted by row ID, last first.
-function reorderRows(rowCount: number): GoogleRequest {
-  return {
-    sortRange: {
-      range: {
-        sheetId: valueTypesGid,
-        startRowIndex: topDataRowIndex,
-        endRowIndex: topDataRowIndex + rowCount,
-        startColumnIndex: 0,
-        endColumnIndex: withRowIds.columnNames.length,
-      },
-      sortSpecs: [
-        { dimensionIndex: colOf(withRowIds, "id"), sortOrder: "DESCENDING" },
-      ],
-    },
-  };
-}
-
 describe("restore when rows moved since the send", () => {
   it("puts each saved value onto the row holding its row ID, after rows were reordered, added above and removed", async () => {
-    const { fake, restore } = await overwritingSend(withRowIds, threeRows);
+    const { fake, restore } = await overwritingSend(withRowIds, {
+      rows: threeRows,
+    });
     edit(fake, [reorderRows(threeRows.length)]);
     edit(fake, [insertRowAbove(topDataRowIndex)]);
     // Quince, pear, apple after the reorder, below the added row: pear's row goes.
@@ -280,7 +172,9 @@ describe("restore when rows moved since the send", () => {
   });
 
   it("never writes a saved row onto a spare blank row below the Table", async () => {
-    const { fake, restore } = await overwritingSend(withRowIds, bodyRows, 5);
+    const { fake, restore } = await overwritingSend(withRowIds, {
+      spareRowCount: 5,
+    });
     edit(fake, [deleteRow(topDataRowIndex + 1)]);
     const rowCountBefore = fake.grid.sheet(valueTypesGid).rowCount;
 

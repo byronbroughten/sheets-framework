@@ -23,13 +23,19 @@ const positionalColumn = {
   values: ["c:vty:text", "", "", "Text", "Apple"],
 };
 
-const rowIdColumn = {
+// A column in the format before written values: what the send wrote to each cell isn't recorded.
+const unwrittenColumn = {
   ...savedColumn,
   tableId: "1234",
   idColumnId: "c:vty:id",
   headValues: ["c:vty:text", "", "", "Text"],
   cellsByRowId: { "r:vty:apple": "Apple", "r:vty:pear": "" },
   cellsWithoutRowId: [{ sheetRow: 7, value: "Plum" }],
+};
+
+const rowIdColumn = {
+  ...unwrittenColumn,
+  writtenByRowId: { "r:vty:apple": "Overwritten", "r:vty:pear": "" },
 };
 
 function seededSnapshot(column: Record<string, unknown>): string {
@@ -56,6 +62,12 @@ describe("readSnapshotFile", () => {
     const name = seededSnapshot(positionalColumn);
     expect(() => readSnapshotFile(name)).toThrow(
       "snapshot-seeded.json predates the row-ID snapshot, which saves each cell by its row ID, so restore can't place its cells; the spreadsheet's version history undoes that send.",
+    );
+  });
+  it("refuses a file that doesn't record what the send wrote, naming version history as its undo", () => {
+    const name = seededSnapshot(unwrittenColumn);
+    expect(() => readSnapshotFile(name)).toThrow(
+      "snapshot-seeded.json predates the snapshot's written values, so restore can't tell a later edit from the send's own; the spreadsheet's version history undoes that send.",
     );
   });
   it("reads back whole a file whose saved columns key their cells by row ID", () => {

@@ -1,7 +1,14 @@
 // `sheets-framework restore`: puts a send's snapshot back on the package's spreadsheet. See docs/how-it-runs/chore-dry-run.md.
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
-import type { SnapshotRestore } from "../src/nodeHost/SendSnapshotRestorer.ts";
-import type { ColumnLabel } from "../src/nodeHost/SendSnapshotRestorer/SnapshotColumnRestorer.ts";
+import { sharedRowIdText } from "../src/01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import type {
+  RestoreRefusal,
+  SnapshotRestore,
+} from "../src/nodeHost/SendSnapshotRestorer.ts";
+import type {
+  ChangedCell,
+  ColumnLabel,
+} from "../src/nodeHost/SendSnapshotRestorer/SnapshotColumnRestorer.ts";
 import { liveTransport } from "./nodeHost.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
@@ -10,8 +17,14 @@ import {
   snapshotTarget,
 } from "./SnapshotFolder.ts";
 
-const usage = `Usage: npm run restore -- <snapshot>
-  <snapshot>  the snapshot file a send's undo line names`;
+const leaveChangedFlag = "--leave-changed";
+
+const usage = `Usage: npm run restore -- <snapshot> [${leaveChangedFlag}]
+  <snapshot>        the snapshot file a send's undo line names
+  ${leaveChangedFlag}   restore every cell unchanged since the send and leave
+                    the changed ones as they are; without it, any cell
+                    changed since the send stops the restore, writing nothing.
+                    Rows it would write sharing a row ID stop it either way`;
 
 // A test's stand-in for Google.
 export interface RestoreStandIn {
@@ -21,16 +34,24 @@ export interface RestoreStandIn {
 interface RestoreRunnerProps {
   sheetsConfig: SheetsConfig;
   snapshotPath: string | undefined;
+  leaveChanged: boolean;
   transport: SheetsHttpTransport;
 }
 
 export class RestoreRunner {
   readonly sheetsConfig: SheetsConfig;
   readonly snapshotPath: string | undefined;
+  readonly leaveChanged: boolean;
   readonly transport: SheetsHttpTransport;
-  constructor({ sheetsConfig, snapshotPath, transport }: RestoreRunnerProps) {
+  constructor({
+    sheetsConfig,
+    snapshotPath,
+    leaveChanged,
+    transport,
+  }: RestoreRunnerProps) {
     this.sheetsConfig = sheetsConfig;
     this.snapshotPath = snapshotPath;
+    this.leaveChanged = leaveChanged;
     this.transport = transport;
   }
   static init(
@@ -41,6 +62,7 @@ export class RestoreRunner {
     return new RestoreRunner({
       sheetsConfig,
       snapshotPath: argv.find((arg) => !arg.startsWith("--")),
+      leaveChanged: argv.includes(leaveChangedFlag),
       transport: standIn?.transport ?? liveTransport(),
     });
   }
@@ -63,8 +85,13 @@ export class RestoreRunner {
       spreadsheetId: this.sheetsConfig.spreadsheetId,
       transport: this.transport,
       snapshot: file.snapshot,
-    }).restore();
-    console.log(restoreLines(restore).join("\n"));
+    }).restore({ leaveChanged: this.leaveChanged });
+    if (restore.kind === "restored") {
+      console.log(restoreLines(restore).join("\n"));
+      return;
+    }
+    console.log(refusalLines(restore).join("\n"));
+    process.exitCode = 1;
   }
   // A snapshot of another target's spreadsheet would land on the wrong one.
   _snapshotFile(path: string): SavedSnapshotFile {
@@ -83,6 +110,7 @@ function restoreLines({
   recreatedColumns,
   goneColumns,
   homelessRows,
+  leftCells,
 }: SnapshotRestore): string[] {
   return [
     ...section(
@@ -105,7 +133,35 @@ function restoreLines({
       "left to the spreadsheet's version history, with no row to land on:",
       homelessRows.map((row) => `  ${columnLabel(row)}, ${row.row}`),
     ),
+    ...section(
+      "left as it is, changed since the send:",
+      leftCells.map((cell) => `  ${changedCellLabel(cell)}`),
+    ),
   ];
+}
+
+function refusalLines(refusal: RestoreRefusal): string[] {
+  const stopped = "RESTORE STOPPED, nothing written";
+  if (refusal.kind === "sharedRowIds") {
+    return [
+      stopped,
+      "rows it would write share a row ID, so a value could land on the wrong row; keep each ID on one row and run it again:",
+      ...refusal.tables.flatMap(({ table, shared }) =>
+        shared.map(
+          (sharedRowId) => `  ${table}: ${sharedRowIdText(sharedRowId)}`,
+        ),
+      ),
+    ];
+  }
+  return [
+    stopped,
+    `changed since the send, so restoring would overwrite a later edit; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
+    ...refusal.cells.map((cell) => `  ${changedCellLabel(cell)}`),
+  ];
+}
+
+function changedCellLabel({ table, header, rowId }: ChangedCell): string {
+  return `${table} › ${header}, row ID ${rowId}`;
 }
 
 function columnLabel({ tabTitle, header }: ColumnLabel): string {
