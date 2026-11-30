@@ -61,6 +61,7 @@ export function columnValues(
 // A confirmed send over the fake, its run, and the restore its undo line names.
 export interface SentCase {
   fake: FakeSheetsService;
+  dryRun: ConfirmedSend["dryRun"];
   sent: ConfirmedSend["sent"];
   restore: ConfirmedSend["restore"];
 }
@@ -168,7 +169,7 @@ export async function overwritingSend(
   const fake = stubSheetsService({
     sheets: [{ ...sheet, rows: [...(sheet.rows ?? []), ...spareRows] }],
   });
-  const { sent, restore } = await confirmedSendOver({
+  const { dryRun, sent, restore } = await confirmedSendOver({
     sheetsConfig: choreSheetsConfig({
       name: "overwrite",
       source: overwriteChoreSource(tableCase, {
@@ -180,7 +181,7 @@ export async function overwritingSend(
     transport: fakeSheetsHttpTransport(fake),
     chore: "overwrite",
   });
-  return { fake, sent, restore };
+  return { fake, dryRun, sent, restore };
 }
 
 export function edit(fake: FakeSheetsService, requests: GoogleRequest[]): void {

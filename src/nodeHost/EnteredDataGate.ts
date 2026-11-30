@@ -18,16 +18,19 @@ import { SendCellWrites } from "./FlushClassifier/SendCellWrites.ts";
 import {
   type FlushSnapshotPlan,
   flushSnapshotPlan,
+  unrestorableItems,
 } from "./flushSnapshotPlan.ts";
 import type { HeldFlushes } from "./heldGroups.ts";
 import { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
 
-// Every flush's held items in flush order, a free flush's empty list included, and the token binding them to a target, which hashes only the flushes.
+// Every flush's held items in flush order, a free flush's empty list included, each flush's unrestorable ones, and the token binding those alone to a target.
 export interface HeldList extends HeldFlushes {
   token: string;
+  // The items this Phase's restore can't undo, which only --confirm sends; the rest send on a plain --send behind the snapshot.
+  unrestorableFlushes: HeldItem[][];
 }
 
-// The token a send was given, and the dry run's flushes loaded back from its held file; undefined flushes when that file was missing or unreadable.
+// The token a send was given, and the dry run's unrestorable items loaded back from its held file; undefined flushes when that file was missing or unreadable.
 // Unknown items, since the gate only hashes and compares them, so an edited file reads as mismatched.
 export interface ConfirmedList {
   token: string;
@@ -44,7 +47,7 @@ export interface EnteredDataGateProps {
   hash: (input: string) => string;
 }
 
-// ADR 0034: holds each flush the classifier holds until a hash-bound token covers it; the host withholds a dry run's flushes.
+// ADR 0034: holds each flush with an item restore can't undo until a hash-bound token covers those items; the host withholds a dry run's flushes.
 export class EnteredDataGate {
   private target: string;
   private confirmedList: ConfirmedList | undefined;
@@ -55,6 +58,7 @@ export class EnteredDataGate {
   private judgedReads: JudgedReads;
   private flushes: HeldItem[][];
   private versionHistoryItems: HeldItem[][];
+  private unrestorableFlushes: HeldItem[][];
   private landedFlushes: number;
   private latestSnapshotPlan: FlushSnapshotPlan;
   constructor(props: EnteredDataGateProps) {
@@ -68,6 +72,7 @@ export class EnteredDataGate {
     this.judgedReads = judgedReadsOf([], this.sendCellWrites);
     this.flushes = [];
     this.versionHistoryItems = [];
+    this.unrestorableFlushes = [];
     this.landedFlushes = 0;
     this.latestSnapshotPlan = {
       columns: [],
@@ -81,9 +86,10 @@ export class EnteredDataGate {
   }
   get heldList(): HeldList {
     return {
-      token: this._tokenFor(this.flushes),
+      token: this._tokenFor(this.unrestorableFlushes),
       flushes: this.flushes,
       versionHistoryItems: this.versionHistoryItems,
+      unrestorableFlushes: this.unrestorableFlushes,
     };
   }
   // What the send snapshot reads before the flush classify last judged goes out.
@@ -125,11 +131,15 @@ export class EnteredDataGate {
       items,
       landedEventCount,
     });
+    const { versionHistoryItems } = this.latestSnapshotPlan;
     this.flushes.push(items);
-    this.versionHistoryItems.push(this.latestSnapshotPlan.versionHistoryItems);
+    this.versionHistoryItems.push(versionHistoryItems);
+    this.unrestorableFlushes.push(
+      unrestorableItems({ items, versionHistoryItems }),
+    );
     return this;
   }
-  // Sends the flush classify last judged, once its held items are covered.
+  // Sends the flush classify last judged, once its unrestorable items are covered; its restorable ones go out behind the snapshot.
   flush(send: () => GoogleBatchUpdateResponse): GoogleBatchUpdateResponse {
     this._validateCovered();
     const response = send();
@@ -138,8 +148,8 @@ export class EnteredDataGate {
     return response;
   }
   private _validateCovered(): void {
-    const flushIndex = this.flushes.length - 1;
-    const items = this.flushes[flushIndex] ?? [];
+    const flushIndex = this.unrestorableFlushes.length - 1;
+    const items = this.unrestorableFlushes[flushIndex] ?? [];
     if (items.length === 0) return;
     if (this.confirmedList === undefined) {
       throw new HeldFlushRefusal({

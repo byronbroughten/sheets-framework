@@ -3,6 +3,7 @@ import type {
   HeldCellItem,
   HeldColumn,
   HeldItem,
+  RequestVerb,
 } from "./FlushClassifier/flushClassifierTypes.ts";
 import { isHeldCellItem } from "./heldGroups.ts";
 import type { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
@@ -30,6 +31,12 @@ export interface FlushSnapshotPlanProps {
   reads: ReadsBeforeFlush;
   items: HeldItem[];
   landedEventCount: number;
+}
+
+// A flush's held items, and the ones its plan leaves to version history.
+export interface PlannedItems {
+  items: HeldItem[];
+  versionHistoryItems: HeldItem[];
 }
 
 export function flushSnapshotPlan({
@@ -60,6 +67,27 @@ export function flushSnapshotPlan({
     versionHistoryItems,
     landedEventCount,
   };
+}
+
+// A column, Table or tab deletion, or a chore's row delete: restore isn't trusted to undo one yet, though the snapshot saves its cells.
+const deletingVerbs: ReadonlySet<RequestVerb> = new Set<RequestVerb>([
+  "deleteDimension",
+  "deleteRange",
+  "deleteSheet",
+  "deleteTable",
+]);
+
+// The held items the plan's restore can't undo, which need the --confirm token: every item it leaves to version history, and every cell a deletion reaches.
+export function unrestorableItems({
+  items,
+  versionHistoryItems,
+}: PlannedItems): HeldItem[] {
+  const versionHistory = new Set(versionHistoryItems);
+  return items.filter(
+    (item) =>
+      versionHistory.has(item) ||
+      (isHeldCellItem(item) && deletingVerbs.has(item.verb)),
+  );
 }
 
 export function columnKey({

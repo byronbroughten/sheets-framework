@@ -50,6 +50,27 @@ function deleteRow(rowIndex: number): GoogleRequest {
   };
 }
 
+describe("an overwriting chore's next step", () => {
+  it("is a plain --send when restore undoes every held cell", async () => {
+    const { fake, dryRun, sent } = await overwritingSend(withRowIds);
+
+    expect(dryRun.output).not.toContain("Token ");
+    expect(dryRun.output).toContain("Re-run with `-- --send` to apply.");
+    expect(sent.exitCode).toBeUndefined();
+    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
+      "Overwritten",
+      "Overwritten",
+    ]);
+  });
+
+  it("is --confirm with the token when the send leaves cells to version history", async () => {
+    const { dryRun } = await overwritingSend(withoutRowIds);
+
+    expect(dryRun.output).toContain("Token ");
+    expect(dryRun.output).not.toContain("Re-run with `-- --send` to apply.");
+  });
+});
+
 describe("restore of an overwriting send's snapshot", () => {
   it("puts each saved column back on its rows, matched by row ID", async () => {
     const { fake, restore } = await overwritingSend(withRowIds);

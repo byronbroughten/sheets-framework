@@ -12,6 +12,7 @@ import {
 } from "../src/05_Operators/syncCoordinatorTestSupport.ts";
 import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
 import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts";
+import { tokenOf } from "./runnerFixture.ts";
 import { readJson, snapshotFiles, snapshotsFolder } from "./snapshotFixture.ts";
 import {
   confirmedArgv,
@@ -151,6 +152,113 @@ describe("a sync whose deletion flush follows a non-empty flush", () => {
 
     expect(output).not.toContain("== Held");
     expect(output).not.toContain("Token ");
+  });
+});
+
+// The note formula overwrites one entered note, which restore undoes from the snapshot.
+const noteFormula = { optionalNote: { formula: '="computed"' } } as const;
+const noteOverwrite: HoldCase = {
+  alterations: { tables: { item: { columns: noteFormula } } },
+  seed: (count) =>
+    seedFixture({
+      item: {
+        bodyRows: [
+          { id: itemRowId, requiredCount: count, optionalNote: "kept" },
+        ],
+      },
+    }),
+  extra: [],
+};
+const noteOverwriteWithCountDeletion: HoldCase = {
+  ...noteOverwrite,
+  alterations: {
+    tables: { item: { columns: { ...noteFormula, ...countDeletion } } },
+  },
+};
+
+async function plainSend(holdCase: HoldCase, folderArgs: string[] = []) {
+  const fake = holdCase.seed(1);
+  const run = await runSyncOver({
+    sheetsConfig: syncSheetsConfig(holdCase.alterations),
+    transport: fakeSheetsHttpTransport(fake),
+    argv: ["--send", ...holdCase.extra, ...folderArgs],
+  });
+  return { ...run, fake };
+}
+
+describe("a sync holding only items restore undoes", () => {
+  it("names a plain --send as the next step, with no token", async () => {
+    const output = await dryRunOutput(noteOverwrite);
+
+    expect(output).toContain("== Held");
+    expect(output).not.toContain("Token ");
+    expect(output).toContain("npm run sync -- --send sends this plan.");
+  });
+
+  it("sends on a plain --send and keeps its snapshot", async () => {
+    const folder = snapshotsFolder();
+
+    const { output, exitCode, fake } = await plainSend(noteOverwrite, [
+      "--snapshots",
+      folder,
+    ]);
+
+    expect(exitCode, output).toBe(0);
+    expect(itemValues(fake)).not.toContain("kept");
+    expect(snapshotFiles(folder)).toHaveLength(1);
+  });
+});
+
+describe("a sync holding items of both tiers", () => {
+  it("refuses a plain --send at the deletion's flush, sending nothing from it on", async () => {
+    const { output, exitCode, fake } = await plainSend(
+      noteOverwriteWithCountDeletion,
+    );
+
+    expect(exitCode, output).toBe(1);
+    expect(output).toContain("STOPPED PARTWAY");
+    expect(itemValues(fake)).not.toContain("kept");
+    expect(itemValues(fake)).toContain(1);
+  });
+
+  it("gives the same token whatever the restorable items hold", async () => {
+    // One package for both, since the token binds the target.
+    const sheetsConfig = syncSheetsConfig(
+      noteOverwriteWithCountDeletion.alterations,
+    );
+    const otherNote = seedFixture({
+      item: {
+        bodyRows: [{ id: itemRowId, requiredCount: 1, optionalNote: "other" }],
+      },
+    });
+    const { output: kept } = await runSyncOver({
+      sheetsConfig,
+      transport: fakeSheetsHttpTransport(
+        noteOverwriteWithCountDeletion.seed(1),
+      ),
+      argv: [],
+    });
+    const { output: other } = await runSyncOver({
+      sheetsConfig,
+      transport: fakeSheetsHttpTransport(otherNote),
+      argv: [],
+    });
+
+    expect(kept).toContain('"kept"');
+    expect(other).toContain('"other"');
+    expect(tokenOf(kept)).toBeDefined();
+    expect(tokenOf(other)).toBe(tokenOf(kept));
+  });
+
+  it("sends both with the token, which covers only the unrestorable items", async () => {
+    const { output, exitCode, fake } = await confirmedSend(
+      noteOverwriteWithCountDeletion,
+      1,
+    );
+
+    expect(exitCode, output).toBe(0);
+    expect(itemValues(fake)).not.toContain("kept");
+    expect(itemValues(fake)).not.toContain(1);
   });
 });
 

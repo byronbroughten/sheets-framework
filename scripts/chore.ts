@@ -258,9 +258,9 @@ export class ChoreRunner {
   _planText({ summary }: Pick<NodeHost, "summary">): string {
     return this.isJson ? summary.json : summary.lines.join("\n");
   }
-  // A dry run that held items points at the held section's rerun instead, since a plain --send would be refused.
+  // A dry run holding an item restore can't undo points at the held section's --confirm rerun instead, since a plain --send would be refused.
   _nextStep(held: DryRunHeld | undefined): string {
-    if (this.isSending || held !== undefined) return "";
+    if (this.isSending || held?.block?.token !== undefined) return "";
     return " Re-run with `-- --send` to apply.";
   }
   async _reportRefusal(refusal: HeldFlushRefusal): Promise<void> {

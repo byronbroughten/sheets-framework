@@ -205,7 +205,7 @@ describe("SyncRunReport, case B: a held overwrite of typed notes", () => {
         '  opy-0007  "Paid by cheque #1182"  → formula',
         "  … and 40 more in notes, counted, not listed",
         "Full list, every cell with its value: .probe/sync-held.json",
-        "Token 7f3a9c: binds this target and exactly this list.",
+        "Token 7f3a9c: binds this target and exactly the held items restore can't undo.",
         "Rerun with --send --confirm 7f3a9c to send these.",
       ].join("\n"),
     );

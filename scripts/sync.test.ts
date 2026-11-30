@@ -340,9 +340,18 @@ describe("the held file", () => {
   function runner(argv: string[]): SyncRunner {
     return SyncRunner.init(heldSheetsConfig, argv);
   }
-  // The gate's held list, its snapshot plans leaving nothing to version history.
-  function heldList(token: string, held: HeldItem[][]): HeldList {
-    return { token, flushes: held, versionHistoryItems: held.map(() => []) };
+  // The gate's held list, its snapshot plans leaving nothing to version history; every item unrestorable unless the test names fewer.
+  function heldList(
+    token: string,
+    held: HeldItem[][],
+    unrestorableFlushes: HeldItem[][] = held,
+  ): HeldList {
+    return {
+      token,
+      flushes: held,
+      versionHistoryItems: held.map(() => []),
+      unrestorableFlushes,
+    };
   }
   const heldFilePath = runner([]).heldFile.path;
 
@@ -354,17 +363,34 @@ describe("the held file", () => {
     expect(heldFilePath).toBe(join(heldDir, ".probe", "sync-held.json"));
   });
 
-  it("gets every held item and its value from a dry run, with the token", async () => {
+  it("gets every held item and its value from a dry run, with the token and the unrestorable items it covers", async () => {
+    const unrestorable = [[], [enteredDataItem(0, "title")]];
     await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldList("7f3a9c", flushes),
+      heldList("7f3a9c", flushes, unrestorable),
     );
 
     expect(JSON.parse(readFileSync(heldFilePath, "utf8"))).toEqual({
       target: "dev",
       token: "7f3a9c",
-      flushes,
+      flushes: unrestorable,
+      heldFlushes: flushes,
     });
+  });
+
+  it("points a dry run holding only restorable items at a plain --send, with no token", async () => {
+    const result = await runner([])._withHeld(
+      { ...dryRunResult, outcome: { kind: "ready" } },
+      heldList("7f3a9c", flushes, [[], []]),
+    );
+
+    const text = SyncRunReport.init(result).text;
+    expect(text).toContain(
+      "== Held: 24 cells: 23 + 1, sent on --send behind the send snapshot ==",
+    );
+    expect(text).toContain("Rerun with --send to send these");
+    expect(text).toContain("-- --send sends this plan.");
+    expect(text).not.toContain("7f3a9c");
   });
 
   it("gives the dry run's report its held list, capped at 20 lines per column, and its path", async () => {
@@ -434,6 +460,7 @@ describe("the held file", () => {
       target: "dev",
       token: "7f3a9c",
       flushes,
+      heldFlushes: flushes,
     });
   });
 

@@ -204,10 +204,10 @@ function dryRunHeldText(snapshotCase: SnapshotCase): string {
 
 // A dry run for the token, then the send it covers, given the held list as the held file keeps it.
 function confirmedSend(snapshotCase: SnapshotCase) {
-  const { token, flushes } = dryRunHeldList(snapshotCase);
+  const { token, unrestorableFlushes } = dryRunHeldList(snapshotCase);
   const host = seedHost({
     isDryRun: false,
-    confirmedList: { token, flushes },
+    confirmedList: { token, flushes: unrestorableFlushes },
     snapshotCase,
   });
   runFlushes(host, snapshotCase);
@@ -598,21 +598,19 @@ describe("NodeHost.sendSnapshot", () => {
     });
 
     it("holds nothing from a flush refused before it was sent", () => {
-      const { token, flushes } = dryRunHeldList({
-        flushes: [[overwriteSprocket]],
-      });
       const snapshotCase = {
         flushes: [
           [overwriteSprocket],
           [
             noteSprocket,
             writeCell(widget.gid, 5, widgetCol("amount"), { numberValue: 1 }),
+            replaceSprocket,
           ],
         ],
       } satisfies SnapshotCase;
       const host = seedHost({
         isDryRun: false,
-        confirmedList: { token, flushes },
+        confirmedList: undefined,
         snapshotCase,
       });
 
@@ -998,18 +996,27 @@ describe("NodeHost.sendSnapshot", () => {
     expect(snapshot?.versionHistoryItems).toEqual([]);
   });
 
-  it("gives the same token whether or not the snapshot leaves the held cells to version history", () => {
-    const held = dryRunHeldList({ flushes: [[overwriteSprocket]] });
+  it("hashes the token over the unrestorable items only", () => {
+    const held = dryRunHeldList({
+      flushes: [[overwriteSprocket, replaceSprocket]],
+    });
+    const otherAmountHeld = dryRunHeldList({
+      flushes: [
+        [
+          writeCell(widget.gid, 4, widgetCol("amount"), { numberValue: 7 }),
+          replaceSprocket,
+        ],
+      ],
+    });
     const blankIdHeld = dryRunHeldList({
-      flushes: [[overwriteSprocket]],
+      flushes: [[overwriteSprocket, replaceSprocket]],
       blankColumnIds: ["amount"],
     });
 
+    expect(otherAmountHeld.flushes).not.toEqual(held.flushes);
+    expect(otherAmountHeld.token).toBe(held.token);
     expect(blankIdHeld.flushes).toEqual(held.flushes);
-    expect(blankIdHeld.versionHistoryItems).not.toEqual(
-      held.versionHistoryItems,
-    );
-    expect(blankIdHeld.token).toBe(held.token);
+    expect(blankIdHeld.token).not.toBe(held.token);
   });
 
   it("snapshots a forced send's traits though the send holds no cell", () => {

@@ -84,7 +84,7 @@ export interface ConfirmedSend {
   restore: (argv?: string[]) => Promise<CapturedRun>;
 }
 
-// A dry run for the token, the confirmed send it covers, which must print an undo line, then the restore that line names.
+// A dry run, the send its next step names, with the token only when it printed one, which must print an undo line, then the restore that line names.
 export async function confirmedSendOver({
   sheetsConfig,
   transport,
@@ -93,10 +93,11 @@ export async function confirmedSendOver({
   snapshotsFolder();
   const dryRun = await runChoreOver({ sheetsConfig, transport, argv: [chore] });
   const token = tokenOf(dryRun.output);
+  const confirm = token === undefined ? [] : ["--confirm", token];
   const sent = await runChoreOver({
     sheetsConfig,
     transport,
-    argv: [chore, "--send", "--confirm", `${token}`],
+    argv: [chore, "--send", ...confirm],
   });
   expect(sent.output, `${dryRun.output}\n---\n${sent.output}`).toMatch(
     /undo: /,

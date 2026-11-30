@@ -8,11 +8,11 @@ What a chore is, how one is written and where it lives: [Chores](../architecture
 sheets-framework chore                   # list the chores
 sheets-framework chore <name>            # dry run: read the sheet, print what it would write
 sheets-framework chore <name> --json     # the same, as raw request JSON
-sheets-framework chore <name> --send     # apply it
-sheets-framework chore <name> --send --confirm <token>   # apply it, held items included
+sheets-framework chore <name> --send     # apply it, held items restore undoes included
+sheets-framework chore <name> --send --confirm <token>   # apply it, held items restore can't undo included
 ```
 
-**A chore's `--send` is gated on entered data as `sync`'s is** ([sync's gate](./sync.md#syncs-entered-data-gate-and---confirm)): a flush that could lose entered data is held until `--confirm` gives the token its dry run printed. Its held list goes to the package's `.probe/chore-held.json`, and a held send prints `STOPPED` and the dry run to rerun, then exits 1.
+**A chore's `--send` is gated on entered data as `sync`'s is** ([sync's gate](./sync.md#syncs-entered-data-gate-and---confirm)): a held item `restore` undoes from the send snapshot sends on a plain `--send`, and a flush holding one it can't, such as a find-and-replace, a row delete or a cell the snapshot leaves to version history, is held until `--confirm` gives the token its dry run printed. The dry run's next step names a plain `--send` when nothing held is unrestorable, and the held section's `--confirm` rerun otherwise. Its held list goes to the package's `.probe/chore-held.json`, and a refused send prints `STOPPED` and the dry run to rerun, then exits 1.
 
 **A chore's send fills the blank row IDs of every API-access Table on the sheet in its first flush, ahead of the chore's own requests, and never writes over an ID** (`NodeHost` with `fillsBlankRowIds`, and `fillBlankRowIds` in `src/nodeHost/`). The IDs are minted from each Table's prefix, the fill's writes pass the gate as writes to blank cells, and later flushes fill nothing; a send that makes no flush fills nothing. A dry run reads the ID columns the fill would and writes no ID, since that read names a held row by its row ID, and the send's held list must match the dry run's. A Table missing from the tab, or missing its ID column, is skipped. Before that flush goes out it runs `sync`'s duplicate row ID check over the ID columns the fill read: where rows share an ID on a Table the flush writes to, it sends nothing, prints a `STOP` block naming the Table, each shared ID and its sheet rows, then exits 1. A request naming no tab, as an all-sheets find-and-replace, counts as writing to every Table.
 

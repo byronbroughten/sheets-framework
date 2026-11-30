@@ -31,8 +31,8 @@ import type { SheetsConfig } from "./sheetsConfig.ts";
 import { onlySnapshot, snapshotsFolder } from "./snapshotFixture.ts";
 import type { SnapshotFileWriter } from "./SnapshotFolder.ts";
 import {
-  confirmedArgv,
   forceNoteHeader,
+  heldSendArgv,
   itemWithRenamedNote,
   runSyncOver,
   syncRunner,
@@ -112,7 +112,7 @@ async function syncSend({
   const sheetsConfig = syncSheetsConfig(alterations);
   const { transport, requestUrls } = recordingTransport(fake);
   const argv = isHeld
-    ? await confirmedArgv({ sheetsConfig, transport }, forced)
+    ? await heldSendArgv({ sheetsConfig, transport }, forced)
     : ["--send", ...forced];
   const sent = await runSyncOver({
     sheetsConfig,

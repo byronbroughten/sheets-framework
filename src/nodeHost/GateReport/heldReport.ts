@@ -47,13 +47,28 @@ function heldBlockLines(block: HeldBlock): string[] {
   return section(heldTitle(block), [
     ...block.groups.flatMap(heldGroupLines),
     `Full list, every cell with its value: ${block.fullListPath}`,
-    `Token ${block.token}: binds this target and exactly this list.`,
-    `Rerun with --send --confirm ${block.token} to send these.`,
+    ...nextStepLines(block),
   ]);
 }
 
+// A plain --send when restore undoes every held item; otherwise the token, which covers only the items it can't.
+function nextStepLines({ token }: HeldBlock): string[] {
+  if (token === undefined) {
+    return [
+      "Rerun with --send to send these: restore undoes each from the send snapshot.",
+    ];
+  }
+  return [
+    `Token ${token}: binds this target and exactly the held items restore can't undo.`,
+    `Rerun with --send --confirm ${token} to send these.`,
+  ];
+}
+
 function heldTitle(block: HeldBlock): string {
-  const confirm = "sent only with --confirm";
+  const confirm =
+    block.token === undefined
+      ? "sent on --send behind the send snapshot"
+      : "sent only with --confirm";
   const cellCounts = block.groups.flatMap(({ cells }) =>
     cells === undefined ? [] : [cells],
   );

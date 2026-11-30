@@ -3,16 +3,17 @@ import type { SyncSubject } from "./syncRunResult.ts";
 
 // A dry run's held block and forced traits, sync's or a chore's.
 export interface DryRunHeld {
-  // Undefined when no flush held an item, so no --confirm is needed.
+  // Undefined when no flush held an item.
   block: HeldBlock | undefined;
   // What --force sends over the live value, which needs no --confirm; a chore forces none.
   forcedGroups: HeldGroup[];
 }
 
-// What the entered-data gate holds until --confirm names the token.
+// What the entered-data gate holds: restorable items send on a plain --send, the rest wait for --confirm to name the token.
 export interface HeldBlock {
   groups: HeldGroup[];
-  token: string;
+  // Undefined when restore undoes every held item, so no --confirm is needed.
+  token: string | undefined;
   fullListPath: string;
 }
 

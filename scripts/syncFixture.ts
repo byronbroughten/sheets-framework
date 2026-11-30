@@ -107,3 +107,14 @@ export async function confirmedArgv(
   expect(token, output).toBeDefined();
   return ["--send", "--confirm", `${token}`, ...extra];
 }
+
+// Runs the dry run, and returns the argv of a send its next step allows: the token only when it printed one.
+export async function heldSendArgv(
+  props: Omit<SyncRunProps, "argv">,
+  extra: string[] = [],
+): Promise<string[]> {
+  const { output } = await runSyncOver({ ...props, argv: extra });
+  const token = tokenOf(output);
+  if (token === undefined) return ["--send", ...extra];
+  return ["--send", "--confirm", token, ...extra];
+}

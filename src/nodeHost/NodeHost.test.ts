@@ -22,7 +22,7 @@ import {
   type FakeCell,
   type FakeCellValue,
 } from "../testSupport/fakeSheetsService.ts";
-import type { HeldList } from "./EnteredDataGate.ts";
+import type { ConfirmedList, HeldList } from "./EnteredDataGate.ts";
 import { NodeHost } from "./NodeHost.ts";
 
 type GoogleCellData = GoogleAppsScript.Sheets.Schema.CellData;
@@ -212,7 +212,7 @@ function gateTransport() {
 interface GatedHostCase {
   isDryRun: boolean;
   target?: string;
-  confirmedList?: HeldList;
+  confirmedList?: ConfirmedList;
   dropdownStyleReset?: DropdownStyleReset;
 }
 
@@ -318,8 +318,22 @@ const setPaymentsAmountType: GoogleRequest = {
   },
 };
 
-const replaceRent: GoogleRequest = {
-  findReplace: { find: "Rent", replacement: "Lease", allSheets: true },
+function replaceRentWith(replacement: string): GoogleRequest {
+  return { findReplace: { find: "Rent", replacement, allSheets: true } };
+}
+
+const replaceRent = replaceRentWith("Lease");
+
+// The rent row's entered amount goes with it; restore isn't trusted to undo a delete.
+const deleteRentRow: GoogleRequest = {
+  deleteDimension: {
+    range: {
+      sheetId: payments.gid,
+      dimension: "ROWS",
+      startIndex: payments.rentRow,
+      endIndex: payments.rentRow + 1,
+    },
+  },
 };
 
 function batchUpdatePosts(transport: ReturnType<typeof gateTransport>) {
@@ -338,6 +352,15 @@ function dryRunHeldList(flushes: GoogleRequest[][], target?: string): HeldList {
   readPayments(api);
   for (const requests of flushes) flushRequests(api, requests);
   return Val.assert(host.heldList, "heldList");
+}
+
+// The dry run's token and the unrestorable items it covers, as a send reads them back from the held file.
+function dryRunConfirmedList(
+  flushes: GoogleRequest[][],
+  target?: string,
+): ConfirmedList {
+  const { token, unrestorableFlushes } = dryRunHeldList(flushes, target);
+  return { token, flushes: unrestorableFlushes };
 }
 
 function sendFlushes({
@@ -455,16 +478,41 @@ describe("NodeHost with an entered-data gate", () => {
   });
 
   it("gives one token for one target and list, and another when either differs", () => {
-    const flushes = [[writeAmounts(payments.rentRow, [900])]];
+    const flushes = [[replaceRent]];
     const { token } = dryRunHeldList(flushes);
 
     expect(dryRunHeldList(flushes).token).toBe(token);
     expect(dryRunHeldList(flushes, "app:another-spreadsheet").token).not.toBe(
       token,
     );
+    expect(dryRunHeldList([[replaceRentWith("Hire")]]).token).not.toBe(token);
+  });
+
+  it("hashes the token over the unrestorable items only, so different restorable ones give the same token", () => {
+    const { token } = dryRunHeldList([
+      [writeAmounts(payments.rentRow, [900]), replaceRent],
+    ]);
+
     expect(
-      dryRunHeldList([[writeAmounts(payments.rentRow, [800])]]).token,
-    ).not.toBe(token);
+      dryRunHeldList([[writeAmounts(payments.rentRow, [800]), replaceRent]])
+        .token,
+    ).toBe(token);
+  });
+
+  it("sends a flush holding only items restore undoes with no token", () => {
+    const { refusal, posts } = sendFlushes({
+      flushes: [[writeAmounts(payments.rentRow, [900])]],
+    });
+
+    expect(refusal).toBeUndefined();
+    expect(posts).toHaveLength(1);
+  });
+
+  it("refuses a row delete without the token, though its column is one the snapshot saves", () => {
+    const { refusal, posts } = sendFlushes({ flushes: [[deleteRentRow]] });
+
+    expect(refusal).toMatchObject({ kind: "uncovered" });
+    expect(posts).toEqual([]);
   });
 
   it("sends a free flush with no token", () => {
@@ -476,7 +524,7 @@ describe("NodeHost with an entered-data gate", () => {
 
   it("refuses a held flush as uncovered when no token is given, and sends nothing", () => {
     const { refusal, posts } = sendFlushes({
-      flushes: [[writeAmounts(payments.rentRow, [900])]],
+      flushes: [[writeAmounts(payments.rentRow, [900]), replaceRent]],
     });
 
     expect(refusal).toBeInstanceOf(HeldFlushRefusal);
@@ -513,26 +561,28 @@ describe("NodeHost with an entered-data gate", () => {
     expect(posts).toHaveLength(1);
   });
 
-  it("sends a held flush the dry run's token and list cover", () => {
-    const flushes = [[appendRows], [writeAmounts(payments.rentRow, [900])]];
+  it("sends a flush holding both tiers with the token, which covers only the unrestorable items", () => {
+    const flushes = [
+      [appendRows],
+      [writeAmounts(payments.rentRow, [900]), replaceRent],
+    ];
 
-    const { refusal, posts } = sendFlushes({
-      flushes,
-      confirmedList: dryRunHeldList(flushes),
-    });
+    const confirmedList = dryRunConfirmedList(flushes);
+    const { refusal, posts } = sendFlushes({ flushes, confirmedList });
 
+    expect(confirmedList.flushes).toEqual([
+      [],
+      [expect.objectContaining({ kind: "findReplace" })],
+    ]);
     expect(refusal).toBeUndefined();
     expect(posts).toHaveLength(2);
   });
 
   it("refuses as mismatched when the list's entry for the flush differs from its items, counting the list's flushes", () => {
-    const covered = dryRunHeldList([
-      [writeAmounts(payments.rentRow, [900])],
-      [appendRows],
-    ]);
+    const covered = dryRunConfirmedList([[replaceRent], [appendRows]]);
 
     const { refusal, posts } = sendFlushes({
-      flushes: [[writeAmounts(payments.rentRow, [800])]],
+      flushes: [[replaceRentWith("Hire")]],
       confirmedList: covered,
     });
 
@@ -545,9 +595,12 @@ describe("NodeHost with an entered-data gate", () => {
   });
 
   it("refuses as mismatched when the list was edited after the token was made", () => {
-    const flushes = [[writeAmounts(payments.rentRow, [800])]];
-    const covered = dryRunHeldList([[writeAmounts(payments.rentRow, [900])]]);
-    const edited = { ...covered, flushes: dryRunHeldList(flushes).flushes };
+    const flushes = [[replaceRentWith("Hire")]];
+    const covered = dryRunConfirmedList([[replaceRent]]);
+    const edited = {
+      ...covered,
+      flushes: dryRunConfirmedList(flushes).flushes,
+    };
 
     const { refusal } = sendFlushes({ flushes, confirmedList: edited });
 
@@ -555,11 +608,11 @@ describe("NodeHost with an entered-data gate", () => {
   });
 
   it("refuses as mismatched when the token was made for another target", () => {
-    const flushes = [[writeAmounts(payments.rentRow, [900])]];
+    const flushes = [[replaceRent]];
 
     const { refusal } = sendFlushes({
       flushes,
-      confirmedList: dryRunHeldList(flushes, "app:another-spreadsheet"),
+      confirmedList: dryRunConfirmedList(flushes, "app:another-spreadsheet"),
     });
 
     expect(refusal).toMatchObject({ kind: "mismatched" });
@@ -567,11 +620,7 @@ describe("NodeHost with an entered-data gate", () => {
 
   it("refuses partway with the earlier flushes landed and counted", () => {
     const { refusal, posts } = sendFlushes({
-      flushes: [
-        [appendRows],
-        [appendRows],
-        [writeAmounts(payments.rentRow, [900])],
-      ],
+      flushes: [[appendRows], [appendRows], [replaceRent]],
     });
 
     expect(refusal).toMatchObject({ kind: "uncovered", landedFlushes: 2 });

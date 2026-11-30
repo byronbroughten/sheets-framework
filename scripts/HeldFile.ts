@@ -23,8 +23,12 @@ export type HeldFileCommand = keyof typeof heldFileNames;
 
 interface HeldFileContents {
   target: string;
-  token: string;
+  // Undefined when nothing held is unrestorable, so a plain --send sends it.
+  token: string | undefined;
+  // Each flush's unrestorable items, the ones the token covers and the gate compares.
   flushes: HeldItem[][];
+  // Every held item, restorable ones included, for the reader.
+  heldFlushes: HeldItem[][];
 }
 
 export interface DryRunHeldProps {
@@ -83,14 +87,23 @@ export class HeldFile {
     target,
     forcedTraits,
   }: DryRunHeldProps): Promise<DryRunHeld | undefined> {
-    const { token, flushes } = heldList;
+    const { flushes, unrestorableFlushes } = heldList;
     const isHolding = flushes.some((items) => items.length > 0);
     if (!isHolding && forcedTraits.length === 0) return undefined;
     const { heldGroups, forcedTraitGroups } =
       await import("../src/nodeHost/heldGroups.ts");
     let block: HeldBlock | undefined;
     if (isHolding) {
-      this._write({ target, token, flushes });
+      const isUnrestorable = unrestorableFlushes.some(
+        (items) => items.length > 0,
+      );
+      const token = isUnrestorable ? heldList.token : undefined;
+      this._write({
+        target,
+        token,
+        flushes: unrestorableFlushes,
+        heldFlushes: flushes,
+      });
       block = {
         groups: heldGroups(heldList),
         token,
