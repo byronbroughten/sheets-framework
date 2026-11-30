@@ -305,7 +305,7 @@ function tabPropertiesRequest({
   };
 }
 
-function columnPropertiesRequest(
+export function columnPropertiesRequest(
   tableId: string,
   columnProperties: TableColumnPropertiesAdd[] | TableColumnPropertiesUpdate[],
 ): ModeledRequest {

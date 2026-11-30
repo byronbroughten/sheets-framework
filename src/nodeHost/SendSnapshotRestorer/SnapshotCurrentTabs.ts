@@ -15,6 +15,7 @@ import {
   type SnapshotColumn,
   topDataRowIndexOf,
 } from "../SendSnapshotTaker.ts";
+import { columnTypesWrite } from "./columnTypesWrite.ts";
 import { SnapshotColumnRecreator } from "./SnapshotColumnRecreator.ts";
 import {
   type CurrentTab,
@@ -140,6 +141,25 @@ export class SnapshotCurrentTabs {
     const standing = this._standingColumn(trait);
     if (standing === undefined) return undefined;
     return SnapshotTraitRestorer.init({ trait, ...standing });
+  }
+  // One column-properties update per Table with a restored column type, naming a header restored beside it.
+  columnTypesWrites(restored: SnapshotTrait[]): GoogleRequest[] {
+    const tableIds = new Set(
+      restored.flatMap(({ trait, tableId }) =>
+        trait === "columnType" ? [tableId] : [],
+      ),
+    );
+    return [...tableIds].flatMap((tableId) => {
+      const standing = restored.flatMap((trait) => {
+        if (trait.tableId !== tableId) return [];
+        const column = this._standingColumn(trait);
+        return column === undefined ? [] : [{ trait, ...column }];
+      });
+      const [first] = standing;
+      if (first === undefined) return [];
+      const { tab, table } = first;
+      return [columnTypesWrite({ tab, table, restored: standing })];
+    });
   }
   // Undefined where the column's tab, its Table or the column itself is gone.
   private _standingColumn(

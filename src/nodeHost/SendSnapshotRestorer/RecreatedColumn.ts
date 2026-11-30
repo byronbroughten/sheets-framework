@@ -105,7 +105,7 @@ export class RecreatedColumn {
   private _tablesAfter(tables: TabTable[]): TabTable[] {
     const { startRowIndex, endRowIndex, colIndex } = this.band;
     return tables.map((table) => {
-      if (table === this.table) return { ...table, range: this._widenedRange };
+      if (table === this.table) return this._widenedTable;
       const { range } = table;
       const isShifted =
         range.startColumnIndex >= colIndex &&
@@ -121,6 +121,20 @@ export class RecreatedColumn {
         },
       };
     });
+  }
+  // The recreated column gets no properties of its own; those at or right of it shift one column right.
+  private get _widenedTable(): TabTable {
+    const range = this._widenedRange;
+    const insertedIndex = this.band.colIndex - range.startColumnIndex;
+    return {
+      ...this.table,
+      range,
+      columnProperties: this.table.columnProperties.map((column) =>
+        column.columnIndex < insertedIndex
+          ? column
+          : { ...column, columnIndex: column.columnIndex + 1 },
+      ),
+    };
   }
   // The band's rows shifted one column right from the column, which then holds its saved head rows.
   private _columnsAfter(columns: SheetValue[][]): SheetValue[][] {

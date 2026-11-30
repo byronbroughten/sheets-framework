@@ -4,6 +4,7 @@ import "../dev/installDevConfigs.ts";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { Val } from "@byronbroughten/utils/val";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PendingAlterations } from "../src/01_SpreadsheetSchema/configReaders/intendedState.ts";
@@ -360,6 +361,241 @@ describe("restore when a header changed since the send", () => {
     expect(headerOf(fake, countColIndex)).toBe(
       itemColumns.requiredCount.header,
     );
+  });
+});
+
+// Item's first column, left of the count, so its return shifts every other column.
+const shiftingColIndex = 0;
+const shiftingColumn = Val.assert(
+  Object.keys(itemColumns)[shiftingColIndex],
+  "Item's first column",
+);
+
+// Item's column types as the previous configs record them, so only an alteration changes one.
+const recordedTypes: Record<number, string> = Object.fromEntries(
+  Object.keys(itemColumns).map((_, colIndex) => [
+    colIndex,
+    colIndex === countColIndex ? "DOUBLE" : "TEXT",
+  ]),
+);
+const countBefore = { type: "DOUBLE", rule: null };
+const countAfter = {
+  type: "CURRENCY",
+  rule: { condition: "NUMBER_GREATER", values: ["0"] },
+};
+const countRetype: PendingAlterations = {
+  tables: { item: { columns: { requiredCount: { columnType: countAfter } } } },
+};
+const countRecord = {
+  trait: "columnType",
+  table: "Item",
+  columnId: itemColumns.requiredCount.columnId,
+  before: countBefore,
+  after: countAfter,
+};
+const countTypeLabel = `Item › ${itemColumns.requiredCount.header}, column type and rule`;
+
+function typedItem(): FakeSheetsService {
+  return seedFixture({
+    item: {
+      bodyRows: bodyRowsWithNote,
+      columnTypes: recordedTypes,
+    },
+  });
+}
+
+type ColumnProperties = GoogleAppsScript.Sheets.Schema.TableColumnProperties;
+
+function itemColumnProperties(fake: FakeSheetsService): ColumnProperties[] {
+  return structuredClone(
+    fake.grid.sheet(itemGid).tables[0]?.columnProperties ?? [],
+  );
+}
+
+// A person's later retype of the count column, as Sheets' column menu sends it.
+function retypeCount(fake: FakeSheetsService, columnType: string): void {
+  const columnProperties = itemColumnProperties(fake).map((column) =>
+    (column.columnIndex ?? 0) === countColIndex
+      ? { ...column, columnType, dataValidationRule: undefined }
+      : column,
+  );
+  edit(fake, [
+    {
+      updateTable: {
+        table: { tableId: "item", columnProperties },
+        fields: "columnProperties",
+      },
+    },
+  ]);
+}
+
+describe("restore of a sync send's column type change", () => {
+  it("puts back the type and rule the snapshot file recorded, every other column keeping its own", async () => {
+    const fake = typedItem();
+    const columnsBefore = itemColumnProperties(fake);
+    const { folder, restore } = await syncSend({
+      alterations: countRetype,
+      isHeld: true,
+      fake,
+    });
+    expect(itemColumnProperties(fake)[countColIndex]).toMatchObject({
+      columnType: "CURRENCY",
+      dataValidationRule: { condition: { type: "NUMBER_GREATER" } },
+    });
+    expect(savedTraits(folder)).toEqual([
+      {
+        ...countRecord,
+        sheetGid: itemGid,
+        tabTitle: "Item",
+        tableId: "item",
+        header: itemColumns.requiredCount.header,
+        columnIdRowIndex: 0,
+      },
+    ]);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemColumnProperties(fake)).toEqual(columnsBefore);
+    expect(output).toContain(`restored:\n  ${countTypeLabel}`);
+  });
+
+  it("names the column by a header restored in the same Table", async () => {
+    const fake = typedItem();
+    const columnsBefore = itemColumnProperties(fake);
+    const { before, restore } = await syncSend({
+      alterations: {
+        tables: {
+          item: {
+            columns: {
+              optionalNote: { header: "Mine" },
+              requiredCount: { columnType: countAfter },
+            },
+          },
+        },
+      },
+      isHeld: true,
+      fake,
+    });
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemColumnProperties(fake)).toEqual(columnsBefore);
+    expect(itemGrid(fake)).toEqual(before);
+  });
+
+  it("writes nothing over a type changed since the send, naming it in the refusal beside a changed header", async () => {
+    const fake = typedItem();
+    const { restore } = await syncSend({
+      alterations: {
+        tables: {
+          item: {
+            columns: {
+              optionalNote: { header: "Mine" },
+              requiredCount: { columnType: countAfter },
+            },
+          },
+        },
+      },
+      isHeld: true,
+      fake,
+    });
+    retypeCount(fake, "DATE");
+    typeInCell(fake, {
+      rowIndex: headerRowIndex,
+      colIndex: noteColIndex,
+      text: "Later",
+    });
+    const left = itemColumnProperties(fake);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(refused);
+    expect(output).toContain(countTypeLabel);
+    expect(output).toContain(`Item › ${noteRecord.before}, header`);
+    expect(itemColumnProperties(fake)).toEqual(left);
+  });
+
+  it("leaves and names it with --leave-changed, restoring the header", async () => {
+    const fake = typedItem();
+    const { restore } = await syncSend({
+      alterations: {
+        tables: {
+          item: {
+            columns: {
+              optionalNote: { header: "Mine" },
+              requiredCount: { columnType: countAfter },
+            },
+          },
+        },
+      },
+      isHeld: true,
+      fake,
+    });
+    retypeCount(fake, "DATE");
+
+    const { output, exitCode } = await restore(["--leave-changed"]);
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemColumnProperties(fake)[countColIndex]).toMatchObject({
+      columnType: "DATE",
+    });
+    expect(headerOf(fake, noteColIndex)).toBe(noteRecord.before);
+    expect(output).toContain(`${leftSection}\n  ${countTypeLabel}`);
+  });
+
+  it("keeps each standing column's type where a column the send deleted comes back beside it", async () => {
+    const fake = typedItem();
+    const columnsBefore = itemColumnProperties(fake);
+    const { restore } = await syncSend({
+      alterations: {
+        tables: {
+          item: {
+            columns: {
+              requiredCount: { columnType: countAfter },
+              [shiftingColumn]: { deleted: true },
+            },
+          },
+        },
+      },
+      isHeld: true,
+      fake,
+    });
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    const standing = (columns: ColumnProperties[]): ColumnProperties[] =>
+      columns.filter((_, colIndex) => colIndex !== shiftingColIndex);
+    expect(standing(itemColumnProperties(fake))).toEqual(
+      standing(columnsBefore),
+    );
+  });
+
+  it("writes nothing over a type already back as it was", async () => {
+    const fake = typedItem();
+    const columnsBefore = itemColumnProperties(fake);
+    const { restore } = await syncSend({
+      alterations: countRetype,
+      isHeld: true,
+      fake,
+    });
+    edit(fake, [
+      {
+        updateTable: {
+          table: { tableId: "item", columnProperties: columnsBefore },
+          fields: "columnProperties",
+        },
+      },
+    ]);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemColumnProperties(fake)).toEqual(columnsBefore);
+    expect(output).not.toContain(countTypeLabel);
   });
 });
 

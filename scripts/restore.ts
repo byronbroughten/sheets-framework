@@ -181,8 +181,13 @@ function changedCellLabel(cell: ChangedCell): string {
   return `${tableColumnLabel(cell)}, row ID ${cell.rowId}`;
 }
 
+const traitNames: Record<SnapshotTrait["trait"], string> = {
+  header: "header",
+  columnType: "column type and rule",
+};
+
 function traitLabel(trait: SnapshotTrait): string {
-  return `${tableColumnLabel(trait)}, ${trait.trait}`;
+  return `${tableColumnLabel(trait)}, ${traitNames[trait.trait]}`;
 }
 
 function tableColumnLabel({
