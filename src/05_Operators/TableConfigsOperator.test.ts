@@ -118,16 +118,16 @@ describe("TableConfigsOperator.newTableConfigs Table identity and position", () 
   });
 
   it.each([
-    { headers: ["Name"], hasIdColumn: true, hasNameColumn: true },
-    { headers: ["ID", "Name"], hasIdColumn: true, hasNameColumn: true },
-    { headers: ["ID", "Title"], hasIdColumn: true, hasNameColumn: false },
+    { headers: ["Name"], hasNameColumn: true },
+    { headers: ["ID", "Name"], hasNameColumn: true },
+    { headers: ["ID", "Title"], hasNameColumn: false },
   ])(
-    "emits has-ID $hasIdColumn and has-name $hasNameColumn for header row $headers, on a Table the previous configs give an ID column",
-    ({ headers, hasIdColumn, hasNameColumn }) => {
+    "emits has-ID true and has-name $hasNameColumn for header row $headers, on a Table the previous configs give an ID column",
+    ({ headers, hasNameColumn }) => {
       stubTables({ widget: { name: "Widget", columnIds: [], headers } });
 
       expect(syncedOperator().newTableConfigs().widget).toMatchObject({
-        hasIdColumn,
+        hasIdColumn: true,
         hasNameColumn,
       });
     },

@@ -1,10 +1,12 @@
 import { type SubType } from "@byronbroughten/utils/obj";
 
+import { columnConfigsByName } from "../01_SpreadsheetSchema/configReaders/columnConfigsTypes.ts";
 import {
   configTableNames,
   type TableConfigs,
   tableConfigsByName,
 } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 
 export type SheetNameWithIdColumn = keyof SubType<
   TableConfigs,
@@ -34,8 +36,13 @@ export function isInTnGroup<GN extends TnGroupName>(
   return tableConfigsByName()[sn]?.[groupName] === true;
 }
 
+// A deleted ID column keeps hasIdColumn until sync adds it back, so its column config is checked too.
 export function tableNamesWithIdColumn(): SheetNameWithIdColumn[] {
-  return configTableNames().filter((tableName) =>
-    isInTnGroup("hasIdColumn", tableName),
-  );
+  return configTableNames()
+    .filter((tableName) => isInTnGroup("hasIdColumn", tableName))
+    .filter(
+      (tableName) =>
+        columnConfigsByName()[tableName]?.[tableLayout.idColumnName] !==
+        undefined,
+    );
 }

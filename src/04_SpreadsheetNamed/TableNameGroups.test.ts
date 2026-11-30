@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { installedConfigs } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
 import type { TableNameSimple } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
 import { assertType, type IsExactly } from "../testSupport/typeAssertions.ts";
 import {
@@ -7,6 +8,7 @@ import {
   type SheetNameWithIdAndNameColumn,
   type SheetNameWithIdColumn,
   type SheetNameWithNameColumn,
+  tableNamesWithIdColumn,
 } from "./TableNameGroups.ts";
 
 describe("SheetNameWithIdColumn", () => {
@@ -22,6 +24,21 @@ describe("SheetNameWithIdColumn", () => {
   it("agrees at runtime with the type it is derived from", () => {
     expect(isInTnGroup("hasIdColumn", "item")).toBe(true);
     expect(isInTnGroup("hasIdColumn", "log")).toBe(false);
+  });
+});
+
+describe("tableNamesWithIdColumn", () => {
+  it("leaves out a Table whose deleted ID column sync hasn't added back", () => {
+    const { columnConfigs } = installedConfigs();
+    const { id: _id, ...withoutId } = columnConfigs.item;
+    expect(tableNamesWithIdColumn()).toContain("item");
+
+    const itemSpy = vi
+      .spyOn(columnConfigs, "item", "get")
+      .mockReturnValue(withoutId as typeof columnConfigs.item);
+
+    expect(tableNamesWithIdColumn()).not.toContain("item");
+    itemSpy.mockRestore();
   });
 });
 

@@ -97,11 +97,9 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     grants,
     revokedTableIds,
   }: ApiAccessChanges): IdColumnInsert[] {
-    const { raw } = this.ss;
     const kept = this._keptApiAccessTables(revokedTableIds);
     return [...kept, ...this._fetchedGrants(grants)].filter(
-      ({ tableId }) =>
-        !raw.table(tableId).headRow("header").hasValue(this.schema.idHeader),
+      ({ tableId }) => !this.tableConfigOperator.hasLiveIdHeader(tableId),
     );
   }
   // Read before the access changes are recorded, so these are the previous configs' Tables; the live read fetched their head rows.
@@ -200,16 +198,17 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       return [{ ...idColumn, rowIndexes }];
     });
   }
-  // A Table whose ID column is missing is filled by its insert instead.
+  // Prefixes from the new configs, whose name and prefix checks stop a clashing grant before the flush.
   private _freshIdColumns(): (IdColumn & { idPrefix: string })[] {
-    const { raw } = this.ss;
-    return Object.entries(this.tableConfigOperator.newTableConfigs()).flatMap(
-      ([tableKey, { tableId, idPrefix }]) => {
-        const idColumn = idColumnOf(raw.table(tableId), tableKey);
-        if (idColumn === undefined) return [];
-        return [{ ...idColumn, idPrefix }];
-      },
-    );
+    const tableConfigs = this.tableConfigOperator.newTableConfigs();
+    return this._liveIdColumns().map((idColumn) => {
+      const { tableKey } = idColumn;
+      const { idPrefix } = Val.assert(
+        tableConfigs[tableKey],
+        `the new configs' Table ${tableKey}`,
+      );
+      return { ...idColumn, idPrefix };
+    });
   }
   private _columnsLackingCheckbox(): IdColumn[] {
     return this._liveIdColumns().filter(

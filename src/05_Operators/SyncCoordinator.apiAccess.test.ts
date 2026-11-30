@@ -65,6 +65,38 @@ describe("SyncCoordinator.run API access", () => {
     return map;
   }
 
+  function tableRow(
+    grid: FakeSheetsService["grid"],
+    { sheetGid, sheetRowIndex }: { sheetGid: number; sheetRowIndex: number },
+  ): unknown[] {
+    return (grid.sheet(sheetGid).values()[sheetRowIndex] ?? []).slice(
+      expectedSheetLayout.startTableColIndex,
+    );
+  }
+
+  interface IdColumnSecond {
+    sheetGid: number;
+    idPrefix: string;
+    headers: readonly string[]; // The Table's other columns.
+  }
+
+  function expectIdHeadRowsSecond(
+    grid: FakeSheetsService["grid"],
+    { sheetGid, idPrefix, headers }: IdColumnSecond,
+  ): void {
+    const { tableHeaderRowIndex, colIdRowIndex, actionRowIndex } =
+      expectedSheetLayout;
+    const [headerRow, columnIdRow, actionRow] = [
+      tableHeaderRowIndex,
+      colIdRowIndex,
+      actionRowIndex,
+    ].map((sheetRowIndex) => tableRow(grid, { sheetGid, sheetRowIndex }));
+    const [first, ...rest] = headers;
+    expect(headerRow).toEqual([first, "ID", ...rest]);
+    expect(columnIdRow?.[1]).toMatch(new RegExp(`^c:${idPrefix}:`));
+    expect(actionRow?.[1]).toBe(false);
+  }
+
   function runNotes({ isSending, alterations = {} }: RunOptions): SyncRun {
     return SyncCoordinator.init().run({
       isSending,
@@ -285,9 +317,7 @@ describe("SyncCoordinator.run API access", () => {
       grid: FakeSheetsService["grid"],
       sheetRowIndex: number,
     ): unknown[] {
-      return (grid.sheet(notesGid).values()[sheetRowIndex] ?? []).slice(
-        expectedSheetLayout.startTableColIndex,
-      );
+      return tableRow(grid, { sheetGid: notesGid, sheetRowIndex });
     }
 
     function notesBody(grid: FakeSheetsService["grid"]): unknown[][] {
@@ -300,16 +330,11 @@ describe("SyncCoordinator.run API access", () => {
       grid: FakeSheetsService["grid"],
       headers: readonly string[],
     ): void {
-      const [first, ...rest] = headers;
-      expect(notesRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
-        first,
-        "ID",
-        ...rest,
-      ]);
-      expect(notesRow(grid, expectedSheetLayout.colIdRowIndex)[1]).toMatch(
-        /^c:dnt:/,
-      );
-      expect(notesRow(grid, expectedSheetLayout.actionRowIndex)[1]).toBe(false);
+      expectIdHeadRowsSecond(grid, {
+        sheetGid: notesGid,
+        idPrefix: "dnt",
+        headers,
+      });
       notesBody(grid).forEach((row, rowIndex) => {
         expect(row[1]).toMatch(/^r:dnt:/);
         const otherCells = [row[0], ...row.slice(2)];
@@ -452,15 +477,6 @@ describe("SyncCoordinator.run API access", () => {
       });
     }
 
-    function logRow(
-      grid: FakeSheetsService["grid"],
-      sheetRowIndex: number,
-    ): unknown[] {
-      return (grid.sheet(logGid).values()[sheetRowIndex] ?? []).slice(
-        expectedSheetLayout.startTableColIndex,
-      );
-    }
-
     it("inserts a filled ID column second on a send with no alterations, and the configs take it, leaving a Table without API access as it is", () => {
       const { grid } = seedFixture({
         extraSheets: [logSheet("=1"), notesSheet()],
@@ -469,19 +485,16 @@ describe("SyncCoordinator.run API access", () => {
 
       const { result, files } = runLog(true);
 
-      const [first, ...rest] = logHeaders;
-      expect(logRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
-        first,
-        "ID",
-        ...rest,
-      ]);
-      expect(logRow(grid, expectedSheetLayout.colIdRowIndex)[1]).toMatch(
-        new RegExp(`^c:${logIdPrefix}:`),
-      );
-      expect(logRow(grid, expectedSheetLayout.actionRowIndex)[1]).toBe(false);
-      expect(logRow(grid, expectedSheetLayout.topDataRowIndex)[1]).toMatch(
-        new RegExp(`^r:${logIdPrefix}:`),
-      );
+      expectIdHeadRowsSecond(grid, {
+        sheetGid: logGid,
+        idPrefix: logIdPrefix,
+        headers: logHeaders,
+      });
+      const topRow = tableRow(grid, {
+        sheetGid: logGid,
+        sheetRowIndex: expectedSheetLayout.topDataRowIndex,
+      });
+      expect(topRow[1]).toMatch(new RegExp(`^r:${logIdPrefix}:`));
       expect(grid.sheet(notesGid).values()).toEqual(notesBefore);
       expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
         /"log": \{[^}]*"hasIdColumn": true/,
@@ -508,31 +521,17 @@ describe("SyncCoordinator.run API access", () => {
   });
 
   describe("an API-access Table whose ID column a person deleted", () => {
-    const keptColumnNames = Object.keys(itemColumns).filter(
-      (columnName) => columnName !== "id",
-    );
-    const keptHeaders = Object.entries(itemColumns).flatMap(
-      ([columnName, { header }]) => (columnName === "id" ? [] : [header]),
-    );
+    const { id: _id, ...keptColumns } = itemColumns;
     const idColumnGone = { kind: "idColumnGone", table: "item" };
 
     function seedWithoutIdColumn(): FakeSheetsService {
       return seedFixture({
         item: {
-          columnNames: keptColumnNames,
+          columnNames: Object.keys(keptColumns),
           bodyRows: [{ optionalNote: "first" }, { optionalNote: "second" }],
           actionRowCells: {},
         },
       });
-    }
-
-    function itemRow(
-      grid: FakeSheetsService["grid"],
-      sheetRowIndex: number,
-    ): unknown[] {
-      return (grid.sheet(itemGid).values()[sheetRowIndex] ?? []).slice(
-        expectedSheetLayout.startTableColIndex,
-      );
     }
 
     it("adds a filled ID column back second on a send, and reports the old row IDs gone", () => {
@@ -540,19 +539,17 @@ describe("SyncCoordinator.run API access", () => {
 
       const { result, files } = runItem({ isSending: true });
 
-      const [first, ...rest] = keptHeaders;
-      expect(itemRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
-        first,
-        "ID",
-        ...rest,
-      ]);
-      expect(itemRow(grid, expectedSheetLayout.colIdRowIndex)[1]).toMatch(
-        /^c:itm:/,
-      );
-      expect(itemRow(grid, expectedSheetLayout.actionRowIndex)[1]).toBe(false);
+      expectIdHeadRowsSecond(grid, {
+        sheetGid: itemGid,
+        idPrefix: "itm",
+        headers: Object.values(keptColumns).map(({ header }) => header),
+      });
       const rowIds = [0, 1].map(
         (rowIndex) =>
-          itemRow(grid, expectedSheetLayout.topDataRowIndex + rowIndex)[1],
+          tableRow(grid, {
+            sheetGid: itemGid,
+            sheetRowIndex: expectedSheetLayout.topDataRowIndex + rowIndex,
+          })[1],
       );
       expect(rowIds).toEqual([
         expect.stringMatching(/^r:itm:/),
@@ -594,6 +591,20 @@ describe("SyncCoordinator.run API access", () => {
       expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
         /"item": \{[^}]*"hasIdColumn": true/,
       );
+    });
+
+    it("gives the notice on a send after a bare run dropped the column from the configs", () => {
+      vi.spyOn(columnConfigs, "item", "get").mockReturnValue(
+        keptColumns as typeof itemColumns,
+      );
+      seedWithoutIdColumn();
+
+      const { result } = runItem({ isSending: true });
+
+      expect(result).toMatchObject({
+        outcome: { kind: "sent" },
+        notices: [idColumnGone],
+      });
     });
 
     it("gives no notice when the ID column is still there under another header", () => {

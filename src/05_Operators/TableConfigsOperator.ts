@@ -347,33 +347,37 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
         );
       }
       const idPrefix = idPrefixesByTableId.assertIdPrefix(tableId);
-      const headerRow = table.headRow("header");
       tableConfigs[tableKey] = {
         tableId,
         tableName,
         sheetGid: table.sheetGid,
         idPrefix,
         hasIdColumn:
-          headerRow.hasValue(this.schema.idHeader) ||
-          this.idColumnIsGone(tableId),
-        hasNameColumn: headerRow.hasValue(this.schema.nameHeader),
+          this.hasLiveIdHeader(tableId) || this.idColumnIsGone(tableId),
+        hasNameColumn: table.headRow("header").hasValue(this.schema.nameHeader),
       };
       idPrefixLabels.push({ label: tableName, idPrefix });
     });
     idPrefixes.assertUnique(idPrefixLabels);
     return tableConfigs;
   }
+  hasLiveIdHeader(tableId: string): boolean {
+    return this.ss.raw
+      .table(tableId)
+      .headRow("header")
+      .hasValue(this.schema.idHeader);
+  }
   // A column the configs still hold an ID for is there under another header; one a bare run dropped from them has none.
   idColumnIsGone(tableId: string): boolean {
     const previous = tableConfigsByTableId().get(tableId);
     if (previous?.hasIdColumn !== true) return false;
-    const table = this.ss.raw.table(tableId);
-    if (table.headRow("header").hasValue(this.schema.idHeader)) return false;
+    if (this.hasLiveIdHeader(tableId)) return false;
     const columnId =
       columnConfigsByName()[previous.tableKey]?.[tableLayout.idColumnName]
         ?.columnId;
     return (
-      columnId === undefined || !table.columnResolver.hasColumnId(columnId)
+      columnId === undefined ||
+      !this.ss.raw.table(tableId).columnResolver.hasColumnId(columnId)
     );
   }
   private _apiAccessTables(): TableRaw[] {
