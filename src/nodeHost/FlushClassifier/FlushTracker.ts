@@ -43,6 +43,15 @@ export class FlushTracker {
     this.hasShiftedCells = false;
     this.hasUntoldChanges = false;
   }
+  // The grid as the requests so far left it, which later requests leave as it is; it records no writes.
+  copy(): FlushTracker {
+    const copy = new FlushTracker(this.gridSizes);
+    copy.layers = [...this.layers];
+    copy.addedTableIds = new Set(this.addedTableIds);
+    copy.hasShiftedCells = this.hasShiftedCells;
+    copy.hasUntoldChanges = this.hasUntoldChanges;
+    return copy;
+  }
   resolve(cell: GridCell): CellOrigin {
     const back = backThrough(this.layers, cell);
     return "kind" in back ? back : { kind: "read", cell: back };

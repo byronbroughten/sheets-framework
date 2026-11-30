@@ -4,8 +4,8 @@ import type {
   HeldColumn,
   HeldItem,
 } from "./FlushClassifier/flushClassifierTypes.ts";
-import type { RunReads } from "./FlushClassifier/RunReads.ts";
 import { isHeldCellItem } from "./heldGroups.ts";
+import type { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
 
 // A held column on a Table with an ID column, so a snapshot can key its cells by row ID.
 export interface KeyableColumn extends HeldColumn {
@@ -17,21 +17,20 @@ export interface PlannedColumn {
   items: HeldCellItem[];
 }
 
-// What a send snapshot reads before one flush goes out: each held column, and the held items it can't hold.
+// What a send snapshot saves before one flush goes out: each held column where it stands then, the reads its cells come from, and the held items it can't hold.
 export interface FlushSnapshotPlan {
   columns: PlannedColumn[];
+  reads: ReadsBeforeFlush;
   versionHistoryItems: HeldItem[];
   // How many recorded events had landed before the flush.
   landedEventCount: number;
 }
 
 export interface FlushSnapshotPlanProps {
-  reads: RunReads;
+  reads: ReadsBeforeFlush;
   items: HeldItem[];
   // Forced traits name no cell; the first flush's plan names them once for the send.
   forcedTraits: ForcedTrait[];
-  // An earlier flush judged against the same reads shifted cells, so a read column's index may name another live column: every held cell goes to version history.
-  hasShiftedCells: boolean;
   landedEventCount: number;
 }
 
@@ -39,7 +38,6 @@ export function flushSnapshotPlan({
   reads,
   items,
   forcedTraits,
-  hasShiftedCells,
   landedEventCount,
 }: FlushSnapshotPlanProps): FlushSnapshotPlan {
   const columns = new Map<string, PlannedColumn>();
@@ -52,9 +50,8 @@ export function flushSnapshotPlan({
       versionHistoryItems.push(item);
       continue;
     }
-    const column = hasShiftedCells ? undefined : reads.heldColumn(item.cell);
-    // A snapshot keys each cell by row ID, so a Table with no ID column has no row to key it by.
-    if (column === undefined || !isKeyable(column)) {
+    const column = keyableColumnAtFlush(reads, item);
+    if (column === undefined) {
       versionHistoryItems.push(item);
       continue;
     }
@@ -65,9 +62,21 @@ export function flushSnapshotPlan({
   }
   return {
     columns: [...columns.values()],
+    reads,
     versionHistoryItems,
     landedEventCount,
   };
+}
+
+// A held cell names its column as the run read it, so an earlier flush's shift is followed to where the column stands now.
+function keyableColumnAtFlush(
+  reads: ReadsBeforeFlush,
+  item: HeldCellItem,
+): KeyableColumn | undefined {
+  const column = reads.heldColumn(item.cell);
+  // A snapshot keys each cell by row ID, so a Table with no ID column has no row to key it by.
+  if (column === undefined || !isKeyable(column)) return undefined;
+  return reads.columnAtFlush(column);
 }
 
 function isKeyable(column: HeldColumn): column is KeyableColumn {

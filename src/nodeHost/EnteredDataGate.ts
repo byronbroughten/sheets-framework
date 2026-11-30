@@ -21,6 +21,7 @@ import {
   flushSnapshotPlan,
 } from "./flushSnapshotPlan.ts";
 import type { HeldFlushes } from "./heldGroups.ts";
+import { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
 
 // Every flush's held items in flush order, a free flush's empty list included, and the token binding them to a target, which hashes only the flushes.
 export interface HeldList extends HeldFlushes {
@@ -75,6 +76,10 @@ export class EnteredDataGate {
     this.landedFlushes = 0;
     this.latestSnapshotPlan = {
       columns: [],
+      reads: new ReadsBeforeFlush(
+        this.judgedReads.reads,
+        this.judgedReads.tracker.copy(),
+      ),
       versionHistoryItems: [],
       landedEventCount: 0,
     };
@@ -107,7 +112,11 @@ export class EnteredDataGate {
       this.reads = [];
     }
     const { judgedReads } = this;
-    const hasShiftedCells = judgedReads.tracker.hasShiftedCells;
+    // Taken before the classifier walks this flush's requests, so a cell maps back through the earlier flushes only.
+    const readsBeforeFlush = new ReadsBeforeFlush(
+      judgedReads.reads,
+      judgedReads.tracker.copy(),
+    );
     const landedEventCount = this.sendCellWrites.startFlush().landedEventCount;
     // Judged with a host's fill ahead, but numbered from the first request, so a dry run without the fill holds the same list.
     const items = renumberedPastFill(
@@ -120,10 +129,9 @@ export class EnteredDataGate {
       fill.length,
     );
     this.latestSnapshotPlan = flushSnapshotPlan({
-      reads: judgedReads.reads,
+      reads: readsBeforeFlush,
       items,
       forcedTraits: this.flushes.length === 0 ? this.forcedTraits : [],
-      hasShiftedCells,
       landedEventCount,
     });
     this.flushes.push(items);

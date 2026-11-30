@@ -762,7 +762,7 @@ describe("NodeHost.sendSnapshot", () => {
     ]);
   });
 
-  it("names a later flush's held cell as undone only by version history once an earlier flush shifted columns", () => {
+  it("saves a later flush's held cell under its row and column IDs once an earlier flush shifted columns", () => {
     // Gizmo's note, one column left of where the read saw it.
     const overwriteShiftedNote = writeCell(widget.gid, 5, widgetCol("amount"), {
       stringValue: "early",
@@ -772,11 +772,59 @@ describe("NodeHost.sendSnapshot", () => {
       flushes: [[deleteNameColumn], [overwriteShiftedNote]],
     });
 
-    expect(snapshot?.columns.map(({ header }) => header)).toEqual(["Name"]);
-    expect(snapshot?.versionHistoryItems).toEqual([
+    expect(snapshot?.columns.map(({ header }) => header)).toEqual([
+      "Name",
+      "Note",
+    ]);
+    expect(snapshot?.columns[1]).toEqual(
       expect.objectContaining({
-        kind: "enteredData",
-        cell: expect.objectContaining({ column: "Note" }),
+        columnId: "col-note",
+        colIndex: widgetCol("amount"),
+        idColumnId: "col-id",
+        ...seededColumn("note"),
+        writtenByRowId: { "row-2": "early" },
+      }),
+    );
+    expect(snapshot?.versionHistoryItems).toEqual([]);
+  });
+
+  it("saves a later flush's held cell by its row's ID once an earlier flush inserted a row, the inserted row's blank cells read fresh", () => {
+    // Gizmo's amount, one row down once a row is inserted above Sprocket.
+    const overwriteShiftedGizmo = writeCell(
+      widget.gid,
+      6,
+      widgetCol("amount"),
+      {
+        numberValue: 7,
+      },
+    );
+
+    const { snapshot } = confirmedSend({
+      flushes: [[insertRow(4)], [overwriteShiftedGizmo]],
+    });
+
+    expect(snapshot?.columns).toEqual([
+      expect.objectContaining({
+        columnId: "col-amount",
+        colIndex: widgetCol("amount"),
+        ...seededColumn("amount"),
+        writtenByRowId: { "row-2": 7 },
+      }),
+    ]);
+    expect(snapshot?.versionHistoryItems).toEqual([]);
+  });
+
+  it("reads fresh the head rows no read covered, and saves the column whole", () => {
+    const { snapshot } = confirmedSend({
+      flushes: [[overwriteSprocket]],
+      isColumnIdRowUnread: true,
+    });
+
+    expect(snapshot?.columns).toEqual([
+      expect.objectContaining({
+        columnId: "col-amount",
+        idColumnId: "col-id",
+        ...seededColumn("amount"),
       }),
     ]);
   });
@@ -811,7 +859,7 @@ describe("NodeHost.sendSnapshot", () => {
     expect(groups[0]).not.toHaveProperty("isUndoneOnlyByVersionHistory");
   });
 
-  it("names in the dry run a held column whose column ID is blank and a held cell in a flush after a column shift, as the snapshot leaves them to version history", () => {
+  it("names in the dry run a held column whose column ID is blank as undone only by version history, but not a held cell in a flush after a column shift, as the snapshot saves it", () => {
     // Gizmo's note, one column left of where the read saw it.
     const overwriteShiftedNote = writeCell(widget.gid, 5, widgetCol("amount"), {
       stringValue: "early",
@@ -832,7 +880,7 @@ describe("NodeHost.sendSnapshot", () => {
     expect(text).toContain(
       [
         "Widget › Note  the send overwrites or deletes entered data in 1 cell:",
-        `  ${versionHistoryLine}`,
+        '  row-2  ""late""  → ""early""',
       ].join("\n"),
     );
     expect(text).toContain(
@@ -842,12 +890,15 @@ describe("NodeHost.sendSnapshot", () => {
       ].join("\n"),
     );
     const { snapshot } = confirmedSend(snapshotCase);
-    expect(snapshot?.columns.map(({ header }) => header)).toEqual(["Name"]);
+    expect(snapshot?.columns.map(({ header }) => header)).toEqual([
+      "Name",
+      "Note",
+    ]);
     expect(
       snapshot?.versionHistoryItems.map((item) =>
         "cell" in item ? item.cell.column : item.kind,
       ),
-    ).toEqual(["Amount", "Note"]);
+    ).toEqual(["Amount"]);
   });
 
   it("names in the dry run a held cell whose column can't be resolved, as no read covered its tab, as the snapshot leaves it to version history", () => {
@@ -894,7 +945,7 @@ describe("NodeHost.sendSnapshot", () => {
     ]);
   });
 
-  it("prints a column as two groups when the snapshot holds one flush's cells and leaves another's to version history", () => {
+  it("prints a column as one group when the snapshot saves its cells from flushes before and after a column shift", () => {
     // Gizmo's amount, one column left once the Name column is deleted.
     const overwriteShiftedGizmo = writeCell(widget.gid, 5, widgetCol("name"), {
       numberValue: 7,
@@ -911,24 +962,20 @@ describe("NodeHost.sendSnapshot", () => {
 
     expect(amountHeadings).toEqual([
       [
-        "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
+        "Widget › Amount  the send overwrites or deletes entered data in 2 cells:",
         '  row-1  "1200"  → "900"',
-      ],
-      [
-        "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
-        `  ${versionHistoryLine}`,
       ],
     ]);
     const { snapshot } = confirmedSend(snapshotCase);
-    expect(snapshot?.columns.map(({ header }) => header)).toEqual([
-      "Amount",
-      "Name",
-    ]);
-    expect(snapshot?.versionHistoryItems).toEqual([
+    expect(snapshot?.columns).toEqual([
       expect.objectContaining({
-        cell: expect.objectContaining({ column: "Amount" }),
+        header: "Amount",
+        ...seededColumn("amount"),
+        writtenByRowId: { "row-1": 900, "row-2": 7 },
       }),
+      expect.objectContaining({ header: "Name" }),
     ]);
+    expect(snapshot?.versionHistoryItems).toEqual([]);
   });
 
   it("gives the same token whether or not the snapshot leaves the held cells to version history", () => {
