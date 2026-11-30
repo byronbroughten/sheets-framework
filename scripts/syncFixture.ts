@@ -18,7 +18,7 @@ import {
 } from "../src/05_Operators/syncCoordinatorTestSupport.ts";
 import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts";
 import type { FakeBodyRow } from "../src/testSupport/fakeSheetsService/fakeTableSheet.ts";
-import { type CapturedRun, capturedRun, tokenOf } from "./runnerFixture.ts";
+import { type CapturedRun, capturedRun, sendArgs } from "./runnerFixture.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import { clock } from "./snapshotFixture.ts";
 import type { SnapshotFileWriter } from "./SnapshotFolder.ts";
@@ -102,10 +102,9 @@ export async function confirmedArgv(
   props: Omit<SyncRunProps, "argv">,
   extra: string[] = [],
 ): Promise<string[]> {
-  const { output } = await runSyncOver({ ...props, argv: extra });
-  const token = tokenOf(output);
-  expect(token, output).toBeDefined();
-  return ["--send", "--confirm", `${token}`, ...extra];
+  const argv = await heldSendArgv(props, extra);
+  expect(argv).toContain("--confirm");
+  return argv;
 }
 
 // Runs the dry run, and returns the argv of a send its next step allows: the token only when it printed one.
@@ -114,7 +113,5 @@ export async function heldSendArgv(
   extra: string[] = [],
 ): Promise<string[]> {
   const { output } = await runSyncOver({ ...props, argv: extra });
-  const token = tokenOf(output);
-  if (token === undefined) return ["--send", ...extra];
-  return ["--send", "--confirm", token, ...extra];
+  return [...sendArgs(output), ...extra];
 }

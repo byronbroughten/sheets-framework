@@ -192,7 +192,9 @@ describe("a sync holding only items restore undoes", () => {
 
     expect(output).toContain("== Held");
     expect(output).not.toContain("Token ");
-    expect(output).toContain("npm run sync -- --send sends this plan.");
+    expect(output).toContain(
+      "Restore undoes every held item: npm run sync -- --send sends this plan.",
+    );
   });
 
   it("sends on a plain --send and keeps its snapshot", async () => {

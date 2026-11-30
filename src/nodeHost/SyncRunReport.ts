@@ -116,18 +116,11 @@ export class SyncRunReport {
     const planTitle = planTitles.dryRun;
     if (held?.block !== undefined) {
       const count = GateReport.heldCount(held);
-      const items = count === 1 ? "item" : "items";
-      if (held.block.token === undefined) {
-        return {
-          resultLine: `READY, ${formatCount(count)} HELD: --send sends them behind the send snapshot (see ${gateSectionTitles.held})${this._checkClause}. ${dryRun}`,
-          planTitle,
-          next: `Restore undoes every held ${items}: ${command} -- --send sends this plan.`,
-        };
-      }
+      const words = GateReport.heldSendWords(held.block);
       return {
-        resultLine: `READY, ${formatCount(count)} HELD: --send sends only with --confirm (see ${gateSectionTitles.held})${this._checkClause}. ${dryRun}`,
+        resultLine: `READY, ${formatCount(count)} HELD: ${words.resultClause} (see ${gateSectionTitles.held})${this._checkClause}. ${dryRun}`,
         planTitle,
-        next: `--send refuses this plan without --confirm ${held.block.token}, because of the held ${items}.`,
+        next: words.syncNextLine(command),
       };
     }
     const resultLine = `READY: nothing held${this._checkClause}. ${dryRun}`;

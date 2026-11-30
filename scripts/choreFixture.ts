@@ -9,7 +9,7 @@ import { appConfigs } from "../dev/generated/appConfigs.ts";
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { ChoreRunner } from "./chore.ts";
 import { RestoreRunner } from "./restore.ts";
-import { type CapturedRun, capturedRun, tokenOf } from "./runnerFixture.ts";
+import { type CapturedRun, capturedRun, sendArgs } from "./runnerFixture.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import { snapshotsFolder } from "./snapshotFixture.ts";
 
@@ -72,32 +72,30 @@ export async function runRestoreOver({
   return capturedRun(() => runner.run());
 }
 
-interface ConfirmedSendProps {
+interface UndoableSendProps {
   sheetsConfig: SheetsConfig;
   transport: SheetsHttpTransport;
   chore: string;
 }
 
-export interface ConfirmedSend {
+export interface UndoableSend {
   dryRun: CapturedRun;
   sent: CapturedRun;
   restore: (argv?: string[]) => Promise<CapturedRun>;
 }
 
 // A dry run, the send its next step names, with the token only when it printed one, which must print an undo line, then the restore that line names.
-export async function confirmedSendOver({
+export async function undoableSendOver({
   sheetsConfig,
   transport,
   chore,
-}: ConfirmedSendProps): Promise<ConfirmedSend> {
+}: UndoableSendProps): Promise<UndoableSend> {
   snapshotsFolder();
   const dryRun = await runChoreOver({ sheetsConfig, transport, argv: [chore] });
-  const token = tokenOf(dryRun.output);
-  const confirm = token === undefined ? [] : ["--confirm", token];
   const sent = await runChoreOver({
     sheetsConfig,
     transport,
-    argv: [chore, "--send", ...confirm],
+    argv: [chore, ...sendArgs(dryRun.output)],
   });
   expect(sent.output, `${dryRun.output}\n---\n${sent.output}`).toMatch(
     /undo: /,

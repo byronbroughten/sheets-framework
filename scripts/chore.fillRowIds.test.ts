@@ -24,8 +24,8 @@ import {
 } from "../src/testSupport/valueTypesTableSheet.ts";
 import {
   choreSheetsConfig,
-  confirmedSendOver,
   runChoreOver,
+  undoableSendOver,
 } from "./choreFixture.ts";
 
 // Reads a column, then appends one to Value Types: a flush the gate lets through.
@@ -214,7 +214,7 @@ describe("a chore's send fills blank row IDs in its first flush", () => {
   it("adds no held item, so a dry run's token covers the send and its fill", async () => {
     const fake = stubOf([{ stringValue: "Item" }]);
 
-    const { sent } = await confirmedSendOver({
+    const { sent } = await undoableSendOver({
       sheetsConfig: choreSheetsConfig({
         name: "renameItem",
         source: renameItemChoreSource,

@@ -20,8 +20,8 @@ import {
 } from "../src/testSupport/valueTypesTableSheet.ts";
 import {
   choreSheetsConfig,
-  type ConfirmedSend,
-  confirmedSendOver,
+  type UndoableSend,
+  undoableSendOver,
 } from "./choreFixture.ts";
 import { colOf, withRowIds } from "./restoreFixture.ts";
 import { onlySnapshot } from "./snapshotFixture.ts";
@@ -70,7 +70,7 @@ export const deleteTab = {
 };
 `;
 
-interface TabChangingSend extends ConfirmedSend {
+interface TabChangingSend extends UndoableSend {
   fake: FakeSheetsService;
   snapshot: Record<string, unknown>;
 }
@@ -82,14 +82,14 @@ function twoTabs(): FakeSheetsService {
   });
 }
 
-// The confirmed send, and the one snapshot file it wrote to the package's default folder.
+// The send, and the one snapshot file it wrote to the package's default folder.
 async function tabChangingSend(
   fake: FakeSheetsService,
   chore: string,
   source: string,
 ): Promise<TabChangingSend> {
   const sheetsConfig = choreSheetsConfig({ name: chore, source });
-  const sent = await confirmedSendOver({
+  const sent = await undoableSendOver({
     sheetsConfig,
     transport: fakeSheetsHttpTransport(fake),
     chore,
@@ -98,7 +98,7 @@ async function tabChangingSend(
   return { ...sent, fake, snapshot: onlySnapshot(folder).file };
 }
 
-describe("a chore's confirmed send that renames a tab with captured columns", () => {
+describe("a chore's send that renames a tab with captured columns", () => {
   it("writes its snapshot, with the tab's column keyed by row ID, and prints the undo line", async () => {
     const fake = twoTabs();
 
@@ -139,7 +139,7 @@ describe("a chore's confirmed send that renames a tab with captured columns", ()
   });
 });
 
-describe("a chore's confirmed send that deletes a tab with captured columns", () => {
+describe("a chore's send that deletes a tab with captured columns", () => {
   it("writes its snapshot, with every saved column keyed by row ID, and prints the undo line", async () => {
     const { sent, snapshot } = await tabChangingSend(
       twoTabs(),

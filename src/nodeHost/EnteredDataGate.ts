@@ -30,11 +30,11 @@ export interface HeldList extends HeldFlushes {
   unrestorableFlushes: HeldItem[][];
 }
 
-// The token a send was given, and the dry run's unrestorable items loaded back from its held file; undefined flushes when that file was missing or unreadable.
+// The token a send was given, and the dry run's unrestorable items loaded back from its held file; undefined when that file was missing or unreadable.
 // Unknown items, since the gate only hashes and compares them, so an edited file reads as mismatched.
 export interface ConfirmedList {
   token: string;
-  flushes: unknown[][] | undefined;
+  unrestorableFlushes: unknown[][] | undefined;
 }
 
 export interface EnteredDataGateProps {
@@ -158,16 +158,16 @@ export class EnteredDataGate {
         flushCount: undefined,
       });
     }
-    const { token, flushes } = this.confirmedList;
+    const { token, unrestorableFlushes } = this.confirmedList;
     const isCovered =
-      flushes !== undefined &&
-      token === this._tokenFor(flushes) &&
-      JSON.stringify(flushes[flushIndex]) === JSON.stringify(items);
+      unrestorableFlushes !== undefined &&
+      token === this._tokenFor(unrestorableFlushes) &&
+      JSON.stringify(unrestorableFlushes[flushIndex]) === JSON.stringify(items);
     if (!isCovered) {
       throw new HeldFlushRefusal({
         kind: "mismatched",
         landedFlushes: this.landedFlushes,
-        flushCount: flushes?.length,
+        flushCount: unrestorableFlushes?.length,
       });
     }
   }

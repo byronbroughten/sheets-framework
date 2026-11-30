@@ -373,8 +373,8 @@ describe("the held file", () => {
     expect(JSON.parse(readFileSync(heldFilePath, "utf8"))).toEqual({
       target: "dev",
       token: "7f3a9c",
-      flushes: unrestorable,
-      heldFlushes: flushes,
+      unrestorableFlushes: unrestorable,
+      flushes,
     });
   });
 
@@ -459,8 +459,8 @@ describe("the held file", () => {
     expect(JSON.parse(readFileSync(heldFilePath, "utf8"))).toEqual({
       target: "dev",
       token: "7f3a9c",
+      unrestorableFlushes: flushes,
       flushes,
-      heldFlushes: flushes,
     });
   });
 
@@ -482,20 +482,23 @@ describe("the held file", () => {
 
     expect(
       runner(["--send", "--confirm", "7f3a9c"]).heldFile.confirmedList,
-    ).toEqual({ token: "7f3a9c", flushes });
+    ).toEqual({ token: "7f3a9c", unrestorableFlushes: flushes });
   });
 
   it("counts as mismatched when missing or unreadable", () => {
     const { heldFile } = runner(["--send", "--confirm", "7f3a9c"]);
     expect(heldFile.confirmedList).toEqual({
       token: "7f3a9c",
-      flushes: undefined,
+      unrestorableFlushes: undefined,
     });
     mkdirSync(dirname(heldFilePath), { recursive: true });
     writeFileSync(heldFilePath, "{ not json");
-    expect(heldFile.flushes).toBeUndefined();
-    writeFileSync(heldFilePath, JSON.stringify({ flushes: "none" }));
-    expect(heldFile.flushes).toBeUndefined();
+    expect(heldFile.unrestorableFlushes).toBeUndefined();
+    writeFileSync(
+      heldFilePath,
+      JSON.stringify({ unrestorableFlushes: "none" }),
+    );
+    expect(heldFile.unrestorableFlushes).toBeUndefined();
   });
 
   it("isn't read by a send without --confirm or by a dry run", () => {

@@ -14,7 +14,7 @@ import {
   valueTypesGid,
   valueTypesTableSheet,
 } from "../src/testSupport/valueTypesTableSheet.ts";
-import { choreSheetsConfig, confirmedSendOver } from "./choreFixture.ts";
+import { choreSheetsConfig, undoableSendOver } from "./choreFixture.ts";
 import {
   colOf,
   columnValues,
@@ -71,7 +71,7 @@ async function deletingSend(
     sheets: [valueTypesTableSheet(bodyRows, tableCase)],
   });
   const gridBefore = fake.grid.sheet(valueTypesGid).values();
-  const { dryRun, sent, restore } = await confirmedSendOver({
+  const { sent, restore } = await undoableSendOver({
     sheetsConfig: choreSheetsConfig({
       name: "remove",
       source: deleteChoreSource(tableCase, names),
@@ -80,7 +80,7 @@ async function deletingSend(
     chore: "remove",
   });
   expect(fake.grid.sheet(valueTypesGid).values()).not.toEqual(gridBefore);
-  return { fake, gridBefore, dryRun, sent, restore };
+  return { fake, gridBefore, sent, restore };
 }
 
 function tableColumnCount(fake: FakeSheetsService): number {

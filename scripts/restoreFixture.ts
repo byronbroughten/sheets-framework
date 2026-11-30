@@ -19,9 +19,9 @@ import {
 } from "../src/testSupport/valueTypesTableSheet.ts";
 import {
   choreSheetsConfig,
-  type ConfirmedSend,
-  confirmedSendOver,
   srcModule,
+  type UndoableSend,
+  undoableSendOver,
 } from "./choreFixture.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
@@ -58,12 +58,15 @@ export function columnValues(
     .map((row) => row[colOf(tableCase, name)]);
 }
 
-// A confirmed send over the fake, its run, and the restore its undo line names.
+// A send over the fake, its run, and the restore its undo line names.
 export interface SentCase {
   fake: FakeSheetsService;
-  dryRun: ConfirmedSend["dryRun"];
-  sent: ConfirmedSend["sent"];
-  restore: ConfirmedSend["restore"];
+  sent: UndoableSend["sent"];
+  restore: UndoableSend["restore"];
+}
+
+interface OverwritingSend extends SentCase {
+  dryRun: UndoableSend["dryRun"];
 }
 
 // The send's undo lines name the cell as one only version history undoes.
@@ -163,13 +166,13 @@ export interface OverwritingSendProps {
 export async function overwritingSend(
   tableCase: TableCase,
   { rows = bodyRows, spareRowCount = 0, written }: OverwritingSendProps = {},
-): Promise<SentCase> {
+): Promise<OverwritingSend> {
   const sheet = valueTypesTableSheet(rows, tableCase);
   const spareRows = Array.from({ length: spareRowCount }, () => []);
   const fake = stubSheetsService({
     sheets: [{ ...sheet, rows: [...(sheet.rows ?? []), ...spareRows] }],
   });
-  const { dryRun, sent, restore } = await confirmedSendOver({
+  const { dryRun, sent, restore } = await undoableSendOver({
     sheetsConfig: choreSheetsConfig({
       name: "overwrite",
       source: overwriteChoreSource(tableCase, {

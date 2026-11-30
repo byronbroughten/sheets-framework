@@ -23,3 +23,10 @@ export async function capturedRun(
 export function tokenOf(output: string): string | undefined {
   return /Token (\S+):/.exec(output)?.[1];
 }
+
+// The arguments of a send the dry run's next step allows: the token only when it printed one.
+export function sendArgs(dryRunOutput: string): string[] {
+  const token = tokenOf(dryRunOutput);
+  if (token === undefined) return ["--send"];
+  return ["--send", "--confirm", token];
+}

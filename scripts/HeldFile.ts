@@ -26,9 +26,9 @@ interface HeldFileContents {
   // Undefined when nothing held is unrestorable, so a plain --send sends it.
   token: string | undefined;
   // Each flush's unrestorable items, the ones the token covers and the gate compares.
-  flushes: HeldItem[][];
+  unrestorableFlushes: HeldItem[][];
   // Every held item, restorable ones included, for the reader.
-  heldFlushes: HeldItem[][];
+  flushes: HeldItem[][];
 }
 
 export interface DryRunHeldProps {
@@ -60,17 +60,20 @@ export class HeldFile {
     return new HeldFile(props);
   }
   // Undefined when the file is missing or isn't a held list; the gate compares each entry with the flush it judges.
-  get flushes(): unknown[][] | undefined {
+  get unrestorableFlushes(): unknown[][] | undefined {
     if (!existsSync(this.path)) return undefined;
     try {
-      const { flushes }: { flushes?: unknown } = JSON.parse(
-        readFileSync(this.path, "utf8"),
-      );
-      if (!Array.isArray(flushes)) return undefined;
-      if (!flushes.every((flush): flush is unknown[] => Array.isArray(flush))) {
+      const { unrestorableFlushes }: { unrestorableFlushes?: unknown } =
+        JSON.parse(readFileSync(this.path, "utf8"));
+      if (!Array.isArray(unrestorableFlushes)) return undefined;
+      if (
+        !unrestorableFlushes.every((flush): flush is unknown[] =>
+          Array.isArray(flush),
+        )
+      ) {
         return undefined;
       }
-      return flushes;
+      return unrestorableFlushes;
     } catch {
       return undefined;
     }
@@ -79,7 +82,10 @@ export class HeldFile {
   get confirmedList(): ConfirmedList | undefined {
     const { isSending, confirmToken } = this;
     if (!isSending || confirmToken === undefined) return undefined;
-    return { token: confirmToken, flushes: this.flushes };
+    return {
+      token: confirmToken,
+      unrestorableFlushes: this.unrestorableFlushes,
+    };
   }
   // Writes a dry run's held items with their values to the held file, only when some flush held one; undefined when nothing is held or forced.
   async dryRunHeld({
@@ -98,12 +104,7 @@ export class HeldFile {
         (items) => items.length > 0,
       );
       const token = isUnrestorable ? heldList.token : undefined;
-      this._write({
-        target,
-        token,
-        flushes: unrestorableFlushes,
-        heldFlushes: flushes,
-      });
+      this._write({ target, token, unrestorableFlushes, flushes });
       block = {
         groups: heldGroups(heldList),
         token,

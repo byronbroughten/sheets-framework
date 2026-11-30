@@ -207,7 +207,7 @@ function confirmedSend(snapshotCase: SnapshotCase) {
   const { token, unrestorableFlushes } = dryRunHeldList(snapshotCase);
   const host = seedHost({
     isDryRun: false,
-    confirmedList: { token, flushes: unrestorableFlushes },
+    confirmedList: { token, unrestorableFlushes },
     snapshotCase,
   });
   runFlushes(host, snapshotCase);

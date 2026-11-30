@@ -360,7 +360,7 @@ function dryRunConfirmedList(
   target?: string,
 ): ConfirmedList {
   const { token, unrestorableFlushes } = dryRunHeldList(flushes, target);
-  return { token, flushes: unrestorableFlushes };
+  return { token, unrestorableFlushes };
 }
 
 function sendFlushes({
@@ -570,7 +570,7 @@ describe("NodeHost with an entered-data gate", () => {
     const confirmedList = dryRunConfirmedList(flushes);
     const { refusal, posts } = sendFlushes({ flushes, confirmedList });
 
-    expect(confirmedList.flushes).toEqual([
+    expect(confirmedList.unrestorableFlushes).toEqual([
       [],
       [expect.objectContaining({ kind: "findReplace" })],
     ]);
@@ -599,7 +599,7 @@ describe("NodeHost with an entered-data gate", () => {
     const covered = dryRunConfirmedList([[replaceRent]]);
     const edited = {
       ...covered,
-      flushes: dryRunConfirmedList(flushes).flushes,
+      unrestorableFlushes: dryRunConfirmedList(flushes).unrestorableFlushes,
     };
 
     const { refusal } = sendFlushes({ flushes, confirmedList: edited });

@@ -34,7 +34,7 @@ export interface FlushSnapshotPlanProps {
 }
 
 // A flush's held items, and the ones its plan leaves to version history.
-export interface PlannedItems {
+interface PlannedItems {
   items: HeldItem[];
   versionHistoryItems: HeldItem[];
 }
