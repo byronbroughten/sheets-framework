@@ -24,7 +24,10 @@ import type {
   SyncSendLine,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
-import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
+import type {
+  PlannedTrait,
+  SnapshotColumnPlace,
+} from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { ColumnConfigsBaseOperator } from "./ClassBases/ColumnConfigsBaseOperator.ts";
 import type { NamedColumnIdentity } from "./ColumnConfigsOperator/ApiColumnIdentities.ts";
 import {
@@ -220,28 +223,52 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     }
     return this;
   }
-  // Read before the headers are queued, so each record's before value is the live one.
-  snapshotTraits(sent: IntendedTrait[]): SnapshotTrait[] {
+  // Read before the headers and formulas are queued, so each record's before value is the live one.
+  snapshotTraits(sent: IntendedTrait[]): PlannedTrait[] {
     const { apiColumnIdentities } = this;
-    return apiColumnIdentities
+    const headers = apiColumnIdentities
       .sentColumnTraits(sent, "header")
-      .map(({ value, ...identity }) => {
-        const { tableId, columnId } = identity;
-        const table = this.ss.raw.table(tableId);
+      .map(({ value, ...identity }): PlannedTrait => {
         const { header } = apiColumnIdentities.describedColumn(identity);
         return {
           trait: "header",
-          sheetGid: table.sheetGid,
-          tabTitle: this.ss.raw.sheet(table.sheetGid).title,
-          table: table.name,
-          tableId,
-          columnId,
-          header,
-          columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
+          ...this._snapshotColumnPlace(identity),
           before: header,
           after: String(value),
         };
       });
+    const configs = this.installedBraceConfigs.atColumnFill(sent);
+    const formulas = apiColumnIdentities
+      .sentColumnTraits(sent, "formula")
+      .map(({ value, ...identity }): PlannedTrait => {
+        const { topFormula } = apiColumnIdentities.describedColumn(identity);
+        return {
+          trait: "formula",
+          ...this._snapshotColumnPlace(identity),
+          before: topFormula ?? "",
+          after: BraceFormula.compileForCell({
+            configs,
+            tableKey: identity.tableKey,
+            formula: String(value),
+          }),
+        };
+      });
+    return [...headers, ...formulas];
+  }
+  private _snapshotColumnPlace(
+    identity: NamedColumnIdentity,
+  ): SnapshotColumnPlace {
+    const { tableId, columnId } = identity;
+    const table = this.ss.raw.table(tableId);
+    return {
+      sheetGid: table.sheetGid,
+      tabTitle: this.ss.raw.sheet(table.sheetGid).title,
+      table: table.name,
+      tableId,
+      columnId,
+      header: this.apiColumnIdentities.describedColumn(identity).header,
+      columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
+    };
   }
   // Fills every body row with one formula; a Table copies a uniform column formula into the rows it grows by.
   updateFormulas(sent: IntendedTrait[]): this {

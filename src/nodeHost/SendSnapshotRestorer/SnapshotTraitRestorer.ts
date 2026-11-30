@@ -1,12 +1,12 @@
 import type { SheetValue } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
-import type { SnapshotTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
+import type { SnapshotHeaderTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import { columnCellsWrite } from "./columnCellsWrite.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export interface SnapshotTraitRestorerProps {
-  trait: SnapshotTrait;
+  trait: SnapshotHeaderTrait;
   colIndex: number;
   // The column's values from the tab's first row as it stands now.
   columnNow: SheetValue[];
@@ -18,9 +18,9 @@ export type TraitRestoreResult =
   | { kind: "alreadyBack" }
   | { kind: "changed" };
 
-// One column trait a send changed, put back where its column stands now.
+// A header a send changed, put back where its column stands now; a formula fill has SnapshotFormulaRestorer.
 export class SnapshotTraitRestorer {
-  private trait: SnapshotTrait;
+  private trait: SnapshotHeaderTrait;
   private colIndex: number;
   private columnNow: SheetValue[];
   constructor(props: SnapshotTraitRestorerProps) {

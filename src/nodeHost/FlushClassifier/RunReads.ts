@@ -13,6 +13,7 @@ import type {
   HeldCell,
   HeldColumn,
   HeldRow,
+  NamedColumnCell,
 } from "./flushClassifierTypes.ts";
 import { Grid } from "./Grid.ts";
 
@@ -101,7 +102,7 @@ export class RunReads {
     sheetGid,
     table: label,
     column,
-  }: HeldCell): HeldColumn | undefined {
+  }: NamedColumnCell): HeldColumn | undefined {
     const sheet = this.sheetTables.get(sheetGid);
     if (label === undefined || sheet === undefined) return undefined;
     const { title } = sheet;

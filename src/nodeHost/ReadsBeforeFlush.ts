@@ -2,8 +2,8 @@ import type { SheetValue } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpS
 import type {
   ExtendedValue,
   GridCell,
-  HeldCell,
   HeldColumn,
+  NamedColumnCell,
 } from "./FlushClassifier/flushClassifierTypes.ts";
 import type { FlushTracker } from "./FlushClassifier/FlushTracker.ts";
 import type { JudgedReads } from "./FlushClassifier/judgedReads.ts";
@@ -22,7 +22,7 @@ export class ReadsBeforeFlush {
     return new ReadsBeforeFlush(reads, tracker.copy());
   }
   // A held cell names its column as the run read it, so an earlier flush's shift is followed to where the column stands now; undefined once an earlier flush split it from its column-ID cell.
-  keyableColumnAtFlush(cell: HeldCell): KeyableColumn | undefined {
+  keyableColumnAtFlush(cell: NamedColumnCell): KeyableColumn | undefined {
     const column = this.reads.heldColumn(cell);
     // A snapshot keys each cell by row ID, so a Table with no ID column has no row to key it by.
     if (column === undefined || !isKeyable(column)) return undefined;

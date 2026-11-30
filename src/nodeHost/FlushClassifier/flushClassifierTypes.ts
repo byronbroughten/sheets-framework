@@ -88,6 +88,9 @@ export interface HeldCell {
   row: HeldRow;
 }
 
+// A cell's tab, Table and column by name, which find its column without its row.
+export type NamedColumnCell = Pick<HeldCell, "sheetGid" | "table" | "column">;
+
 // Where a held cell's column stood when the run last read its Table: what a send snapshot reads.
 export interface HeldColumn extends LocatedColumn {
   colIndex: number;

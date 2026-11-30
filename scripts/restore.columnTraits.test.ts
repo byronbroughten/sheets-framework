@@ -44,6 +44,7 @@ const headerRowIndex = tableLayout.headerZoneDepth - 1;
 // bodyRowsWithNote's second row, the one holding a note.
 const notedRowIndex = tableLayout.headerZoneDepth + 1;
 const countColIndex = Object.keys(itemColumns).indexOf("requiredCount");
+const idColIndex = Object.keys(itemColumns).indexOf("id");
 const leftSection = "left as it is, changed since the send:";
 const refused = "RESTORE STOPPED, nothing written";
 
@@ -360,6 +361,205 @@ describe("restore when a header changed since the send", () => {
     expect(headerOf(fake, countColIndex)).toBe(
       itemColumns.requiredCount.header,
     );
+  });
+});
+
+const topRowIndex = tableLayout.headerZoneDepth;
+const secondRowId = "r:itm:second";
+const computed = '="computed"';
+const formulaSend: PendingAlterations = {
+  tables: { item: { columns: { optionalNote: { formula: computed } } } },
+};
+
+// Two Item rows whose note formulas differ, or are blank where none is given.
+function itemWithNoteFormulas(
+  formulas: [string | undefined, string | undefined],
+): FakeSheetsService {
+  const fake = seedFixture({
+    item: { bodyRows: [{ id: itemRowId }, { id: secondRowId }] },
+  });
+  edit(
+    fake,
+    formulas.flatMap((formula, offset) =>
+      formula === undefined
+        ? []
+        : [
+            writeSheetCell(
+              {
+                sheetGid: itemGid,
+                rowIndex: topRowIndex + offset,
+                colIndex: noteColIndex,
+              },
+              { formulaValue: formula },
+            ),
+          ],
+    ),
+  );
+  return fake;
+}
+
+function noteAt(fake: FakeSheetsService, rowIndex: number): unknown {
+  return itemGrid(fake)[rowIndex]?.[noteColIndex];
+}
+
+describe("restore of a sync send's formula fill", () => {
+  it("puts back each row's own formula, which the snapshot file records by row ID", async () => {
+    const { fake, before, folder, restore } = await syncSend({
+      alterations: formulaSend,
+      fake: itemWithNoteFormulas(['="top"', '="own"']),
+    });
+    expect(noteAt(fake, notedRowIndex)).toBe(computed);
+    expect(savedTraits(folder)).toMatchObject([
+      {
+        trait: "formula",
+        table: "Item",
+        columnId: itemColumns.optionalNote.columnId,
+        before: '="top"',
+        after: computed,
+        formulasByRowId: { [itemRowId]: '="top"', [secondRowId]: '="own"' },
+      },
+    ]);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemGrid(fake)).toEqual(before);
+    expect(output).toContain(
+      `restored:\n  Item › ${itemColumns.optionalNote.header}, formula`,
+    );
+  });
+
+  it("gives a row added since that holds the send's formula the earlier top formula", async () => {
+    const { fake, restore } = await syncSend({
+      alterations: formulaSend,
+      fake: itemWithNoteFormulas(['="top"', '="own"']),
+    });
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: idColIndex,
+      text: "r:itm:new",
+    });
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(noteAt(fake, topRowIndex)).toBe('="top"');
+    expect(noteAt(fake, notedRowIndex)).toBe('="top"');
+  });
+
+  it("clears the rows of a column that had no formula", async () => {
+    const { fake, before, restore } = await syncSend({
+      alterations: formulaSend,
+      fake: itemWithNoteFormulas([undefined, undefined]),
+    });
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: idColIndex,
+      text: "r:itm:new",
+    });
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(noteAt(fake, topRowIndex)).toBe(before[topRowIndex]?.[noteColIndex]);
+    expect(noteAt(fake, notedRowIndex) ?? "").toBe("");
+  });
+
+  it("refuses over a row whose formula changed since, naming it beside a changed header", async () => {
+    const { fake, restore } = await syncSend({
+      alterations: {
+        tables: {
+          item: {
+            columns: {
+              optionalNote: { formula: computed },
+              requiredCount: { header: "Tally" },
+            },
+          },
+        },
+      },
+      fake: itemWithNoteFormulas(['="top"', '="own"']),
+    });
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: noteColIndex,
+      text: "typed",
+    });
+    typeInCell(fake, {
+      rowIndex: headerRowIndex,
+      colIndex: countColIndex,
+      text: "Later",
+    });
+    const left = itemGrid(fake);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(refused);
+    expect(output).toContain(
+      `Item › ${itemColumns.optionalNote.header}, row ID ${secondRowId}, formula`,
+    );
+    expect(output).toContain(
+      `Item › ${itemColumns.requiredCount.header}, header`,
+    );
+    expect(itemGrid(fake)).toEqual(left);
+  });
+
+  it("leaves and names that row with --leave-changed, restoring the others", async () => {
+    const { fake, restore } = await syncSend({
+      alterations: formulaSend,
+      fake: itemWithNoteFormulas(['="top"', '="own"']),
+    });
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: noteColIndex,
+      text: "typed",
+    });
+
+    const { output, exitCode } = await restore(["--leave-changed"]);
+
+    expect(exitCode, output).toBeUndefined();
+    expect(noteAt(fake, topRowIndex)).toBe('="top"');
+    expect(noteAt(fake, notedRowIndex)).toBe("typed");
+    expect(output).toContain(
+      `${leftSection}\n  Item › ${itemColumns.optionalNote.header}, row ID ${secondRowId}, formula`,
+    );
+  });
+
+  it("leaves a column's saved rows to that column's record", async () => {
+    const fake = itemWithNoteFormulas(['="top"', undefined]);
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: noteColIndex,
+      text: "kept",
+    });
+    const { before, folder, restore } = await syncSend({
+      isHeld: true,
+      alterations: formulaSend,
+      fake,
+    });
+    expect(savedTraits(folder)).toMatchObject([{ trait: "formula" }]);
+    typeInCell(fake, {
+      rowIndex: topRowIndex,
+      colIndex: noteColIndex,
+      text: "typed",
+    });
+
+    const refusal = await restore();
+
+    expect(refusal.exitCode).toBe(1);
+    expect(refusal.output).toContain(`row ID ${itemRowId}`);
+    expect(refusal.output).not.toContain(", formula");
+
+    edit(fake, [
+      writeSheetCell(
+        { sheetGid: itemGid, rowIndex: topRowIndex, colIndex: noteColIndex },
+        { formulaValue: computed },
+      ),
+    ]);
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(itemGrid(fake)).toEqual(before);
   });
 });
 

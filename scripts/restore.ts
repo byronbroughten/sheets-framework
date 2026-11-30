@@ -117,6 +117,7 @@ function restoreLines({
   restoredTraits,
   goneTraits,
   leftTraits,
+  leftFormulaRows,
 }: SnapshotRestore): string[] {
   return [
     ...section("restored:", [
@@ -145,7 +146,7 @@ function restoreLines({
     ),
     ...section(
       "left as it is, changed since the send:",
-      changedLines(leftCells, leftTraits),
+      changedLines(leftCells, leftTraits, leftFormulaRows),
     ),
   ];
 }
@@ -166,14 +167,19 @@ function refusalLines(refusal: RestoreRefusal): string[] {
   return [
     stopped,
     `changed since the send, so restoring would overwrite a later edit; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
-    ...changedLines(refusal.cells, refusal.traits),
+    ...changedLines(refusal.cells, refusal.traits, refusal.formulaRows),
   ];
 }
 
-function changedLines(cells: ChangedCell[], traits: SnapshotTrait[]): string[] {
+function changedLines(
+  cells: ChangedCell[],
+  traits: SnapshotTrait[],
+  formulaRows: ChangedCell[],
+): string[] {
   return [
     ...cells.map((cell) => `  ${changedCellLabel(cell)}`),
     ...traits.map((trait) => `  ${traitLabel(trait)}`),
+    ...formulaRows.map((row) => `  ${changedCellLabel(row)}, formula`),
   ];
 }
 

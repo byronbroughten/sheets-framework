@@ -12,6 +12,7 @@ import {
   type Configs,
   installConfigs,
 } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
+import type { PlannedTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import type { DuplicateRowIds } from "../05_Operators/RowIdsOperator.ts";
 import type { Endpoints } from "../06_API/Endpoints.ts";
 import { installEndpoints } from "../06_API/feedbackColumnIds.ts";
@@ -105,6 +106,11 @@ export class NodeHost {
     installConfigs(this.configs);
     installEndpoints(this.endpoints);
     installRawSource(this.googleSheetsAPI);
+    return this;
+  }
+  // Sync plans its column traits before the first flush, which reads each formula column's rows.
+  planSnapshotTraits(traits: PlannedTrait[]): this {
+    this.sendSnapshotTaker.planTraits(traits);
     return this;
   }
   // What the send's held items changed, read just before each flush that held them; undefined when no flush went out.
