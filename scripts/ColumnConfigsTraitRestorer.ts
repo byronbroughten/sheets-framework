@@ -1,5 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
+import { Val } from "@byronbroughten/utils/val";
+
 import type {
   SnapshotEmptyValueAllowedTrait,
   SnapshotTrait,
@@ -43,9 +45,11 @@ export class ColumnConfigsTraitRestorer {
     if (restorable.length === 0) return;
     const lines = [...this.lines];
     for (const trait of restorable) {
-      if (trait.trait !== "emptyValueAllowed") continue;
       const index = columnLineIndex(lines, trait.columnId);
-      lines[index] = withEmptyValueAllowed(lines[index] ?? "", trait);
+      lines[index] = withEmptyValueAllowed(
+        Val.assert(lines[index], "restorable column's configs line"),
+        trait,
+      );
     }
     writeFileSync(this.path, lines.join("\n"));
   }

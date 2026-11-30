@@ -100,9 +100,6 @@ export class SyncSnapshotKeeper {
       return this._lostEnd(error.message);
     }
   }
-  private _withTraits(snapshot: SendSnapshot): SendSnapshot {
-    return { ...snapshot, traits: this.traits };
-  }
   // A send that changed only the generated configs, such as an emptyValueAllowed, flushed nothing yet still has a trait to undo.
   private _withTraitsIfAny(
     snapshot: SendSnapshot | undefined,
@@ -123,5 +120,8 @@ export class SyncSnapshotKeeper {
     const undo = await this.snapshotFolder.writtenUndo();
     const text = undo === undefined ? lost : `${lost}\n${undo}`;
     return { text, isLost: true };
+  }
+  private _withTraits(snapshot: SendSnapshot): SendSnapshot {
+    return { ...snapshot, traits: this.traits };
   }
 }

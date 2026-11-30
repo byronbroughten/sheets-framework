@@ -3,7 +3,10 @@ import {
   type HttpSpreadsheetProps,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type { SyncSharedRowId } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
+import type {
+  SnapshotEmptyValueAllowedTrait,
+  SnapshotTrait,
+} from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import {
   type ChangedCell,
   type ColumnLabel,
@@ -48,8 +51,8 @@ interface ColumnSharedRowIds {
 
 // The traits a restore puts back off the sheet, each checked by the host against the file holding it now; one already back is in neither list.
 export interface CheckedFileTraits {
-  restorable: SnapshotTrait[];
-  changed: SnapshotTrait[];
+  restorable: SnapshotEmptyValueAllowedTrait[];
+  changed: SnapshotEmptyValueAllowedTrait[];
 }
 
 // A refused restore, which wrote nothing.
