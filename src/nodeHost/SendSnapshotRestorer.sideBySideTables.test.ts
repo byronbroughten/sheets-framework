@@ -111,7 +111,7 @@ function restoreOver(
     spreadsheetId: "spreadsheet-under-test",
     transport: fakeSheetsHttpTransport(fake),
     snapshot,
-  }).restore(false);
+  }).restore(false, { restorable: [], changed: [] });
   if (restore.kind !== "restored") {
     throw new Error(`The restore was refused: ${JSON.stringify(restore)}`);
   }

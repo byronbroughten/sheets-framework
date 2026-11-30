@@ -86,7 +86,7 @@ import {
   type SyncRunSendStop,
 } from "../01_SpreadsheetSchema/configReaders/SyncRunResultBuilder.ts";
 import { typedTraitChanges } from "../01_SpreadsheetSchema/configReaders/typedTraitChanges.ts";
-import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
+import type { PlannedTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import {
   SpreadsheetBaseNamed,
@@ -162,7 +162,7 @@ export interface SyncRunProps {
   // The app's setting, which a column type's plan item names; unset is the default.
   dropdownStyleReset?: DropdownStyleReset;
   // Called just before a send's first flush with the trait records its snapshot holds; a forced trait, which the send leaves to version history, has none.
-  onTraitsPlanned?: (traits: SnapshotTrait[]) => void;
+  onTraitsPlanned?: (traits: PlannedTrait[]) => void;
 }
 
 interface Regeneration {

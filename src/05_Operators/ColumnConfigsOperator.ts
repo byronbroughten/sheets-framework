@@ -26,8 +26,8 @@ import type {
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import type {
+  PlannedTrait,
   SnapshotColumnPlace,
-  SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { ColumnConfigsBaseOperator } from "./ClassBases/ColumnConfigsBaseOperator.ts";
 import type { NamedColumnIdentity } from "./ColumnConfigsOperator/ApiColumnIdentities.ts";
@@ -224,13 +224,13 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     }
     return this;
   }
-  // Read before the headers and types are queued, so each record's before value is the live one; `after` is what the send compiles.
-  snapshotTraits(sent: IntendedTrait[]): SnapshotTrait[] {
+  // Read before the headers, formulas and types are queued, so each record's before value is the live one; a type's `after` is what the send compiles.
+  snapshotTraits(sent: IntendedTrait[]): PlannedTrait[] {
     const { apiColumnIdentities } = this;
     const headers = apiColumnIdentities
       .sentColumnTraits(sent, "header")
-      .map(({ value, ...identity }): SnapshotTrait => {
-        const place = this._snapshotPlace(identity);
+      .map(({ value, ...identity }): PlannedTrait => {
+        const place = this._snapshotColumnPlace(identity);
         return {
           trait: "header",
           ...place,
@@ -239,14 +239,37 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
         };
       });
     const configs = this.installedBraceConfigs.atColumnFill(sent);
+    const formulas = apiColumnIdentities
+      .sentColumnTraits(sent, "formula")
+      .map(({ value, ...identity }): PlannedTrait => {
+        const { topFormula } = apiColumnIdentities.describedColumn(identity);
+        return {
+          trait: "formula",
+          ...this._snapshotColumnPlace(identity),
+          before: topFormula ?? "",
+          after: BraceFormula.compileForCell({
+            configs,
+            tableKey: identity.tableKey,
+            formula: String(value),
+          }),
+        };
+      });
+    const emptyValuesAllowed = apiColumnIdentities
+      .sentColumnTraits(sent, "emptyValueAllowed")
+      .map(({ value, ...identity }): PlannedTrait => ({
+        trait: "emptyValueAllowed",
+        ...this._snapshotColumnPlace(identity),
+        before: identity.previousEmptyValueAllowed,
+        after: Boolean(value),
+      }));
     const columnTypes = apiColumnIdentities
       .sentColumnTraits(sent, "columnType")
-      .map(({ value, ...identity }): SnapshotTrait => {
+      .map(({ value, ...identity }): PlannedTrait => {
         const { columnType, validationRule } =
           apiColumnIdentities.describedColumn(identity);
         return {
           trait: "columnType",
-          ...this._snapshotPlace(identity),
+          ...this._snapshotColumnPlace(identity),
           before: { type: columnType ?? null, rule: validationRule ?? null },
           after: BraceFormula.compileColumnType({
             configs,
@@ -255,9 +278,11 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           }),
         };
       });
-    return [...headers, ...columnTypes];
+    return [...headers, ...formulas, ...emptyValuesAllowed, ...columnTypes];
   }
-  private _snapshotPlace(identity: NamedColumnIdentity): SnapshotColumnPlace {
+  private _snapshotColumnPlace(
+    identity: NamedColumnIdentity,
+  ): SnapshotColumnPlace {
     const { tableId, columnId } = identity;
     const table = this.ss.raw.table(tableId);
     return {

@@ -3,7 +3,10 @@ import {
   type HttpSpreadsheetProps,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type { SyncSharedRowId } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
+import type {
+  SnapshotEmptyValueAllowedTrait,
+  SnapshotTrait,
+} from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import {
   type ChangedCell,
   type ColumnLabel,
@@ -27,12 +30,18 @@ export interface SnapshotRestore {
   recreatedColumns: SnapshotColumn[];
   goneColumns: SnapshotColumn[];
   homelessRows: HomelessRow[];
-  // The cells changed since the send that a restore leaving them left as they are.
-  leftCells: ChangedCell[];
-  // The traits put back; one already back as it was is in none of these lists.
+  // The traits put back; one already back as it was is in neither these lists nor left.
   restoredTraits: SnapshotTrait[];
   goneTraits: SnapshotTrait[];
-  leftTraits: SnapshotTrait[];
+  // What changed since the send, which a restore leaving it left as it is.
+  left: ChangedSinceSend;
+}
+
+// The parts a restore would write that changed since the send: cells, traits, and rows whose formula changed since a send's fill.
+export interface ChangedSinceSend {
+  cells: ChangedCell[];
+  traits: SnapshotTrait[];
+  formulaRows: ChangedCell[];
 }
 
 // Rows one Table's restore would write that share a row ID now.
@@ -46,10 +55,16 @@ interface ColumnSharedRowIds {
   shared: SyncSharedRowId[];
 }
 
+// The traits a restore puts back off the sheet, each checked by the host against the file holding it now; one already back is in neither list.
+export interface CheckedFileTraits {
+  restorable: SnapshotEmptyValueAllowedTrait[];
+  changed: SnapshotEmptyValueAllowedTrait[];
+}
+
 // A refused restore, which wrote nothing.
 export type RestoreRefusal =
   | { kind: "sharedRowIds"; tables: TableSharedRowIds[] }
-  | { kind: "changedSince"; cells: ChangedCell[]; traits: SnapshotTrait[] };
+  | { kind: "changedSince"; changed: ChangedSinceSend };
 
 // Puts a send's snapshot back: each saved column by its column ID, a deleted one recreated first, each saved row onto the row that holds its row ID now.
 export class SendSnapshotRestorer {
@@ -63,7 +78,11 @@ export class SendSnapshotRestorer {
     return new SendSnapshotRestorer(props);
   }
   // Refuses, writing nothing, where rows it would write share a row ID, or, unless it leaves changed parts as they are, where a cell or trait it would write changed since the send.
-  restore(leavesChanged: boolean): SnapshotRestore | RestoreRefusal {
+  // The host writes fileTraits' restorable ones only once this returns restored, so a refusal writes neither the sheet nor the file.
+  restore(
+    leavesChanged: boolean,
+    fileTraits: CheckedFileTraits,
+  ): SnapshotRestore | RestoreRefusal {
     const tabsNow = SnapshotCurrentTabs.read({
       spreadsheet: this.spreadsheet,
       snapshot: this.snapshot,
@@ -88,10 +107,26 @@ export class SendSnapshotRestorer {
       const { tabTitle, header } = column;
       restoredColumns.push({ tabTitle, header, rowCount: restored.rowCount });
     }
-    const restoredTraits: SnapshotTrait[] = [];
+    const restoredTraits: SnapshotTrait[] = [...fileTraits.restorable];
     const goneTraits: SnapshotTrait[] = [];
-    const changedTraits: SnapshotTrait[] = [];
+    const changedTraits: SnapshotTrait[] = [...fileTraits.changed];
+    const changedFormulaRows: ChangedCell[] = [];
     for (const trait of this.snapshot.traits) {
+      if (trait.trait === "formula") {
+        const restored = tabs.formulaRestorer(trait)?.restore();
+        if (restored === undefined) {
+          goneTraits.push(trait);
+          continue;
+        }
+        if (restored.requests.length > 0) restoredTraits.push(trait);
+        requests.push(...restored.requests);
+        const { table, header } = trait;
+        changedFormulaRows.push(
+          ...restored.changedRowIds.map((rowId) => ({ table, header, rowId })),
+        );
+        continue;
+      }
+      if (trait.trait === "emptyValueAllowed") continue;
       const restored = tabs.traitRestorer(trait)?.restore();
       if (restored === undefined) {
         goneTraits.push(trait);
@@ -105,14 +140,16 @@ export class SendSnapshotRestorer {
     requests.push(...tabs.columnTypesWrites(restoredTraits));
     const tables = tablesSharingRowIds(sharedRowIds);
     if (tables.length > 0) return { kind: "sharedRowIds", tables };
-    const hasChanged = changedCells.length > 0 || changedTraits.length > 0;
-    if (hasChanged && !leavesChanged) {
-      return {
-        kind: "changedSince",
-        cells: changedCells,
-        traits: changedTraits,
-      };
-    }
+    const changed: ChangedSinceSend = {
+      cells: changedCells,
+      traits: changedTraits,
+      formulaRows: changedFormulaRows,
+    };
+    const hasChanged =
+      changedCells.length > 0 ||
+      changedTraits.length > 0 ||
+      changedFormulaRows.length > 0;
+    if (hasChanged && !leavesChanged) return { kind: "changedSince", changed };
     if (requests.length > 0) {
       // Past the entered-data gate: a restore undoes a send the gate already held.
       this.spreadsheet.batchUpdate(requests);
@@ -123,10 +160,9 @@ export class SendSnapshotRestorer {
       recreatedColumns,
       goneColumns,
       homelessRows,
-      leftCells: changedCells,
       restoredTraits,
       goneTraits,
-      leftTraits: changedTraits,
+      left: changed,
     };
   }
 }

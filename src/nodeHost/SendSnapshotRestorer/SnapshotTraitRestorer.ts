@@ -6,7 +6,6 @@ import type {
 import type {
   SnapshotColumnTypeTrait,
   SnapshotHeaderTrait,
-  SnapshotTrait,
 } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import { columnCellsWrite } from "./columnCellsWrite.ts";
@@ -14,8 +13,11 @@ import type { CurrentTab } from "./SnapshotColumnRestorer.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
+// The traits this puts back on the sheet's columns; a formula fill has SnapshotFormulaRestorer.
+export type ColumnPropertyTrait = SnapshotHeaderTrait | SnapshotColumnTypeTrait;
+
 export interface SnapshotTraitRestorerProps {
-  trait: SnapshotTrait;
+  trait: ColumnPropertyTrait;
   colIndex: number;
   tab: CurrentTab;
   table: TabTable;
@@ -27,9 +29,9 @@ export type TraitRestoreResult =
   | { kind: "alreadyBack" }
   | { kind: "changed" };
 
-// One column trait a send changed, put back where its column stands now.
+// A header, or a column type and rule, a send changed, put back where its column stands now.
 export class SnapshotTraitRestorer {
-  private trait: SnapshotTrait;
+  private trait: ColumnPropertyTrait;
   private colIndex: number;
   private tab: CurrentTab;
   private table: TabTable;

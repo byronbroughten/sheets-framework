@@ -7,7 +7,10 @@ import {
   type SheetValue,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type {
+  PlannedFormulaTrait,
+  PlannedTrait,
   SnapshotColumnPlace,
+  SnapshotFormulaTrait,
   SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
@@ -47,7 +50,7 @@ export interface SnapshotColumn extends SnapshotColumnPlace {
 // What a send changes, as it stood just before the send, and the held items only version history undoes.
 export interface SendSnapshot {
   columns: SnapshotColumn[];
-  // Planned by sync, whose runner adds them to every file its send writes.
+  // Planned by sync before the first flush, whose read adds each formula column's body rows.
   traits: SnapshotTrait[];
   versionHistoryItems: HeldItem[];
 }
@@ -88,6 +91,17 @@ interface KeyedColumnProps {
   rowIds: SheetValue[];
 }
 
+type CellsByRowIdProps = Pick<KeyedColumnProps, "values" | "rowIds"> & {
+  columnIdRowIndex: number;
+};
+
+type FormulaRows = Pick<SnapshotFormulaTrait, "idColumnId" | "formulasByRowId">;
+
+type FormulaRowsProps = Pick<
+  ColumnAtFlush,
+  "column" | "values" | "idsBefore" | "flushRequests"
+>;
+
 export type SendSnapshotTakerProps = HttpSpreadsheetProps;
 
 // One snapshot per send: each column is saved, with its Table's ID column, as it stood before the first flush that changes it, from the gate's reads where they cover it.
@@ -97,15 +111,26 @@ export class SendSnapshotTaker {
   private capturedColumnKeys: Set<string>;
   private versionHistoryItems: HeldItem[];
   private hasStarted: boolean;
+  private plannedTraits: PlannedTrait[];
+  // Undefined until the first flush after the traits are planned reads their rows.
+  private formulaRowsByTrait: Map<PlannedFormulaTrait, FormulaRows> | undefined;
   constructor(props: SendSnapshotTakerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
     this.captured = [];
     this.capturedColumnKeys = new Set();
     this.versionHistoryItems = [];
     this.hasStarted = false;
+    this.plannedTraits = [];
+    this.formulaRowsByTrait = undefined;
   }
   static init(props: SendSnapshotTakerProps): SendSnapshotTaker {
     return new SendSnapshotTaker(props);
+  }
+  // Called before the first flush, so every snapshot the send saves holds them; that flush carries each formula fill.
+  planTraits(traits: PlannedTrait[]): this {
+    this.plannedTraits = traits;
+    this.formulaRowsByTrait = undefined;
+    return this;
   }
   // Called just before a covered flush goes out, so any flush starts the snapshot; a plan holding nothing takes no read, and one its reads cover takes none.
   capture(
@@ -119,6 +144,9 @@ export class SendSnapshotTaker {
   ): this {
     this.hasStarted = true;
     this.versionHistoryItems.push(...versionHistoryItems);
+    if (this.formulaRowsByTrait === undefined) {
+      this.formulaRowsByTrait = this._formulaRowsByTrait(reads, flushRequests);
+    }
     const freshColumns = columns.filter(
       ({ column }) => !this._isCaptured(column, reads.columnIdAt(column)),
     );
@@ -141,17 +169,55 @@ export class SendSnapshotTaker {
     }
     return this;
   }
-  // Undefined when no flush went out.
+  // Undefined when no flush went out and no trait was planned; a send that changed only the generated configs, such as an emptyValueAllowed, flushed nothing yet still has a trait to undo.
   finished(cellWrites: SendCellWrites): SendSnapshot | undefined {
-    if (!this.hasStarted) return undefined;
+    if (!this.hasStarted && this.plannedTraits.length === 0) return undefined;
     return {
       columns: this.captured.map((captured) => ({
         ...captured.column,
         writtenByRowId: writtenByRowId(captured, cellWrites),
       })),
-      traits: [],
+      traits: this.plannedTraits.map((trait) => {
+        if (trait.trait !== "formula") return trait;
+        const rows = this.formulaRowsByTrait?.get(trait);
+        return { ...trait, ...(rows ?? { formulasByRowId: {} }) };
+      }),
       versionHistoryItems: this.versionHistoryItems,
     };
+  }
+  // A column with no ID column, or one the reads can't place, keeps no rows, so restore treats each as added since.
+  private _formulaRowsByTrait(
+    reads: ReadsBeforeFlush,
+    flushRequests: GoogleRequest[],
+  ): Map<PlannedFormulaTrait, FormulaRows> {
+    const placed = this.plannedTraits.flatMap((trait) => {
+      if (trait.trait !== "formula") return [];
+      const { sheetGid, table, header } = trait;
+      const column = reads.keyableColumnAtFlush({
+        sheetGid,
+        table,
+        column: header,
+      });
+      return column === undefined ? [] : [{ trait, column }];
+    });
+    const valuesByColumn = this._valuesWithIdColumns(
+      placed.map(({ column }) => column),
+      reads,
+    );
+    return new Map(
+      placed.map(({ trait, column }) => [
+        trait,
+        formulaRows({
+          column,
+          values: Val.assert(valuesByColumn.get(columnKey(column)), "values"),
+          idsBefore: Val.assert(
+            valuesByColumn.get(idColumnKey(column)),
+            "idsBefore",
+          ),
+          flushRequests,
+        }),
+      ]),
+    );
   }
   // A column is known by its Table and column ID, since an earlier flush may have moved it.
   private _isCaptured(
@@ -250,6 +316,37 @@ function rowIdsFor({
   });
 }
 
+// Each body row's cell before the fill by its row ID, the ID column keyed as a saved column's is.
+function formulaRows({
+  column,
+  values,
+  idsBefore,
+  flushRequests,
+}: FormulaRowsProps): FormulaRows {
+  const rowIds = rowIdsFor({ column, idsBefore, flushRequests });
+  return {
+    idColumnId: columnIdOf(rowIds[column.columnIdRowIndex]),
+    formulasByRowId: cellsByRowIdOf({
+      values,
+      rowIds,
+      columnIdRowIndex: column.columnIdRowIndex,
+    }),
+  };
+}
+
+function cellsByRowIdOf({
+  values,
+  rowIds,
+  columnIdRowIndex,
+}: CellsByRowIdProps): Record<string, SheetValue> {
+  return Object.fromEntries(
+    [...rowIndexById(rowIds, columnIdRowIndex)].map(([rowId, rowIndex]) => [
+      rowId,
+      values[rowIndex] ?? "",
+    ]),
+  );
+}
+
 // The column's head rows by position and each body row's cell by its row ID.
 function keyedColumn({
   column,
@@ -260,12 +357,7 @@ function keyedColumn({
   const { sheetGid, tabTitle, table, tableId, header, colIndex } = column;
   const { columnIdRowIndex } = column;
   const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
-  const cellsByRowId = Object.fromEntries(
-    [...rowIndexById(rowIds, columnIdRowIndex)].map(([rowId, rowIndex]) => [
-      rowId,
-      values[rowIndex] ?? "",
-    ]),
-  );
+  const cellsByRowId = cellsByRowIdOf({ values, rowIds, columnIdRowIndex });
   const cellsWithoutRowId: UnkeyedSnapshotCell[] = [];
   for (const [rowIndex, value] of values.entries()) {
     if (rowIndex < topDataRowIndex || value === "") continue;

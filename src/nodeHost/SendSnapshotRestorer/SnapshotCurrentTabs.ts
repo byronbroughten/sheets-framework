@@ -6,6 +6,7 @@ import {
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type {
   SnapshotColumnPlace,
+  SnapshotFormulaTrait,
   SnapshotTrait,
 } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { colLetters } from "../colLetters.ts";
@@ -22,7 +23,11 @@ import {
   SnapshotColumnRestorer,
   tableOf,
 } from "./SnapshotColumnRestorer.ts";
-import { SnapshotTraitRestorer } from "./SnapshotTraitRestorer.ts";
+import { SnapshotFormulaRestorer } from "./SnapshotFormulaRestorer.ts";
+import {
+  type ColumnPropertyTrait,
+  SnapshotTraitRestorer,
+} from "./SnapshotTraitRestorer.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
@@ -137,7 +142,7 @@ export class SnapshotCurrentTabs {
     });
   }
   // Undefined where the trait's tab, Table or column is gone.
-  traitRestorer(trait: SnapshotTrait): SnapshotTraitRestorer | undefined {
+  traitRestorer(trait: ColumnPropertyTrait): SnapshotTraitRestorer | undefined {
     const standing = this._standingColumn(trait);
     if (standing === undefined) return undefined;
     return SnapshotTraitRestorer.init({ trait, ...standing });
@@ -160,6 +165,36 @@ export class SnapshotCurrentTabs {
       const { tab, table } = first;
       return [columnTypesWrite({ tab, table, restored: standing })];
     });
+  }
+  // Undefined where the trait's tab, Table or column is gone.
+  formulaRestorer(
+    trait: SnapshotFormulaTrait,
+  ): SnapshotFormulaRestorer | undefined {
+    const standing = this._standingColumn(trait);
+    if (standing === undefined) return undefined;
+    const { tab, colIndex, table } = standing;
+    return SnapshotFormulaRestorer.init({
+      trait,
+      colIndex,
+      columnNow: tab.columns[colIndex] ?? [],
+      rowIdsNow: idColumnNow(tab, trait),
+      bodyEndRowIndex: table.range.endRowIndex,
+      savedRowIds: this._savedRowIds(trait),
+    });
+  }
+  // A saved column puts its own rows back, so the formula record leaves them to it.
+  private _savedRowIds({
+    tableId,
+    columnId,
+  }: SnapshotColumnPlace): Set<string> {
+    return new Set(
+      this.snapshot.columns
+        .filter(
+          (column) =>
+            column.tableId === tableId && column.columnId === columnId,
+        )
+        .flatMap((column) => Object.keys(column.cellsByRowId)),
+    );
   }
   // Undefined where the column's tab, its Table or the column itself is gone.
   private _standingColumn(
@@ -201,13 +236,10 @@ function colIndexOf(
 // Each body row by the ID it holds now, every row of an ID rows share; none where the ID column, found by its column ID, is gone.
 function rowIndexesNow(
   tab: CurrentTab,
-  { idColumnId, columnIdRowIndex }: SnapshotColumn,
+  column: SnapshotColumn,
 ): Map<string, number[]> {
-  if (idColumnId === undefined) return new Map();
-  const colIndex = colIndexOf(tab, columnIdRowIndex, idColumnId);
-  if (colIndex === undefined) return new Map();
-  const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
-  const rowIds = tab.columns[colIndex] ?? [];
+  const topDataRowIndex = topDataRowIndexOf(column.columnIdRowIndex);
+  const rowIds = idColumnNow(tab, column);
   return rowIds.reduce((byId, rowId, rowIndex) => {
     if (rowIndex >= topDataRowIndex && rowId !== "") {
       const key = String(rowId);
@@ -215,4 +247,18 @@ function rowIndexesNow(
     }
     return byId;
   }, new Map<string, number[]>());
+}
+
+// The Table's ID column as it stands now, found by its column ID; none where it is gone, or was blank before the send.
+function idColumnNow(
+  tab: CurrentTab,
+  {
+    idColumnId,
+    columnIdRowIndex,
+  }: Pick<SnapshotColumn, "idColumnId" | "columnIdRowIndex">,
+): SheetValue[] {
+  if (idColumnId === undefined) return [];
+  const colIndex = colIndexOf(tab, columnIdRowIndex, idColumnId);
+  if (colIndex === undefined) return [];
+  return tab.columns[colIndex] ?? [];
 }

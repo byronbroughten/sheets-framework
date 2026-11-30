@@ -4,6 +4,7 @@ import { sharedRowIdText } from "../src/01_SpreadsheetSchema/configReaders/syncR
 import type { LocatedColumn } from "../src/01_SpreadsheetSchema/locatedColumn.ts";
 import type { SnapshotTrait } from "../src/01_SpreadsheetSchema/snapshotTraits.ts";
 import type {
+  ChangedSinceSend,
   RestoreRefusal,
   SnapshotRestore,
 } from "../src/nodeHost/SendSnapshotRestorer.ts";
@@ -11,6 +12,8 @@ import type {
   ChangedCell,
   ColumnLabel,
 } from "../src/nodeHost/SendSnapshotRestorer/SnapshotColumnRestorer.ts";
+import { ColumnConfigsTraitRestorer } from "./ColumnConfigsTraitRestorer.ts";
+import { GeneratedDir } from "./GeneratedDir.ts";
 import { liveTransport } from "./nodeHost.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import {
@@ -20,13 +23,15 @@ import {
 } from "./SnapshotFolder.ts";
 
 const leaveChangedFlag = "--leave-changed";
+const staleConfigsHeader =
+  "the column configs' header stays stale until the next bare sync";
 
 const usage = `Usage: npm run restore -- <snapshot> [${leaveChangedFlag}]
   <snapshot>        the snapshot file a send's undo line names
-  ${leaveChangedFlag}   restore every cell and header unchanged since the send
-                    and leave the changed ones as they are; without it, any
-                    cell or header changed since the send stops the restore,
-                    writing nothing.
+  ${leaveChangedFlag}   restore every cell, header and emptyValueAllowed
+                    unchanged since the send and leave the changed ones as
+                    they are; without it, any one changed since the send
+                    stops the restore, writing nothing.
                     Rows it would write sharing a row ID stop it either way`;
 
 // A test's stand-in for Google.
@@ -84,12 +89,17 @@ export class RestoreRunner {
     );
     const { SendSnapshotRestorer } =
       await import("../src/nodeHost/SendSnapshotRestorer.ts");
+    const configsRestorer = ColumnConfigsTraitRestorer.read({
+      path: new GeneratedDir(this.sheetsConfig.generatedDir).path.columnConfigs,
+      traits: file.snapshot.traits,
+    });
     const restore = SendSnapshotRestorer.init({
       spreadsheetId: this.sheetsConfig.spreadsheetId,
       transport: this.transport,
       snapshot: file.snapshot,
-    }).restore(this.leavesChanged);
+    }).restore(this.leavesChanged, configsRestorer.checked);
     if (restore.kind === "restored") {
+      configsRestorer.write();
       console.log(restoreLines(restore).join("\n"));
       return;
     }
@@ -113,10 +123,9 @@ function restoreLines({
   recreatedColumns,
   goneColumns,
   homelessRows,
-  leftCells,
   restoredTraits,
   goneTraits,
-  leftTraits,
+  left,
 }: SnapshotRestore): string[] {
   return [
     ...section("restored:", [
@@ -143,10 +152,10 @@ function restoreLines({
       "left to the spreadsheet's version history, with no row to land on:",
       homelessRows.map((row) => `  ${columnLabel(row)}, ${row.row}`),
     ),
-    ...section(
-      "left as it is, changed since the send:",
-      changedLines(leftCells, leftTraits),
-    ),
+    ...section("left as it is, changed since the send:", changedLines(left)),
+    ...(restoredTraits.some(({ trait }) => trait === "emptyValueAllowed")
+      ? [staleConfigsHeader]
+      : []),
   ];
 }
 
@@ -166,14 +175,19 @@ function refusalLines(refusal: RestoreRefusal): string[] {
   return [
     stopped,
     `changed since the send, so restoring would overwrite a later edit; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
-    ...changedLines(refusal.cells, refusal.traits),
+    ...changedLines(refusal.changed),
   ];
 }
 
-function changedLines(cells: ChangedCell[], traits: SnapshotTrait[]): string[] {
+function changedLines({
+  cells,
+  traits,
+  formulaRows,
+}: ChangedSinceSend): string[] {
   return [
     ...cells.map((cell) => `  ${changedCellLabel(cell)}`),
     ...traits.map((trait) => `  ${traitLabel(trait)}`),
+    ...formulaRows.map((row) => `  ${changedCellLabel(row)}, formula`),
   ];
 }
 
@@ -183,6 +197,8 @@ function changedCellLabel(cell: ChangedCell): string {
 
 const traitNames: Record<SnapshotTrait["trait"], string> = {
   header: "header",
+  formula: "formula",
+  emptyValueAllowed: "emptyValueAllowed",
   columnType: "column type and rule",
 };
 
