@@ -962,7 +962,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.ss.batchUpdateGSheets();
     return notices;
   }
-  // In the same order's last flush, so a new Table is placed on the layout the ID columns leave.
+  // After the ID columns' flushes, so a new Table is placed on the layout the ID columns leave.
   private _flushNewTables(newTables: MintedNewTable[]): void {
     if (newTables.length === 0) return;
     this.tableConfigOperator.createTables(newTables);
