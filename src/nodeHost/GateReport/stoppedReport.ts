@@ -7,8 +7,7 @@ import type {
 export const stoppedReport = {
   // The result line of a send the gate or Google refused, or one a snapshot file it couldn't write stopped, sync's or a chore's.
   flushStoppedLine(outcome: FlushStoppedOutcome): string {
-    const verb = stoppedVerb(outcome);
-    const why = stoppedWords(outcome);
+    const { verb, why } = stoppedWords(outcome);
     if (outcome.kind === "stoppedBeforeSending") {
       return `STOPPED: the send was ${verb} before any flush landed${why} Nothing was sent.`;
     }
@@ -18,19 +17,26 @@ export const stoppedReport = {
   },
 };
 
-// Nobody refused a flush whose snapshot file couldn't be written: the send stopped itself.
-function stoppedVerb(cause: FlushStopCause): string {
-  if ("snapshotUnwritten" in cause) return "stopped";
-  return "refused";
+interface StoppedWords {
+  verb: string;
+  why: string;
 }
 
-// Google's reworded refusal ends in its own full stop.
-function stoppedWords(cause: FlushStopCause): string {
-  if ("heldBy" in cause) return `, because ${heldByReason[cause.heldBy]}.`;
-  if ("snapshotUnwritten" in cause) {
-    return `, because its snapshot file couldn't be written: ${cause.snapshotUnwritten}.`;
+// Google's reworded refusal ends in its own full stop; nobody refused a flush whose snapshot file couldn't be written, as the send stopped itself.
+function stoppedWords(cause: FlushStopCause): StoppedWords {
+  if ("heldBy" in cause) {
+    return { verb: "refused", why: `, because ${heldByReason[cause.heldBy]}.` };
   }
-  return `: Google refused its batch and applied none of it. ${cause.googleRefusal}`;
+  if ("snapshotUnwritten" in cause) {
+    return {
+      verb: "stopped",
+      why: `, because its snapshot file couldn't be written: ${cause.snapshotUnwritten}.`,
+    };
+  }
+  return {
+    verb: "refused",
+    why: `: Google refused its batch and applied none of it. ${cause.googleRefusal}`,
+  };
 }
 
 const heldByReason: Record<HeldBy, string> = {

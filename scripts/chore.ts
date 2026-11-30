@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url";
 import type { HeldFlushRefusal } from "../src/00_Source/RawSource/HeldFlushRefusal.ts";
 import type { SnapshotWriteFailure } from "../src/00_Source/RawSource/SnapshotWriteFailure.ts";
 import type { DryRunHeld } from "../src/01_SpreadsheetSchema/configReaders/dryRunHeld.ts";
+import type { FlushStoppedOutcome } from "../src/01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts";
 import type { Chore } from "../src/chores/Chore.ts";
 import type { DuplicateRowIdsRefusal } from "../src/nodeHost/DuplicateRowIdsRefusal.ts";
+import type { GateReport as GateReportBundle } from "../src/nodeHost/GateReport.ts";
 import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
 import type { SendSnapshot } from "../src/nodeHost/SendSnapshotTaker.ts";
 import type { UpdateRequestSummary } from "../src/nodeHost/UpdateRequestSummary.ts";
@@ -107,6 +109,10 @@ export class ChoreRunner {
   get target(): string {
     return snapshotTarget(this.sheetsConfig);
   }
+  // The command the send's snapshot file names.
+  get snapshotCommand(): string {
+    return `chore ${this.choreName}`;
+  }
   async run(): Promise<void> {
     if (!this.choreName) {
       console.log(
@@ -180,7 +186,7 @@ export class ChoreRunner {
     const undo = await this.snapshotFolder.keep({
       takeSnapshot: () => host.sendSnapshot(),
       target: this.target,
-      command: `chore ${this.choreName}`,
+      command: this.snapshotCommand,
       plan: this._planText(host),
     });
     printSnapshotNotice(undo);
@@ -192,7 +198,7 @@ export class ChoreRunner {
   ): void {
     this.snapshotFolder.saveBeforeFlush({
       target: this.target,
-      command: `chore ${this.choreName}`,
+      command: this.snapshotCommand,
       plan: this._planText({ summary }),
       snapshot,
     });
@@ -260,24 +266,16 @@ export class ChoreRunner {
   async _reportRefusal(refusal: HeldFlushRefusal): Promise<void> {
     const { heldStoppedOutcome } =
       await import("../src/01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts");
-    const { GateReport } = await import("../src/nodeHost/GateReport.ts");
-    console.log(
-      `\n${GateReport.flushStoppedLine(heldStoppedOutcome(refusal))}`,
-    );
+    const GateReport = await reportStopped(heldStoppedOutcome(refusal));
     console.log(GateReport.rerunDryRunLine(`npm run chore ${this.choreName}`));
-    process.exitCode = 1;
   }
   // The file written before the last landed flush already undoes every landed flush, so it isn't rewritten.
   async _reportSnapshotStop(failure: SnapshotWriteFailure): Promise<void> {
     const { snapshotStoppedOutcome } =
       await import("../src/01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts");
-    const { GateReport } = await import("../src/nodeHost/GateReport.ts");
-    console.log(
-      `\n${GateReport.flushStoppedLine(snapshotStoppedOutcome(failure))}`,
-    );
+    await reportStopped(snapshotStoppedOutcome(failure));
     const undo = await this.snapshotFolder.writtenUndo();
     if (undo !== undefined) printSnapshotNotice(undo);
-    process.exitCode = 1;
   }
 }
 
@@ -306,6 +304,16 @@ async function reportDuplicateRowIds({
 async function reportHeld(held: DryRunHeld): Promise<void> {
   const { GateReport } = await import("../src/nodeHost/GateReport.ts");
   console.log(GateReport.heldSections(held).join("\n"));
+}
+
+// Prints a stopped send's result line and fails the run, returning the report for a caller's next line.
+async function reportStopped(
+  outcome: FlushStoppedOutcome,
+): Promise<typeof GateReportBundle> {
+  const { GateReport } = await import("../src/nodeHost/GateReport.ts");
+  console.log(`\n${GateReport.flushStoppedLine(outcome)}`);
+  process.exitCode = 1;
+  return GateReport;
 }
 
 export async function runChore(
