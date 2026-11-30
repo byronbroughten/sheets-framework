@@ -599,7 +599,7 @@ export class SyncPlanner {
       }
       const forcedTrait = sides.isColumnGone
         ? undefined
-        : this._forcedTraitFor(intended);
+        : forcedTraitFor(intended, this.forcedTraits);
       if (forcedTrait === undefined) {
         stops.push(conflictOf(stop));
       } else {
@@ -647,11 +647,9 @@ export class SyncPlanner {
     if (!isStopped) {
       newTabTraitsIfUnstopped = newTabTraits.map(({ intended }) => intended);
     }
-    const forcedNotHeld = new Set(
-      forced.map((trait) => addressKey({ kind: "column", ...trait })),
-    );
     const heldBackTraits = heldBack.filter(
-      ({ intended }) => isStopped || !forcedNotHeld.has(addressKey(intended)),
+      ({ intended }) =>
+        isStopped || forcedTraitFor(intended, forced) === undefined,
     );
     return {
       // The planner can't read what a send breaks outside its subject; the run fills these in from its live read.
@@ -740,12 +738,6 @@ export class SyncPlanner {
       }
       return byColumn;
     }, new Map<string, TraitValue>());
-  }
-  private _forcedTraitFor(intended: IntendedTrait): ForcedTrait | undefined {
-    const key = addressKey(intended);
-    return this.forcedTraits.find(
-      (trait) => addressKey({ kind: "column", ...trait }) === key,
-    );
   }
   private get _alterationDeclarations(): IntendedTrait[] {
     const tableTraits = entriesOf(this.alterations.tables).flatMap(
@@ -925,6 +917,17 @@ export function isTabDeletion(
   address: TraitAddress,
 ): address is TabTraitAddress & { trait: "deleted" } {
   return address.kind === "tab" && address.trait === "deleted";
+}
+
+// The forced trait naming what an entry sends; undefined where none does.
+export function forcedTraitFor(
+  intended: IntendedTrait,
+  forcedTraits: ForcedTrait[],
+): ForcedTrait | undefined {
+  const key = addressKey(intended);
+  return forcedTraits.find(
+    (trait) => addressKey({ kind: "column", ...trait }) === key,
+  );
 }
 
 function addressKey(address: TraitAddress): string {

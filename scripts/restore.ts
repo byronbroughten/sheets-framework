@@ -1,6 +1,7 @@
 // `sheets-framework restore`: puts a send's snapshot back on the package's spreadsheet. See docs/how-it-runs/chore-dry-run.md.
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { sharedRowIdText } from "../src/01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import type { LocatedColumn } from "../src/01_SpreadsheetSchema/locatedColumn.ts";
 import type { SnapshotTrait } from "../src/01_SpreadsheetSchema/snapshotTraits.ts";
 import type {
   RestoreRefusal,
@@ -176,12 +177,19 @@ function changedLines(cells: ChangedCell[], traits: SnapshotTrait[]): string[] {
   ];
 }
 
-function changedCellLabel({ table, header, rowId }: ChangedCell): string {
-  return `${table} › ${header}, row ID ${rowId}`;
+function changedCellLabel(cell: ChangedCell): string {
+  return `${tableColumnLabel(cell)}, row ID ${cell.rowId}`;
 }
 
-function traitLabel({ table, header, trait }: SnapshotTrait): string {
-  return `${table} › ${header}, ${trait}`;
+function traitLabel(trait: SnapshotTrait): string {
+  return `${tableColumnLabel(trait)}, ${trait.trait}`;
+}
+
+function tableColumnLabel({
+  table,
+  header,
+}: Pick<LocatedColumn, "table" | "header">): string {
+  return `${table} › ${header}`;
 }
 
 function columnLabel({ tabTitle, header }: ColumnLabel): string {

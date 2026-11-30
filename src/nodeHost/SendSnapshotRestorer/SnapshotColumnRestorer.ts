@@ -4,8 +4,8 @@ import type {
   TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type { SyncSharedRowId } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-import type { GoogleCellData } from "../FlushClassifier/flushClassifierTypes.ts";
 import type { SnapshotColumn } from "../SendSnapshotTaker.ts";
+import { columnCellsWrite } from "./columnCellsWrite.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
@@ -127,19 +127,17 @@ export class SnapshotColumnRestorer {
       }
       return byRun;
     }, [] as RowTarget[][]);
-    return runs.map((run) => ({
-      updateCells: {
-        range: {
-          sheetId: this.column.sheetGid,
-          startRowIndex: run[0]?.rowIndex ?? 0,
-          endRowIndex: (run.at(-1)?.rowIndex ?? 0) + 1,
-          startColumnIndex: this.colIndex,
-          endColumnIndex: this.colIndex + 1,
+    const { sheetGid } = this.column;
+    return runs.map((run) =>
+      columnCellsWrite(
+        {
+          sheetGid,
+          rowIndex: run[0]?.rowIndex ?? 0,
+          colIndex: this.colIndex,
         },
-        rows: run.map(({ value }) => ({ values: [enteredCell(value)] })),
-        fields: "userEnteredValue",
-      },
-    }));
+        run.map(({ value }) => value),
+      ),
+    );
   }
 }
 
@@ -149,19 +147,4 @@ export function tableOf(
   { tableId }: Pick<SnapshotColumn, "tableId">,
 ): TabTable | undefined {
   return tab.grid.tables.find((table) => table.tableId === tableId);
-}
-
-// A value as values:batchGet gave it under FORMULA, entered again; a blank clears the cell.
-export function enteredCell(value: SheetValue): GoogleCellData {
-  if (value === "") return {};
-  if (typeof value === "number") {
-    return { userEnteredValue: { numberValue: value } };
-  }
-  if (typeof value === "boolean") {
-    return { userEnteredValue: { boolValue: value } };
-  }
-  if (value.startsWith("=")) {
-    return { userEnteredValue: { formulaValue: value } };
-  }
-  return { userEnteredValue: { stringValue: value } };
 }

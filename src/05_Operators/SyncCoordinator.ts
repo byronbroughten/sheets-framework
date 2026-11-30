@@ -50,6 +50,8 @@ import {
   columnGroupMoveLines,
   deletedTableOf,
   deletedTabOf,
+  forcedTraitFor,
+  type IntendedTrait,
   isSheetTrait,
   newColumnLines,
   type PlanProps,
@@ -1069,18 +1071,11 @@ function subjectKey({ table, column, path }: SyncTableSubject): string {
 }
 
 function withoutForcedTraits(
-  sent: SyncPlannerResult["sentTraits"],
+  sent: IntendedTrait[],
   forcedTraits: ForcedTrait[],
-): SyncPlannerResult["sentTraits"] {
+): IntendedTrait[] {
   return sent.filter(
-    (intended) =>
-      intended.kind !== "column" ||
-      !forcedTraits.some(
-        ({ table, column, trait }) =>
-          intended.table === table &&
-          intended.column === column &&
-          intended.trait === trait,
-      ),
+    (intended) => forcedTraitFor(intended, forcedTraits) === undefined,
   );
 }
 

@@ -3,6 +3,7 @@ import type {
   SheetsHttpRead,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { ForcedTrait } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import type { LocatedColumn } from "../../01_SpreadsheetSchema/locatedColumn.ts";
 
 export type GoogleGridRange = GoogleAppsScript.Sheets.Schema.GridRange;
 export type GoogleGridCoordinate =
@@ -88,14 +89,8 @@ export interface HeldCell {
 }
 
 // Where a held cell's column stood when the run last read its Table: what a send snapshot reads.
-export interface HeldColumn {
-  sheetGid: number;
-  tabTitle: string;
-  table: string;
-  tableId: string;
-  header: string;
+export interface HeldColumn extends LocatedColumn {
   colIndex: number;
-  columnIdRowIndex: number;
   // Undefined where the Table has no ID column.
   idColIndex: number | undefined;
 }

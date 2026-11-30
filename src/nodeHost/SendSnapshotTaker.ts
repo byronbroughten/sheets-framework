@@ -6,12 +6,12 @@ import {
   type HttpSpreadsheetProps,
   type SheetValue,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
-import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
-import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import type {
-  HeldColumn,
-  HeldItem,
-} from "./FlushClassifier/flushClassifierTypes.ts";
+  SnapshotColumnPlace,
+  SnapshotTrait,
+} from "../01_SpreadsheetSchema/snapshotTraits.ts";
+import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
+import type { HeldItem } from "./FlushClassifier/flushClassifierTypes.ts";
 import type { SendCellWrites } from "./FlushClassifier/SendCellWrites.ts";
 import {
   columnKey,
@@ -30,17 +30,8 @@ export interface UnkeyedSnapshotCell {
 }
 
 // A held column as it stood before the send, head rows included, so a deleted column can be recreated where it was.
-export interface SnapshotColumn extends Pick<
-  HeldColumn,
-  | "sheetGid"
-  | "tabTitle"
-  | "table"
-  | "tableId"
-  | "header"
-  | "colIndex"
-  | "columnIdRowIndex"
-> {
-  columnId: string;
+export interface SnapshotColumn extends SnapshotColumnPlace {
+  colIndex: number;
   // The column ID its Table's ID column held before the send, which finds that column after a header rename; undefined where it was blank.
   idColumnId?: string | undefined;
   // From the column ID row to the header row, by position: head rows have no row ID.

@@ -1,7 +1,7 @@
 import type { SheetValue } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type { SnapshotTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
-import { enteredCell } from "./SnapshotColumnRestorer.ts";
+import { columnCellsWrite } from "./columnCellsWrite.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
@@ -42,18 +42,10 @@ export class SnapshotTraitRestorer {
     return this.trait.columnIdRowIndex + tableLayout.headRowOffsets.columnId;
   }
   private _headerWrite(): GoogleRequest {
-    return {
-      updateCells: {
-        range: {
-          sheetId: this.trait.sheetGid,
-          startRowIndex: this._headerRowIndex,
-          endRowIndex: this._headerRowIndex + 1,
-          startColumnIndex: this.colIndex,
-          endColumnIndex: this.colIndex + 1,
-        },
-        rows: [{ values: [enteredCell(this.trait.before)] }],
-        fields: "userEnteredValue",
-      },
-    };
+    const { sheetGid, before } = this.trait;
+    return columnCellsWrite(
+      { sheetGid, rowIndex: this._headerRowIndex, colIndex: this.colIndex },
+      [before],
+    );
   }
 }

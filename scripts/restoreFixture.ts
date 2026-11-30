@@ -4,6 +4,7 @@ import "../dev/installDevConfigs.ts";
 import { expect } from "vitest";
 
 import { tableLayout } from "../src/01_SpreadsheetSchema/tableLayout.ts";
+import type { GridCell } from "../src/nodeHost/FlushClassifier/flushClassifierTypes.ts";
 import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
 import {
   type FakeSheetsService,
@@ -86,10 +87,20 @@ export function writeCell(
   colIndex: number,
   userEnteredValue: GoogleAppsScript.Sheets.Schema.ExtendedValue,
 ): GoogleRequest {
+  return writeSheetCell(
+    { sheetGid: valueTypesGid, rowIndex, colIndex },
+    userEnteredValue,
+  );
+}
+
+export function writeSheetCell(
+  { sheetGid, rowIndex, colIndex }: GridCell,
+  userEnteredValue: GoogleAppsScript.Sheets.Schema.ExtendedValue,
+): GoogleRequest {
   return {
     updateCells: {
       range: {
-        sheetId: valueTypesGid,
+        sheetId: sheetGid,
         startRowIndex: rowIndex,
         endRowIndex: rowIndex + 1,
         startColumnIndex: colIndex,

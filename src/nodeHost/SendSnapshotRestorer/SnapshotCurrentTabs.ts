@@ -3,7 +3,10 @@ import {
   type SheetValue,
   type TabGrid,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
-import type { SnapshotTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
+import type {
+  SnapshotColumnPlace,
+  SnapshotTrait,
+} from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { colLetters } from "../colLetters.ts";
 import { quotedTabTitle } from "../quotedTabTitle.ts";
 import {
@@ -38,6 +41,12 @@ interface TabsRecreation {
   tabs: SnapshotCurrentTabs;
   requests: GoogleRequest[];
   columns: SnapshotColumn[];
+}
+
+// A snapshot's column found on its tab.
+interface StandingColumn {
+  tab: CurrentTab;
+  colIndex: number;
 }
 
 // The snapshot's tabs as they stand now, by sheet ID. Recreating deleted columns returns a new one, so a lookup made on the tabs as read can't see the recreated ones.
@@ -114,11 +123,9 @@ export class SnapshotCurrentTabs {
   }
   // Undefined where the column's tab or Table, found by its recorded ID, is gone, so it couldn't be recreated.
   columnRestorer(column: SnapshotColumn): SnapshotColumnRestorer | undefined {
-    const tab = this.tabs.get(column.sheetGid);
-    if (tab === undefined) return undefined;
-    const table = tableOf(tab, column);
-    const colIndex = colIndexOf(tab, column.columnIdRowIndex, column.columnId);
-    if (table === undefined || colIndex === undefined) return undefined;
+    const standing = this._standingColumn(column);
+    if (standing === undefined) return undefined;
+    const { tab, colIndex } = standing;
     return SnapshotColumnRestorer.init({
       column,
       colIndex,
@@ -128,16 +135,25 @@ export class SnapshotCurrentTabs {
   }
   // Undefined where the trait's tab, Table or column is gone.
   traitRestorer(trait: SnapshotTrait): SnapshotTraitRestorer | undefined {
-    const tab = this.tabs.get(trait.sheetGid);
-    if (tab === undefined) return undefined;
-    const table = tableOf(tab, trait);
-    const colIndex = colIndexOf(tab, trait.columnIdRowIndex, trait.columnId);
-    if (table === undefined || colIndex === undefined) return undefined;
+    const standing = this._standingColumn(trait);
+    if (standing === undefined) return undefined;
+    const { tab, colIndex } = standing;
     return SnapshotTraitRestorer.init({
       trait,
       colIndex,
       columnNow: tab.columns[colIndex] ?? [],
     });
+  }
+  // Undefined where the column's tab, its Table or the column itself is gone.
+  private _standingColumn(
+    place: SnapshotColumnPlace,
+  ): StandingColumn | undefined {
+    const tab = this.tabs.get(place.sheetGid);
+    if (tab === undefined) return undefined;
+    const table = tableOf(tab, place);
+    const colIndex = colIndexOf(tab, place.columnIdRowIndex, place.columnId);
+    if (table === undefined || colIndex === undefined) return undefined;
+    return { tab, colIndex };
   }
   // Undefined for a recreated column, which wasn't in the tabs as read.
   private _columnAsRead(column: SnapshotColumn): SheetValue[] | undefined {

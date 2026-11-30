@@ -19,7 +19,7 @@ import {
 import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
 import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts";
 import { runRestoreOver } from "./choreFixture.ts";
-import { edit } from "./restoreFixture.ts";
+import { edit, writeSheetCell } from "./restoreFixture.ts";
 import { type CapturedRun, capturedRun } from "./runnerFixture.ts";
 import { onlySnapshot, snapshotsFolder } from "./snapshotFixture.ts";
 import type { SnapshotFileWriter } from "./SnapshotFolder.ts";
@@ -150,31 +150,19 @@ function headerOf(fake: FakeSheetsService, colIndex: number): unknown {
   return itemGrid(fake)[headerRowIndex]?.[colIndex];
 }
 
-interface ItemCell {
+interface TypedItemCell {
   rowIndex: number;
   colIndex: number;
+  text: string;
 }
 
 // A person's edit of one Item cell.
-function type(
+function typeInCell(
   fake: FakeSheetsService,
-  { rowIndex, colIndex }: ItemCell,
-  text: string,
+  { text, ...cell }: TypedItemCell,
 ): void {
   edit(fake, [
-    {
-      updateCells: {
-        range: {
-          sheetId: itemGid,
-          startRowIndex: rowIndex,
-          endRowIndex: rowIndex + 1,
-          startColumnIndex: colIndex,
-          endColumnIndex: colIndex + 1,
-        },
-        rows: [{ values: [{ userEnteredValue: { stringValue: text } }] }],
-        fields: "userEnteredValue",
-      },
-    },
+    writeSheetCell({ sheetGid: itemGid, ...cell }, { stringValue: text }),
   ]);
 }
 
@@ -230,11 +218,11 @@ describe("restore of a sync send's header change", () => {
 
   it("writes nothing over a header already back as it was", async () => {
     const { fake, before, restore } = await syncSend();
-    type(
-      fake,
-      { rowIndex: headerRowIndex, colIndex: noteColIndex },
-      noteRecord.before,
-    );
+    typeInCell(fake, {
+      rowIndex: headerRowIndex,
+      colIndex: noteColIndex,
+      text: noteRecord.before,
+    });
 
     const { output, exitCode } = await restore();
 
@@ -286,8 +274,16 @@ describe("restore of a sync send's header change", () => {
 describe("restore when a header changed since the send", () => {
   it("writes nothing, naming the header and a changed cell in one refusal", async () => {
     const { fake, restore } = await overwriteAndRename();
-    type(fake, { rowIndex: headerRowIndex, colIndex: countColIndex }, "Later");
-    type(fake, { rowIndex: notedRowIndex, colIndex: noteColIndex }, "typed");
+    typeInCell(fake, {
+      rowIndex: headerRowIndex,
+      colIndex: countColIndex,
+      text: "Later",
+    });
+    typeInCell(fake, {
+      rowIndex: notedRowIndex,
+      colIndex: noteColIndex,
+      text: "typed",
+    });
     const left = itemGrid(fake);
 
     const { output, exitCode } = await restore();
@@ -305,7 +301,11 @@ describe("restore when a header changed since the send", () => {
 
   it("refuses over the header alone", async () => {
     const { fake, restore } = await syncSend();
-    type(fake, { rowIndex: headerRowIndex, colIndex: noteColIndex }, "Later");
+    typeInCell(fake, {
+      rowIndex: headerRowIndex,
+      colIndex: noteColIndex,
+      text: "Later",
+    });
 
     const { output, exitCode } = await restore();
 
@@ -329,7 +329,11 @@ describe("restore when a header changed since the send", () => {
         },
       },
     });
-    type(fake, { rowIndex: headerRowIndex, colIndex: countColIndex }, "Later");
+    typeInCell(fake, {
+      rowIndex: headerRowIndex,
+      colIndex: countColIndex,
+      text: "Later",
+    });
 
     const { output, exitCode } = await restore(["--leave-changed"]);
 

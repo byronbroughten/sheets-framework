@@ -5,7 +5,8 @@ import type {
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import type { SnapshotColumn } from "../SendSnapshotTaker.ts";
-import { type CurrentTab, enteredCell } from "./SnapshotColumnRestorer.ts";
+import { columnCellsWrite } from "./columnCellsWrite.ts";
+import type { CurrentTab } from "./SnapshotColumnRestorer.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
@@ -92,24 +93,13 @@ export class RecreatedColumn {
   }
   private get _headRowWrite(): GoogleRequest {
     const { startRowIndex, colIndex } = this.band;
-    return {
-      updateCells: {
-        range: {
-          sheetId: this.sheetGid,
-          startRowIndex,
-          endRowIndex: startRowIndex + tableLayout.headerZoneDepth,
-          startColumnIndex: colIndex,
-          endColumnIndex: colIndex + 1,
-        },
-        rows: Array.from(
-          { length: tableLayout.headerZoneDepth },
-          (_, index) => ({
-            values: [enteredCell(this.headValues[index] ?? "")],
-          }),
-        ),
-        fields: "userEnteredValue",
-      },
-    };
+    return columnCellsWrite(
+      { sheetGid: this.sheetGid, rowIndex: startRowIndex, colIndex },
+      Array.from(
+        { length: tableLayout.headerZoneDepth },
+        (_, index) => this.headValues[index] ?? "",
+      ),
+    );
   }
   // The Table widened, and a Table wholly in the band's rows and right of it shifted right, as the insert leaves them.
   private _tablesAfter(tables: TabTable[]): TabTable[] {
