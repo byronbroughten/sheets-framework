@@ -6,6 +6,7 @@ import { Rfc4180 } from "../Rfc4180.ts";
 import type {
   BoundedRange,
   CellAfter,
+  CellWrite,
   DimensionShift,
   GoogleGridRange,
   IndexSpan,
@@ -13,7 +14,7 @@ import type {
 } from "./flushClassifierTypes.ts";
 import type { FlushTracker } from "./FlushTracker.ts";
 import { Grid } from "./Grid.ts";
-import type { CellWrite, RequestJudge } from "./RequestJudge.ts";
+import type { RequestJudge } from "./RequestJudge.ts";
 import { cellAfter } from "./requestJudgements/cellAfter.ts";
 import { fieldMask } from "./requestJudgements/fieldMask.ts";
 
@@ -95,6 +96,7 @@ export const requestJudgements: {
     };
     const afters = Grid.cells(pasted).map((cell) => ({
       cell,
+      isCopied: true,
       after: judge.afterFrom({
         sheetGid: source.sheetGid,
         rowIndex:
@@ -123,23 +125,27 @@ export const requestJudgements: {
       return;
     }
     // A cell the cut lands on that it also lifts from loses nothing: its content moves with the rest.
-    const overwritten = Grid.cells(source)
-      .map((from) => ({
-        from,
-        cell: Grid.cellAt(
-          coordinate,
-          from.rowIndex - source.rows.startIndex,
-          from.colIndex - source.cols.startIndex,
-        ),
-      }))
-      .filter(({ cell }) => !Grid.isInBounded(source, cell));
-    judge.write(
-      overwritten.map(({ from, cell }) => ({
-        cell,
-        after: judge.afterFrom(from),
-      })),
-    );
-    tracker.cut(source, Grid.cellAt(coordinate, 0, 0));
+    const pasted = Grid.cells(source).map((from) => ({
+      cell: Grid.cellAt(
+        coordinate,
+        from.rowIndex - source.rows.startIndex,
+        from.colIndex - source.cols.startIndex,
+      ),
+      after: judge.afterFrom(from),
+    }));
+    judge.write(pasted.filter(({ cell }) => !Grid.isInBounded(source, cell)));
+    const pastedKeys = new Set(pasted.map(({ cell }) => Grid.cellKey(cell)));
+    const emptied = Grid.cells(source)
+      .filter((cell) => !pastedKeys.has(Grid.cellKey(cell)))
+      .map((cell) => ({ cell, after: clearedAfter }));
+    tracker.cut({
+      source,
+      destination: Grid.cellAt(coordinate, 0, 0),
+      writes: [
+        ...pasted.filter(({ cell }) => Grid.isInBounded(source, cell)),
+        ...emptied,
+      ],
+    });
   },
   moveDimension(move, judge, tracker): void {
     const range = dimensionSpan(move.source, judge);
@@ -197,9 +203,7 @@ export const requestJudgements: {
   },
   updateSheetProperties(update, judge): void {
     if (fieldMask.masks(update.fields, "gridProperties")) {
-      judge.holdUnmeasured(
-        "a tab's grid properties, which can drop rows or columns",
-      );
+      judge.holdSheetResize();
     }
   },
   updateTable(update, judge): void {

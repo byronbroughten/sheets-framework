@@ -118,6 +118,9 @@ export const Grid = {
       Grid.isInSpan(cell.colIndex, range.cols)
     );
   },
+  cellKey({ sheetGid, rowIndex, colIndex }: GridCell): string {
+    return [sheetGid, rowIndex, colIndex].join(":");
+  },
   along(cell: GridCell, dimension: ShiftDimension): number {
     return cell[dimensionKeys[dimension].cellIndex];
   },

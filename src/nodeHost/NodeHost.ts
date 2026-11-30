@@ -96,7 +96,8 @@ export class NodeHost {
   }
   // What the send's held items changed, read just before each flush that held them; undefined when nothing was held.
   sendSnapshot(): SendSnapshot | undefined {
-    return this.sendSnapshotTaker.finished();
+    if (this.enteredDataGate === undefined) return undefined;
+    return this.sendSnapshotTaker.finished(this.enteredDataGate.cellWrites);
   }
   private _gateFlush(
     requests: GoogleRequest[],

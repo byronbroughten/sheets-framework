@@ -4,6 +4,7 @@ import type {
   BoundedRange,
   CellAfter,
   CellChange,
+  CellWrite,
   GoogleGridRange,
   GridCell,
   HeldItem,
@@ -16,11 +17,6 @@ import type { ReadValue, RunReads } from "./RunReads.ts";
 type GoogleTable = GoogleAppsScript.Sheets.Schema.Table;
 type GoogleTableColumnProperties =
   GoogleAppsScript.Sheets.Schema.TableColumnProperties;
-
-export interface CellWrite {
-  cell: GridCell;
-  after: CellAfter;
-}
 
 export interface RequestJudgeProps {
   reads: RunReads;
@@ -75,7 +71,7 @@ export class RequestJudge {
   }
   write(writes: CellWrite[]): this {
     writes.forEach(({ cell, after }) => this._judge(cell, after));
-    this.tracker.write(writes.map(({ cell }) => cell));
+    this.tracker.write(writes);
     return this;
   }
   delete(cells: GridCell[]): this {
@@ -87,9 +83,10 @@ export class RequestJudge {
   // Every held cell on the tab, which only a read of its whole used grid can show.
   deleteSheet(sheetGid: number): this {
     if (!this.reads.hasUsedGrid(sheetGid)) {
-      return this.holdUnmeasured(
+      this._holdUnmeasured(
         `tab gid ${sheetGid}, deleted with every Table on it`,
       );
+      return this;
     }
     for (const cell of this.cellsIn({ sheetId: sheetGid })) {
       this._judgeTabCell(cell);
@@ -109,7 +106,9 @@ export class RequestJudge {
     }
     const cells = Grid.cells(tableNow.now);
     this.delete(cells);
-    this.tracker.write(cells);
+    this.tracker.write(
+      cells.map((cell) => ({ cell, after: { kind: "cleared" } })),
+    );
     return this;
   }
   judgeDropdownReset(table: GoogleTable): this {
@@ -176,6 +175,7 @@ export class RequestJudge {
     return { kind: "followed", read, now };
   }
   holdFindReplace(find: string, replacement: string): this {
+    this.tracker.findReplace();
     this.held.push({
       kind: "findReplace",
       requestIndex: this.requestIndex,
@@ -185,13 +185,24 @@ export class RequestJudge {
     return this;
   }
   holdUnmeasured(detail: string): this {
+    this.tracker.unmeasured();
+    this._holdUnmeasured(detail);
+    return this;
+  }
+  // A resize changes a tab only at its end, so every other cell keeps its place and value.
+  holdSheetResize(): this {
+    this._holdUnmeasured(
+      "a tab's grid properties, which can drop rows or columns",
+    );
+    return this;
+  }
+  private _holdUnmeasured(detail: string): void {
     this.held.push({
       kind: "unmeasured",
       requestIndex: this.requestIndex,
       verb: this.verb,
       detail,
     });
-    return this;
   }
   private _judge(cell: GridCell, after: CellAfter): void {
     const origin = this._readOrigin(cell);
@@ -220,7 +231,7 @@ export class RequestJudge {
       return undefined;
     }
     if (origin.kind === "reordered") {
-      this.holdUnmeasured(
+      this._holdUnmeasured(
         `row ${cell.rowIndex + 1}, column ${cell.colIndex + 1} on gid ${cell.sheetGid}, which a sort earlier in this flush reordered`,
       );
       return undefined;

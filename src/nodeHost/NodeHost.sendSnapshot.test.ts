@@ -80,6 +80,8 @@ interface SnapshotCase {
   forcedTraits?: ForcedTrait[];
   // No read before the flushes, so every cell they write is unread.
   isWidgetUnread?: boolean;
+  // The flushes, by index, the Widget tab is read again before.
+  rereadsBefore?: number[];
   // The read starts at the header row, so it never sees the column IDs.
   isColumnIdRowUnread?: boolean;
   // Columns whose column-ID cell is blank on the sheet.
@@ -117,13 +119,21 @@ function seedHost({
   });
 }
 
-function readWidget(api: GoogleSheetsAPI, isColumnIdRowUnread = false): void {
+interface WidgetRows {
+  startRow: number;
+  endRow: number;
+}
+
+function readWidget(
+  api: GoogleSheetsAPI,
+  { startRow, endRow }: WidgetRows,
+): void {
   api.fetchGrid(
     [
       {
         sheetId: widget.gid,
-        startRowIndex: SheetIndex.row(isColumnIdRowUnread ? 3 : 0),
-        endRowIndex: SheetIndex.row(widget.endRow),
+        startRowIndex: SheetIndex.row(startRow),
+        endRowIndex: SheetIndex.row(endRow),
         startColumnIndex: SheetIndex.col(0),
         endColumnIndex: SheetIndex.col(widgetColumnNames.length),
       },
@@ -134,11 +144,25 @@ function readWidget(api: GoogleSheetsAPI, isColumnIdRowUnread = false): void {
 
 function runFlushes(
   host: NodeHost,
-  { flushes, isWidgetUnread, isColumnIdRowUnread }: SnapshotCase,
+  {
+    flushes,
+    isWidgetUnread,
+    isColumnIdRowUnread,
+    rereadsBefore = [],
+  }: SnapshotCase,
 ): void {
   const api = host.googleSheetsAPI;
-  if (!isWidgetUnread) readWidget(api, isColumnIdRowUnread);
-  for (const requests of flushes) {
+  if (!isWidgetUnread) {
+    readWidget(api, {
+      startRow: isColumnIdRowUnread ? 3 : 0,
+      endRow: widget.endRow,
+    });
+  }
+  for (const [flushIndex, requests] of flushes.entries()) {
+    if (rereadsBefore.includes(flushIndex)) {
+      // One row further, for the row a flush inserted.
+      readWidget(api, { startRow: 0, endRow: widget.endRow + 1 });
+    }
     api.flush(
       requests.map((request) => ({
         kind: "raw",
@@ -250,6 +274,87 @@ const fillGizmoId = writeCell(widget.gid, 5, widgetCol("id"), {
   stringValue: "row-filled",
 });
 
+const formulaNoteRows: FakeBodyRow<WidgetColumn>[] = [
+  {
+    id: "row-1",
+    name: "Sprocket",
+    amount: 1200,
+    note: { value: "=1+1", isFormula: true },
+  },
+  { id: "row-2", name: "Gizmo", amount: 50 },
+];
+
+const lateSprocketRows: FakeBodyRow<WidgetColumn>[] = [
+  { id: "row-1", name: "Sprocket", amount: 1200, note: "late" },
+  { id: "row-2", name: "Gizmo", amount: 50 },
+];
+
+function cellRange(rowIndex: number, colIndex: number) {
+  return {
+    sheetId: widget.gid,
+    startRowIndex: rowIndex,
+    endRowIndex: rowIndex + 1,
+    startColumnIndex: colIndex,
+    endColumnIndex: colIndex + 1,
+  };
+}
+
+function insertRow(rowIndex: number): GoogleRequest {
+  return {
+    insertDimension: {
+      range: {
+        sheetId: widget.gid,
+        dimension: "ROWS",
+        startIndex: rowIndex,
+        endIndex: rowIndex + 1,
+      },
+    },
+  };
+}
+
+// The Widget Table's whole height, in one column of the grid.
+function tableColumnRange(colIndex: number) {
+  return { ...cellRange(0, colIndex), endRowIndex: widget.endRow };
+}
+
+// As a column move queues it: a gap inserted, the column cut into it, then its emptied place deleted.
+const movedAmountCol = widgetCol("name");
+const moveAmountBeforeName: GoogleRequest[] = [
+  {
+    insertRange: {
+      range: tableColumnRange(movedAmountCol),
+      shiftDimension: "COLUMNS",
+    },
+  },
+  {
+    cutPaste: {
+      source: tableColumnRange(widgetCol("amount") + 1),
+      destination: {
+        sheetId: widget.gid,
+        rowIndex: 0,
+        columnIndex: movedAmountCol,
+      },
+    },
+  },
+  {
+    deleteRange: {
+      range: tableColumnRange(widgetCol("amount") + 1),
+      shiftDimension: "COLUMNS",
+    },
+  },
+];
+
+// Each saved column's written values, by its header.
+function writtenByHeader(snapshotCase: SnapshotCase) {
+  const { snapshot } = confirmedSend(snapshotCase);
+  return Object.fromEntries(
+    (snapshot?.columns ?? []).map(({ header, writtenByRowId }) => [
+      header,
+      writtenByRowId,
+    ]),
+  );
+}
+
 // The Widget tab as the fixture seeds it, blank cells as batchGet gives them.
 const blankRow = widgetColumnNames.map(() => "");
 const seededRows: unknown[][] = [
@@ -292,9 +397,230 @@ describe("NodeHost.sendSnapshot", () => {
         columnIdRowIndex: 0,
         idColumnId: "col-id",
         ...seededColumn("amount"),
+        writtenByRowId: { "row-1": 900 },
       },
     ]);
     expect(snapshot?.versionHistoryItems).toEqual([]);
+  });
+
+  describe("the written values it records by row ID", () => {
+    it("holds a blank the send filled, though nothing held it", () => {
+      expect(
+        writtenByHeader({
+          flushes: [
+            [
+              noteSprocket,
+              writeCell(widget.gid, 5, widgetCol("note"), {
+                stringValue: "on time",
+              }),
+            ],
+          ],
+        }),
+      ).toEqual({ Note: { "row-1": "memo", "row-2": "on time" } });
+    });
+
+    it("holds a blank filled by a flush before the one that saves its column, moved by a row inserted between them", () => {
+      expect(
+        writtenByHeader({
+          flushes: [
+            [
+              writeCell(widget.gid, 5, widgetCol("note"), {
+                stringValue: "on time",
+              }),
+            ],
+            [insertRow(5)],
+            [noteSprocket],
+          ],
+          rereadsBefore: [2],
+          bodyRows: lateSprocketRows,
+        }),
+      ).toEqual({ Note: { "row-1": "memo", "row-2": "on time" } });
+    });
+
+    it("holds the last of two flushes' writes to a cell", () => {
+      expect(
+        writtenByHeader({
+          flushes: [
+            [overwriteSprocket],
+            [writeCell(widget.gid, 4, widgetCol("amount"), { numberValue: 1 })],
+          ],
+        }),
+      ).toEqual({ Amount: { "row-1": 1 } });
+    });
+
+    it("holds a cleared cell as blank", () => {
+      expect(
+        writtenByHeader({
+          flushes: [[writeCell(widget.gid, 4, widgetCol("amount"), {})]],
+        }),
+      ).toEqual({ Amount: { "row-1": "" } });
+    });
+
+    it("holds a formula as its text and a checkbox as its boolean", () => {
+      expect(
+        writtenByHeader({
+          flushes: [
+            [
+              writeCell(widget.gid, 4, widgetCol("amount"), {
+                formulaValue: "=1+1",
+              }),
+              writeCell(widget.gid, 5, widgetCol("amount"), {
+                boolValue: false,
+              }),
+            ],
+          ],
+        }),
+      ).toEqual({ Amount: { "row-1": "=1+1", "row-2": false } });
+    });
+
+    it("keys a row whose blank ID the flush fills by that ID", () => {
+      expect(
+        writtenByHeader({
+          flushes: [
+            [
+              fillGizmoId,
+              writeCell(widget.gid, 5, widgetCol("amount"), {
+                numberValue: 60,
+              }),
+            ],
+          ],
+          bodyRows: gizmoWithoutId,
+        }),
+      ).toEqual({ Amount: { "row-filled": 60 } });
+    });
+
+    it("keys a write after a later row insert to the row it lands on", () => {
+      expect(
+        writtenByHeader({
+          flushes: [
+            [overwriteSprocket],
+            [
+              insertRow(5),
+              writeCell(widget.gid, 5, widgetCol("amount"), {
+                numberValue: 3,
+              }),
+              writeCell(widget.gid, 6, widgetCol("amount"), {
+                numberValue: 60,
+              }),
+            ],
+          ],
+        }),
+      ).toEqual({ Amount: { "row-1": 900, "row-2": 60 } });
+    });
+
+    it("keeps a moved column's written values, those written after the move included", () => {
+      expect(
+        writtenByHeader({
+          flushes: [
+            [
+              overwriteSprocket,
+              ...moveAmountBeforeName,
+              writeCell(widget.gid, 5, movedAmountCol, { numberValue: 60 }),
+            ],
+          ],
+        }),
+      ).toMatchObject({ Amount: { "row-1": 900, "row-2": 60 } });
+    });
+
+    it("holds the cells a cut of part of a column empties and lands on", () => {
+      expect(
+        writtenByHeader({
+          flushes: [
+            [
+              {
+                cutPaste: {
+                  source: cellRange(4, widgetCol("amount")),
+                  destination: {
+                    sheetId: widget.gid,
+                    rowIndex: 5,
+                    columnIndex: widgetCol("amount"),
+                  },
+                },
+              },
+            ],
+          ],
+        }),
+      ).toEqual({ Amount: { "row-1": "", "row-2": 1200 } });
+    });
+
+    it("holds none for a cell the plan can't tell: one a formula was copied to or one a findReplace may have changed", () => {
+      const copyFormula: GoogleRequest = {
+        copyPaste: {
+          source: cellRange(4, widgetCol("note")),
+          destination: cellRange(4, widgetCol("amount")),
+          pasteType: "PASTE_FORMULA",
+        },
+      };
+      expect(
+        writtenByHeader({
+          flushes: [[overwriteSprocket], [copyFormula]],
+          bodyRows: formulaNoteRows,
+        }),
+      ).toEqual({ Amount: {} });
+      expect(
+        writtenByHeader({ flushes: [[overwriteSprocket, replaceSprocket]] }),
+      ).toEqual({ Amount: {} });
+    });
+
+    it("keeps a write made before a sort on its row, and holds none once a write after it may have landed there", () => {
+      const sortWidgets: GoogleRequest = {
+        sortRange: {
+          range: {
+            sheetId: widget.gid,
+            startRowIndex: 4,
+            endRowIndex: 6,
+            startColumnIndex: 0,
+            endColumnIndex: widgetColumnNames.length,
+          },
+          sortSpecs: [
+            { dimensionIndex: widgetCol("name"), sortOrder: "ASCENDING" },
+          ],
+        },
+      };
+      expect(
+        writtenByHeader({ flushes: [[overwriteSprocket, sortWidgets]] }),
+      ).toEqual({ Amount: { "row-1": 900 } });
+      expect(
+        writtenByHeader({
+          flushes: [
+            [overwriteSprocket, sortWidgets],
+            [
+              writeCell(widget.gid, 4, widgetCol("amount"), {
+                numberValue: 60,
+              }),
+            ],
+          ],
+        }),
+      ).toEqual({ Amount: {} });
+    });
+
+    it("holds nothing from a flush refused before it was sent", () => {
+      const { token, flushes } = dryRunHeldList({
+        flushes: [[overwriteSprocket]],
+      });
+      const snapshotCase = {
+        flushes: [
+          [overwriteSprocket],
+          [
+            noteSprocket,
+            writeCell(widget.gid, 5, widgetCol("amount"), { numberValue: 1 }),
+          ],
+        ],
+      } satisfies SnapshotCase;
+      const host = seedHost({
+        isDryRun: false,
+        confirmedList: { token, flushes },
+        snapshotCase,
+      });
+
+      expect(() => runFlushes(host, snapshotCase)).toThrow();
+
+      expect(
+        host
+          .sendSnapshot()
+          ?.columns.map(({ writtenByRowId }) => writtenByRowId),
+      ).toEqual([{ "row-1": 900 }]);
+    });
   });
 
   it("holds a deleted column's values, head rows and position, so it can be recreated", () => {

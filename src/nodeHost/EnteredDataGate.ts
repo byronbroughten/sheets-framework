@@ -15,6 +15,7 @@ import {
   type JudgedReads,
   judgedReadsOf,
 } from "./FlushClassifier/judgedReads.ts";
+import { SendCellWrites } from "./FlushClassifier/SendCellWrites.ts";
 import {
   type FlushSnapshotPlan,
   flushSnapshotPlan,
@@ -53,6 +54,7 @@ export class EnteredDataGate {
   private hash: (input: string) => string;
   private forcedTraits: ForcedTrait[];
   private reads: SheetsHttpRead[];
+  private readonly sendCellWrites: SendCellWrites;
   private judgedReads: JudgedReads;
   private flushes: HeldItem[][];
   private versionHistoryItems: HeldItem[][];
@@ -66,11 +68,16 @@ export class EnteredDataGate {
     this.hash = props.hash;
     this.forcedTraits = props.forcedTraits ?? [];
     this.reads = [];
-    this.judgedReads = judgedReadsOf([]);
+    this.sendCellWrites = new SendCellWrites();
+    this.judgedReads = judgedReadsOf([], this.sendCellWrites);
     this.flushes = [];
     this.versionHistoryItems = [];
     this.landedFlushes = 0;
-    this.latestSnapshotPlan = { columns: [], versionHistoryItems: [] };
+    this.latestSnapshotPlan = {
+      columns: [],
+      versionHistoryItems: [],
+      writeDepth: 0,
+    };
   }
   static init(props: EnteredDataGateProps): EnteredDataGate {
     return new EnteredDataGate(props);
@@ -86,17 +93,22 @@ export class EnteredDataGate {
   get snapshotPlan(): FlushSnapshotPlan {
     return this.latestSnapshotPlan;
   }
+  // What the landed flushes wrote and moved.
+  get cellWrites(): SendCellWrites {
+    return this.sendCellWrites;
+  }
   integrateRead(read: SheetsHttpRead): void {
     this.reads.push(read);
   }
   // A flush with no reads of its own is judged against the last ones, as docs/how-it-runs/sync.md's entered-data gate says.
   classify(requests: GoogleRequest[], fill: GoogleRequest[] = []): this {
     if (this.reads.length > 0) {
-      this.judgedReads = judgedReadsOf(this.reads);
+      this.judgedReads = judgedReadsOf(this.reads, this.sendCellWrites);
       this.reads = [];
     }
     const { judgedReads } = this;
     const hasShiftedCells = judgedReads.tracker.hasShiftedCells;
+    const writeDepth = this.sendCellWrites.startFlush().depth;
     // Judged with a host's fill ahead, but numbered from the first request, so a dry run without the fill holds the same list.
     const items = renumberedPastFill(
       FlushClassifier.init({
@@ -112,6 +124,7 @@ export class EnteredDataGate {
       items,
       forcedTraits: this.flushes.length === 0 ? this.forcedTraits : [],
       hasShiftedCells,
+      writeDepth,
     });
     this.flushes.push(items);
     this.versionHistoryItems.push(this.latestSnapshotPlan.versionHistoryItems);
@@ -122,6 +135,7 @@ export class EnteredDataGate {
     this._validateCovered();
     const response = send();
     this.landedFlushes += 1;
+    this.sendCellWrites.landFlush();
     return response;
   }
   private _validateCovered(): void {

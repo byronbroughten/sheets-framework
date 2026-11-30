@@ -1,11 +1,13 @@
 import type {
   BoundedRange,
   CellOrigin,
+  CellWrite,
   DimensionMove,
   DimensionShift,
   GoogleGridRange,
   GridCell,
   GridSize,
+  RangeCut,
   ShiftDimension,
   TrackerLayer,
 } from "./flushClassifierTypes.ts";
@@ -13,16 +15,26 @@ import { CutLayer } from "./FlushTracker/CutLayer.ts";
 import { MoveLayer } from "./FlushTracker/MoveLayer.ts";
 import { ShiftLayer } from "./FlushTracker/ShiftLayer.ts";
 import { Grid } from "./Grid.ts";
+import { SendCellWrites } from "./SendCellWrites.ts";
+
+interface TrackedCut extends RangeCut {
+  writes: CellWrite[];
+}
 
 // Maps a cell as it stands partway through a flush, or a later flush judged against the same reads, back to the cell the run read, one request at a time.
 export class FlushTracker {
   private layers: TrackerLayer[];
+  private cellWrites: SendCellWrites;
   private gridSizes: Map<number, GridSize>;
   private addedTableIds: Set<string>;
   // Once a request inserted, deleted, moved or cut cells, a read cell's index may no longer name the cell standing there.
   hasShiftedCells: boolean;
-  constructor(gridSizes: Map<number, GridSize>) {
+  constructor(
+    gridSizes: Map<number, GridSize>,
+    cellWrites: SendCellWrites = new SendCellWrites(),
+  ) {
     this.layers = [];
+    this.cellWrites = cellWrites;
     this.gridSizes = new Map(gridSizes);
     this.addedTableIds = new Set();
     this.hasShiftedCells = false;
@@ -56,7 +68,7 @@ export class FlushTracker {
     if (shift.band === undefined || shift.count > 0) {
       this.grow(shift.sheetGid, shift.dimension, shift.count);
     }
-    this.layers.push(new ShiftLayer(shift));
+    this._pushLayer(new ShiftLayer(shift));
     this.hasShiftedCells = true;
     return this;
   }
@@ -68,26 +80,30 @@ export class FlushTracker {
     return this;
   }
   move(move: DimensionMove): this {
-    this.layers.push(new MoveLayer(move));
+    this._pushLayer(new MoveLayer(move));
     this.hasShiftedCells = true;
     return this;
   }
-  cut(source: BoundedRange, destination: GridCell): this {
-    this.layers.push(new CutLayer({ source, destination }));
+  // Writes: the cells it moves within its own source, and those it empties.
+  cut({ writes, ...cut }: TrackedCut): this {
+    const layer = new CutLayer(cut);
+    this.layers.push(layer);
+    this.cellWrites.record({ kind: "cut", source: cut.source, layer, writes });
     this.hasShiftedCells = true;
     return this;
   }
-  write(cells: GridCell[]): this {
-    const written = new Set(cells.map(cellKey));
+  write(writes: CellWrite[]): this {
+    const written = new Set(writes.map(({ cell }) => Grid.cellKey(cell)));
+    this.cellWrites.record({ kind: "write", writes });
     this.layers.push(
       inPlace((cell) =>
-        written.has(cellKey(cell)) ? { kind: "written" } : cell,
+        written.has(Grid.cellKey(cell)) ? { kind: "written" } : cell,
       ),
     );
     return this;
   }
   reorder(range: GoogleGridRange): this {
-    this.layers.push(
+    this._pushLayer(
       inPlace((cell) =>
         Grid.isInRange(range, cell) ? { kind: "reordered" } : cell,
       ),
@@ -96,7 +112,7 @@ export class FlushTracker {
   }
   addSheet(sheetGid: number, size: GridSize): this {
     this.gridSizes.set(sheetGid, size);
-    this.layers.push(
+    this._pushLayer(
       inPlace((cell) =>
         cell.sheetGid === sheetGid ? { kind: "created" } : cell,
       ),
@@ -107,10 +123,19 @@ export class FlushTracker {
     this.addedTableIds.add(tableId);
     return this;
   }
-}
-
-function cellKey(cell: GridCell): string {
-  return [cell.sheetGid, cell.rowIndex, cell.colIndex].join(":");
+  findReplace(): this {
+    this.cellWrites.record({ kind: "findReplace" });
+    return this;
+  }
+  // A request that may have written or moved cells the tracker can't name.
+  unmeasured(): this {
+    this.cellWrites.record({ kind: "unmeasured" });
+    return this;
+  }
+  private _pushLayer(layer: TrackerLayer): void {
+    this.layers.push(layer);
+    this.cellWrites.record({ kind: "layer", layer });
+  }
 }
 
 // A request that changes what cells hold but moves none, so a range stands where it stood.

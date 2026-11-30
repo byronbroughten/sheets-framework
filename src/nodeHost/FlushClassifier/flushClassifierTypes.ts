@@ -146,3 +146,23 @@ export type CellAfter =
   | { kind: "cleared" }
   | { kind: "deleted" }
   | { kind: "unknown"; label: string };
+
+export interface CellWrite {
+  cell: GridCell;
+  after: CellAfter;
+  isCopied?: boolean;
+}
+
+// One thing a flush did to the grid, in order, as the send-long record keeps it.
+export type SendGridEvent =
+  | { kind: "write"; writes: CellWrite[] }
+  | { kind: "layer"; layer: TrackerLayer }
+  | {
+      kind: "cut";
+      source: BoundedRange;
+      layer: TrackerLayer;
+      writes: CellWrite[];
+    }
+  | { kind: "findReplace" }
+  // May have written or moved any cell.
+  | { kind: "unmeasured" };

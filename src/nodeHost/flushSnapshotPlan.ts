@@ -21,6 +21,8 @@ export interface PlannedColumn {
 export interface FlushSnapshotPlan {
   columns: PlannedColumn[];
   versionHistoryItems: HeldItem[];
+  // How far the send's recorded writes ran before the flush.
+  writeDepth: number;
 }
 
 export interface FlushSnapshotPlanProps {
@@ -30,6 +32,7 @@ export interface FlushSnapshotPlanProps {
   forcedTraits: ForcedTrait[];
   // An earlier flush judged against the same reads shifted cells, so a read column's index may name another live column: every held cell goes to version history.
   hasShiftedCells: boolean;
+  writeDepth: number;
 }
 
 export function flushSnapshotPlan({
@@ -37,6 +40,7 @@ export function flushSnapshotPlan({
   items,
   forcedTraits,
   hasShiftedCells,
+  writeDepth,
 }: FlushSnapshotPlanProps): FlushSnapshotPlan {
   const columns = new Map<string, PlannedColumn>();
   const versionHistoryItems: HeldItem[] = forcedTraits.map((trait) => ({
@@ -59,7 +63,11 @@ export function flushSnapshotPlan({
     planned.items.push(item);
     columns.set(key, planned);
   }
-  return { columns: [...columns.values()], versionHistoryItems };
+  return {
+    columns: [...columns.values()],
+    versionHistoryItems,
+    writeDepth,
+  };
 }
 
 function isKeyable(column: HeldColumn): column is KeyableColumn {

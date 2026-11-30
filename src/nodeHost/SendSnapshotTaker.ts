@@ -10,6 +10,7 @@ import type {
   HeldColumn,
   HeldItem,
 } from "./FlushClassifier/flushClassifierTypes.ts";
+import type { SendCellWrites } from "./FlushClassifier/SendCellWrites.ts";
 import {
   columnKey,
   type FlushSnapshotPlan,
@@ -42,6 +43,8 @@ export interface SnapshotColumn extends Pick<
   headValues: SheetValue[];
   // Each body cell by the ID its row held before the send, or had filled by the flush that changed the column; a blank included, so restore clears a cell the send filled.
   cellsByRowId: Record<string, SheetValue>;
+  // The last value the send wrote to each of those cells, taken from the plan; a cell it wrote none to, or one the plan can't tell, is left out. Undefined in a file saved before it was recorded.
+  writtenByRowId?: Record<string, SheetValue>;
   // Only the non-blank ones, which restore names as homeless.
   cellsWithoutRowId: UnkeyedSnapshotCell[];
 }
@@ -57,12 +60,20 @@ interface ColumnAtFlush extends PlannedColumn {
   values: SheetValue[];
   idsBefore: SheetValue[];
   flushRequests: GoogleRequest[];
+  writeDepth: number;
 }
 
 type RowIdsForProps = Pick<
   ColumnAtFlush,
   "column" | "idsBefore" | "flushRequests"
 >;
+
+// A saved column and where its cells stood when saved, for the send's writes to be joined to it.
+interface CapturedSnapshotColumn {
+  column: SnapshotColumn;
+  rowIds: SheetValue[];
+  writeDepth: number;
+}
 
 interface KeyedColumnProps {
   column: KeyableColumn;
@@ -76,13 +87,13 @@ export type SendSnapshotTakerProps = HttpSpreadsheetProps;
 // One snapshot per send: each column is read, with its Table's ID column, before the first flush that changes it.
 export class SendSnapshotTaker {
   private spreadsheet: HttpSpreadsheet;
-  private columns: SnapshotColumn[];
+  private captured: CapturedSnapshotColumn[];
   private capturedColumnKeys: Set<string>;
   private versionHistoryItems: HeldItem[];
   private hasStarted: boolean;
   constructor(props: SendSnapshotTakerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
-    this.columns = [];
+    this.captured = [];
     this.capturedColumnKeys = new Set();
     this.versionHistoryItems = [];
     this.hasStarted = false;
@@ -92,7 +103,7 @@ export class SendSnapshotTaker {
   }
   // Called just before a covered flush goes out; a plan holding nothing takes no read.
   capture(
-    { columns, versionHistoryItems }: FlushSnapshotPlan,
+    { columns, versionHistoryItems, writeDepth }: FlushSnapshotPlan,
     flushRequests: GoogleRequest[],
   ): this {
     if (columns.length === 0 && versionHistoryItems.length === 0) return this;
@@ -111,15 +122,19 @@ export class SendSnapshotTaker {
         values: valuesByColumn.get(columnKey(column)) ?? [],
         idsBefore: valuesByColumn.get(idColumnKey(column)) ?? [],
         flushRequests,
+        writeDepth,
       });
     }
     return this;
   }
   // Undefined when the send held nothing.
-  finished(): SendSnapshot | undefined {
+  finished(cellWrites: SendCellWrites): SendSnapshot | undefined {
     if (!this.hasStarted) return undefined;
     return {
-      columns: this.columns,
+      columns: this.captured.map((captured) => ({
+        ...captured.column,
+        writtenByRowId: writtenByRowId(captured, cellWrites),
+      })),
       versionHistoryItems: this.versionHistoryItems,
     };
   }
@@ -151,6 +166,7 @@ export class SendSnapshotTaker {
     values,
     idsBefore,
     flushRequests,
+    writeDepth,
   }: ColumnAtFlush): void {
     const columnId = columnIdOf(values[column.columnIdRowIndex]);
     // RunReads.heldColumn drops a column whose ID read blank, so this guards an ID cleared after the dry run, or one the run never read.
@@ -160,7 +176,11 @@ export class SendSnapshotTaker {
     }
     this.capturedColumnKeys.add(columnKey(column));
     const rowIds = rowIdsFor({ column, idsBefore, flushRequests });
-    this.columns.push(keyedColumn({ column, columnId, values, rowIds }));
+    this.captured.push({
+      column: keyedColumn({ column, columnId, values, rowIds }),
+      rowIds,
+      writeDepth,
+    });
   }
 }
 
@@ -233,6 +253,34 @@ function keyedColumn({
     cellsByRowId,
     cellsWithoutRowId,
   };
+}
+
+// A row ID two rows shared is its last row's, as in cellsByRowId.
+function writtenByRowId(
+  { column, rowIds, writeDepth }: CapturedSnapshotColumn,
+  cellWrites: SendCellWrites,
+): Record<string, SheetValue> {
+  const { sheetGid, colIndex, columnIdRowIndex } = column;
+  const writtenByRow = cellWrites.writtenIn({
+    sheetGid,
+    colIndex,
+    columnIdRowIndex,
+    depth: writeDepth,
+  });
+  const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
+  const rowIndexById = new Map(
+    rowIds.flatMap((rowId, rowIndex) =>
+      rowIndex >= topDataRowIndex && rowId !== ""
+        ? [[String(rowId), rowIndex]]
+        : [],
+    ),
+  );
+  return Object.fromEntries(
+    [...rowIndexById].flatMap(([rowId, rowIndex]) => {
+      const value = writtenByRow.get(rowIndex);
+      return value === undefined ? [] : [[rowId, value]];
+    }),
+  );
 }
 
 // Save and restore both start a column's body cells here.
