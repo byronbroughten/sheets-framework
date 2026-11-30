@@ -12,8 +12,7 @@ import {
 import type { DuplicateRowIds } from "../05_Operators/RowIdsOperator.ts";
 import type { Endpoints } from "../06_API/Endpoints.ts";
 import { installEndpoints } from "../06_API/feedbackColumnIds.ts";
-import { fillBlankRowIds } from "./blankRowIdFill.ts";
-import { DuplicateRowIdsRefusal } from "./DuplicateRowIdsRefusal.ts";
+import { fillBlankRowIds, refuseWrittenDuplicates } from "./blankRowIdFill.ts";
 import {
   EnteredDataGate,
   type EnteredDataGateProps,
@@ -137,18 +136,7 @@ export class NodeHost {
     }
     // A dry run still reads the ID columns, since the read names held rows by row ID and the send's token must match.
     if (this.isDryRun) return [];
-    const written = duplicates.filter(({ sheetGid }) =>
-      writesToSheet(requests, sheetGid),
-    );
-    if (written.length > 0) {
-      throw new DuplicateRowIdsRefusal(
-        written.map(({ table, shared }) => ({
-          kind: "duplicateRowIds",
-          table,
-          shared,
-        })),
-      );
-    }
+    refuseWrittenDuplicates(duplicates, requests);
     return fill;
   }
 }
@@ -159,25 +147,6 @@ function withoutLeadingReplies(
 ): GoogleBatchUpdateResponse {
   if (count === 0 || response.replies === undefined) return response;
   return { ...response, replies: response.replies.slice(count) };
-}
-
-// A request naming no sheet, as an all-sheets findReplace, may write to any.
-function writesToSheet(requests: GoogleRequest[], sheetGid: number): boolean {
-  return requests.some((request) => {
-    const sheetIds = sheetIdsIn(request);
-    return sheetIds.size === 0 || sheetIds.has(sheetGid);
-  });
-}
-
-// Every sheetId a request names, at any depth: a range, a start cell or a Table's range.
-function sheetIdsIn(value: unknown): Set<number> {
-  if (typeof value !== "object" || value === null) return new Set();
-  return new Set(
-    Object.entries(value).flatMap(([key, inner]) => {
-      if (key === "sheetId" && typeof inner === "number") return [inner];
-      return [...sheetIdsIn(inner)];
-    }),
-  );
 }
 
 function gateFor(

@@ -204,17 +204,34 @@ function headRowsReason(stop: SyncHeadRowsStop): string[] {
 }
 
 function duplicateRowIdsBlock(
-  { table, shared }: SyncDuplicateRowIds,
+  stop: SyncDuplicateRowIds,
   number: number,
 ): string[] {
   const { keepOne, blankGetsOne } = duplicateRowIdWords;
+  return duplicateRowIdsStopBlock(stop, number, {
+    why: "this run deletes the Table, its tab or one of its columns",
+    next: [`${keepOne}, then rerun: ${blankGetsOne}.`, entryStaysText],
+  });
+}
+
+// What sync's and a chore send's duplicate-row-ID stops each say: why it stopped, and the lines after the rows.
+export interface DuplicateRowIdsStopWords {
+  why: string;
+  next: string[];
+}
+
+// One duplicate-row-ID stop's block, for sync's report or a chore's send.
+export function duplicateRowIdsStopBlock(
+  { table, shared }: SyncDuplicateRowIds,
+  number: number,
+  { why, next }: DuplicateRowIdsStopWords,
+): string[] {
   return [
     `STOP ${number} · ${table}`,
     ...indent(2, [
-      `Rows ${duplicateRowIdWords.shared}, and this run deletes the Table, its tab or one of its columns:`,
+      `Rows ${duplicateRowIdWords.shared}, and ${why}:`,
       ...indent(2, shared.map(sharedRowIdText)),
-      `${keepOne}, then rerun: ${blankGetsOne}.`,
-      entryStaysText,
+      ...next,
     ]),
   ];
 }

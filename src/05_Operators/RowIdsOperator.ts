@@ -7,6 +7,7 @@ import type {
 } from "../01_SpreadsheetSchema/configReaders/apiAccessChanges.ts";
 import {
   fillRowIdsName,
+  type SyncDuplicateRowIds,
   type SyncIdColumnGoneNotice,
   type SyncIdColumnNotHiddenNotice,
   type SyncNotice,
@@ -317,6 +318,14 @@ export function tableDuplicateRowIds(idColumn: IdColumn): DuplicateRowIds[] {
   return [{ tableId, sheetGid, table: idColumn.tableKey, shared }];
 }
 
+// The run result's entry for one Table's duplicates: sync's stop or notice, or a chore send's stop.
+export function duplicateRowIdsEntry({
+  table,
+  shared,
+}: DuplicateRowIds): SyncDuplicateRowIds {
+  return { kind: "duplicateRowIds", table, shared };
+}
+
 function sharedRowIds({ table, colIndex }: IdColumn): SyncSharedRowId[] {
   const column = table.column(colIndex);
   const sheetRowsById = new Map<string, number[]>();
@@ -341,7 +350,11 @@ function idColumnPlanItems(
   ];
 }
 
-function idColumnOf(table: TableRaw, tableKey: string): IdColumn | undefined {
+// The Table's live ID column, found by its header; undefined when the sheet has none.
+export function idColumnOf(
+  table: TableRaw,
+  tableKey: string,
+): IdColumn | undefined {
   const colIndex = table.fullTableColIndexes.find(
     (index) => table.column(index).profile.isIdColumn,
   );

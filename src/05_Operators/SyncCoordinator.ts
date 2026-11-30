@@ -113,6 +113,7 @@ import {
 } from "./configFileSource.ts";
 import {
   type DuplicateRowIds,
+  duplicateRowIdsEntry,
   type IdColumnInsert,
   type MintedIdColumn,
   RowIdsOperator,
@@ -1210,13 +1211,12 @@ function partitionedDuplicateRowIds(
     touched: [],
     untouched: [],
   };
-  for (const { tableId, sheetGid, table, shared } of duplicates) {
+  for (const duplicate of duplicates) {
+    const { tableId, sheetGid } = duplicate;
     const isTouched = touchedTables.has(tableId) || touchedTabs.has(sheetGid);
-    partitioned[isTouched ? "touched" : "untouched"].push({
-      kind: "duplicateRowIds",
-      table,
-      shared,
-    });
+    partitioned[isTouched ? "touched" : "untouched"].push(
+      duplicateRowIdsEntry(duplicate),
+    );
   }
   return partitioned;
 }

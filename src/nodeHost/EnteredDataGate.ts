@@ -90,7 +90,6 @@ export class EnteredDataGate {
     this.reads.push(read);
   }
   // A flush with no reads of its own is judged against the last ones, as docs/how-it-runs/sync.md's entered-data gate says.
-  // A host's fill goes ahead of the requests and is judged with them, but held items count only the requests, so a dry run without it holds the same list.
   classify(requests: GoogleRequest[], fill: GoogleRequest[] = []): this {
     if (this.reads.length > 0) {
       this.judgedReads = judgedReadsOf(this.reads);
@@ -98,7 +97,8 @@ export class EnteredDataGate {
     }
     const { judgedReads } = this;
     const hasShiftedCells = judgedReads.tracker.hasShiftedCells;
-    const items = withoutFill(
+    // Judged with a host's fill ahead, but numbered from the first request, so a dry run without the fill holds the same list.
+    const items = renumberedPastFill(
       FlushClassifier.init({
         judgedReads,
         requests: [...fill, ...requests],
@@ -154,7 +154,7 @@ export class EnteredDataGate {
 }
 
 // The fill writes only cells its own read found blank, so an item it holds is a bug, not a send to refuse.
-function withoutFill(items: HeldItem[], fillCount: number): HeldItem[] {
+function renumberedPastFill(items: HeldItem[], fillCount: number): HeldItem[] {
   if (fillCount === 0) return items;
   return items.map((item) => {
     if (!("requestIndex" in item)) return item;

@@ -245,25 +245,24 @@ export class ChoreRunner {
   }
 }
 
-// A block per Table in sync's words for the shared IDs, without its sync-only advice.
+// A block per Table, built as sync's is, without its sync-only advice.
 async function reportDuplicateRowIds({
   duplicates,
 }: DuplicateRowIdsRefusal): Promise<void> {
-  const { duplicateRowIdWords, sharedRowIdText } =
+  const { duplicateRowIdWords } =
     await import("../src/01_SpreadsheetSchema/configReaders/syncRunResult.ts");
+  const { duplicateRowIdsStopBlock } =
+    await import("../src/nodeHost/SyncRunReport/stops.ts");
+  const { keepOne, choreBlankGetsOne } = duplicateRowIdWords;
   console.log(
     "\nThe send stopped before its first flush: nothing was written.",
   );
-  for (const [index, { table, shared }] of duplicates.entries()) {
-    console.log(
-      `\nSTOP ${index + 1} · ${table}: these rows ${duplicateRowIdWords.shared}`,
-    );
-    for (const sharedRowId of shared) {
-      console.log(`  ${sharedRowIdText(sharedRowId)}`);
-    }
-    console.log(
-      `  ${duplicateRowIdWords.keepOne}; a chore's send gives a blank a new one.`,
-    );
+  for (const [index, stop] of duplicates.entries()) {
+    const block = duplicateRowIdsStopBlock(stop, index + 1, {
+      why: "the send writes to its tab",
+      next: [`${keepOne}; ${choreBlankGetsOne}.`],
+    });
+    console.log(`\n${block.join("\n")}`);
   }
   process.exitCode = 1;
 }
