@@ -3,6 +3,7 @@ import "../dev/installDevConfigs.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { valueTypesGid } from "../src/testSupport/valueTypesTableSheet.ts";
 import {
   colOf,
   columnValues,
@@ -42,6 +43,33 @@ describe("restore when a saved cell changed since the send", () => {
     expect(columnValues(fake, withRowIds, "checkbox")).toEqual([false, false]);
   });
 
+  it("recreates no column the send deleted when it refuses", async () => {
+    const { fake, restore } = await overwritingSend(withRowIds);
+    const checkboxCol = colOf(withRowIds, "checkbox");
+    edit(fake, [
+      writeCell(topDataRowIndex, colOf(withRowIds, "stringValue"), {
+        stringValue: "Edited",
+      }),
+      {
+        deleteDimension: {
+          range: {
+            sheetId: valueTypesGid,
+            dimension: "COLUMNS",
+            startIndex: checkboxCol,
+            endIndex: checkboxCol + 1,
+          },
+        },
+      },
+    ]);
+    const gridBefore = fake.grid.sheet(valueTypesGid).values();
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain("  valueTypes › String value, row ID r:vty:apple");
+    expect(fake.grid.sheet(valueTypesGid).values()).toEqual(gridBefore);
+  });
+
   it("with the flag, puts back every other saved cell and names the changed one as left", async () => {
     const { fake, restore } = await overwritingSend(withRowIds);
     edit(fake, [
@@ -67,7 +95,7 @@ describe("restore when a saved cell changed since the send", () => {
 describe("restore of a saved cell the send didn't write", () => {
   it("refuses when it differs from its before value", async () => {
     const { fake, restore } = await overwritingSend(withRowIds, {
-      writtenRowCount: 1,
+      written: { rowCount: 1 },
     });
     edit(fake, [
       writeCell(topDataRowIndex + 1, colOf(withRowIds, "stringValue"), {
@@ -87,7 +115,7 @@ describe("restore of a saved cell the send didn't write", () => {
 
   it("restores when it still holds its before value", async () => {
     const { fake, restore } = await overwritingSend(withRowIds, {
-      writtenRowCount: 1,
+      written: { rowCount: 1 },
     });
 
     const { output, exitCode } = await restore();
@@ -102,7 +130,7 @@ describe("restore of a saved cell the send didn't write", () => {
 
   it("counts a blank the send wrote as written, so the cleared cell restores", async () => {
     const { fake, restore } = await overwritingSend(withRowIds, {
-      writtenText: "",
+      written: { text: "" },
     });
 
     const { output, exitCode } = await restore();

@@ -68,10 +68,10 @@ type RowIdsForProps = Pick<
   "column" | "idsBefore" | "flushRequests"
 >;
 
-// A saved column and where its cells stood when saved, for the send's writes to be joined to it.
 // A saved column before the send ends, so before its written values are known.
 type KeyedSnapshotColumn = Omit<SnapshotColumn, "writtenByRowId">;
 
+// A saved column and where its cells stood when saved, for the send's writes to be joined to it.
 interface CapturedSnapshotColumn {
   column: KeyedSnapshotColumn;
   rowIds: SheetValue[];

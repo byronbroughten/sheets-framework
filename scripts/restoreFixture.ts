@@ -144,19 +144,13 @@ export interface OverwritingSendProps {
   rows?: ValueTypesBodyRow[];
   // Spare blank rows below the Table, as a live tab keeps; the fake otherwise sizes its grid to the Table.
   spareRowCount?: number;
-  // The send writes its rows from the top, every row by default.
-  writtenRowCount?: number;
-  writtenText?: string;
+  // The send writes its rows from the top: every row, as "Overwritten", by default.
+  written?: Partial<ChoreWrites>;
 }
 
 export async function overwritingSend(
   tableCase: TableCase,
-  {
-    rows = bodyRows,
-    spareRowCount = 0,
-    writtenRowCount = rows.length,
-    writtenText = "Overwritten",
-  }: OverwritingSendProps = {},
+  { rows = bodyRows, spareRowCount = 0, written }: OverwritingSendProps = {},
 ): Promise<SentCase> {
   const sheet = valueTypesTableSheet(rows, tableCase);
   const spareRows = Array.from({ length: spareRowCount }, () => []);
@@ -167,8 +161,9 @@ export async function overwritingSend(
     sheetsConfig: choreSheetsConfig({
       name: "overwrite",
       source: overwriteChoreSource(tableCase, {
-        rowCount: writtenRowCount,
-        text: writtenText,
+        rowCount: rows.length,
+        text: "Overwritten",
+        ...written,
       }),
     }),
     transport: fakeSheetsHttpTransport(fake),

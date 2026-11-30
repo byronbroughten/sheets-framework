@@ -19,11 +19,6 @@ export interface RestoredColumn extends ColumnLabel {
   rowCount: number;
 }
 
-// leaveChanged restores every cell unchanged since the send and leaves the changed ones as they are.
-export interface SnapshotRestoreOptions {
-  leaveChanged: boolean;
-}
-
 export interface SnapshotRestore {
   kind: "restored";
   restoredColumns: RestoredColumn[];
@@ -31,7 +26,7 @@ export interface SnapshotRestore {
   recreatedColumns: SnapshotColumn[];
   goneColumns: SnapshotColumn[];
   homelessRows: HomelessRow[];
-  // The cells changed since the send that leaveChanged left as they are.
+  // The cells changed since the send that a restore leaving them left as they are.
   leftCells: ChangedCell[];
 }
 
@@ -62,10 +57,8 @@ export class SendSnapshotRestorer {
   static init(props: SendSnapshotRestorerProps): SendSnapshotRestorer {
     return new SendSnapshotRestorer(props);
   }
-  // Refuses, writing nothing, where rows it would write share a row ID, or, unless leaveChanged, where a cell it would write changed since the send.
-  restore({
-    leaveChanged,
-  }: SnapshotRestoreOptions): SnapshotRestore | RestoreRefusal {
+  // Refuses, writing nothing, where rows it would write share a row ID, or, unless it leaves changed cells as they are, where a cell it would write changed since the send.
+  restore(leavesChanged: boolean): SnapshotRestore | RestoreRefusal {
     const tabsNow = SnapshotCurrentTabs.read({
       spreadsheet: this.spreadsheet,
       snapshot: this.snapshot,
@@ -92,7 +85,7 @@ export class SendSnapshotRestorer {
     }
     const tables = tablesSharingRowIds(sharedRowIds);
     if (tables.length > 0) return { kind: "sharedRowIds", tables };
-    if (changedCells.length > 0 && !leaveChanged) {
+    if (changedCells.length > 0 && !leavesChanged) {
       return { kind: "changedCells", cells: changedCells };
     }
     if (requests.length > 0) {
