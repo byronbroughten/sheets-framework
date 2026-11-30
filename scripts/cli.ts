@@ -19,11 +19,12 @@ const usage = `Usage: sheets-framework <command> [args]
   restore <snapshot> [--leave-changed]
                        put a send's snapshot back, each saved column
                        by its column ID, each saved row onto the row
-                       holding its row ID; a cell changed since the
-                       send stops it, writing nothing, unless
-                       --leave-changed restores the rest and leaves
-                       those as they are; rows sharing a row ID stop
-                       it either way
+                       holding its row ID, each header the send
+                       changed as it was; a cell or header changed
+                       since the send stops it, writing nothing,
+                       unless --leave-changed restores the rest and
+                       leaves those as they are; rows sharing a row
+                       ID stop it either way
   probe --fields|--filter|--path ...
                        one read-only Sheets request; no args prints its usage
   setup-auth           mint the Node host's clasp credential

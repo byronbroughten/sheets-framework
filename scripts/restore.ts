@@ -1,6 +1,7 @@
 // `sheets-framework restore`: puts a send's snapshot back on the package's spreadsheet. See docs/how-it-runs/chore-dry-run.md.
 import type { SheetsHttpTransport } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { sharedRowIdText } from "../src/01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import type { SnapshotTrait } from "../src/01_SpreadsheetSchema/snapshotTraits.ts";
 import type {
   RestoreRefusal,
   SnapshotRestore,
@@ -21,9 +22,10 @@ const leaveChangedFlag = "--leave-changed";
 
 const usage = `Usage: npm run restore -- <snapshot> [${leaveChangedFlag}]
   <snapshot>        the snapshot file a send's undo line names
-  ${leaveChangedFlag}   restore every cell unchanged since the send and leave
-                    the changed ones as they are; without it, any cell
-                    changed since the send stops the restore, writing nothing.
+  ${leaveChangedFlag}   restore every cell and header unchanged since the send
+                    and leave the changed ones as they are; without it, any
+                    cell or header changed since the send stops the restore,
+                    writing nothing.
                     Rows it would write sharing a row ID stop it either way`;
 
 // A test's stand-in for Google.
@@ -111,14 +113,17 @@ function restoreLines({
   goneColumns,
   homelessRows,
   leftCells,
+  restoredTraits,
+  goneTraits,
+  leftTraits,
 }: SnapshotRestore): string[] {
   return [
-    ...section(
-      "restored:",
-      restoredColumns.map(
+    ...section("restored:", [
+      ...restoredColumns.map(
         (column) => `  ${columnLabel(column)} (${column.rowCount} row(s))`,
       ),
-    ),
+      ...restoredTraits.map((trait) => `  ${traitLabel(trait)}`),
+    ]),
     ...section(
       "recreated, its column type, data validation and number format left to the spreadsheet's version history:",
       recreatedColumns.map((column) => `  ${columnLabel(column)}`),
@@ -130,12 +135,16 @@ function restoreLines({
       ),
     ),
     ...section(
+      "not restored, its tab, Table or column is gone:",
+      goneTraits.map((trait) => `  ${traitLabel(trait)}`),
+    ),
+    ...section(
       "left to the spreadsheet's version history, with no row to land on:",
       homelessRows.map((row) => `  ${columnLabel(row)}, ${row.row}`),
     ),
     ...section(
       "left as it is, changed since the send:",
-      leftCells.map((cell) => `  ${changedCellLabel(cell)}`),
+      changedLines(leftCells, leftTraits),
     ),
   ];
 }
@@ -156,12 +165,23 @@ function refusalLines(refusal: RestoreRefusal): string[] {
   return [
     stopped,
     `changed since the send, so restoring would overwrite a later edit; ${leaveChangedFlag} restores the rest and leaves these as they are:`,
-    ...refusal.cells.map((cell) => `  ${changedCellLabel(cell)}`),
+    ...changedLines(refusal.cells, refusal.traits),
+  ];
+}
+
+function changedLines(cells: ChangedCell[], traits: SnapshotTrait[]): string[] {
+  return [
+    ...cells.map((cell) => `  ${changedCellLabel(cell)}`),
+    ...traits.map((trait) => `  ${traitLabel(trait)}`),
   ];
 }
 
 function changedCellLabel({ table, header, rowId }: ChangedCell): string {
   return `${table} › ${header}, row ID ${rowId}`;
+}
+
+function traitLabel({ table, header, trait }: SnapshotTrait): string {
+  return `${table} › ${header}, ${trait}`;
 }
 
 function columnLabel({ tabTitle, header }: ColumnLabel): string {

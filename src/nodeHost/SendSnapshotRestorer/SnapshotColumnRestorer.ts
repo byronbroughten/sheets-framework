@@ -143,10 +143,10 @@ export class SnapshotColumnRestorer {
   }
 }
 
-// The Table the column stood in, by the ID the snapshot recorded; undefined where it is gone.
+// The Table a saved column or trait stood in, by the ID the snapshot recorded; undefined where it is gone.
 export function tableOf(
   tab: CurrentTab,
-  { tableId }: SnapshotColumn,
+  { tableId }: Pick<SnapshotColumn, "tableId">,
 ): TabTable | undefined {
   return tab.grid.tables.find((table) => table.tableId === tableId);
 }

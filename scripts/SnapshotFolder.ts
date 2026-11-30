@@ -227,7 +227,14 @@ export function readSnapshotFile(named: string): SavedSnapshotFile {
   if (!isSavedSnapshotFile(contents)) {
     throw new Error(refusalOf(named, contents));
   }
-  return contents;
+  return withTraits(contents);
+}
+
+// A file from before the snapshot held trait records has none to put back.
+function withTraits(file: SavedSnapshotFile): SavedSnapshotFile {
+  const { snapshot } = file;
+  const { traits = [] }: Partial<SendSnapshot> = snapshot;
+  return { ...file, snapshot: { ...snapshot, traits } };
 }
 
 // A file from before columns carried a tableId would list every column as not restored; one that saves cells by position would put them on the wrong rows; one without written values would refuse every cell the send overwrote as changed.

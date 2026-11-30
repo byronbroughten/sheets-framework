@@ -77,6 +77,7 @@ SpreadsheetRaw / EndpointRun tests inject a RawSource (`stubSheetsService`). The
 - `scripts/chore.test.ts` tests the runner's entered-data gate, at the Node host with only its Sheets transport stood in for: a held `--send`, its dry run, then `--send --confirm`.
 - `scripts/chore.snapshotFile.test.ts` asserts the snapshot file, the undo line and the 30-day prune of a confirmed send and a send that holds nothing, with an injected clock and seeded file times.
 - `scripts/sync.snapshotFile.test.ts` asserts the same for a confirmed, forced or unheld `sync`, run whole over the fake transport.
+- `scripts/restore.columnTraits.test.ts` asserts the column traits a `sync` send's snapshot file records and the grid a `restore` of it leaves, later changes included.
 - `scripts/chore.fakeTransport.test.ts` asserts the grid a sent chore leaves, over [`fakeSheetsHttpTransport`](#fakesheetshttptransport-the-node-hosts-wire-over-the-same-fake).
 - `scripts/chore.fillRowIds.test.ts` asserts the same way the blank row IDs a chore's send fills in its first flush, and its stop on duplicate row IDs.
 

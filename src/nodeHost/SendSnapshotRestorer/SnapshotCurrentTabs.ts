@@ -3,6 +3,7 @@ import {
   type SheetValue,
   type TabGrid,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import type { SnapshotTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { colLetters } from "../colLetters.ts";
 import { quotedTabTitle } from "../quotedTabTitle.ts";
 import {
@@ -16,6 +17,7 @@ import {
   SnapshotColumnRestorer,
   tableOf,
 } from "./SnapshotColumnRestorer.ts";
+import { SnapshotTraitRestorer } from "./SnapshotTraitRestorer.ts";
 
 type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
@@ -56,7 +58,9 @@ export class SnapshotCurrentTabs {
     spreadsheet,
     snapshot,
   }: SnapshotCurrentTabsReadProps): SnapshotCurrentTabs {
-    const sheetGids = new Set(snapshot.columns.map(({ sheetGid }) => sheetGid));
+    const sheetGids = new Set(
+      [...snapshot.columns, ...snapshot.traits].map(({ sheetGid }) => sheetGid),
+    );
     const grids = spreadsheet
       .tabGrids()
       .filter(
@@ -120,6 +124,19 @@ export class SnapshotCurrentTabs {
       colIndex,
       columnNow: this._columnAsRead(column),
       rowIndexesNow: rowIndexesNow(tab, column),
+    });
+  }
+  // Undefined where the trait's tab, Table or column is gone.
+  traitRestorer(trait: SnapshotTrait): SnapshotTraitRestorer | undefined {
+    const tab = this.tabs.get(trait.sheetGid);
+    if (tab === undefined) return undefined;
+    const table = tableOf(tab, trait);
+    const colIndex = colIndexOf(tab, trait.columnIdRowIndex, trait.columnId);
+    if (table === undefined || colIndex === undefined) return undefined;
+    return SnapshotTraitRestorer.init({
+      trait,
+      colIndex,
+      columnNow: tab.columns[colIndex] ?? [],
     });
   }
   // Undefined for a recreated column, which wasn't in the tabs as read.

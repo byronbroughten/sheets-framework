@@ -70,14 +70,14 @@ describe("readSnapshotFile", () => {
       "snapshot-seeded.json predates the snapshot's written values, so restore can't tell a later edit from the send's own; the spreadsheet's version history undoes that send.",
     );
   });
-  it("reads back whole a file whose saved columns key their cells by row ID", () => {
+  it("reads back whole a file whose saved columns key their cells by row ID, with no trait records where it predates them", () => {
     const name = seededSnapshot(rowIdColumn);
     expect(readSnapshotFile(name)).toEqual({
       target: "dev",
       command: "chore overwrite",
       takenAt: "2026-11-25T12:00:00.000Z",
       plan: "",
-      snapshot: { columns: [rowIdColumn] },
+      snapshot: { columns: [rowIdColumn], traits: [] },
     });
   });
 });
