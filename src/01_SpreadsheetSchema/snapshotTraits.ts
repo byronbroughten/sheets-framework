@@ -11,5 +11,13 @@ export interface SnapshotHeaderTrait extends SnapshotColumnPlace {
   after: string;
 }
 
-// A column trait a send changes, with its raw sheet value before the send and the one planned for it, never read back; a later trait joins the union.
-export type SnapshotTrait = SnapshotHeaderTrait;
+// Never on the sheet: restore puts it back in the generated column configs.
+export interface SnapshotEmptyValueAllowedTrait extends SnapshotColumnPlace {
+  trait: "emptyValueAllowed";
+  before: boolean;
+  after: boolean;
+}
+
+// A column trait a send changes, with its value before the send and the one planned for it, never read back; a later trait joins the union.
+export type SnapshotTrait =
+  SnapshotHeaderTrait | SnapshotEmptyValueAllowedTrait;

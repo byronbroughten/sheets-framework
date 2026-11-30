@@ -19,9 +19,10 @@ const usage = `Usage: sheets-framework <command> [args]
   restore <snapshot> [--leave-changed]
                        put a send's snapshot back, each saved column
                        by its column ID, each saved row onto the row
-                       holding its row ID, each header the send
-                       changed as it was; a cell or header changed
-                       since the send stops it, writing nothing,
+                       holding its row ID, each header and generated
+                       emptyValueAllowed the send changed as it was;
+                       any one changed since the send stops it,
+                       writing nothing,
                        unless --leave-changed restores the rest and
                        leaves those as they are; rows sharing a row
                        ID stop it either way

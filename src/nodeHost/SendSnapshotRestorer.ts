@@ -46,6 +46,12 @@ interface ColumnSharedRowIds {
   shared: SyncSharedRowId[];
 }
 
+// The traits a restore puts back off the sheet, each checked by the host against the file holding it now; one already back is in neither list.
+export interface CheckedFileTraits {
+  restorable: SnapshotTrait[];
+  changed: SnapshotTrait[];
+}
+
 // A refused restore, which wrote nothing.
 export type RestoreRefusal =
   | { kind: "sharedRowIds"; tables: TableSharedRowIds[] }
@@ -63,7 +69,11 @@ export class SendSnapshotRestorer {
     return new SendSnapshotRestorer(props);
   }
   // Refuses, writing nothing, where rows it would write share a row ID, or, unless it leaves changed parts as they are, where a cell or trait it would write changed since the send.
-  restore(leavesChanged: boolean): SnapshotRestore | RestoreRefusal {
+  // The host writes fileTraits' restorable ones only once this returns restored, so a refusal writes neither the sheet nor the file.
+  restore(
+    leavesChanged: boolean,
+    fileTraits: CheckedFileTraits,
+  ): SnapshotRestore | RestoreRefusal {
     const tabsNow = SnapshotCurrentTabs.read({
       spreadsheet: this.spreadsheet,
       snapshot: this.snapshot,
@@ -88,10 +98,11 @@ export class SendSnapshotRestorer {
       const { tabTitle, header } = column;
       restoredColumns.push({ tabTitle, header, rowCount: restored.rowCount });
     }
-    const restoredTraits: SnapshotTrait[] = [];
+    const restoredTraits: SnapshotTrait[] = [...fileTraits.restorable];
     const goneTraits: SnapshotTrait[] = [];
-    const changedTraits: SnapshotTrait[] = [];
+    const changedTraits: SnapshotTrait[] = [...fileTraits.changed];
     for (const trait of this.snapshot.traits) {
+      if (trait.trait !== "header") continue;
       const restored = tabs.traitRestorer(trait)?.restore();
       if (restored === undefined) {
         goneTraits.push(trait);

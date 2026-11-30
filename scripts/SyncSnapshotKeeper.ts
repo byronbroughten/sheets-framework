@@ -89,12 +89,7 @@ export class SyncSnapshotKeeper {
     if (!this.isSending) return undefined;
     try {
       const undo = await this.snapshotFolder.keep({
-        takeSnapshot: () => {
-          const snapshot = takeSnapshot();
-          return snapshot === undefined
-            ? undefined
-            : this._withTraits(snapshot);
-        },
+        takeSnapshot: () => this._withTraitsIfAny(takeSnapshot()),
         target: this.target,
         command,
         plan,
@@ -107,6 +102,18 @@ export class SyncSnapshotKeeper {
   }
   private _withTraits(snapshot: SendSnapshot): SendSnapshot {
     return { ...snapshot, traits: this.traits };
+  }
+  // A send that changed only the generated configs, such as an emptyValueAllowed, flushed nothing yet still has a trait to undo.
+  private _withTraitsIfAny(
+    snapshot: SendSnapshot | undefined,
+  ): SendSnapshot | undefined {
+    if (snapshot !== undefined) return this._withTraits(snapshot);
+    if (this.traits.length === 0) return undefined;
+    return this._withTraits({
+      columns: [],
+      traits: [],
+      versionHistoryItems: [],
+    });
   }
   // The file written before the last flush still undoes every landed flush, so its undo line still prints.
   private async _lostEnd(reason: string): Promise<SnapshotNotice> {

@@ -5,7 +5,7 @@ import {
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type {
   SnapshotColumnPlace,
-  SnapshotTrait,
+  SnapshotHeaderTrait,
 } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { colLetters } from "../colLetters.ts";
 import { quotedTabTitle } from "../quotedTabTitle.ts";
@@ -134,7 +134,7 @@ export class SnapshotCurrentTabs {
     });
   }
   // Undefined where the trait's tab, Table or column is gone.
-  traitRestorer(trait: SnapshotTrait): SnapshotTraitRestorer | undefined {
+  traitRestorer(trait: SnapshotHeaderTrait): SnapshotTraitRestorer | undefined {
     const standing = this._standingColumn(trait);
     if (standing === undefined) return undefined;
     const { tab, colIndex } = standing;

@@ -24,7 +24,10 @@ import type {
   SyncSendLine,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
-import type { SnapshotTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
+import type {
+  SnapshotColumnPlace,
+  SnapshotTrait,
+} from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { ColumnConfigsBaseOperator } from "./ClassBases/ColumnConfigsBaseOperator.ts";
 import type { NamedColumnIdentity } from "./ColumnConfigsOperator/ApiColumnIdentities.ts";
 import {
@@ -223,25 +226,41 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
   // Read before the headers are queued, so each record's before value is the live one.
   snapshotTraits(sent: IntendedTrait[]): SnapshotTrait[] {
     const { apiColumnIdentities } = this;
-    return apiColumnIdentities
+    const headers = apiColumnIdentities
       .sentColumnTraits(sent, "header")
-      .map(({ value, ...identity }) => {
-        const { tableId, columnId } = identity;
-        const table = this.ss.raw.table(tableId);
-        const { header } = apiColumnIdentities.describedColumn(identity);
+      .map(({ value, ...identity }): SnapshotTrait => {
+        const place = this._snapshotColumnPlace(identity);
         return {
           trait: "header",
-          sheetGid: table.sheetGid,
-          tabTitle: this.ss.raw.sheet(table.sheetGid).title,
-          table: table.name,
-          tableId,
-          columnId,
-          header,
-          columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
-          before: header,
+          ...place,
+          before: place.header,
           after: String(value),
         };
       });
+    const emptyValuesAllowed = apiColumnIdentities
+      .sentColumnTraits(sent, "emptyValueAllowed")
+      .map(({ value, ...identity }): SnapshotTrait => ({
+        trait: "emptyValueAllowed",
+        ...this._snapshotColumnPlace(identity),
+        before: identity.previousEmptyValueAllowed,
+        after: Boolean(value),
+      }));
+    return [...headers, ...emptyValuesAllowed];
+  }
+  private _snapshotColumnPlace(
+    identity: NamedColumnIdentity,
+  ): SnapshotColumnPlace {
+    const { tableId, columnId } = identity;
+    const table = this.ss.raw.table(tableId);
+    return {
+      sheetGid: table.sheetGid,
+      tabTitle: this.ss.raw.sheet(table.sheetGid).title,
+      table: table.name,
+      tableId,
+      columnId,
+      header: this.apiColumnIdentities.describedColumn(identity).header,
+      columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
+    };
   }
   // Fills every body row with one formula; a Table copies a uniform column formula into the rows it grows by.
   updateFormulas(sent: IntendedTrait[]): this {
