@@ -56,7 +56,7 @@ describe("a chore's confirmed send's snapshot file", () => {
     expect(file).toMatchObject({
       command: "chore replaceRent",
       takenAt: clock.toISOString(),
-      snapshot: { columns: [], fingerprints: [] },
+      snapshot: { columns: [] },
     });
     const plan = `${file.plan}`;
     expect(plan).toContain("findReplace");

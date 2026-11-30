@@ -39,7 +39,7 @@ function seededSnapshot(column: Record<string, unknown>): string {
     command: "chore overwrite",
     takenAt: "2026-11-25T12:00:00.000Z",
     plan: "",
-    snapshot: { columns: [column], fingerprints: [] },
+    snapshot: { columns: [column] },
   };
   writeFileSync(join(snapshotsFolder(), name), JSON.stringify(contents));
   return name;
@@ -65,7 +65,7 @@ describe("readSnapshotFile", () => {
       command: "chore overwrite",
       takenAt: "2026-11-25T12:00:00.000Z",
       plan: "",
-      snapshot: { columns: [rowIdColumn], fingerprints: [] },
+      snapshot: { columns: [rowIdColumn] },
     });
   });
 });

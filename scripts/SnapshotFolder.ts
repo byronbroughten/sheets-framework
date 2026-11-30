@@ -238,9 +238,7 @@ function hasSnapshotFileFields(
     typeof snapshot === "object" &&
     snapshot !== null &&
     "columns" in snapshot &&
-    "fingerprints" in snapshot &&
-    Array.isArray(snapshot.columns) &&
-    Array.isArray(snapshot.fingerprints)
+    Array.isArray(snapshot.columns)
   );
 }
 

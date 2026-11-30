@@ -1,7 +1,7 @@
 // The scripts project installs no configs, and syncCoordinatorTestSupport reads them as it loads.
 import "../dev/installDevConfigs.ts";
 
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -112,7 +112,6 @@ describe("a sync's confirmed send's snapshot file", () => {
       argv: namedFolderArgs(folder),
     });
 
-    expect(snapshotFiles(folder)).toEqual([]);
     expect(output).not.toContain("undo:");
     expect(itemValues(fake)).toContain("kept");
   });
@@ -141,7 +140,6 @@ describe("a sync's confirmed send's snapshot file", () => {
     });
 
     expect(output).toContain("before any flush landed");
-    expect(snapshotFiles(folder)).toEqual([]);
     expect(output).not.toContain("undo:");
   });
 });
@@ -239,6 +237,13 @@ describe("a sync's held send that throws", () => {
   });
 });
 
+// A file where the snapshots folder goes, so writing a snapshot there throws.
+function unwritableFolder(folder: string): string {
+  const path = join(folder, "taken");
+  writeFileSync(path, "");
+  return path;
+}
+
 describe("a sync's held send whose snapshot or generated files fail", () => {
   it("says only version history undoes a send whose snapshot is lost, still writes the generated files, and exits 1", async () => {
     const folder = snapshotsFolder();
@@ -251,18 +256,15 @@ describe("a sync's held send whose snapshot or generated files fail", () => {
 
     const { output, exitCode } = await runSyncOver({
       sheetsConfig,
-      transport: failingAfterSend(answer, {
-        "/values:batchGet": "The snapshot read failed.",
-      }),
-      argv: [...argv, ...namedFolderArgs(folder)],
+      transport: answer,
+      argv: [...argv, ...namedFolderArgs(unwritableFolder(folder))],
     });
 
     expect(exitCode).toBe(1);
     expect(output).toContain(
-      "sync: no snapshot was written, so only the spreadsheet's version history undoes this send: The snapshot read failed.",
+      "sync: no snapshot was written, so only the spreadsheet's version history undoes this send: EEXIST",
     );
     expect(existsSync(tableConfigs)).toBe(true);
-    expect(snapshotFiles(folder)).toEqual([]);
     expect(output).not.toContain("undo:");
   });
 
@@ -275,19 +277,15 @@ describe("a sync's held send whose snapshot or generated files fail", () => {
       sheetsConfig,
       transport: failingAfterSend(answer, {
         ":getByDataFilter": "The read after the send failed.",
-        "/values:batchGet": "The snapshot read failed.",
       }),
-      argv: [...argv, ...namedFolderArgs(folder)],
+      argv: [...argv, ...namedFolderArgs(unwritableFolder(folder))],
     });
 
     const { output } = await capturedRun(() =>
       expect(runner.run()).rejects.toThrow("The read after the send failed."),
     );
 
-    expect(output).toContain(
-      "version history undoes this send: The snapshot read failed.",
-    );
-    expect(snapshotFiles(folder)).toEqual([]);
+    expect(output).toContain("version history undoes this send: EEXIST");
   });
 
   it("still prints the undo line when a generated file can't be written", async () => {

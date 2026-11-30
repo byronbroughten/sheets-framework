@@ -98,7 +98,6 @@ export interface HeldColumn {
   columnIdRowIndex: number;
   // Undefined where the Table has no ID column.
   idColIndex: number | undefined;
-  tabColumnCount: number;
 }
 
 export type CellChange =

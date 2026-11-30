@@ -47,7 +47,11 @@ function widgetCol(column: WidgetColumn): number {
   return widgetColumnNames.indexOf(column);
 }
 
-function seedFake({ blankColumnIds = [], isIdColumnDeleted }: SnapshotCase) {
+function seedFake({
+  blankColumnIds = [],
+  isIdColumnDeleted,
+  bodyRows = widgetBodyRows,
+}: SnapshotCase) {
   const columnConfigs: Record<WidgetColumn, FakeTableColumn> = {
     ...widgetColumns,
   };
@@ -64,7 +68,7 @@ function seedFake({ blankColumnIds = [], isIdColumnDeleted }: SnapshotCase) {
         columnNames: isIdColumnDeleted
           ? widgetColumnNames.filter((column) => column !== "id")
           : widgetColumnNames,
-        bodyRows: widgetBodyRows,
+        bodyRows,
       }),
       { sheetId: scratch.gid, title: scratch.title, rows: [["kept"]] },
     ],
@@ -82,6 +86,8 @@ interface SnapshotCase {
   blankColumnIds?: WidgetColumn[];
   // A person deleted the Widget Table's ID column, so the columns right of it sit one to the left.
   isIdColumnDeleted?: boolean;
+  // The Widget Table's rows, where not the usual ones.
+  bodyRows?: FakeBodyRow<WidgetColumn>[];
 }
 
 interface HostSeed {
@@ -235,6 +241,15 @@ const overwriteScratch = writeCell(scratch.gid, 0, 0, {
   stringValue: "gone",
 });
 
+// Gizmo's row with a blank ID, and a flush's write that fills it.
+const gizmoWithoutId: FakeBodyRow<WidgetColumn>[] = [
+  { id: "row-1", name: "Sprocket", amount: 1200 },
+  { name: "Gizmo", amount: 50, note: "late" },
+];
+const fillGizmoId = writeCell(widget.gid, 5, widgetCol("id"), {
+  stringValue: "row-filled",
+});
+
 // The Widget tab as the fixture seeds it, blank cells as batchGet gives them.
 const blankRow = widgetColumnNames.map(() => "");
 const seededRows: unknown[][] = [
@@ -259,12 +274,8 @@ function seededColumn(column: WidgetColumn) {
   };
 }
 
-function seededFingerprints(colIndexes: number[]): unknown[][] {
-  return seededRows.map((row) => colIndexes.map((index) => row[index]));
-}
-
 describe("NodeHost.sendSnapshot", () => {
-  it("holds an overwritten column whole by its column ID, with its Table's ID, and fingerprints the tab before and after the send", () => {
+  it("holds an overwritten column whole by its column ID, with its Table's ID, each cell by its row's ID", () => {
     const { snapshot } = confirmedSend({
       flushes: [[overwriteSprocket, noteSprocket]],
     });
@@ -283,21 +294,6 @@ describe("NodeHost.sendSnapshot", () => {
         ...seededColumn("amount"),
       },
     ]);
-    const fingerprintCols = [
-      widgetCol("id"),
-      widgetCol("name"),
-      widgetCol("note"),
-    ];
-    const before = seededFingerprints(fingerprintCols);
-    expect(snapshot?.fingerprints).toEqual([
-      {
-        sheetGid: widget.gid,
-        tabTitle: widget.title,
-        colIndexes: fingerprintCols,
-        before,
-        after: before.with(4, ["row-1", "Sprocket", "memo"]),
-      },
-    ]);
     expect(snapshot?.versionHistoryItems).toEqual([]);
   });
 
@@ -311,11 +307,6 @@ describe("NodeHost.sendSnapshot", () => {
         colIndex: widgetCol("note"),
         ...seededColumn("note"),
       }),
-    ]);
-    expect(snapshot?.fingerprints[0]?.colIndexes).toEqual([
-      widgetCol("id"),
-      widgetCol("name"),
-      widgetCol("amount"),
     ]);
   });
 
@@ -336,6 +327,86 @@ describe("NodeHost.sendSnapshot", () => {
         }),
       ),
     ).toEqual([seededColumn("amount")]);
+  });
+
+  it("saves a row whose blank ID the flush fills under the ID it writes", () => {
+    const { snapshot } = confirmedSend({
+      flushes: [[fillGizmoId, overwriteSprocket]],
+      bodyRows: gizmoWithoutId,
+    });
+
+    expect(snapshot?.columns).toEqual([
+      expect.objectContaining({
+        header: "Amount",
+        cellsByRowId: { "row-1": 1200, "row-filled": 50 },
+        cellsWithoutRowId: [],
+      }),
+    ]);
+  });
+
+  it("leaves a row unkeyed when an ID is written to its old position after rows shift", () => {
+    const insertRowAboveGizmo: GoogleRequest = {
+      insertDimension: {
+        range: {
+          sheetId: widget.gid,
+          dimension: "ROWS",
+          startIndex: 5,
+          endIndex: 6,
+        },
+      },
+    };
+    const { snapshot } = confirmedSend({
+      flushes: [[overwriteSprocket, insertRowAboveGizmo, fillGizmoId]],
+      bodyRows: gizmoWithoutId,
+    });
+
+    expect(snapshot?.columns).toEqual([
+      expect.objectContaining({
+        header: "Amount",
+        cellsByRowId: { "row-1": 1200 },
+        cellsWithoutRowId: [{ sheetRow: 6, value: 50 }],
+      }),
+    ]);
+  });
+
+  it("keeps an ID the flush writes off a second row when another row already holds it", () => {
+    const { snapshot } = confirmedSend({
+      flushes: [
+        [
+          overwriteSprocket,
+          writeCell(widget.gid, 5, widgetCol("id"), { stringValue: "row-1" }),
+        ],
+      ],
+      bodyRows: gizmoWithoutId,
+    });
+
+    expect(snapshot?.columns).toEqual([
+      expect.objectContaining({
+        header: "Amount",
+        cellsByRowId: { "row-1": 1200 },
+        cellsWithoutRowId: [{ sheetRow: 6, value: 50 }],
+      }),
+    ]);
+  });
+
+  it("saves no blank over the ID the flush fills when it holds the ID column too", () => {
+    const { snapshot } = confirmedSend({
+      flushes: [
+        [
+          fillGizmoId,
+          writeCell(widget.gid, 4, widgetCol("id"), { stringValue: "row-9" }),
+        ],
+      ],
+      bodyRows: gizmoWithoutId,
+    });
+
+    expect(snapshot?.columns).toEqual([
+      expect.objectContaining({
+        header: "ID",
+        cellsByRowId: { "row-1": "row-1" },
+        cellsWithoutRowId: [],
+      }),
+    ]);
   });
 
   it("leaves a held cell on a Table with no ID column to version history, saving no cell for it, as the dry run marks it", () => {
@@ -558,7 +629,6 @@ describe("NodeHost.sendSnapshot", () => {
 
     expect(snapshot).toEqual({
       columns: [],
-      fingerprints: [],
       versionHistoryItems: [{ kind: "forcedTrait", trait }],
     });
   });

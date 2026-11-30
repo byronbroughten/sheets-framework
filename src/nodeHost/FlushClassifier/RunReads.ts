@@ -104,11 +104,9 @@ export class RunReads {
   }: HeldCell): HeldColumn | undefined {
     const sheet = this.sheetTables.get(sheetGid);
     if (label === undefined || sheet === undefined) return undefined;
-    const { title, gridSize } = sheet;
+    const { title } = sheet;
     const table = sheet.tables.find((each) => tableLabel(each) === label);
-    if (title === undefined || gridSize === undefined || table === undefined) {
-      return undefined;
-    }
+    if (title === undefined || table === undefined) return undefined;
     const colIndex = this._colIndexNamed(table, column);
     if (colIndex === undefined) return undefined;
     const headerRowIndex = table.range?.startRowIndex ?? 0;
@@ -126,7 +124,6 @@ export class RunReads {
       colIndex,
       columnIdRowIndex,
       idColIndex: this._colIndexNamed(table, tableLayout.idHeader),
-      tabColumnCount: gridSize.columnCount,
     };
   }
   private _isReadBlank(cell: GridCell): boolean {

@@ -119,7 +119,6 @@ function restoreColumnOver(
 ): SnapshotRestore {
   return restoreOver(fake, {
     columns: [column],
-    fingerprints: [],
     versionHistoryItems: [],
   });
 }
@@ -280,7 +279,6 @@ describe("restore of two side-by-side Tables with ID columns", () => {
         savedIdTableColumn(2, { "r:1": "r:1", "r:2": "r:2" }),
         savedIdTableColumn(3, { "r:1": "Right one", "r:2": "Right two" }),
       ],
-      fingerprints: [],
       versionHistoryItems: [],
     });
 

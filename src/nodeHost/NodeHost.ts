@@ -94,7 +94,7 @@ export class NodeHost {
     installRawSource(this.googleSheetsAPI);
     return this;
   }
-  // What the send's held items changed, read just before each flush that held them, and the post-send fingerprints; undefined when nothing was held.
+  // What the send's held items changed, read just before each flush that held them; undefined when nothing was held.
   sendSnapshot(): SendSnapshot | undefined {
     return this.sendSnapshotTaker.finished();
   }
@@ -119,7 +119,7 @@ export class NodeHost {
     }
     // The gate calls this only once a token covers the flush, so a refused flush takes no snapshot.
     return gate.flush(() => {
-      this.sendSnapshotTaker.capture(gate.snapshotPlan);
+      this.sendSnapshotTaker.capture(gate.snapshotPlan, flushRequests);
       return withoutLeadingReplies(send(flushRequests), fill.length);
     });
   }

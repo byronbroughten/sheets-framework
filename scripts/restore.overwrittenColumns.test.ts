@@ -190,7 +190,7 @@ describe("restore of an overwriting send's snapshot", () => {
     );
   });
 
-  it("writes nothing on a saved row with a blank row ID, naming it by its sheet row", async () => {
+  it("puts a saved row back whose blank row ID the send filled", async () => {
     const { fake, restore } = await overwritingSend(withRowIds, [
       { id: "r:vty:apple", stringValue: "Apple", checkbox: true },
       { stringValue: "Pear", checkbox: true },
@@ -201,11 +201,14 @@ describe("restore of an overwriting send's snapshot", () => {
     expect(exitCode).toBeUndefined();
     expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
       "Apple",
-      "Overwritten",
+      "Pear",
     ]);
-    expect(output).toContain(
-      `  Value Types › String value, row ${topDataRowIndex + 2}`,
-    );
+    expect(columnValues(fake, withRowIds, "checkbox")).toEqual([true, true]);
+    expect(columnValues(fake, withRowIds, "id")).toEqual([
+      "r:vty:apple",
+      expect.stringMatching(/^r:vty:/),
+    ]);
+    expect(output).not.toContain("with no row to land on");
   });
 });
 

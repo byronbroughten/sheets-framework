@@ -66,6 +66,9 @@ function isKeyable(column: HeldColumn): column is KeyableColumn {
   return column.idColIndex !== undefined;
 }
 
-export function columnKey({ sheetGid, colIndex }: HeldColumn): string {
+export function columnKey({
+  sheetGid,
+  colIndex,
+}: Pick<HeldColumn, "sheetGid" | "colIndex">): string {
   return `${sheetGid}:${colIndex}`;
 }

@@ -50,10 +50,7 @@ export class SnapshotCurrentTabs {
     spreadsheet,
     snapshot,
   }: SnapshotCurrentTabsReadProps): SnapshotCurrentTabs {
-    const { columns, fingerprints } = snapshot;
-    const sheetGids = new Set(
-      [...columns, ...fingerprints].map(({ sheetGid }) => sheetGid),
-    );
+    const sheetGids = new Set(snapshot.columns.map(({ sheetGid }) => sheetGid));
     const grids = spreadsheet
       .tabGrids()
       .filter(
