@@ -1,8 +1,10 @@
 // A send's snapshot file, its undo line and the prune of old snapshots, which chore and sync call; restore reads the file back. The caller names the folder; none is the package's .probe/snapshots.
 import {
+  linkSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -27,16 +29,21 @@ const dayMilliseconds = 24 * 60 * 60 * 1000;
 // The package's own script, for a send whose caller names no restore.
 const ownRestoreScript = "restore";
 
+// Writes a whole file's text to a path; a test's stand-in fails it.
+export type SnapshotFileWriter = (path: string, text: string) => void;
+
 export interface SnapshotFolderProps {
   dir: string;
   restoreScript: string;
   now: () => Date;
+  writeFile?: SnapshotFileWriter;
 }
 
 export interface SnapshotFolderArgs {
   packageDir: string;
   argv: string[];
   now: () => Date;
+  writeFile?: SnapshotFileWriter;
 }
 
 // What one send leaves in the folder: the send's plan as it printed it, and what the send changed.
@@ -62,14 +69,27 @@ type SnapshotFileName = Pick<
   "target" | "command" | "takenAt"
 >;
 
+// The file this send has written so far, which each later write rewrites in place.
+interface WrittenSnapshotFile {
+  path: string;
+  takenAt: string;
+  versionHistoryItems: HeldItem[];
+}
+
 export class SnapshotFolder {
   readonly dir: string;
   readonly restoreScript: string;
   readonly now: () => Date;
-  constructor({ dir, restoreScript, now }: SnapshotFolderProps) {
+  private writeFile: SnapshotFileWriter;
+  private written: WrittenSnapshotFile | undefined;
+  private hasPruned: boolean;
+  constructor({ dir, restoreScript, now, writeFile }: SnapshotFolderProps) {
     this.dir = dir;
     this.restoreScript = restoreScript;
     this.now = now;
+    this.writeFile = writeFile ?? writeFileSync;
+    this.written = undefined;
+    this.hasPruned = false;
   }
   static init(props: SnapshotFolderProps): SnapshotFolder {
     return new SnapshotFolder(props);
@@ -79,6 +99,7 @@ export class SnapshotFolder {
     packageDir,
     argv,
     now,
+    writeFile,
   }: SnapshotFolderArgs): SnapshotFolder {
     const named = flagValue(argv, snapshotFlags.folder);
     return SnapshotFolder.init({
@@ -90,21 +111,45 @@ export class SnapshotFolder {
       restoreScript:
         flagValue(argv, snapshotFlags.restoreScript) ?? ownRestoreScript,
       now,
+      writeFile,
     });
   }
-  // Prunes the old snapshots and writes this send's, returning its undo lines; a send with no snapshot returns undefined.
+  // Called before each flush the snapshot covers: the first creates the send's file, each later one rewrites it.
+  saveBeforeFlush(file: SnapshotFile): void {
+    this._pruneOnce();
+    this._write(file);
+  }
+  // Once the send ends: prunes the old snapshots and writes this send's with its plan, returning its undo lines; a send with no snapshot returns undefined.
   async keep({
     takeSnapshot,
     target,
     command,
     plan,
   }: SnapshotFolderKeepArgs): Promise<string | undefined> {
-    this._prune();
+    this._pruneOnce();
     const snapshot = takeSnapshot();
     if (snapshot === undefined) return undefined;
-    const path = this._write({ target, command, plan, snapshot });
-    const lines = await this._undoLines(path, snapshot.versionHistoryItems);
+    this._write({ target, command, plan, snapshot });
+    return this.writtenUndo();
+  }
+  // Removes the file of a send that landed nothing.
+  discard(): void {
+    if (this.written === undefined) return;
+    rmSync(this.written.path, { force: true });
+    this.written = undefined;
+  }
+  // The undo lines of the file the send last wrote, though a later write failed; undefined when it wrote none.
+  async writtenUndo(): Promise<string | undefined> {
+    if (this.written === undefined) return undefined;
+    const { path, versionHistoryItems } = this.written;
+    const lines = await this._undoLines(path, versionHistoryItems);
     return lines.join("\n");
+  }
+  // Pruned before the send's first write, so a clock seeded far from the file times never prunes the send's own file.
+  private _pruneOnce(): void {
+    if (this.hasPruned) return;
+    this.hasPruned = true;
+    this._prune();
   }
   // Removes the snapshots older than keptDays by file time, so a seeded time ages a file with no wait.
   private _prune(): void {
@@ -121,10 +166,12 @@ export class SnapshotFolder {
       if (statSync(path).mtimeMs < cutoff) rmSync(path);
     }
   }
-  // Writes one file and returns its path; a file already there is never overwritten.
-  private _write({ target, command, plan, snapshot }: SnapshotFile): string {
-    const takenAt = this.now().toISOString();
-    const path = join(this.dir, fileNameOf({ takenAt, target, command }));
+  // Writes the whole file beside its path, then moves it into place, so a failed write never leaves it half-written; the first write links it, so another send's file already there is never overwritten.
+  private _write({ target, command, plan, snapshot }: SnapshotFile): void {
+    const { written } = this;
+    const takenAt = written?.takenAt ?? this.now().toISOString();
+    const path =
+      written?.path ?? join(this.dir, fileNameOf({ takenAt, target, command }));
     mkdirSync(this.dir, { recursive: true });
     const contents: SavedSnapshotFile = {
       target,
@@ -133,10 +180,19 @@ export class SnapshotFolder {
       plan,
       snapshot,
     };
-    writeFileSync(path, `${JSON.stringify(contents, null, 2)}\n`, {
-      flag: "wx",
-    });
-    return path;
+    const partial = join(this.dir, `.${basename(path)}.partial`);
+    try {
+      this.writeFile(partial, `${JSON.stringify(contents, null, 2)}\n`);
+      if (written === undefined) {
+        linkSync(partial, path);
+      } else {
+        renameSync(partial, path);
+      }
+    } finally {
+      rmSync(partial, { force: true });
+    }
+    const { versionHistoryItems } = snapshot;
+    this.written = { path, takenAt, versionHistoryItems };
   }
   // The undo line, naming the window the prune leaves it, with the held items only version history undoes beside it.
   private async _undoLines(

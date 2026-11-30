@@ -1,3 +1,5 @@
+import { Val } from "@byronbroughten/utils/val";
+
 import {
   type GoogleBatchUpdateResponse,
   type GoogleRequest,
@@ -5,6 +7,7 @@ import {
   type SheetsHttpTransport,
 } from "../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { installRawSource } from "../00_Source/RawSource/installedRawSource.ts";
+import { SnapshotWriteFailure } from "../00_Source/RawSource/SnapshotWriteFailure.ts";
 import {
   type Configs,
   installConfigs,
@@ -33,7 +36,15 @@ export interface NodeHostProps {
   enteredDataGate?: EnteredDataGateProps;
   // A chore's send sets it; sync fills its own IDs, so leaves it out.
   fillsBlankRowIds?: boolean;
+  // Saves the send's snapshot, every covered flush so far, before each covered flush goes out; a throw stops the send before that flush.
+  beforeFlush?: BeforeFlush;
 }
+
+// The snapshot as it stands before a flush, with every request the run produced so far, its own included.
+export type BeforeFlush = (
+  snapshot: SendSnapshot,
+  summary: UpdateRequestSummary,
+) => void;
 
 // The framework's second host — Sheets only, in Node. See docs/how-it-runs/node-host.md.
 export class NodeHost {
@@ -47,6 +58,7 @@ export class NodeHost {
   private sentRequests: GoogleRequest[];
   private sendSnapshotTaker: SendSnapshotTaker;
   private fillsBlankRowIds: boolean;
+  private beforeFlush: BeforeFlush | undefined;
   private flushCount: number;
   // Set while the first flush's fill runs, so its own flush is caught here rather than sent.
   private fillRequests: GoogleRequest[] | undefined;
@@ -64,6 +76,7 @@ export class NodeHost {
       transport: props.transport,
     });
     this.fillsBlankRowIds = props.fillsBlankRowIds ?? false;
+    this.beforeFlush = props.beforeFlush;
     this.flushCount = 0;
     this.fillRequests = undefined;
   }
@@ -121,8 +134,22 @@ export class NodeHost {
     // The gate calls this only once a token covers the flush, so a refused flush takes no snapshot.
     return gate.flush(() => {
       this.sendSnapshotTaker.capture(gate.snapshotPlan, flushRequests);
+      this._saveSnapshot(gate);
       return withoutLeadingReplies(send(flushRequests), fill.length);
     });
+  }
+  // No flush goes out without its undo saved, so a failed save stops the send here.
+  private _saveSnapshot(gate: EnteredDataGate): void {
+    if (this.beforeFlush === undefined) return;
+    const snapshot = Val.assert(this.sendSnapshot(), "the send's snapshot");
+    try {
+      this.beforeFlush(snapshot, this.summary);
+    } catch (error) {
+      throw new SnapshotWriteFailure({
+        landedFlushes: gate.landedFlushCount,
+        reason: error.message,
+      });
+    }
   }
   // Prepended, so its row positions are the ones read before the flush's own inserts shift them.
   private _firstFlushFill(requests: GoogleRequest[]): GoogleRequest[] {

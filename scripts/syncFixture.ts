@@ -21,6 +21,7 @@ import type { FakeBodyRow } from "../src/testSupport/fakeSheetsService/fakeTable
 import { type CapturedRun, capturedRun, tokenOf } from "./runnerFixture.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import { clock } from "./snapshotFixture.ts";
+import type { SnapshotFileWriter } from "./SnapshotFolder.ts";
 import { SyncRunner } from "./sync.ts";
 
 export const forceNoteHeader = ["--force", "item/optionalNote/header"];
@@ -72,19 +73,22 @@ export interface SyncRunProps {
   sheetsConfig: SheetsConfig;
   transport: SheetsHttpTransport;
   argv: string[];
+  writeSnapshotFile?: SnapshotFileWriter;
 }
 
-// A sync past its live host: the transport, the dev configs, the clock and tsc are stood in for; the test mocks the git diff.
+// A sync past its live host: the transport, the dev configs, the clock and tsc are stood in for, and the snapshot file's writer when a test names one; the test mocks the git diff.
 export function syncRunner({
   sheetsConfig,
   transport,
   argv,
+  writeSnapshotFile,
 }: SyncRunProps): SyncRunner {
   return SyncRunner.init(sheetsConfig, argv, {
     transport,
     configs: appConfigs,
     now: () => clock,
     runTsc: () => true,
+    writeSnapshotFile,
   });
 }
 

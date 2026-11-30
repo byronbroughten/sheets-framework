@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -94,6 +94,23 @@ describe("a chore's confirmed send's snapshot file", () => {
     expect(output).toContain(
       `undo: npm run restore -- ${join(".probe", "snapshots", `${name}`)}`,
     );
+  });
+
+  it("stops the send before its first flush, sending nothing, when it can't be written", async () => {
+    const folder = snapshotsFolder();
+    // A file where the snapshots folder goes, so writing a snapshot there throws.
+    const taken = join(folder, "taken");
+    writeFileSync(taken, "");
+    const { sent } = await confirmedSend();
+
+    const { output, exitCode } = await sent(["--snapshots", taken]);
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(
+      "STOPPED: the send was stopped before any flush landed, because its snapshot file couldn't be written",
+    );
+    expect(output).not.toContain("SENT");
+    expect(output).not.toContain("undo:");
   });
 
   it("is not written by a dry run, which prints no undo line", async () => {

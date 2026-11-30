@@ -1,6 +1,7 @@
 import type { HeldFlushRefusalProps } from "../../00_Source/RawSource/HeldFlushRefusal.ts";
+import type { SnapshotWriteFailureProps } from "../../00_Source/RawSource/SnapshotWriteFailure.ts";
 
-// A send stopped at a flush the entered-data gate held or Google refused.
+// A send stopped at a flush the entered-data gate held, Google refused, or whose snapshot file couldn't be written.
 export type FlushStoppedOutcome =
   StoppedBeforeSendingOutcome | StoppedPartwayOutcome;
 
@@ -20,8 +21,11 @@ export interface LandedFlushes {
   flushCount?: number;
 }
 
-// The gate held the flush, or Google refused its batch whole, in the reworded text that names the Tables.
-export type FlushStopCause = { heldBy: HeldBy } | { googleRefusal: string };
+// The gate held the flush, Google refused its batch whole, in the reworded text that names the Tables, or the snapshot file couldn't be written, in the file system's words.
+export type FlushStopCause =
+  | { heldBy: HeldBy }
+  | { googleRefusal: string }
+  | { snapshotUnwritten: string };
 
 // "uncovered": the send had no --confirm; "mismatched": the sheet or plan changed since the dry run.
 export type HeldBy = "uncovered" | "mismatched";
@@ -41,6 +45,14 @@ export function refusedStoppedOutcome(
   googleRefusal: string,
 ): FlushStoppedOutcome {
   return stoppedOutcome({ landedFlushes }, { googleRefusal });
+}
+
+// A send stopped before a flush whose snapshot file couldn't be written, sync's or a chore's.
+export function snapshotStoppedOutcome({
+  landedFlushes,
+  reason,
+}: SnapshotWriteFailureProps): FlushStoppedOutcome {
+  return stoppedOutcome({ landedFlushes }, { snapshotUnwritten: reason });
 }
 
 // One stopped at the first flush landed nothing.

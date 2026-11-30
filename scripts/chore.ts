@@ -2,10 +2,13 @@
 import { fileURLToPath } from "node:url";
 
 import type { HeldFlushRefusal } from "../src/00_Source/RawSource/HeldFlushRefusal.ts";
+import type { SnapshotWriteFailure } from "../src/00_Source/RawSource/SnapshotWriteFailure.ts";
 import type { DryRunHeld } from "../src/01_SpreadsheetSchema/configReaders/dryRunHeld.ts";
 import type { Chore } from "../src/chores/Chore.ts";
 import type { DuplicateRowIdsRefusal } from "../src/nodeHost/DuplicateRowIdsRefusal.ts";
 import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
+import type { SendSnapshot } from "../src/nodeHost/SendSnapshotTaker.ts";
+import type { UpdateRequestSummary } from "../src/nodeHost/UpdateRequestSummary.ts";
 import { ChoreIndex } from "./choreIndex.ts";
 import { HeldFile, parseConfirmToken } from "./HeldFile.ts";
 import { type HostStandIn, startNodeHost } from "./nodeHost.ts";
@@ -96,6 +99,7 @@ export class ChoreRunner {
         packageDir: sheetsConfig.dir,
         argv,
         now: standIn?.now ?? (() => new Date()),
+        writeFile: standIn?.writeSnapshotFile,
       }),
       standIn,
     });
@@ -140,6 +144,8 @@ export class ChoreRunner {
       await import("../src/00_Source/RawSource/HeldFlushRefusal.ts");
     const { DuplicateRowIdsRefusal } =
       await import("../src/nodeHost/DuplicateRowIdsRefusal.ts");
+    const { SnapshotWriteFailure } =
+      await import("../src/00_Source/RawSource/SnapshotWriteFailure.ts");
     let result: string | void;
     try {
       result = chore.action(SpreadsheetNamed.init(), {
@@ -149,6 +155,10 @@ export class ChoreRunner {
       // The duplicate stop comes before the first flush, so nothing landed to snapshot.
       if (error instanceof DuplicateRowIdsRefusal) {
         await reportDuplicateRowIds(error);
+        return;
+      }
+      if (error instanceof SnapshotWriteFailure) {
+        await this._reportSnapshotStop(error);
         return;
       }
       // Flushes that landed before the stop still get their snapshot.
@@ -175,6 +185,18 @@ export class ChoreRunner {
     });
     printSnapshotNotice(undo);
   }
+  // Before each covered flush, so no flush goes out without its undo on disk.
+  _saveBeforeFlush(
+    snapshot: SendSnapshot,
+    summary: UpdateRequestSummary,
+  ): void {
+    this.snapshotFolder.saveBeforeFlush({
+      target: this.target,
+      command: `chore ${this.choreName}`,
+      plan: this._planText({ summary }),
+      snapshot,
+    });
+  }
   async _startHost(): Promise<NodeHost> {
     const { standIn } = this;
     return startNodeHost({
@@ -191,6 +213,8 @@ export class ChoreRunner {
         confirmedList: this.heldFile.confirmedList,
       },
       fillsBlankRowIds: true,
+      beforeFlush: (snapshot, summary) =>
+        this._saveBeforeFlush(snapshot, summary),
       transport: standIn?.transport,
     });
   }
@@ -241,6 +265,18 @@ export class ChoreRunner {
       `\n${GateReport.flushStoppedLine(heldStoppedOutcome(refusal))}`,
     );
     console.log(GateReport.rerunDryRunLine(`npm run chore ${this.choreName}`));
+    process.exitCode = 1;
+  }
+  // The file written before the last landed flush already undoes every landed flush, so it isn't rewritten.
+  async _reportSnapshotStop(failure: SnapshotWriteFailure): Promise<void> {
+    const { snapshotStoppedOutcome } =
+      await import("../src/01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts");
+    const { GateReport } = await import("../src/nodeHost/GateReport.ts");
+    console.log(
+      `\n${GateReport.flushStoppedLine(snapshotStoppedOutcome(failure))}`,
+    );
+    const undo = await this.snapshotFolder.writtenUndo();
+    if (undo !== undefined) printSnapshotNotice(undo);
     process.exitCode = 1;
   }
 }

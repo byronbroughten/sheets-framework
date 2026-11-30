@@ -7,6 +7,7 @@ import {
   type DropdownStyleReset,
 } from "../00_Source/RawSource/RawSource.ts";
 import { RuleFlushRefusal } from "../00_Source/RawSource/RuleFlushRefusal.ts";
+import { SnapshotWriteFailure } from "../00_Source/RawSource/SnapshotWriteFailure.ts";
 import {
   type ApiAccessChanges,
   apiAccessChanges,
@@ -31,6 +32,7 @@ import {
   type FlushStoppedOutcome,
   heldStoppedOutcome,
   refusedStoppedOutcome,
+  snapshotStoppedOutcome,
 } from "../01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts";
 import {
   type IdNameMapGeneric,
@@ -910,7 +912,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     }
     identified.fetchAllGathered();
   }
-  // The Node host's gate refuses a held flush by throwing, as Google refuses a batch over part of a Table or over a rule's value; any other error goes on up.
+  // The Node host's gate refuses a held flush by throwing, as Google refuses a batch over part of a Table or over a rule's value, and the host stops before a flush whose snapshot file it couldn't write; any other error goes on up.
   private _flushUnlessStopped(
     applied: FlushedPlan,
     previousIdNameMap: IdNameMapGeneric,
@@ -929,6 +931,9 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   private _flushStopOf(error: unknown): FlushStop {
     if (error instanceof HeldFlushRefusal) {
       return { outcome: heldStoppedOutcome(error), writesFiles: false };
+    }
+    if (error instanceof SnapshotWriteFailure) {
+      return { outcome: snapshotStoppedOutcome(error), writesFiles: false };
     }
     if (
       error instanceof PartialTableRefusal ||

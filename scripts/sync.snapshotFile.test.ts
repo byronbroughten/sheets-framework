@@ -1,7 +1,13 @@
 // The scripts project installs no configs, and syncCoordinatorTestSupport reads them as it loads.
 import "../dev/installDevConfigs.ts";
 
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -32,6 +38,7 @@ import {
   itemWithRenamedNote,
   runSyncOver,
   syncRunner,
+  type SyncRunProps,
   syncSheetsConfig,
 } from "./syncFixture.ts";
 
@@ -296,10 +303,11 @@ function unwritableFolder(folder: string): string {
 }
 
 describe("a sync's held send whose snapshot or generated files fail", () => {
-  it("says only version history undoes a send whose snapshot is lost, still writes the generated files, and exits 1", async () => {
+  it("is stopped before its first flush, with nothing sent and no generated file written, when its snapshot can't be written", async () => {
     const folder = snapshotsFolder();
     const sheetsConfig = syncSheetsConfig(noteDeletion);
-    const answer = fakeSheetsHttpTransport(itemWithNote());
+    const fake = itemWithNote();
+    const answer = fakeSheetsHttpTransport(fake);
     const argv = await confirmedArgv({ sheetsConfig, transport: answer });
     // The dry run wrote it too, so only the send can put it back.
     const tableConfigs = join(sheetsConfig.generatedDir, "tableConfigs.ts");
@@ -313,30 +321,44 @@ describe("a sync's held send whose snapshot or generated files fail", () => {
 
     expect(exitCode).toBe(1);
     expect(output).toContain(
-      "sync: no snapshot was written, so only the spreadsheet's version history undoes this send: EEXIST",
+      "STOPPED: the send was stopped before any flush landed, because its snapshot file couldn't be written",
     );
-    expect(existsSync(tableConfigs)).toBe(true);
+    expect(output).toContain("Nothing was sent.");
+    expect(itemValues(fake)).toContain("kept");
+    expect(existsSync(tableConfigs)).toBe(false);
     expect(output).not.toContain("undo:");
   });
 
-  it("keeps a thrown send's own error when the snapshot is lost too", async () => {
+  it("says the file lacks the run's plan when only its rewrite at the send's end fails, still prints the undo line and writes the generated files, and exits 1", async () => {
     const folder = snapshotsFolder();
     const sheetsConfig = syncSheetsConfig(noteDeletion);
-    const answer = fakeSheetsHttpTransport(itemWithNote());
+    const fake = itemWithNote();
+    const answer = fakeSheetsHttpTransport(fake);
     const argv = await confirmedArgv({ sheetsConfig, transport: answer });
-    const runner = syncRunner({
+    const tableConfigs = join(sheetsConfig.generatedDir, "tableConfigs.ts");
+    rmSync(tableConfigs);
+
+    const { output, exitCode } = await runSyncOver({
       sheetsConfig,
-      transport: failingAfterSend(answer, {
-        ":getByDataFilter": "The read after the send failed.",
-      }),
-      argv: [...argv, ...namedFolderArgs(unwritableFolder(folder))],
+      transport: answer,
+      argv: [...argv, ...namedFolderArgs(folder)],
+      // Only the report the run prints names the deletion this way.
+      writeSnapshotFile: (path, text) => {
+        if (text.includes("delete the column")) throw new Error("disk full");
+        writeFileSync(path, text);
+      },
     });
 
-    const { output } = await capturedRun(() =>
-      expect(runner.run()).rejects.toThrow("The read after the send failed."),
+    expect(exitCode).toBe(1);
+    expect(output).toContain(
+      "sync: the snapshot file couldn't be rewritten once the send ended, so it lacks the run's plan: disk full",
     );
-
-    expect(output).toContain("version history undoes this send: EEXIST");
+    const { name, file } = onlySnapshot(folder);
+    expect(output).toContain(`undo: npm run app:restore -- ${name}`);
+    expect(JSON.stringify(file.snapshot)).toContain("kept");
+    expect(existsSync(tableConfigs)).toBe(true);
+    expect(itemValues(fake)).not.toContain("kept");
+    expect(readdirSync(folder)).toEqual([name]);
   });
 
   it("still prints the undo line when a generated file can't be written", async () => {
@@ -400,23 +422,114 @@ describe("a sync's send with nothing held", () => {
     expect(output).not.toContain("undo:");
   });
 
-  it("says only version history undoes it when its snapshot is lost, still writes the generated files, and exits 1", async () => {
+  it("is stopped before its first flush, with nothing sent, when its snapshot can't be written", async () => {
     const folder = snapshotsFolder();
-    const sheetsConfig = syncSheetsConfig(noteRename);
-    const tableConfigs = join(sheetsConfig.generatedDir, "tableConfigs.ts");
+    const fake = itemWithNote();
 
     const { output, exitCode } = await runSyncOver({
-      sheetsConfig,
-      transport: fakeSheetsHttpTransport(itemWithNote()),
+      sheetsConfig: syncSheetsConfig(noteRename),
+      transport: fakeSheetsHttpTransport(fake),
       argv: ["--send", ...namedFolderArgs(unwritableFolder(folder))],
     });
 
     expect(exitCode).toBe(1);
     expect(output).toContain(
-      "sync: no snapshot was written, so only the spreadsheet's version history undoes this send: EEXIST",
+      "STOPPED: the send was stopped before any flush landed, because its snapshot file couldn't be written",
     );
-    expect(existsSync(tableConfigs)).toBe(true);
+    expect(itemValues(fake)).not.toContain("Mine");
     expect(output).not.toContain("undo:");
+  });
+});
+
+// The count the column deletion saves, which no other cell holds.
+const deletedCount = 42;
+
+// Two covered flushes: the forced header rename, then the deletion of the count column.
+async function twoFlushSend(): Promise<{
+  fake: FakeSheetsService;
+  props: Omit<SyncRunProps, "argv">;
+  argv: string[];
+}> {
+  const sheetsConfig = syncSheetsConfig({
+    tables: {
+      item: {
+        columns: {
+          optionalNote: { header: "Mine" },
+          requiredCount: { deleted: true },
+        },
+      },
+    },
+  });
+  const fake = itemWithRenamedNote([
+    { id: itemRowId, requiredCount: deletedCount },
+  ]);
+  const props = { sheetsConfig, transport: fakeSheetsHttpTransport(fake) };
+  const argv = await confirmedArgv(props, forceNoteHeader);
+  return { fake, props, argv };
+}
+
+interface SnapshotWrite {
+  snapshot: string;
+  grid: unknown[];
+}
+
+describe("a sync's send of several flushes", () => {
+  it("has each flush's saved cells on disk before the flush changes the grid, and leaves no partial file", async () => {
+    const folder = snapshotsFolder();
+    const { fake, props, argv } = await twoFlushSend();
+    const writes: SnapshotWrite[] = [];
+
+    const { output, exitCode } = await runSyncOver({
+      ...props,
+      argv: [...argv, ...namedFolderArgs(folder)],
+      writeSnapshotFile: (path, text) => {
+        writes.push({
+          snapshot: JSON.stringify(JSON.parse(text).snapshot),
+          grid: itemValues(fake),
+        });
+        writeFileSync(path, text);
+      },
+    });
+
+    expect(exitCode, output).toBe(0);
+    expect(writes.length).toBeGreaterThan(2);
+    const [first, second] = writes;
+    expect(first?.snapshot).toContain("forcedTrait");
+    expect(first?.grid).toContain("Theirs");
+    expect(first?.snapshot).not.toContain(`:${deletedCount}`);
+    expect(second?.snapshot).toContain("forcedTrait");
+    expect(second?.snapshot).toContain(`:${deletedCount}`);
+    expect(second?.grid).toContain(deletedCount);
+    expect(itemValues(fake)).not.toContain(deletedCount);
+    const { name } = onlySnapshot(folder);
+    expect(readdirSync(folder)).toEqual([name]);
+  });
+
+  it("is stopped before the flush whose snapshot can't be written, with the earlier flushes landed and the file holding them", async () => {
+    const folder = snapshotsFolder();
+    const { fake, props, argv } = await twoFlushSend();
+    let writeCount = 0;
+
+    const { output, exitCode } = await runSyncOver({
+      ...props,
+      argv: [...argv, ...namedFolderArgs(folder)],
+      writeSnapshotFile: (path, text) => {
+        writeCount += 1;
+        if (writeCount === 2) throw new Error("disk full");
+        writeFileSync(path, text);
+      },
+    });
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(
+      "STOPPED PARTWAY: flush 1 landed; flush 2 was stopped, because its snapshot file couldn't be written: disk full.",
+    );
+    const { name, file } = onlySnapshot(folder);
+    expect(output).toContain(`undo: npm run app:restore -- ${name}`);
+    expect(JSON.stringify(file.snapshot)).toContain("forcedTrait");
+    expect(itemValues(fake)).toContain("Mine");
+    expect(itemValues(fake)).toContain(deletedCount);
+    expect(readdirSync(folder)).toEqual([name]);
   });
 });
 

@@ -95,6 +95,7 @@ export class SyncRunner {
         packageDir: sheetsConfig.dir,
         argv,
         now: standIn?.now ?? (() => new Date()),
+        writeFile: standIn?.writeSnapshotFile,
       }),
       standIn,
     });
@@ -139,6 +140,12 @@ export class SyncRunner {
     // Loaded before the host starts, as the configs are, so a broken alterations.ts costs no setup.
     const intendedState = await generatedDir.loadIntendedState();
     const previousIdNameMap = generatedDir.loadPreviousIdNameMap();
+    // Built before the host, which writes the snapshot file through it before each flush.
+    const keeper = SyncSnapshotKeeper.init({
+      snapshotFolder: this.snapshotFolder,
+      target,
+      isSending: this.isSending,
+    });
     // The previous configs say which Tables have API access.
     // No app endpoints: they may name columns the configs being regenerated don't have yet.
     const host = await startNodeHost({
@@ -150,17 +157,13 @@ export class SyncRunner {
         confirmedList: this.heldFile.confirmedList,
         forcedTraits: this.forcedTraits,
       },
+      beforeFlush: (snapshot, summary) =>
+        keeper.saveBeforeFlush(snapshot, summary),
       transport: standIn?.transport,
     });
     const { SyncCoordinator } =
       await import("../src/05_Operators/SyncCoordinator.ts");
     const dropdownStyleReset = await loadDropdownStyleReset(this.sheetsConfig);
-    const keeper = SyncSnapshotKeeper.init({
-      host,
-      snapshotFolder: this.snapshotFolder,
-      target,
-      isSending: this.isSending,
-    });
     let run: SyncRun;
     try {
       run = SyncCoordinator.init().run({
@@ -178,11 +181,12 @@ export class SyncRunner {
         dropdownStyleReset,
       });
     } catch (error) {
-      await keeper.keepThrown();
+      await keeper.keepThrown(host);
       throw error;
     }
     // Kept before any generated file is written, so a failing write leaves the snapshot behind.
     const snapshotNotice = await keeper.keepReturned({
+      host,
       result: run.result,
       plan: await reportText(run.result),
     });

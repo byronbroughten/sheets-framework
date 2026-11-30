@@ -15,9 +15,10 @@ import type {
 import type { Configs } from "../src/01_SpreadsheetSchema/configReaders/configRegister.ts";
 import type { Endpoints } from "../src/06_API/Endpoints.ts";
 import type { EnteredDataGateProps } from "../src/nodeHost/EnteredDataGate.ts";
-import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
+import type { BeforeFlush, NodeHost } from "../src/nodeHost/NodeHost.ts";
 import { loadDropdownStyleReset } from "./packageLoader.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
+import type { SnapshotFileWriter } from "./SnapshotFolder.ts";
 
 const claspAuth = {
   user: "desktop-clasp-run",
@@ -165,11 +166,12 @@ function fetchSync(request: FetchRequest): FetchResponse {
   };
 }
 
-// A test's stand-ins for Google, for the package's configs, which a program installs once, and for the clock.
+// A test's stand-ins for Google, for the package's configs, which a program installs once, for the clock and for the snapshot folder's file writer.
 export interface HostStandIn {
   transport: SheetsHttpTransport;
   configs: Configs;
   now?: () => Date;
+  writeSnapshotFile?: SnapshotFileWriter;
 }
 
 // The gate's terms but what the Node half supplies: its hash and the app's dropdownStyleReset.
@@ -185,6 +187,7 @@ export async function startNodeHost({
   endpoints,
   enteredDataGate,
   fillsBlankRowIds,
+  beforeFlush,
   transport = liveTransport(),
 }: {
   isDryRun: boolean;
@@ -193,6 +196,8 @@ export async function startNodeHost({
   endpoints?: Endpoints;
   enteredDataGate?: EnteredDataGateTerms;
   fillsBlankRowIds?: boolean;
+  // Writes the send's snapshot file before each flush it covers.
+  beforeFlush?: BeforeFlush;
   // A test's stand-in for Google; the live one otherwise.
   transport?: SheetsHttpTransport;
 }): Promise<NodeHost> {
@@ -206,6 +211,7 @@ export async function startNodeHost({
     log: (message) => console.log(`  log: ${message}`),
     enteredDataGate: await gateProps(sheetsConfig, enteredDataGate),
     fillsBlankRowIds,
+    beforeFlush,
   }).ensureGlobals();
 }
 

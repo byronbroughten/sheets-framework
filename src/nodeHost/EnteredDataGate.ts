@@ -99,6 +99,9 @@ export class EnteredDataGate {
   get cellWrites(): SendCellWrites {
     return this.sendCellWrites;
   }
+  get landedFlushCount(): number {
+    return this.landedFlushes;
+  }
   integrateRead(read: SheetsHttpRead): void {
     this.reads.push(read);
   }
