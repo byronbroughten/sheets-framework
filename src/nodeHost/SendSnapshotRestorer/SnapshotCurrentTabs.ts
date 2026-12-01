@@ -1,3 +1,4 @@
+import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import {
   type HttpSpreadsheet,
   type SheetValue,
@@ -32,8 +33,6 @@ import {
   type ColumnPropertyTrait,
   SnapshotTraitRestorer,
 } from "./SnapshotTraitRestorer.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export interface SnapshotCurrentTabsProps {
   snapshot: SendSnapshot;

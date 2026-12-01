@@ -3,6 +3,7 @@ import "../dev/installDevConfigs.ts";
 
 import { expect } from "vitest";
 
+import type { GoogleRequest } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import { tableLayout } from "../src/01_SpreadsheetSchema/tableLayout.ts";
 import type { GridCell } from "../src/nodeHost/FlushClassifier/flushClassifierTypes.ts";
 import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
@@ -24,8 +25,6 @@ import {
   type UndoableSend,
   undoableSendOver,
 } from "./choreFixture.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export const topDataRowIndex = tableLayout.headerZoneDepth;
 

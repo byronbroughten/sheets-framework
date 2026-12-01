@@ -1,3 +1,4 @@
+import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type {
   SheetValue,
   TabGrid,
@@ -6,8 +7,6 @@ import type {
 import type { SyncSharedRowId } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type { SnapshotColumn } from "../SendSnapshotTaker.ts";
 import { columnCellsWrite } from "./columnCellsWrite.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export type ColumnLabel = Pick<SnapshotColumn, "tabTitle" | "header">;
 

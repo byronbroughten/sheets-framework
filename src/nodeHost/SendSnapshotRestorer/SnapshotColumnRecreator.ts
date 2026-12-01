@@ -1,8 +1,7 @@
+import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { SnapshotColumn } from "../SendSnapshotTaker.ts";
 import { RecreatedColumn } from "./RecreatedColumn.ts";
 import { type CurrentTab, tableOf } from "./SnapshotColumnRestorer.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export interface SnapshotColumnRecreatorProps {
   tab: CurrentTab;

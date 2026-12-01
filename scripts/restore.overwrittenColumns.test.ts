@@ -3,6 +3,7 @@ import "../dev/installDevConfigs.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { GoogleRequest } from "../src/00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import {
   type ValueTypesBodyRow,
   valueTypesGid,
@@ -17,8 +18,6 @@ import {
   withoutRowIds,
   withRowIds,
 } from "./restoreFixture.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 afterEach(() => {
   vi.unstubAllEnvs();

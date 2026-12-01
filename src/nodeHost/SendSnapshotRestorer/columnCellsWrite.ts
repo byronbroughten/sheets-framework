@@ -1,11 +1,10 @@
+import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { SheetValue } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type {
   GoogleCellData,
   GridCell,
 } from "../FlushClassifier/flushClassifierTypes.ts";
 import { columnUpdateCells } from "./columnUpdateCells.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 // One column's values written down from its top cell.
 export function columnCellsWrite(

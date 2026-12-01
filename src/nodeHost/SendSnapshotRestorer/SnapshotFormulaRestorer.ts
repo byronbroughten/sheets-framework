@@ -1,9 +1,8 @@
+import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { SheetValue } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import type { SnapshotFormulaTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { topDataRowIndexOf } from "../topDataRowIndexOf.ts";
 import { columnCellsWrite } from "./columnCellsWrite.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 export interface SnapshotFormulaRestorerProps {
   trait: SnapshotFormulaTrait;

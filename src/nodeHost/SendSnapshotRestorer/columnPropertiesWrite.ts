@@ -1,3 +1,4 @@
+import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { TabTable } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
 import { columnPropertiesRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/operationRequests.ts";
 import type { TableColumnPropertiesUpdate } from "../../00_Source/RawSource/RawSource.ts";
@@ -8,8 +9,6 @@ import {
   tableColIndexOf,
 } from "./liveTableColumns.ts";
 import type { CurrentTab } from "./SnapshotColumnRestorer.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 // A restored trait and where its column stands now.
 export interface RestoredColumnTrait {

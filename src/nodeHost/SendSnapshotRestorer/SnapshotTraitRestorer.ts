@@ -1,3 +1,4 @@
+import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { SyncSharedRowId } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type {
   SnapshotColumnTypeTrait,
@@ -6,8 +7,6 @@ import type {
 import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import { columnCellsWrite } from "./columnCellsWrite.ts";
 import type { CurrentTab } from "./SnapshotColumnRestorer.ts";
-
-type GoogleRequest = GoogleAppsScript.Sheets.Schema.Request;
 
 // The traits put back on the sheet's columns, a header here and a column type in SnapshotColumnTypeRestorer; a formula fill has SnapshotFormulaRestorer.
 export type ColumnPropertyTrait = SnapshotHeaderTrait | SnapshotColumnTypeTrait;
