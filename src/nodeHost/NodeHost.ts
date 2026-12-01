@@ -22,6 +22,7 @@ import {
   type EnteredDataGateProps,
   type HeldList,
 } from "./EnteredDataGate.ts";
+import type { HeldItem } from "./FlushClassifier/flushClassifierTypes.ts";
 import type { HeldFlushes } from "./heldGroups.ts";
 import { type SendSnapshot, SendSnapshotTaker } from "./SendSnapshotTaker.ts";
 import { UpdateRequestSummary } from "./UpdateRequestSummary.ts";
@@ -104,6 +105,10 @@ export class NodeHost {
   // The landed flushes' held items, which a send's report lists; undefined when the host has no gate.
   get landedHeld(): HeldFlushes | undefined {
     return this.enteredDataGate?.landedHeld;
+  }
+  // The landed held items restore can't undo, which the report marks unrestorable and the undo lines leave out.
+  get landedUnrestorableItems(): HeldItem[] {
+    return this.landedHeld?.unrestorableFlushes.flat() ?? [];
   }
   ensureGlobals(): this {
     const globals = globalThis as Record<string, unknown>;

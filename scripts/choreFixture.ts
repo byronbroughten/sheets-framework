@@ -12,6 +12,7 @@ import { RestoreRunner } from "./restore.ts";
 import { type CapturedRun, capturedRun, sendArgs } from "./runnerFixture.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import { snapshotsFolder } from "./snapshotFixture.ts";
+import type { SnapshotFileWriter } from "./SnapshotFolder.ts";
 
 interface ChoreSource {
   name: string;
@@ -39,19 +40,22 @@ interface ChoreRunProps {
   transport: SheetsHttpTransport;
   argv: string[];
   now?: () => Date;
+  writeSnapshotFile?: SnapshotFileWriter;
 }
 
-// Runs a chore past its live host: only the Sheets transport, and the clock when a test names one, are stood in for.
+// Runs a chore past its live host: only the Sheets transport, and the clock and snapshot writer when a test names them, are stood in for.
 export async function runChoreOver({
   sheetsConfig,
   transport,
   argv,
   now,
+  writeSnapshotFile,
 }: ChoreRunProps): Promise<CapturedRun> {
   const runner = ChoreRunner.init(sheetsConfig, argv, {
     transport,
     configs: appConfigs,
     now,
+    writeSnapshotFile,
   });
   return capturedRun(() => runner.run());
 }

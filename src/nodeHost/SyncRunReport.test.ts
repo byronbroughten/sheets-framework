@@ -8,6 +8,7 @@ import type {
   SyncRunResult,
   SyncSendResult,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
+import { heldMarks } from "../testSupport/heldMarks.ts";
 import { SyncRunReport } from "./SyncRunReport.ts";
 
 // The eight cases sheets-framework#216 retested on fresh agents; names and IDs are illustrative.
@@ -209,11 +210,11 @@ describe("SyncRunReport, case B: a held overwrite of typed notes", () => {
       [
         "== Held: 42 cells: 41 + 1, sent only with --confirm ==",
         "occPayment › notes  the formula alteration overwrites entered data in 41 cells:",
-        "  unrestorable: restore can't undo it, so only --confirm sends it",
+        `  ${heldMarks.unrestorable}`,
         '  opy-0007  "Paid by cheque #1182"  → formula',
         "  … and 40 more in notes, counted, not listed",
         "occPayment › memo  the send overwrites or deletes entered data in 1 cell:",
-        "  restorable: restore undoes it, so --send sends it",
+        `  ${heldMarks.restorable}`,
         '  opy-0003  "call first"  → "Call first"',
         "Full list, every cell with its value: .probe/sync-held.json",
         "Token 7f3a9c: binds this target and exactly the held items restore can't undo.",
@@ -319,7 +320,7 @@ describe("SyncRunReport, case C: a dropdown reset under ask, a rule added first,
     expect(text).toContain(
       [
         'item  dropdown style reset (dropdownStyleReset: "ask"):',
-        "  unrestorable: restore can't undo it, so only --confirm sends it",
+        `  ${heldMarks.unrestorable}`,
         "  Sending item's column list",
       ].join("\n"),
     );
@@ -1395,7 +1396,7 @@ describe("SyncRunReport, case G: a send stopped partway", () => {
       [
         "== Held: 2 cells, sent ==",
         "occCharge › memo  the send overwrites or deletes entered data in 2 cells:",
-        "  restorable: restore undoes it, so --send sends it",
+        `  ${heldMarks.restorable}`,
         '  och-0001  "a"  → "A"',
         '  och-0002  "b"  → "B"',
         "",

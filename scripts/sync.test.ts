@@ -37,6 +37,7 @@ import type {
 import type { HeldItem } from "../src/nodeHost/FlushClassifier/flushClassifierTypes.ts";
 import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
 import { SyncRunReport } from "../src/nodeHost/SyncRunReport.ts";
+import { heldMarks } from "../src/testSupport/heldMarks.ts";
 import { GeneratedDir } from "./GeneratedDir.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 import { parseForcedTraits, SyncRunner } from "./sync.ts";
@@ -335,7 +336,7 @@ describe("the held file", () => {
   const forcedLines = [
     "== Forced: sent over the live value, no --confirm needed ==",
     "item › notes › valueName  sent over the live value by --force",
-    "  restorable: restore undoes it, so --send sends it",
+    `  ${heldMarks.restorable}`,
   ].join("\n");
 
   function runner(argv: string[]): SyncRunner {
@@ -383,13 +384,13 @@ describe("the held file", () => {
     expect(text).toContain(
       [
         "item › notes  the send overwrites or deletes entered data in 23 cells:",
-        "  restorable: restore undoes it, so --send sends it",
+        `  ${heldMarks.restorable}`,
       ].join("\n"),
     );
     expect(text).toContain(
       [
         "item › title  the send overwrites or deletes entered data in 1 cell:",
-        "  unrestorable: restore can't undo it, so only --confirm sends it",
+        `  ${heldMarks.unrestorable}`,
       ].join("\n"),
     );
   });
@@ -490,13 +491,13 @@ describe("the held file", () => {
     expect(text).toContain(
       [
         "item › notes  the send overwrites or deletes entered data in 23 cells:",
-        "  restorable: restore undoes it, so --send sends it",
+        `  ${heldMarks.restorable}`,
       ].join("\n"),
     );
     expect(text).toContain(
       [
         "item › title  the send overwrites or deletes entered data in 1 cell:",
-        "  unrestorable: restore can't undo it, so only --confirm sends it",
+        `  ${heldMarks.unrestorable}`,
       ].join("\n"),
     );
     expect(existsSync(heldFilePath)).toBe(false);

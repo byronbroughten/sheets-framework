@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { heldMarks } from "../src/testSupport/heldMarks.ts";
 import {
   choreSheetsConfig,
   emptySheetsTransport,
@@ -76,10 +77,7 @@ describe("a chore's confirmed send's snapshot file", () => {
     const findReplace =
       'a find-and-replace of "Rent" with "Lease", which can reach entered data anywhere';
     expect(output).toContain(
-      [
-        findReplace,
-        "  unrestorable: restore can't undo it, so only --confirm sends it",
-      ].join("\n"),
+      [findReplace, `  ${heldMarks.unrestorable}`].join("\n"),
     );
     const afterUndo = output.slice(output.indexOf("undo: "));
     expect(afterUndo).not.toContain(findReplace);
@@ -190,6 +188,108 @@ describe("a chore's send with nothing held", () => {
 
     expect(snapshotFiles(folder)).toEqual([]);
     expect(output).not.toContain("undo:");
+  });
+});
+
+// A chore of two findReplace flushes, whose second find the environment can change between the dry run and the send.
+const twoReplacesChoreSource = `
+import { googleRawRequest } from ${srcModule("00_Source/GoogleSheets/GoogleSheetsAPI.ts")};
+import { SpreadsheetRaw } from ${srcModule("02_SpreadsheetRaw/SpreadsheetRaw.ts")};
+
+function replace(find, replacement) {
+  SpreadsheetRaw.init()
+    .gatherRawOperation(
+      googleRawRequest({ findReplace: { find, replacement, allSheets: true } }),
+    )
+    .batchUpdateGSheets();
+}
+
+export const twoReplaces = {
+  description: "replaces Rent with Lease, then Charge with Fee",
+  action() {
+    replace("Rent", "Lease");
+    replace(process.env.SECOND_FIND ?? "Charge", "Fee");
+  },
+};
+`;
+
+const landedFindReplace = [
+  'a find-and-replace of "Rent" with "Lease", which can reach entered data anywhere',
+  `  ${heldMarks.unrestorable}`,
+].join("\n");
+
+// The dry run's token, for a send of the same chore whose run the test stands in for.
+async function twoReplacesToken(
+  sheetsConfig: ReturnType<typeof choreSheetsConfig>,
+): Promise<string> {
+  const dryRun = await runChoreOver({
+    sheetsConfig,
+    transport: emptySheetsTransport(),
+    argv: ["twoReplaces"],
+    now: () => clock,
+  });
+  return `${tokenOf(dryRun.output)}`;
+}
+
+describe("a chore's send stopped after a held flush landed", () => {
+  it("lists the landed flush's held item marked unrestorable when the gate refuses the next flush", async () => {
+    const folder = snapshotsFolder();
+    const sheetsConfig = choreSheetsConfig({
+      name: "twoReplaces",
+      source: twoReplacesChoreSource,
+    });
+    const token = await twoReplacesToken(sheetsConfig);
+    vi.stubEnv("SECOND_FIND", "Deposit");
+
+    const { output, exitCode } = await runChoreOver({
+      sheetsConfig,
+      transport: emptySheetsTransport(),
+      argv: [
+        "twoReplaces",
+        "--send",
+        "--confirm",
+        token,
+        "--snapshots",
+        folder,
+      ],
+      now: () => clock,
+    });
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain("STOPPED");
+    expect(output).toContain(landedFindReplace);
+  });
+
+  it("lists the landed flush's held item marked unrestorable when the next flush's snapshot can't be written", async () => {
+    const folder = snapshotsFolder();
+    const sheetsConfig = choreSheetsConfig({
+      name: "twoReplaces",
+      source: twoReplacesChoreSource,
+    });
+    const token = await twoReplacesToken(sheetsConfig);
+
+    const { output, exitCode } = await runChoreOver({
+      sheetsConfig,
+      transport: emptySheetsTransport(),
+      argv: [
+        "twoReplaces",
+        "--send",
+        "--confirm",
+        token,
+        "--snapshots",
+        folder,
+      ],
+      now: () => clock,
+      // Only the file written before the second flush holds its find.
+      writeSnapshotFile: (path, text) => {
+        if (text.includes("Charge")) throw new Error("disk full");
+        writeFileSync(path, text);
+      },
+    });
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain("snapshot file couldn't be written");
+    expect(output).toContain(landedFindReplace);
   });
 });
 

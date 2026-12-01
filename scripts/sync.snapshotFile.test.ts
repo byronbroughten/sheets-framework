@@ -23,6 +23,7 @@ import {
 import type { SendSnapshot } from "../src/nodeHost/SendSnapshotTaker.ts";
 import { fakeSheetsHttpTransport } from "../src/testSupport/fakeSheetsHttpTransport.ts";
 import type { FakeSheetsService } from "../src/testSupport/fakeSheetsService.ts";
+import { heldMarks } from "../src/testSupport/heldMarks.ts";
 import { capturedRun } from "./runnerFixture.ts";
 import {
   clock,
@@ -224,10 +225,9 @@ describe("a sync's forced send's snapshot file", () => {
       "undone only by the spreadsheet's version history:",
     );
     expect(output).toContain(
-      [
-        "sent over the live value by --force",
-        "  restorable: restore undoes it, so --send sends it",
-      ].join("\n"),
+      ["sent over the live value by --force", `  ${heldMarks.restorable}`].join(
+        "\n",
+      ),
     );
     expect(output).not.toContain("unrestorable");
     expect(JSON.stringify(file.snapshot)).toContain(forcedHeaderBefore);

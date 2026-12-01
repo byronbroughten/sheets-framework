@@ -65,16 +65,16 @@ export class SyncSnapshotKeeper {
     return this._keep({
       plan,
       takeSnapshot: () => host.endedSendSnapshot(),
-      markedItems: host.landedHeld?.unrestorableFlushes.flat() ?? [],
+      unrestorableItems: host.landedUnrestorableItems,
     });
   }
-  // Flushes that landed before a throw still get their snapshot; with no report to print, the requests are the plan, and no item is marked.
+  // Flushes that landed before a throw still get their snapshot; with no report to print, the requests are the plan, and no item is marked unrestorable.
   async keepThrown(host: NodeHost): Promise<void> {
     const plan = host.summary.lines.join("\n");
     const notice = await this._keep({
       plan,
       takeSnapshot: () => host.endedSendSnapshot(),
-      markedItems: [],
+      unrestorableItems: [],
     });
     if (notice !== undefined) printSnapshotNotice(`${plan}\n\n${notice.text}`);
   }
@@ -82,10 +82,10 @@ export class SyncSnapshotKeeper {
   private async _keep({
     plan,
     takeSnapshot,
-    markedItems,
+    unrestorableItems,
   }: Pick<
     SnapshotFolderKeepArgs,
-    "plan" | "takeSnapshot" | "markedItems"
+    "plan" | "takeSnapshot" | "unrestorableItems"
   >): Promise<SnapshotNotice | undefined> {
     if (!this.isSending) return undefined;
     try {
@@ -94,23 +94,23 @@ export class SyncSnapshotKeeper {
         target: this.target,
         command,
         plan,
-        markedItems,
+        unrestorableItems,
       });
       if (undo === undefined) return undefined;
       return { text: undo, isLost: false };
     } catch (error) {
-      return this._lostEnd(error.message, markedItems);
+      return this._lostEnd(error.message, unrestorableItems);
     }
   }
   // The file written before the last flush still undoes every landed flush, so its undo line still prints.
   private async _lostEnd(
     reason: string,
-    markedItems: HeldItem[],
+    unrestorableItems: HeldItem[],
   ): Promise<SnapshotNotice> {
     const lost = labelled(
       `the snapshot file couldn't be rewritten once the send ended, so it lacks the run's plan: ${reason}`,
     );
-    const undo = await this.snapshotFolder.writtenUndo(markedItems);
+    const undo = await this.snapshotFolder.writtenUndo(unrestorableItems);
     const text = undo === undefined ? lost : `${lost}\n${undo}`;
     return { text, isLost: true };
   }

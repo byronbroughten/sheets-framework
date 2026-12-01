@@ -63,7 +63,7 @@ export interface SavedSnapshotFile extends SnapshotFile {
 export interface SnapshotFolderKeepArgs extends Omit<SnapshotFile, "snapshot"> {
   takeSnapshot: () => SendSnapshot | undefined;
   // The held items the printed report already marked unrestorable, which the undo lines leave out.
-  markedItems: HeldItem[];
+  unrestorableItems: HeldItem[];
 }
 
 type SnapshotFileName = Pick<
@@ -127,13 +127,13 @@ export class SnapshotFolder {
     target,
     command,
     plan,
-    markedItems,
+    unrestorableItems,
   }: SnapshotFolderKeepArgs): Promise<string | undefined> {
     this._pruneOnce();
     const snapshot = takeSnapshot();
     if (snapshot === undefined) return undefined;
     this._write({ target, command, plan, snapshot });
-    return this.writtenUndo(markedItems);
+    return this.writtenUndo(unrestorableItems);
   }
   // Removes the file of a send that landed nothing.
   discard(): void {
@@ -141,12 +141,16 @@ export class SnapshotFolder {
     rmSync(this.written.path, { force: true });
     this.written = undefined;
   }
-  // The undo lines of the file the send last wrote, though a later write failed, leaving out the items the report marked; undefined when it wrote none.
-  async writtenUndo(markedItems: HeldItem[]): Promise<string | undefined> {
+  // The undo lines of the file the send last wrote, though a later write failed, leaving out the items the report marked unrestorable; undefined when it wrote none.
+  async writtenUndo(
+    unrestorableItems: HeldItem[],
+  ): Promise<string | undefined> {
     if (this.written === undefined) return undefined;
     const { path, versionHistoryItems } = this.written;
-    const marked = new Set(markedItems);
-    const unmarked = versionHistoryItems.filter((item) => !marked.has(item));
+    const unrestorable = new Set(unrestorableItems);
+    const unmarked = versionHistoryItems.filter(
+      (item) => !unrestorable.has(item),
+    );
     const lines = await this._undoLines(path, unmarked);
     return lines.join("\n");
   }

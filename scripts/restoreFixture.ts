@@ -10,6 +10,7 @@ import {
   type FakeSheetsService,
   stubSheetsService,
 } from "../src/testSupport/fakeSheetsService.ts";
+import { heldMarks } from "../src/testSupport/heldMarks.ts";
 import {
   type ValueTypesBodyRow,
   type ValueTypesColumnName,
@@ -78,9 +79,7 @@ export function expectMarkedUnrestorable(
   const marks = lines.flatMap((line, index) =>
     line.startsWith(`${cell}  `) ? [lines[index + 1]] : [],
   );
-  expect(marks).toEqual([
-    "  unrestorable: restore can't undo it, so only --confirm sends it",
-  ]);
+  expect(marks).toEqual([`  ${heldMarks.unrestorable}`]);
   const undoLines = output.slice(output.indexOf("undo: "));
   expect(undoLines).not.toContain(cell);
 }

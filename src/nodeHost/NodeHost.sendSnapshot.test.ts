@@ -19,6 +19,7 @@ import {
   type FakeTableColumn,
   fakeTableSheet,
 } from "../testSupport/fakeSheetsService/fakeTableSheet.ts";
+import { heldMarks } from "../testSupport/heldMarks.ts";
 import type { ConfirmedList, HeldList } from "./EnteredDataGate.ts";
 import { GateReport } from "./GateReport.ts";
 import { heldGroups } from "./heldGroups.ts";
@@ -41,11 +42,6 @@ const widgetBodyRows: FakeBodyRow<WidgetColumn>[] = [
   { id: "row-1", name: "Sprocket", amount: 1200 },
   { id: "row-2", name: "Gizmo", amount: 50, note: "late" },
 ];
-const heldMarks = {
-  restorable: "restorable: restore undoes it, so --send sends it",
-  unrestorable:
-    "unrestorable: restore can't undo it, so only --confirm sends it",
-} as const;
 // A tab with no Table the run reads.
 const scratch = { gid: 6, title: "Scratch" };
 

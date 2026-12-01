@@ -174,7 +174,7 @@ export class ChoreRunner {
         throw error;
       }
       await this._reportRefusal(error, host);
-      await this._keepSnapshot(host, markedItems(host));
+      await this._keepSnapshot(host, host.landedUnrestorableItems);
       return;
     }
     if (result) console.log(`result: ${result}`);
@@ -183,17 +183,20 @@ export class ChoreRunner {
     if (held !== undefined) await reportHeld(held);
     if (!this.isSending) return;
     await reportSentHeld(host);
-    await this._keepSnapshot(host, markedItems(host));
+    await this._keepSnapshot(host, host.landedUnrestorableItems);
   }
-  // Every send prunes the old snapshots and writes its own, held or not, then prints the undo line, leaving out the items the report marked; a send with no flush has no snapshot.
-  async _keepSnapshot(host: NodeHost, marked: HeldItem[]): Promise<void> {
+  // Every send prunes the old snapshots and writes its own, held or not, then prints the undo line, leaving out the items the report marked unrestorable; a send with no flush has no snapshot.
+  async _keepSnapshot(
+    host: NodeHost,
+    unrestorableItems: HeldItem[],
+  ): Promise<void> {
     if (!this.isSending) return;
     const undo = await this.snapshotFolder.keep({
       takeSnapshot: () => host.sendSnapshot(),
       target: this.target,
       command: this.snapshotCommand,
       plan: this._planText(host),
-      markedItems: marked,
+      unrestorableItems,
     });
     printSnapshotNotice(undo);
   }
@@ -288,7 +291,9 @@ export class ChoreRunner {
       await import("../src/01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts");
     await reportStopped(snapshotStoppedOutcome(failure));
     await reportSentHeld(host);
-    const undo = await this.snapshotFolder.writtenUndo(markedItems(host));
+    const undo = await this.snapshotFolder.writtenUndo(
+      host.landedUnrestorableItems,
+    );
     if (undo !== undefined) printSnapshotNotice(undo);
   }
 }
@@ -304,11 +309,6 @@ async function reportSentHeld({
   const { GateReport } = await import("../src/nodeHost/GateReport.ts");
   const lines = GateReport.sentHeldSections(held);
   if (lines.length > 0) console.log(lines.join("\n"));
-}
-
-// The landed held items reportSentHeld marked unrestorable, which the undo lines leave out.
-function markedItems({ landedHeld }: Pick<NodeHost, "landedHeld">): HeldItem[] {
-  return landedHeld?.unrestorableFlushes.flat() ?? [];
 }
 
 // A block per Table, built as sync's is, without its sync-only advice.
