@@ -22,3 +22,4 @@ Source: byronbroughten/sheets-framework#188, byronbroughten/sheets-framework#178
 ## Amendments
 
 - Amended by byronbroughten/sheets-framework@34e3559: a `--force`d property is no longer a held item: the flag is itself the developer's yes for that one trait, so it needs no `--confirm` token, and the send snapshot names it as undone only by version history ([forcing one trait](../how-it-runs/sync.md#forcing-one-trait-with---force)). Every other held item above still waits for `--confirm`.
+- Amended by byronbroughten/byro-repo#1327: only an unrestorable item needs a `--confirm` token; a restorable one sends on a plain `--send`, undone by `restore`, and the reports mark each held item restorable or unrestorable ([the two tiers](../how-it-runs/sync.md#syncs-entered-data-gate-and---confirm)).
