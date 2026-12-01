@@ -40,7 +40,7 @@ function stoppedWords(cause: FlushStopCause): StoppedWords {
 }
 
 const heldByReason: Record<HeldBy, string> = {
-  uncovered: "it holds items and the send had no --confirm",
+  uncovered: "it holds unrestorable items and the send had no --confirm",
   mismatched:
     "the sheet or the plan changed after the dry run, so --confirm doesn't cover its held items",
 };

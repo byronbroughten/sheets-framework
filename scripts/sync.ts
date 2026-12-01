@@ -11,7 +11,7 @@ import type {
   ConfigRegeneration,
   SyncRun,
 } from "../src/05_Operators/SyncCoordinator.ts";
-import type { HeldList } from "../src/nodeHost/EnteredDataGate.ts";
+import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
 import { readConfigsDiff } from "./configsDiff.ts";
 import { GeneratedDir } from "./GeneratedDir.ts";
 import { HeldFile, parseConfirmToken } from "./HeldFile.ts";
@@ -184,15 +184,14 @@ export class SyncRunner {
       await keeper.keepThrown(host);
       throw error;
     }
+    // Before the snapshot is kept, so its file's plan is the report printed, held section and all.
+    const result = await this._withHeld(run.result, host);
     // Kept before any generated file is written, so a failing write leaves the snapshot behind.
     const snapshotNotice = await keeper.keepReturned({
       host,
-      result: run.result,
-      plan: await reportText(run.result),
+      result,
+      plan: await reportText(result),
     });
-    const { heldList } = host;
-    if (heldList === undefined) return { ...run, snapshotNotice };
-    const result = await this._withHeld(run.result, heldList);
     return { ...run, result, snapshotNotice };
   }
   // A package with no generated files yet borrows the framework's.
@@ -206,12 +205,18 @@ export class SyncRunner {
     return loadFrameworkConfigs();
   }
 
-  // Only a dry run prints the held list and its token, and writes every held item with its value to the held file.
+  // A dry run prints the held list and its token, and writes every held item with its value to the held file; a send prints its landed flushes' held items and writes no file.
   async _withHeld(
     result: SyncRunResult,
-    heldList: HeldList,
+    { heldList, landedHeld }: Pick<NodeHost, "heldList" | "landedHeld">,
   ): Promise<SyncRunResult> {
-    if (result.mode !== "dry run") return result;
+    if (heldList === undefined || landedHeld === undefined) return result;
+    if (result.mode === "send") {
+      const { sentHeld } = await import("../src/nodeHost/heldGroups.ts");
+      const held = sentHeld(landedHeld, this.forcedTraits);
+      if (held === undefined) return result;
+      return { ...result, held };
+    }
     // The argv's traits, the list the gate's send snapshot names.
     const held = await this.heldFile.dryRunHeld({
       heldList,

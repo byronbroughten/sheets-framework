@@ -41,8 +41,11 @@ const widgetBodyRows: FakeBodyRow<WidgetColumn>[] = [
   { id: "row-1", name: "Sprocket", amount: 1200 },
   { id: "row-2", name: "Gizmo", amount: 50, note: "late" },
 ];
-const versionHistoryLine =
-  "undone only by the spreadsheet's version history: the send snapshot can't hold it";
+const heldMarks = {
+  restorable: "restorable: restore undoes it, so --send sends it",
+  unrestorable:
+    "unrestorable: restore can't undo it, so only --confirm sends it",
+} as const;
 // A tab with no Table the run reads.
 const scratch = { gid: 6, title: "Scratch" };
 
@@ -750,7 +753,7 @@ describe("NodeHost.sendSnapshot", () => {
     expect(text).toContain(
       [
         "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
-        `  ${versionHistoryLine}`,
+        `  ${heldMarks.unrestorable}`,
       ].join("\n"),
     );
     const { snapshot } = confirmedSend(snapshotCase);
@@ -860,7 +863,7 @@ describe("NodeHost.sendSnapshot", () => {
     ]);
   });
 
-  it("names the same items in the dry run's held groups as undone only by version history", () => {
+  it("marks the same items in the dry run's held groups unrestorable", () => {
     const groups = heldGroups(
       dryRunHeldList({ flushes: [[overwriteSprocket], [replaceSprocket]] }),
     );
@@ -871,13 +874,13 @@ describe("NodeHost.sendSnapshot", () => {
       }),
       expect.objectContaining({
         what: expect.stringContaining("Sprocket"),
-        isUndoneOnlyByVersionHistory: true,
+        isUnrestorable: true,
       }),
     ]);
-    expect(groups[0]).not.toHaveProperty("isUndoneOnlyByVersionHistory");
+    expect(groups[0]).not.toHaveProperty("isUnrestorable");
   });
 
-  it("names in the dry run a held column whose column ID is blank as undone only by version history, but not a held cell in a flush after a column shift, as the snapshot saves it", () => {
+  it("marks in the dry run a held column whose column ID is blank, and a deleted column, unrestorable, but not a held cell in a flush after a column shift, as the snapshot saves it", () => {
     // Gizmo's note, one column left of where the read saw it.
     const overwriteShiftedNote = writeCell(widget.gid, 5, widgetCol("amount"), {
       stringValue: "early",
@@ -892,18 +895,20 @@ describe("NodeHost.sendSnapshot", () => {
     expect(text).toContain(
       [
         "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
-        `  ${versionHistoryLine}`,
+        `  ${heldMarks.unrestorable}`,
       ].join("\n"),
     );
     expect(text).toContain(
       [
         "Widget › Note  the send overwrites or deletes entered data in 1 cell:",
+        `  ${heldMarks.restorable}`,
         '  row-2  ""late""  → ""early""',
       ].join("\n"),
     );
     expect(text).toContain(
       [
         "Widget › Name  the send overwrites or deletes entered data in 2 cells:",
+        `  ${heldMarks.unrestorable}`,
         "  row-1  ",
       ].join("\n"),
     );
@@ -930,7 +935,7 @@ describe("NodeHost.sendSnapshot", () => {
     expect(text).toContain(
       [
         `tab gid ${scratch.gid} › A  the send writes 1 cell no read covered, so they may hold entered data:`,
-        `  ${versionHistoryLine}`,
+        `  ${heldMarks.unrestorable}`,
       ].join("\n"),
     );
     const { snapshot } = confirmedSend(snapshotCase);
@@ -950,9 +955,11 @@ describe("NodeHost.sendSnapshot", () => {
     const text = dryRunHeldText(snapshotCase);
 
     expect(text).toContain(
-      "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
+      [
+        "Widget › Amount  the send overwrites or deletes entered data in 1 cell:",
+        `  ${heldMarks.restorable}`,
+      ].join("\n"),
     );
-    expect(text).not.toContain(versionHistoryLine);
     const { snapshot } = confirmedSend(snapshotCase);
     expect(snapshot?.columns).toEqual([]);
     expect(snapshot?.versionHistoryItems).toEqual([
@@ -981,7 +988,7 @@ describe("NodeHost.sendSnapshot", () => {
     expect(amountHeadings).toEqual([
       [
         "Widget › Amount  the send overwrites or deletes entered data in 2 cells:",
-        '  row-1  "1200"  → "900"',
+        `  ${heldMarks.restorable}`,
       ],
     ]);
     const { snapshot } = confirmedSend(snapshotCase);

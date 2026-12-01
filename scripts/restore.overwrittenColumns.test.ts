@@ -10,7 +10,7 @@ import {
 import {
   columnValues,
   edit,
-  expectLeftToVersionHistory,
+  expectMarkedUnrestorable,
   overwritingSend,
   reorderRows,
   topDataRowIndex,
@@ -92,7 +92,7 @@ describe("restore of an overwriting send's snapshot", () => {
 
   it("writes nothing on a Table without an ID column, whose cells the send left to version history", async () => {
     const { fake, sent, restore } = await overwritingSend(withoutRowIds);
-    expectLeftToVersionHistory(sent, "valueTypes › String value");
+    expectMarkedUnrestorable(sent, "valueTypes › String value");
 
     const { exitCode } = await restore();
 

@@ -69,16 +69,20 @@ interface OverwritingSend extends SentCase {
   dryRun: UndoableSend["dryRun"];
 }
 
-// The send's undo lines name the cell as one only version history undoes.
-export function expectLeftToVersionHistory(
+// The send's report marks the cell's group unrestorable, and its undo lines don't name it again.
+export function expectMarkedUnrestorable(
   { output }: SentCase["sent"],
   cell: string,
 ): void {
-  const undoLines = output.slice(output.indexOf("undo: "));
-  expect(undoLines).toContain(
-    "undone only by the spreadsheet's version history:",
+  const lines = output.split("\n");
+  const marks = lines.flatMap((line, index) =>
+    line.startsWith(`${cell}  `) ? [lines[index + 1]] : [],
   );
-  expect(undoLines).toContain(cell);
+  expect(marks).toEqual([
+    "  unrestorable: restore can't undo it, so only --confirm sends it",
+  ]);
+  const undoLines = output.slice(output.indexOf("undo: "));
+  expect(undoLines).not.toContain(cell);
 }
 
 export const bodyRows: ValueTypesBodyRow[] = [

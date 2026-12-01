@@ -22,6 +22,7 @@ import {
   type EnteredDataGateProps,
   type HeldList,
 } from "./EnteredDataGate.ts";
+import type { HeldFlushes } from "./heldGroups.ts";
 import { type SendSnapshot, SendSnapshotTaker } from "./SendSnapshotTaker.ts";
 import { UpdateRequestSummary } from "./UpdateRequestSummary.ts";
 
@@ -99,6 +100,10 @@ export class NodeHost {
   // Every flush's held items and their token; undefined when the host has no gate.
   get heldList(): HeldList | undefined {
     return this.enteredDataGate?.heldList;
+  }
+  // The landed flushes' held items, which a send's report lists; undefined when the host has no gate.
+  get landedHeld(): HeldFlushes | undefined {
+    return this.enteredDataGate?.landedHeld;
   }
   ensureGlobals(): this {
     const globals = globalThis as Record<string, unknown>;

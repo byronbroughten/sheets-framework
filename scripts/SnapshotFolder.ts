@@ -62,6 +62,8 @@ export interface SavedSnapshotFile extends SnapshotFile {
 // The snapshot is taken by the folder, after the prune, so a send with none still prunes.
 export interface SnapshotFolderKeepArgs extends Omit<SnapshotFile, "snapshot"> {
   takeSnapshot: () => SendSnapshot | undefined;
+  // The held items the printed report already marked unrestorable, which the undo lines leave out.
+  markedItems: HeldItem[];
 }
 
 type SnapshotFileName = Pick<
@@ -125,12 +127,13 @@ export class SnapshotFolder {
     target,
     command,
     plan,
+    markedItems,
   }: SnapshotFolderKeepArgs): Promise<string | undefined> {
     this._pruneOnce();
     const snapshot = takeSnapshot();
     if (snapshot === undefined) return undefined;
     this._write({ target, command, plan, snapshot });
-    return this.writtenUndo();
+    return this.writtenUndo(markedItems);
   }
   // Removes the file of a send that landed nothing.
   discard(): void {
@@ -138,11 +141,13 @@ export class SnapshotFolder {
     rmSync(this.written.path, { force: true });
     this.written = undefined;
   }
-  // The undo lines of the file the send last wrote, though a later write failed; undefined when it wrote none.
-  async writtenUndo(): Promise<string | undefined> {
+  // The undo lines of the file the send last wrote, though a later write failed, leaving out the items the report marked; undefined when it wrote none.
+  async writtenUndo(markedItems: HeldItem[]): Promise<string | undefined> {
     if (this.written === undefined) return undefined;
     const { path, versionHistoryItems } = this.written;
-    const lines = await this._undoLines(path, versionHistoryItems);
+    const marked = new Set(markedItems);
+    const unmarked = versionHistoryItems.filter((item) => !marked.has(item));
+    const lines = await this._undoLines(path, unmarked);
     return lines.join("\n");
   }
   // Pruned before the send's first write, so a clock seeded far from the file times never prunes the send's own file.
@@ -194,7 +199,7 @@ export class SnapshotFolder {
     const { versionHistoryItems } = snapshot;
     this.written = { path, takenAt, versionHistoryItems };
   }
-  // The undo line, naming the window the prune leaves it, with the held items only version history undoes beside it.
+  // The undo line, naming the window the prune leaves it, with the held items only version history undoes that no report line marked beside it.
   private async _undoLines(
     path: string,
     versionHistoryItems: HeldItem[],

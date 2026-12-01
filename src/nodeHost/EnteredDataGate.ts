@@ -26,8 +26,6 @@ import { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
 // Every flush's held items in flush order, a free flush's empty list included, each flush's unrestorable ones, and the token binding those alone to a target.
 export interface HeldList extends HeldFlushes {
   token: string;
-  // The items this Phase's restore can't undo, which only --confirm sends; the rest send on a plain --send behind the snapshot.
-  unrestorableFlushes: HeldItem[][];
 }
 
 // The token a send was given, and the dry run's unrestorable items loaded back from its held file; undefined when that file was missing or unreadable.
@@ -57,7 +55,6 @@ export class EnteredDataGate {
   private readonly sendCellWrites: SendCellWrites;
   private judgedReads: JudgedReads;
   private flushes: HeldItem[][];
-  private versionHistoryItems: HeldItem[][];
   private unrestorableFlushes: HeldItem[][];
   private landedFlushes: number;
   private latestSnapshotPlan: FlushSnapshotPlan;
@@ -71,7 +68,6 @@ export class EnteredDataGate {
     this.sendCellWrites = new SendCellWrites();
     this.judgedReads = judgedReadsOf([], this.sendCellWrites);
     this.flushes = [];
-    this.versionHistoryItems = [];
     this.unrestorableFlushes = [];
     this.landedFlushes = 0;
     this.latestSnapshotPlan = {
@@ -88,8 +84,15 @@ export class EnteredDataGate {
     return {
       token: this._tokenFor(this.unrestorableFlushes),
       flushes: this.flushes,
-      versionHistoryItems: this.versionHistoryItems,
       unrestorableFlushes: this.unrestorableFlushes,
+    };
+  }
+  // The held items of the flushes that landed, which a send's report lists.
+  get landedHeld(): HeldFlushes {
+    const { landedFlushes } = this;
+    return {
+      flushes: this.flushes.slice(0, landedFlushes),
+      unrestorableFlushes: this.unrestorableFlushes.slice(0, landedFlushes),
     };
   }
   // What the send snapshot reads before the flush classify last judged goes out.
@@ -133,7 +136,6 @@ export class EnteredDataGate {
     });
     const { versionHistoryItems } = this.latestSnapshotPlan;
     this.flushes.push(items);
-    this.versionHistoryItems.push(versionHistoryItems);
     this.unrestorableFlushes.push(
       unrestorableItems({ items, versionHistoryItems }),
     );

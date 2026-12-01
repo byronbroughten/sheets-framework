@@ -67,19 +67,23 @@ describe("a chore's confirmed send's snapshot file", () => {
     expect(output).toContain(plan);
   });
 
-  it("names the held items the snapshot can't cover beside the undo line", async () => {
+  it("marks the held items the snapshot can't cover unrestorable in the send's report, and doesn't name them again beside the undo line", async () => {
     const folder = snapshotsFolder();
     const { sent } = await confirmedSend();
 
     const { output } = await sent(["--snapshots", folder]);
 
+    const findReplace =
+      'a find-and-replace of "Rent" with "Lease", which can reach entered data anywhere';
+    expect(output).toContain(
+      [
+        findReplace,
+        "  unrestorable: restore can't undo it, so only --confirm sends it",
+      ].join("\n"),
+    );
     const afterUndo = output.slice(output.indexOf("undo: "));
-    expect(afterUndo).toContain(
-      "undone only by the spreadsheet's version history:",
-    );
-    expect(afterUndo).toContain(
-      'a find-and-replace of "Rent" with "Lease", which can reach entered data anywhere',
-    );
+    expect(afterUndo).not.toContain(findReplace);
+    expect(afterUndo).not.toContain("undone only by");
   });
 
   it("falls back to the package's .probe/snapshots and its own restore script", async () => {

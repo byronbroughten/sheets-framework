@@ -167,10 +167,17 @@ describe("SyncRunReport, case B: a held overwrite of typed notes", () => {
             subject: { table: "occPayment", column: "notes" },
             what: "the formula alteration overwrites entered data in 41 cells:",
             cells: 41,
+            isUnrestorable: true,
             lines: [
               'opy-0007  "Paid by cheque #1182"  → formula',
               "… and 40 more in notes, counted, not listed",
             ],
+          },
+          {
+            subject: { table: "occPayment", column: "memo" },
+            what: "the send overwrites or deletes entered data in 1 cell:",
+            cells: 1,
+            lines: ['opy-0003  "call first"  → "Call first"'],
           },
         ],
         token: "7f3a9c",
@@ -189,7 +196,7 @@ describe("SyncRunReport, case B: a held overwrite of typed notes", () => {
 
   it("counts the held cells in the result line", () => {
     expect(resultLine(lines)).toBe(
-      "READY, 41 HELD: --send sends only with --confirm (see Held). This was a dry run: nothing was sent.",
+      "READY, 42 HELD: --send sends only with --confirm (see Held). This was a dry run: nothing was sent.",
     );
   });
 
@@ -197,13 +204,17 @@ describe("SyncRunReport, case B: a held overwrite of typed notes", () => {
     expect(sections(lines)).toEqual(["Held", "Plan", "Configs", "Next"]);
   });
 
-  it("ends the held block with the full list, the token and the rerun", () => {
+  it("marks each group, then ends the held block with the full list, the token and the rerun", () => {
     expect(text).toContain(
       [
-        "== Held: 41 cells, sent only with --confirm ==",
+        "== Held: 42 cells: 41 + 1, sent only with --confirm ==",
         "occPayment › notes  the formula alteration overwrites entered data in 41 cells:",
+        "  unrestorable: restore can't undo it, so only --confirm sends it",
         '  opy-0007  "Paid by cheque #1182"  → formula',
         "  … and 40 more in notes, counted, not listed",
+        "occPayment › memo  the send overwrites or deletes entered data in 1 cell:",
+        "  restorable: restore undoes it, so --send sends it",
+        '  opy-0003  "call first"  → "Call first"',
         "Full list, every cell with its value: .probe/sync-held.json",
         "Token 7f3a9c: binds this target and exactly the held items restore can't undo.",
         "Rerun with --send --confirm 7f3a9c to send these.",
@@ -234,7 +245,7 @@ describe("SyncRunReport, case C: a dropdown reset under ask, a rule added first,
           {
             subject: { table: "item" },
             what: 'dropdown style reset (dropdownStyleReset: "ask"):',
-            isUndoneOnlyByVersionHistory: true,
+            isUnrestorable: true,
             lines: [
               "Sending item's column list resets these dropdowns to plain chips and clears their option colours: status, category.",
             ],
@@ -304,13 +315,15 @@ describe("SyncRunReport, case C: a dropdown reset under ask, a rule added first,
     );
   });
 
-  it("names the dropdown reset as undone only by version history", () => {
+  it("marks the dropdown reset unrestorable, never as undone only by version history", () => {
     expect(text).toContain(
       [
         'item  dropdown style reset (dropdownStyleReset: "ask"):',
-        "  undone only by the spreadsheet's version history: the send snapshot can't hold it",
+        "  unrestorable: restore can't undo it, so only --confirm sends it",
+        "  Sending item's column list",
       ].join("\n"),
     );
+    expect(text).not.toContain("version history");
   });
 
   it("counts a held item that isn't cells as an item", () => {
@@ -1342,6 +1355,17 @@ describe("SyncRunReport, case G: a send stopped partway", () => {
         what: "the formula alteration.",
       },
     ],
+    held: {
+      forcedGroups: [],
+      groups: [
+        {
+          subject: { table: "occCharge", column: "memo" },
+          what: "the send overwrites or deletes entered data in 2 cells:",
+          cells: 2,
+          lines: ['och-0001  "a"  → "A"', 'och-0002  "b"  → "B"'],
+        },
+      ],
+    },
     configs: {
       ...noConfigChanges,
       notes: ["Taken after flush 1: occCharge now has lateFee."],
@@ -1357,7 +1381,27 @@ describe("SyncRunReport, case G: a send stopped partway", () => {
   });
 
   it("orders its sections", () => {
-    expect(sections(lines)).toEqual(["Landed", "Not sent", "Configs", "Next"]);
+    expect(sections(lines)).toEqual([
+      "Landed",
+      "Not sent",
+      "Held",
+      "Configs",
+      "Next",
+    ]);
+  });
+
+  it("lists the landed flushes' held items, marked, with no full list or token", () => {
+    expect(text).toContain(
+      [
+        "== Held: 2 cells, sent ==",
+        "occCharge › memo  the send overwrites or deletes entered data in 2 cells:",
+        "  restorable: restore undoes it, so --send sends it",
+        '  och-0001  "a"  → "A"',
+        '  och-0002  "b"  → "B"',
+        "",
+      ].join("\n"),
+    );
+    expect(text).not.toContain("Full list");
   });
 
   it("prints a created column's codebase name and ID", () => {
@@ -1368,7 +1412,7 @@ describe("SyncRunReport, case G: a send stopped partway", () => {
     expect(text).not.toContain("alterations.ts is now empty.");
   });
 
-  it("prints no held list and no token, only the rerun", () => {
+  it("prints no token, only the rerun", () => {
     expect(text).not.toContain("Token");
     expect(text).toContain("Rerun the dry run: npm run app:sync");
   });
@@ -1426,7 +1470,7 @@ describe("SyncRunReport, a send refused at its first flush", () => {
 
   it("says nothing was sent, never that it stopped partway", () => {
     expect(resultLine(lines)).toBe(
-      "STOPPED: the send was refused before any flush landed, because it holds items and the send had no --confirm. Nothing was sent.",
+      "STOPPED: the send was refused before any flush landed, because it holds unrestorable items and the send had no --confirm. Nothing was sent.",
     );
     expect(text).not.toContain("PARTWAY");
   });

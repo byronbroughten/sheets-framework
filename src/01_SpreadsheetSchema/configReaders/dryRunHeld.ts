@@ -17,13 +17,19 @@ export interface HeldBlock {
   fullListPath: string;
 }
 
+// A send's held items from the flushes that landed, and the traits it forced; no token or full list, as the send is out.
+export interface SentHeld {
+  groups: HeldGroup[];
+  forcedGroups: HeldGroup[];
+}
+
 export interface HeldGroup {
   // Absent for a held item no Table or tab names, such as a find-and-replace.
   subject?: SyncSubject;
   what: string;
   // Entered-data cells this group holds; absent for a held item that isn't cells, such as a dropdown reset.
   cells?: number;
-  // True for an item the send snapshot can't hold, by flushSnapshotPlan's rule.
-  isUndoneOnlyByVersionHistory?: boolean;
+  // True for an item restore can't undo, which the --confirm token covers, by unrestorableItems' rule; absent for a restorable one.
+  isUnrestorable?: boolean;
   lines: string[];
 }

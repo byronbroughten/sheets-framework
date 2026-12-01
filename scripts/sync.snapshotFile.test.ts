@@ -223,6 +223,13 @@ describe("a sync's forced send's snapshot file", () => {
     expect(afterUndo).not.toContain(
       "undone only by the spreadsheet's version history:",
     );
+    expect(output).toContain(
+      [
+        "sent over the live value by --force",
+        "  restorable: restore undoes it, so --send sends it",
+      ].join("\n"),
+    );
+    expect(output).not.toContain("unrestorable");
     expect(JSON.stringify(file.snapshot)).toContain(forcedHeaderBefore);
     expect(file).toMatchObject({ snapshot: { versionHistoryItems: [] } });
     expect(itemValues(fake)).toContain("Mine");

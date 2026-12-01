@@ -18,7 +18,7 @@ import { choreSheetsConfig, undoableSendOver } from "./choreFixture.ts";
 import {
   colOf,
   columnValues,
-  expectLeftToVersionHistory,
+  expectMarkedUnrestorable,
   type SentCase,
   type TableCase,
   topDataRowIndex,
@@ -108,7 +108,7 @@ describe("restore of a deleting send's snapshot", () => {
       "checkbox",
     ]);
     const gridSent = fake.grid.sheet(valueTypesGid).values();
-    expectLeftToVersionHistory(sent, "valueTypes › Checkbox");
+    expectMarkedUnrestorable(sent, "valueTypes › Checkbox");
 
     const { exitCode } = await restore();
 

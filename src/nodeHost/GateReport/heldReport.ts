@@ -2,6 +2,7 @@ import type {
   DryRunHeld,
   HeldBlock,
   HeldGroup,
+  SentHeld,
 } from "../../01_SpreadsheetSchema/configReaders/dryRunHeld.ts";
 import type { HeldItem } from "../FlushClassifier/flushClassifierTypes.ts";
 import { heldGroups } from "../heldGroups.ts";
@@ -34,16 +35,23 @@ export const heldReport = {
     if (block === undefined) return 0;
     return blockCount(block);
   },
+  // A send's forced traits, then the held items its landed flushes sent, each marked as the dry run marked it.
+  sentHeldSections({ groups, forcedGroups }: SentHeld): string[] {
+    return [
+      ...section(
+        gateSectionTitles.forced,
+        forcedGroups.flatMap(heldGroupLines),
+      ),
+      ...section(heldTitle(groups, "sent"), groups.flatMap(heldGroupLines)),
+    ];
+  },
   heldSendWords,
-  // Beside a send's undo line: the held items the send snapshot couldn't hold; nothing when it held them all.
+  // Beside a send's undo line: the held items the send snapshot couldn't hold that the report didn't already mark unrestorable; nothing when there are none.
   versionHistoryLines(items: HeldItem[]): string[] {
-    const groups = heldGroups({
-      flushes: [items],
-      versionHistoryItems: [items],
-    });
+    const groups = heldGroups({ flushes: [items], unrestorableFlushes: [] });
     if (groups.length === 0) return [];
     return [
-      `${versionHistoryWords}:`,
+      "undone only by the spreadsheet's version history:",
       ...indent(
         2,
         groups.flatMap((group) => groupBlock(group, [])),
@@ -53,7 +61,8 @@ export const heldReport = {
 };
 
 function heldBlockLines(block: HeldBlock): string[] {
-  return section(heldTitle(block), [
+  const { titleClause } = heldSendWords(block);
+  return section(heldTitle(block.groups, titleClause), [
     ...block.groups.flatMap(heldGroupLines),
     `Full list, every cell with its value: ${block.fullListPath}`,
     ...heldSendWords(block).rerunLines,
@@ -87,13 +96,12 @@ function heldSendWords(block: HeldBlock): HeldSendWords {
   };
 }
 
-function heldTitle(block: HeldBlock): string {
-  const { titleClause } = heldSendWords(block);
-  const cellCounts = block.groups.flatMap(({ cells }) =>
+function heldTitle(groups: HeldGroup[], titleClause: string): string {
+  const cellCounts = groups.flatMap(({ cells }) =>
     cells === undefined ? [] : [cells],
   );
-  const count = blockCount(block);
-  if (cellCounts.length < block.groups.length) {
+  const count = blockCount({ groups });
+  if (cellCounts.length < groups.length) {
     return `${gateSectionTitles.held}: ${counted(count, "item", "items")}, ${titleClause}`;
   }
   let sum = "";
@@ -103,13 +111,16 @@ function heldTitle(block: HeldBlock): string {
   return `${gateSectionTitles.held}: ${counted(count, "cell", "cells")}${sum}, ${titleClause}`;
 }
 
-function blockCount({ groups }: HeldBlock): number {
+function blockCount({ groups }: Pick<HeldBlock, "groups">): number {
   return groups.reduce((count, group) => count + (group.cells ?? 1), 0);
 }
 
+// Every group carries exactly one mark, so the unrestorable ones are the token's.
 function heldGroupLines(group: HeldGroup): string[] {
-  const undo = group.isUndoneOnlyByVersionHistory ? [versionHistoryLine] : [];
-  return groupBlock(group, undo);
+  const mark = group.isUnrestorable
+    ? heldMarks.unrestorable
+    : heldMarks.restorable;
+  return groupBlock(group, [mark]);
 }
 
 // A group's heading, then its extra lines and its own, indented.
@@ -122,6 +133,8 @@ function groupBlock(
   return [heading, ...indent(2, [...extraLines, ...lines])];
 }
 
-const versionHistoryWords = "undone only by the spreadsheet's version history";
-
-const versionHistoryLine = `${versionHistoryWords}: the send snapshot can't hold it`;
+const heldMarks = {
+  restorable: "restorable: restore undoes it, so --send sends it",
+  unrestorable:
+    "unrestorable: restore can't undo it, so only --confirm sends it",
+} as const;

@@ -1,6 +1,9 @@
 import { Val } from "@byronbroughten/utils/val";
 
-import type { HeldGroup } from "../01_SpreadsheetSchema/configReaders/dryRunHeld.ts";
+import type {
+  HeldGroup,
+  SentHeld,
+} from "../01_SpreadsheetSchema/configReaders/dryRunHeld.ts";
 import type {
   ForcedTrait,
   SyncSubject,
@@ -21,40 +24,36 @@ type OtherItemOf<KN extends OtherItem["kind"]> = Extract<
 // The report lists this many cells of a group; the held file lists every one.
 const listedCellLimit = 20;
 
-// Each flush's held items, and the ones its send snapshot plan leaves to version history.
+// Each flush's held items, and the ones restore can't undo, which the --confirm token covers.
 export interface HeldFlushes {
   flushes: HeldItem[][];
-  versionHistoryItems: HeldItem[][];
+  unrestorableFlushes: HeldItem[][];
 }
 
 interface FlaggedCells {
-  isUndoneOnlyByVersionHistory: boolean;
+  isUnrestorable: boolean;
   items: HeldCellItem[];
 }
 
-// The dry run's held items as the report groups them: cells per Table, column, kind and version-history flag, and one group per other item.
+// The held items as the reports group them: cells per Table, column, kind and restorable mark, and one group per other item.
 export function heldGroups({
   flushes,
-  versionHistoryItems,
+  unrestorableFlushes,
 }: HeldFlushes): HeldGroup[] {
-  const cellGroups = flushes.reduce((groups, items, flushIndex) => {
-    const flagged = new Set(versionHistoryItems[flushIndex] ?? []);
-    for (const item of items.filter(isHeldCellItem)) {
-      const isUndoneOnlyByVersionHistory = flagged.has(item);
-      const key = JSON.stringify([
-        isUndoneOnlyByVersionHistory,
-        item.kind,
-        item.cell.sheetGid,
-        item.cell.table,
-        item.cell.column,
-      ]);
-      const group = groups.get(key) ?? {
-        isUndoneOnlyByVersionHistory,
-        items: [],
-      };
-      group.items.push(item);
-      groups.set(key, group);
-    }
+  const unrestorable = new Set(unrestorableFlushes.flat());
+  const cellGroups = flushes.flat().reduce((groups, item) => {
+    if (!isHeldCellItem(item)) return groups;
+    const isUnrestorable = unrestorable.has(item);
+    const key = JSON.stringify([
+      isUnrestorable,
+      item.kind,
+      item.cell.sheetGid,
+      item.cell.table,
+      item.cell.column,
+    ]);
+    const group = groups.get(key) ?? { isUnrestorable, items: [] };
+    group.items.push(item);
+    groups.set(key, group);
     return groups;
   }, new Map<string, FlaggedCells>());
   return [
@@ -62,12 +61,26 @@ export function heldGroups({
     ...flushes
       .flat()
       .flatMap((item): HeldGroup[] =>
-        isHeldCellItem(item) ? [] : [otherGroup(item)],
+        isHeldCellItem(item)
+          ? []
+          : [marked(otherGroup(item), unrestorable.has(item))],
       ),
   ];
 }
 
-// Each forced trait as its own group; a forced send needs no token, so these sit outside the held block.
+// A send's landed flushes' held items and its forced traits; undefined when no flush landed.
+export function sentHeld(
+  landed: HeldFlushes,
+  forcedTraits: ForcedTrait[],
+): SentHeld | undefined {
+  if (landed.flushes.length === 0) return undefined;
+  return {
+    groups: heldGroups(landed),
+    forcedGroups: forcedTraitGroups(forcedTraits),
+  };
+}
+
+// Each forced trait as its own group; a forced send needs no token, so these sit outside the held block, restorable.
 export function forcedTraitGroups(traits: ForcedTrait[]): HeldGroup[] {
   return traits.map((trait) => otherGroup({ kind: "forcedTrait", trait }));
 }
@@ -86,10 +99,7 @@ const cellGroupWhat: Record<
     `the send writes ${cells} ${cellWord} no read covered, so they may hold entered data:`,
 };
 
-function cellGroup({
-  isUndoneOnlyByVersionHistory,
-  items,
-}: FlaggedCells): HeldGroup {
+function cellGroup({ isUnrestorable, items }: FlaggedCells): HeldGroup {
   const { cell, kind } = Val.assert(items[0], "held cell group's first cell");
   const cells = items.length;
   const cellWord = cells === 1 ? "cell" : "cells";
@@ -108,8 +118,13 @@ function cellGroup({
     cells,
     lines,
   };
-  if (!isUndoneOnlyByVersionHistory) return group;
-  return { ...group, isUndoneOnlyByVersionHistory };
+  return marked(group, isUnrestorable);
+}
+
+// A restorable group carries no flag, so the field appears only where it changes the mark.
+function marked(group: HeldGroup, isUnrestorable: boolean): HeldGroup {
+  if (!isUnrestorable) return group;
+  return { ...group, isUnrestorable };
 }
 
 // A cell on a sheet no read covered has no Table, so its tab's GID names it.
@@ -164,5 +179,5 @@ function otherGroup<KN extends OtherItem["kind"]>(
 ): HeldGroup {
   const build: (item: OtherItemOf<KN>) => HeldGroup =
     otherGroupByKind[item.kind];
-  return { ...build(item), isUndoneOnlyByVersionHistory: true };
+  return build(item);
 }

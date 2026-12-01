@@ -1,5 +1,5 @@
 // What one `sync` run did or would do, as `SyncRunReport` prints it. Facts, apart from the few phrases a producer words: a stop's label and cause, a send's what, a sent summary.
-import type { DryRunHeld } from "./dryRunHeld.ts";
+import type { DryRunHeld, SentHeld } from "./dryRunHeld.ts";
 import type { FlushStoppedOutcome } from "./flushStoppedOutcome.ts";
 
 export type SyncRunResult = SyncDryRunResult | SyncSendResult;
@@ -16,6 +16,8 @@ export interface SyncSendResult extends SyncRunCommon {
   landed: SyncLandedItem[];
   notSent: SyncSendLine[];
   didntLand: SyncSendLine[];
+  // Undefined when no flush landed.
+  held?: SentHeld;
   // From the file the run leaves, since an entry the planner skips lists in no section yet stays in it; false when no entry landed or was met, as on a Row-ID-only send or one that writes no files.
   hasEmptiedAlterations: boolean;
 }

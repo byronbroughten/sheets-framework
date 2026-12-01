@@ -7,6 +7,7 @@ import type { DryRunHeld } from "../src/01_SpreadsheetSchema/configReaders/dryRu
 import type { FlushStoppedOutcome } from "../src/01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts";
 import type { Chore } from "../src/chores/Chore.ts";
 import type { DuplicateRowIdsRefusal } from "../src/nodeHost/DuplicateRowIdsRefusal.ts";
+import type { HeldItem } from "../src/nodeHost/FlushClassifier/flushClassifierTypes.ts";
 import type { GateReport as GateReportBundle } from "../src/nodeHost/GateReport.ts";
 import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
 import type { SendSnapshot } from "../src/nodeHost/SendSnapshotTaker.ts";
@@ -164,30 +165,35 @@ export class ChoreRunner {
         return;
       }
       if (error instanceof SnapshotWriteFailure) {
-        await this._reportSnapshotStop(error);
+        await this._reportSnapshotStop(error, host);
         return;
       }
       // Flushes that landed before the stop still get their snapshot.
-      const isRefusal = error instanceof HeldFlushRefusal;
-      if (isRefusal) await this._reportRefusal(error);
-      await this._keepSnapshot(host);
-      if (!isRefusal) throw error;
+      if (!(error instanceof HeldFlushRefusal)) {
+        await this._keepSnapshot(host, []);
+        throw error;
+      }
+      await this._reportRefusal(error, host);
+      await this._keepSnapshot(host, markedItems(host));
       return;
     }
     if (result) console.log(`result: ${result}`);
     const held = await this._dryRunHeld(host);
     this._report(host, held);
     if (held !== undefined) await reportHeld(held);
-    await this._keepSnapshot(host);
+    if (!this.isSending) return;
+    await reportSentHeld(host);
+    await this._keepSnapshot(host, markedItems(host));
   }
-  // Every send prunes the old snapshots and writes its own, held or not, then prints the undo line; a send with no flush has no snapshot.
-  async _keepSnapshot(host: NodeHost): Promise<void> {
+  // Every send prunes the old snapshots and writes its own, held or not, then prints the undo line, leaving out the items the report marked; a send with no flush has no snapshot.
+  async _keepSnapshot(host: NodeHost, marked: HeldItem[]): Promise<void> {
     if (!this.isSending) return;
     const undo = await this.snapshotFolder.keep({
       takeSnapshot: () => host.sendSnapshot(),
       target: this.target,
       command: this.snapshotCommand,
       plan: this._planText(host),
+      markedItems: marked,
     });
     printSnapshotNotice(undo);
   }
@@ -233,7 +239,7 @@ export class ChoreRunner {
     }
     return path;
   }
-  // Only a dry run prints the held list and its token, and writes every held item with its value to the held file.
+  // Only a dry run prints the held list and its token, and writes every held item with its value to the held file; a send lists its landed flushes' held items through reportSentHeld.
   async _dryRunHeld({ heldList }: NodeHost): Promise<DryRunHeld | undefined> {
     if (this.isSending || heldList === undefined) return undefined;
     return this.heldFile.dryRunHeld({
@@ -263,20 +269,46 @@ export class ChoreRunner {
     if (this.isSending || held?.block?.token !== undefined) return "";
     return " Re-run with `-- --send` to apply.";
   }
-  async _reportRefusal(refusal: HeldFlushRefusal): Promise<void> {
+  async _reportRefusal(
+    refusal: HeldFlushRefusal,
+    host: NodeHost,
+  ): Promise<void> {
     const { heldStoppedOutcome } =
       await import("../src/01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts");
     const GateReport = await reportStopped(heldStoppedOutcome(refusal));
+    await reportSentHeld(host);
     console.log(GateReport.rerunDryRunLine(`npm run chore ${this.choreName}`));
   }
   // The file written before the last landed flush already undoes every landed flush, so it isn't rewritten.
-  async _reportSnapshotStop(failure: SnapshotWriteFailure): Promise<void> {
+  async _reportSnapshotStop(
+    failure: SnapshotWriteFailure,
+    host: NodeHost,
+  ): Promise<void> {
     const { snapshotStoppedOutcome } =
       await import("../src/01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts");
     await reportStopped(snapshotStoppedOutcome(failure));
-    const undo = await this.snapshotFolder.writtenUndo();
+    await reportSentHeld(host);
+    const undo = await this.snapshotFolder.writtenUndo(markedItems(host));
     if (undo !== undefined) printSnapshotNotice(undo);
   }
+}
+
+// A send's landed flushes' held items, each marked; nothing when no flush landed.
+async function reportSentHeld({
+  landedHeld,
+}: Pick<NodeHost, "landedHeld">): Promise<void> {
+  if (landedHeld === undefined) return;
+  const { sentHeld } = await import("../src/nodeHost/heldGroups.ts");
+  const held = sentHeld(landedHeld, []);
+  if (held === undefined) return;
+  const { GateReport } = await import("../src/nodeHost/GateReport.ts");
+  const lines = GateReport.sentHeldSections(held);
+  if (lines.length > 0) console.log(lines.join("\n"));
+}
+
+// The landed held items reportSentHeld marked unrestorable, which the undo lines leave out.
+function markedItems({ landedHeld }: Pick<NodeHost, "landedHeld">): HeldItem[] {
+  return landedHeld?.unrestorableFlushes.flat() ?? [];
 }
 
 // A block per Table, built as sync's is, without its sync-only advice.

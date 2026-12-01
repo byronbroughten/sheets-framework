@@ -190,7 +190,8 @@ export class SyncRunReport {
   }
   private get _heldSections(): string[] {
     const { result } = this;
-    if (result.mode === "send" || result.held === undefined) return [];
+    if (result.held === undefined) return [];
+    if (result.mode === "send") return GateReport.sentHeldSections(result.held);
     return GateReport.heldSections(result.held);
   }
   // A refusal reads nothing, so there is nothing to refresh the configs from.

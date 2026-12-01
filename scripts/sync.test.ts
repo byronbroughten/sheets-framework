@@ -34,8 +34,8 @@ import type {
   ConfigRegeneration,
   SyncRun,
 } from "../src/05_Operators/SyncCoordinator.ts";
-import type { HeldList } from "../src/nodeHost/EnteredDataGate.ts";
 import type { HeldItem } from "../src/nodeHost/FlushClassifier/flushClassifierTypes.ts";
+import type { NodeHost } from "../src/nodeHost/NodeHost.ts";
 import { SyncRunReport } from "../src/nodeHost/SyncRunReport.ts";
 import { GeneratedDir } from "./GeneratedDir.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
@@ -329,28 +329,31 @@ describe("the held file", () => {
   const notesItems = Array.from({ length: 23 }, (_, rowIndex) =>
     enteredDataItem(rowIndex),
   );
-  const flushes = [[], [...notesItems, enteredDataItem(0, "title")]];
+  const titleItem = enteredDataItem(0, "title");
+  const flushes = [[], [...notesItems, titleItem]];
   const forceArgv = ["--force", "item/notes/valueName"];
   const forcedLines = [
     "== Forced: sent over the live value, no --confirm needed ==",
     "item › notes › valueName  sent over the live value by --force",
-    "  undone only by the spreadsheet's version history: the send snapshot can't hold it",
+    "  restorable: restore undoes it, so --send sends it",
   ].join("\n");
 
   function runner(argv: string[]): SyncRunner {
     return SyncRunner.init(heldSheetsConfig, argv);
   }
-  // The gate's held list, its snapshot plans leaving nothing to version history; every item unrestorable unless the test names fewer.
-  function heldList(
+  // The gate's held list and the flushes that landed; every item unrestorable unless the test names fewer, every flush landed unless it names how many.
+  function heldGate(
     token: string,
     held: HeldItem[][],
     unrestorableFlushes: HeldItem[][] = held,
-  ): HeldList {
+    landedFlushes = held.length,
+  ): Pick<NodeHost, "heldList" | "landedHeld"> {
     return {
-      token,
-      flushes: held,
-      versionHistoryItems: held.map(() => []),
-      unrestorableFlushes,
+      heldList: { token, flushes: held, unrestorableFlushes },
+      landedHeld: {
+        flushes: held.slice(0, landedFlushes),
+        unrestorableFlushes: unrestorableFlushes.slice(0, landedFlushes),
+      },
     };
   }
   const heldFilePath = runner([]).heldFile.path;
@@ -364,10 +367,10 @@ describe("the held file", () => {
   });
 
   it("gets every held item and its value from a dry run, with the token and the unrestorable items it covers", async () => {
-    const unrestorable = [[], [enteredDataItem(0, "title")]];
-    await runner([])._withHeld(
+    const unrestorable = [[], [titleItem]];
+    const result = await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldList("7f3a9c", flushes, unrestorable),
+      heldGate("7f3a9c", flushes, unrestorable),
     );
 
     expect(JSON.parse(readFileSync(heldFilePath, "utf8"))).toEqual({
@@ -376,12 +379,25 @@ describe("the held file", () => {
       unrestorableFlushes: unrestorable,
       flushes,
     });
+    const text = SyncRunReport.init(result).text;
+    expect(text).toContain(
+      [
+        "item › notes  the send overwrites or deletes entered data in 23 cells:",
+        "  restorable: restore undoes it, so --send sends it",
+      ].join("\n"),
+    );
+    expect(text).toContain(
+      [
+        "item › title  the send overwrites or deletes entered data in 1 cell:",
+        "  unrestorable: restore can't undo it, so only --confirm sends it",
+      ].join("\n"),
+    );
   });
 
   it("points a dry run holding only restorable items at a plain --send, with no token", async () => {
     const result = await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldList("7f3a9c", flushes, [[], []]),
+      heldGate("7f3a9c", flushes, [[], []]),
     );
 
     const text = SyncRunReport.init(result).text;
@@ -396,7 +412,7 @@ describe("the held file", () => {
   it("gives the dry run's report its held list, capped at 20 lines per column, and its path", async () => {
     const result = await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldList("7f3a9c", flushes),
+      heldGate("7f3a9c", flushes),
     );
 
     expect(result).toMatchObject({
@@ -423,7 +439,7 @@ describe("the held file", () => {
   it("is left alone by a dry run that holds nothing", async () => {
     const result = await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldList("e3b0c4", [[], []]),
+      heldGate("e3b0c4", [[], []]),
     );
 
     expect(result).not.toHaveProperty("held");
@@ -433,7 +449,7 @@ describe("the held file", () => {
   it("is left alone by a --force dry run that holds nothing, which prints the forced trait and no held block", async () => {
     const result = await runner(forceArgv)._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldList("e3b0c4", [[], []]),
+      heldGate("e3b0c4", [[], []]),
     );
 
     const text = SyncRunReport.init(result).text;
@@ -447,7 +463,7 @@ describe("the held file", () => {
   it("prints a --force dry run's forced trait beside the held block, outside its count", async () => {
     const result = await runner(forceArgv)._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldList("7f3a9c", flushes),
+      heldGate("7f3a9c", flushes),
     );
 
     const text = SyncRunReport.init(result).text;
@@ -464,20 +480,52 @@ describe("the held file", () => {
     });
   });
 
-  it("is left alone by a send, which prints no held list", async () => {
+  it("is left alone by a send, which lists its landed held items, each marked", async () => {
     const result = await runner(["--send"])._withHeld(
       { ...sendResult, outcome: { kind: "sent", summary: "1 sent" } },
-      heldList("7f3a9c", flushes),
+      heldGate("7f3a9c", flushes, [[], [titleItem]]),
+    );
+
+    const text = SyncRunReport.init(result).text;
+    expect(text).toContain(
+      [
+        "item › notes  the send overwrites or deletes entered data in 23 cells:",
+        "  restorable: restore undoes it, so --send sends it",
+      ].join("\n"),
+    );
+    expect(text).toContain(
+      [
+        "item › title  the send overwrites or deletes entered data in 1 cell:",
+        "  unrestorable: restore can't undo it, so only --confirm sends it",
+      ].join("\n"),
+    );
+    expect(existsSync(heldFilePath)).toBe(false);
+  });
+
+  it("lists only the held items of the flushes a send stopped after", async () => {
+    const result = await runner(["--send"])._withHeld(
+      { ...sendResult, outcome: { kind: "sent", summary: "1 sent" } },
+      heldGate("7f3a9c", [[titleItem], notesItems], [[titleItem], []], 1),
+    );
+
+    const text = SyncRunReport.init(result).text;
+    expect(text).toContain("item › title");
+    expect(text).not.toContain("item › notes");
+  });
+
+  it("prints no held list for a send whose first flush didn't land", async () => {
+    const result = await runner(["--send"])._withHeld(
+      { ...sendResult, outcome: { kind: "sent", summary: "1 sent" } },
+      heldGate("7f3a9c", flushes, flushes, 0),
     );
 
     expect(result).not.toHaveProperty("held");
-    expect(existsSync(heldFilePath)).toBe(false);
   });
 
   it("is read back by a send with --confirm, and passed with the token", async () => {
     await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldList("7f3a9c", flushes),
+      heldGate("7f3a9c", flushes),
     );
 
     expect(
