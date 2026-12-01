@@ -27,7 +27,7 @@ export function fillBlankRowIds(): DuplicateRowIds[] {
   return duplicates;
 }
 
-// D9's stop: duplicates on a tab the first flush writes to refuse the send before it goes out.
+// Refused before the flush goes out: the snapshot keys cells by row ID, so it would keep only one row of each shared ID.
 export function refuseWrittenDuplicates(
   duplicates: DuplicateRowIds[],
   requests: GoogleRequest[],
