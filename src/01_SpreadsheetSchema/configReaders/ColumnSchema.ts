@@ -1,5 +1,6 @@
 import type { ValueSchemaKey } from "../../00_Source/CellValues/valueSchema.ts";
 import { SpreadsheetBaseSchema } from "../SpreadsheetBaseSchema.ts";
+import { tableLayout } from "../tableLayout.ts";
 import {
   type ColumnConfig,
   type ColumnConfigAt,
@@ -89,7 +90,7 @@ export class ColumnSchema<
     return this.sheet.makeRowId();
   }
   makeDefaultDataValue(): ColumnValue<TN, CN> {
-    if ((this.columnName as string) === "id") {
+    if ((this.columnName as string) === tableLayout.idColumnName) {
       return this.makeRowId() as ColumnValue<TN, CN>;
     } else {
       return this.valTrait("makeDefault")() as ColumnValue<TN, CN>;
