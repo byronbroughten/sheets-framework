@@ -31,8 +31,8 @@ import { SnapshotColumnTypeRestorer } from "./SnapshotColumnTypeRestorer.ts";
 import { SnapshotFormulaRestorer } from "./SnapshotFormulaRestorer.ts";
 import {
   type ColumnPropertyTrait,
-  SnapshotTraitRestorer,
-} from "./SnapshotTraitRestorer.ts";
+  SnapshotHeaderRestorer,
+} from "./SnapshotHeaderRestorer.ts";
 
 export interface SnapshotCurrentTabsProps {
   snapshot: SendSnapshot;
@@ -156,12 +156,12 @@ export class SnapshotCurrentTabs {
   // Undefined where the trait's tab, Table or column is gone.
   traitRestorer(
     trait: ColumnPropertyTrait,
-  ): SnapshotTraitRestorer | SnapshotColumnTypeRestorer | undefined {
+  ): SnapshotHeaderRestorer | SnapshotColumnTypeRestorer | undefined {
     const standing = this._standingColumn(trait);
     if (standing === undefined) return undefined;
     const { tab, table, colIndex } = standing;
     if (trait.trait === "header") {
-      return SnapshotTraitRestorer.init({ trait, tab, colIndex });
+      return SnapshotHeaderRestorer.init({ trait, tab, colIndex });
     }
     return SnapshotColumnTypeRestorer.init({
       trait,

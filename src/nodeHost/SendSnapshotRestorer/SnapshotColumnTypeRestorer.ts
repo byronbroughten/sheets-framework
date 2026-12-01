@@ -10,7 +10,7 @@ import type { SnapshotColumnTypeTrait } from "../../01_SpreadsheetSchema/snapsho
 import type { ColumnFormatRow } from "../ColumnFormatTabs.ts";
 import { columnNumberFormatWrite } from "./columnNumberFormatWrite.ts";
 import { liveColumnType } from "./liveTableColumns.ts";
-import type { TraitRestoreResult } from "./SnapshotTraitRestorer.ts";
+import type { TraitRestoreResult } from "./SnapshotHeaderRestorer.ts";
 
 export interface SnapshotColumnTypeRestorerProps {
   trait: SnapshotColumnTypeTrait;

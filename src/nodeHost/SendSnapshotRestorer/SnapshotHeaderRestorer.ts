@@ -11,7 +11,7 @@ import type { CurrentTab } from "./SnapshotColumnRestorer.ts";
 // The traits put back on the sheet's columns, a header here and a column type in SnapshotColumnTypeRestorer; a formula fill has SnapshotFormulaRestorer.
 export type ColumnPropertyTrait = SnapshotHeaderTrait | SnapshotColumnTypeTrait;
 
-export interface SnapshotTraitRestorerProps {
+export interface SnapshotHeaderRestorerProps {
   trait: SnapshotHeaderTrait;
   colIndex: number;
   tab: CurrentTab;
@@ -26,17 +26,17 @@ export type TraitRestoreResult =
   | { kind: "sharedRowIds"; shared: SyncSharedRowId[] };
 
 // A header a send changed, put back where its column stands now.
-export class SnapshotTraitRestorer {
+export class SnapshotHeaderRestorer {
   private trait: SnapshotHeaderTrait;
   private colIndex: number;
   private tab: CurrentTab;
-  constructor(props: SnapshotTraitRestorerProps) {
+  constructor(props: SnapshotHeaderRestorerProps) {
     this.trait = props.trait;
     this.colIndex = props.colIndex;
     this.tab = props.tab;
   }
-  static init(props: SnapshotTraitRestorerProps): SnapshotTraitRestorer {
-    return new SnapshotTraitRestorer(props);
+  static init(props: SnapshotHeaderRestorerProps): SnapshotHeaderRestorer {
+    return new SnapshotHeaderRestorer(props);
   }
   restore(): TraitRestoreResult {
     const { before, after, sheetGid } = this.trait;
