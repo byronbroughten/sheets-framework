@@ -9,8 +9,8 @@ import type {
 import type { EnteredNumberFormat } from "../00_Source/RawSource/RawSource.ts";
 import type { SnapshotColumnPlace } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
+import { topDataRowIndexOf } from "../01_SpreadsheetSchema/topDataRowIndexOf.ts";
 import { rowIdsAfterFill } from "./SendSnapshotTaker/rowIdsAfterFill.ts";
-import { topDataRowIndexOf } from "./topDataRowIndexOf.ts";
 
 export interface ColumnFormatTabsProps {
   tabs: TabFormatCells[];

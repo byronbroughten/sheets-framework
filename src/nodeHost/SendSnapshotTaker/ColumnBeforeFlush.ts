@@ -1,7 +1,7 @@
 import type { SheetValue } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import { quotedTabTitle } from "../../00_Source/RawSource/quotedTabTitle.ts";
 import { colLetters } from "../colLetters.ts";
 import { columnIdCell, type KeyableColumn } from "../flushSnapshotPlan.ts";
-import { quotedTabTitle } from "../quotedTabTitle.ts";
 import type { ReadsBeforeFlush } from "../ReadsBeforeFlush.ts";
 
 // A run of a column's cells the reads don't cover; no end runs to the tab's.

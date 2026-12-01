@@ -5,17 +5,17 @@ import {
   type TabGrid,
   type TabTable,
 } from "../../00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts";
+import { quotedTabTitle } from "../../00_Source/RawSource/quotedTabTitle.ts";
 import type {
   SnapshotColumnPlace,
   SnapshotFormulaTrait,
   SnapshotTrait,
 } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
+import { topDataRowIndexOf } from "../../01_SpreadsheetSchema/topDataRowIndexOf.ts";
 import { colLetters } from "../colLetters.ts";
 import { ColumnFormatTabs } from "../ColumnFormatTabs.ts";
 import { isDropdownColumn } from "../isDropdownColumn.ts";
-import { quotedTabTitle } from "../quotedTabTitle.ts";
 import type { SendSnapshot, SnapshotColumn } from "../SendSnapshotTaker.ts";
-import { topDataRowIndexOf } from "../topDataRowIndexOf.ts";
 import {
   columnPropertiesUpdates,
   columnPropertiesWrite,

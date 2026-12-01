@@ -15,6 +15,7 @@ import type {
   SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
+import { topDataRowIndexOf } from "../01_SpreadsheetSchema/topDataRowIndexOf.ts";
 import type { HeldItem } from "./FlushClassifier/flushClassifierTypes.ts";
 import type { SendCellWrites } from "./FlushClassifier/SendCellWrites.ts";
 import {
@@ -27,7 +28,6 @@ import type { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
 import { ColumnBeforeFlush } from "./SendSnapshotTaker/ColumnBeforeFlush.ts";
 import { ColumnFormatsTaker } from "./SendSnapshotTaker/ColumnFormatsTaker.ts";
 import { rowIdsAfterFill } from "./SendSnapshotTaker/rowIdsAfterFill.ts";
-import { topDataRowIndexOf } from "./topDataRowIndexOf.ts";
 
 // A body cell whose row's ID cell was blank before the flush that changed the column, which gave it no ID `rowIdsAfterFill` could key it by; named by its sheet row, base 1.
 export interface UnkeyedSnapshotCell {
