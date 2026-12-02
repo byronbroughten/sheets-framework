@@ -117,6 +117,10 @@ The rule and its why: the house style's Tests section and [its reasoning](./code
 
 Live JSON omits empty lists and zero-valued fields ([observed](./sheets-behaviour.md#empty-lists-and-zero-valued-fields)), echoes each colour as a `*ColorStyle`, and `getByDataFilter` drops sheet-level fields such as `conditionalFormats` ([observed](./sheets-behaviour.md#reading-conditional-formats)). A new read isn't done until a chore dry run has read it from the live sheet (the rule: [`src/00_Source/GoogleSheets/AGENTS.md`](../src/00_Source/GoogleSheets/AGENTS.md)).
 
+## Changing a fake
+
+**A fake changes only from a recorded fact, with a test that encodes that fact.** The fact is a line in [`sheets-behaviour.md`](./sheets-behaviour.md) or another behaviour record, and the test fails against the fake without the change. A fake is never loosened to make a test or probe pass: a fake disagreeing with a recorded fact is reported, and the fake stays as it is until that fact's test changes it. A behaviour no fact records is probed against the real environment, and its result recorded, before the fake changes to model it.
+
 ## Live-sheet verification
 
 There's no standing integration-test tier against a real spreadsheet. When Claude is asked to extend this test infrastructure, it may use the `gworkspace` MCP ad hoc (within the repo's Sheets write rules; what the MCP can see is [`docs/how-it-runs/gworkspace-mcp.md`](./how-it-runs/gworkspace-mcp.md)'s) to sanity-check that a fake's behavior actually matches the real API — that stays a manual verification step, never part of `npm test`/CI.
