@@ -21,6 +21,7 @@ import {
 } from "./SendSnapshotRestorer/SnapshotColumnRestorer.ts";
 import { SnapshotCurrentTabs } from "./SendSnapshotRestorer/SnapshotCurrentTabs.ts";
 import type { SendSnapshot, SnapshotColumn } from "./SendSnapshotTaker.ts";
+import { columnTypeTraits, restoreTrait } from "./snapshotTraitHandlings.ts";
 
 export interface SendSnapshotRestorerProps extends HttpSpreadsheetProps {
   snapshot: SendSnapshot;
@@ -131,23 +132,8 @@ export class SendSnapshotRestorer {
     const changedFormulaRows: ChangedCell[] = [];
     const formatRequests = new Map<SnapshotTrait, GoogleRequest[]>();
     for (const trait of this.snapshot.traits) {
-      if (trait.trait === "formula") {
-        const restored = tabs.formulaRestorer(trait)?.restore();
-        if (restored === undefined) {
-          goneTraits.push(trait);
-          continue;
-        }
-        if (restored.requests.length > 0) restoredTraits.push(trait);
-        requests.push(...restored.requests);
-        const { table, header } = trait;
-        changedFormulaRows.push(
-          ...restored.changedRowIds.map((rowId) => ({ table, header, rowId })),
-        );
-        continue;
-      }
-      if (trait.trait === "emptyValueAllowed") continue;
-      const restored = tabs.traitRestorer(trait)?.restore();
-      if (restored === undefined) {
+      const restored = restoreTrait(trait, tabs);
+      if (restored.kind === "gone") {
         goneTraits.push(trait);
       } else if (restored.kind === "changed") {
         changedTraits.push(trait);
@@ -155,11 +141,12 @@ export class SendSnapshotRestorer {
         sharedRowIds.push({ column: trait, shared: restored.shared });
       } else if (restored.kind === "restored") {
         restoredTraits.push(trait);
-        if (trait.trait === "columnType") {
-          formatRequests.set(trait, restored.requests);
-        } else {
-          requests.push(...restored.requests);
-        }
+        requests.push(...restored.requests);
+        formatRequests.set(trait, restored.formatRequests);
+      } else if (restored.kind === "filled") {
+        if (restored.requests.length > 0) restoredTraits.push(trait);
+        requests.push(...restored.requests);
+        changedFormulaRows.push(...restored.changedRows);
       }
     }
     const dropdownResets = this._dropdownResets(tabs, restoredTraits);
@@ -210,9 +197,8 @@ export class SendSnapshotRestorer {
   ): SnapshotColumnTypeTrait[] {
     if (this.dropdownStyleReset === "allow") return [];
     const tableIds = tabs.dropdownTableIds(restoredTraits);
-    return restoredTraits.filter(
-      (trait): trait is SnapshotColumnTypeTrait =>
-        trait.trait === "columnType" && tableIds.has(trait.tableId),
+    return columnTypeTraits(restoredTraits).filter(({ tableId }) =>
+      tableIds.has(tableId),
     );
   }
 }

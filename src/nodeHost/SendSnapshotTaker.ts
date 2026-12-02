@@ -10,8 +10,6 @@ import type {
   PlannedFormulaTrait,
   PlannedTrait,
   SnapshotColumnPlace,
-  SnapshotColumnTypeTrait,
-  SnapshotFormulaTrait,
   SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
@@ -28,6 +26,12 @@ import type { ReadsBeforeFlush } from "./ReadsBeforeFlush.ts";
 import { ColumnBeforeFlush } from "./SendSnapshotTaker/ColumnBeforeFlush.ts";
 import { ColumnFormatsTaker } from "./SendSnapshotTaker/ColumnFormatsTaker.ts";
 import { rowIdsAfterFill } from "./SendSnapshotTaker/rowIdsAfterFill.ts";
+import {
+  columnTypeTraits,
+  formulaFillTraits,
+  type FormulaRows,
+  takenTrait,
+} from "./snapshotTraitHandlings.ts";
 
 // A body cell whose row's ID cell was blank before the flush that changed the column, which gave it no ID `rowIdsAfterFill` could key it by; named by its sheet row, base 1.
 export interface UnkeyedSnapshotCell {
@@ -98,8 +102,6 @@ type CellsByRowIdProps = Pick<KeyedColumnProps, "values" | "rowIds"> & {
   columnIdRowIndex: number;
 };
 
-type FormulaRows = Pick<SnapshotFormulaTrait, "idColumnId" | "formulasByRowId">;
-
 type FormulaRowsProps = Pick<
   ColumnAtFlush,
   "column" | "values" | "idsBefore" | "flushRequests"
@@ -140,7 +142,7 @@ export class SendSnapshotTaker {
     this.formulaRowsByTrait = undefined;
     this.columnFormats = ColumnFormatsTaker.init({
       spreadsheet: this.spreadsheet,
-      traits: traits.filter(isColumnTypeTrait),
+      traits: columnTypeTraits(traits),
     });
     return this;
   }
@@ -195,14 +197,12 @@ export class SendSnapshotTaker {
         ...captured.column,
         writtenByRowId: writtenByRowId(captured, cellWrites),
       })),
-      traits: this.plannedTraits.map((trait) => {
-        if (trait.trait === "columnType") {
-          return this.columnFormats.withFormats(trait);
-        }
-        if (trait.trait !== "formula") return trait;
-        const rows = this.formulaRowsByTrait?.get(trait);
-        return { ...trait, ...(rows ?? { formulasByRowId: {} }) };
-      }),
+      traits: this.plannedTraits.map((trait) =>
+        takenTrait(trait, {
+          formulaRows: this.formulaRowsByTrait,
+          columnFormats: this.columnFormats,
+        }),
+      ),
       versionHistoryItems: this.versionHistoryItems,
     };
   }
@@ -211,8 +211,7 @@ export class SendSnapshotTaker {
     reads: ReadsBeforeFlush,
     flushRequests: GoogleRequest[],
   ): Map<PlannedFormulaTrait, FormulaRows> {
-    const placed = this.plannedTraits.flatMap((trait) => {
-      if (trait.trait !== "formula") return [];
+    const placed = formulaFillTraits(this.plannedTraits).flatMap((trait) => {
       const { sheetGid, table, header } = trait;
       const column = reads.keyableColumnAtFlush({
         sheetGid,
@@ -306,12 +305,6 @@ export class SendSnapshotTaker {
       landedEventCount,
     });
   }
-}
-
-function isColumnTypeTrait(
-  trait: PlannedTrait,
-): trait is SnapshotColumnTypeTrait {
-  return trait.trait === "columnType";
 }
 
 function idColumnKey({ sheetGid, idColIndex }: KeyableColumn): string {

@@ -8,7 +8,9 @@ import {
 import { quotedTabTitle } from "../../00_Source/RawSource/quotedTabTitle.ts";
 import type {
   SnapshotColumnPlace,
+  SnapshotColumnTypeTrait,
   SnapshotFormulaTrait,
+  SnapshotHeaderTrait,
   SnapshotTrait,
 } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { topDataRowIndexOf } from "../../01_SpreadsheetSchema/topDataRowIndexOf.ts";
@@ -16,6 +18,7 @@ import { colLetters } from "../colLetters.ts";
 import { ColumnFormatTabs } from "../ColumnFormatTabs.ts";
 import { isDropdownColumn } from "../isDropdownColumn.ts";
 import type { SendSnapshot, SnapshotColumn } from "../SendSnapshotTaker.ts";
+import { columnTypeTraits } from "../snapshotTraitHandlings.ts";
 import {
   columnPropertiesUpdates,
   columnPropertiesWrite,
@@ -29,10 +32,7 @@ import {
 } from "./SnapshotColumnRestorer.ts";
 import { SnapshotColumnTypeRestorer } from "./SnapshotColumnTypeRestorer.ts";
 import { SnapshotFormulaRestorer } from "./SnapshotFormulaRestorer.ts";
-import {
-  type ColumnPropertyTrait,
-  SnapshotHeaderRestorer,
-} from "./SnapshotHeaderRestorer.ts";
+import { SnapshotHeaderRestorer } from "./SnapshotHeaderRestorer.ts";
 
 export interface SnapshotCurrentTabsProps {
   snapshot: SendSnapshot;
@@ -154,15 +154,21 @@ export class SnapshotCurrentTabs {
     });
   }
   // Undefined where the trait's tab, Table or column is gone.
-  traitRestorer(
-    trait: ColumnPropertyTrait,
-  ): SnapshotHeaderRestorer | SnapshotColumnTypeRestorer | undefined {
+  headerRestorer(
+    trait: SnapshotHeaderTrait,
+  ): SnapshotHeaderRestorer | undefined {
     const standing = this._standingColumn(trait);
     if (standing === undefined) return undefined;
-    const { tab, table, colIndex } = standing;
-    if (trait.trait === "header") {
-      return SnapshotHeaderRestorer.init({ trait, tab, colIndex });
-    }
+    const { tab, colIndex } = standing;
+    return SnapshotHeaderRestorer.init({ trait, tab, colIndex });
+  }
+  // Undefined where the trait's tab, Table or column is gone.
+  columnTypeRestorer(
+    trait: SnapshotColumnTypeTrait,
+  ): SnapshotColumnTypeRestorer | undefined {
+    const standing = this._standingColumn(trait);
+    if (standing === undefined) return undefined;
+    const { table, colIndex } = standing;
     return SnapshotColumnTypeRestorer.init({
       trait,
       table,
@@ -207,9 +213,7 @@ export class SnapshotCurrentTabs {
     restored: SnapshotTrait[],
   ): ColumnPropertiesWriteProps[] {
     const tableIds = new Set(
-      restored.flatMap(({ trait, tableId }) =>
-        trait === "columnType" ? [tableId] : [],
-      ),
+      columnTypeTraits(restored).map(({ tableId }) => tableId),
     );
     return [...tableIds].flatMap((tableId) => {
       const standing = restored.flatMap((trait) => {
@@ -266,9 +270,8 @@ function formatPlaces(
   const rowCounts = new Map(
     grids.map(({ sheetGid, rowCount }) => [sheetGid, rowCount]),
   );
-  return snapshot.traits.filter(
+  return columnTypeTraits(snapshot.traits).filter(
     (trait) =>
-      trait.trait === "columnType" &&
       trait.numberFormats !== undefined &&
       trait.columnIdRowIndex < (rowCounts.get(trait.sheetGid) ?? 0),
   );
