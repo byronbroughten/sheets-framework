@@ -143,6 +143,12 @@ const refusalWords: {
       `Revoke ${table}'s API access in the same run, with letApiAccess: false on ${table}, to let this entry through; or take it out. Then rerun.`,
     ]);
   },
+  newIdColumnType(refusal) {
+    return tableRefusal(refusal, [
+      `${refusal.path} gives ${refusal.table}'s ID column a column type other than text, and an ID column is always text.`,
+      `Set it to { type: "TEXT", rule: null }, or take it out. Then rerun.`,
+    ]);
+  },
   renamedColumn(refusal) {
     return tableRefusal(refusal, [
       `${refusal.column} is the name this run's rename gives ${refusal.oldName}, and alterations.ts names a column by its old name until the run lands.`,

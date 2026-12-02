@@ -1,16 +1,19 @@
 import { Arr } from "@byronbroughten/utils/arr";
 import { Val } from "@byronbroughten/utils/val";
 
+import type { DropdownStyleReset } from "../00_Source/RawSource/RawSource.ts";
 import type {
   ApiAccessChanges,
   ApiAccessGrant,
 } from "../01_SpreadsheetSchema/configReaders/apiAccessChanges.ts";
+import { columnNameOfHeader } from "../01_SpreadsheetSchema/configReaders/columnConfigsTypes.ts";
 import {
   fillRowIdsName,
   type SyncDuplicateRowIds,
   type SyncIdColumnGoneNotice,
   type SyncIdColumnNotHiddenNotice,
   type SyncNotice,
+  type SyncPlanEffect,
   type SyncPlanItem,
   type SyncSharedRowId,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
@@ -37,6 +40,14 @@ interface BlankIdColumn extends IdColumn {
 export interface IdColumnInsert {
   tableId: string;
   table: string;
+  // What the insert's plan line lists: the dropdowns typing the new column resets.
+  effects: SyncPlanEffect[];
+}
+
+type IdColumnTable = Omit<IdColumnInsert, "effects">;
+
+export interface IdColumnInsertsProps extends ApiAccessChanges {
+  dropdownStyleReset: DropdownStyleReset;
 }
 
 // An insert with its column ID and its row IDs, minted before the send.
@@ -127,19 +138,39 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
   idColumnInserts({
     grants,
     revokedTableIds,
-  }: ApiAccessChanges): IdColumnInsert[] {
+    dropdownStyleReset,
+  }: IdColumnInsertsProps): IdColumnInsert[] {
     const kept = this._keptApiAccessTables(revokedTableIds);
-    return [...kept, ...this._activeGrants(grants)].filter(
-      ({ tableId }) => !this.tableConfigOperator.hasLiveIdHeader(tableId),
-    );
+    return [...kept, ...this._activeGrants(grants)]
+      .filter(
+        ({ tableId }) => !this.tableConfigOperator.hasLiveIdHeader(tableId),
+      )
+      .map(({ tableId, table }) => ({
+        tableId,
+        table,
+        effects: this._dropdownResetEffects(tableId, dropdownStyleReset),
+      }));
+  }
+  private _dropdownResetEffects(
+    tableId: string,
+    setting: DropdownStyleReset,
+  ): SyncPlanEffect[] {
+    const table = this.ss.raw.table(tableId);
+    const columns = table.columnProperties
+      .filter(({ columnType }) => columnType === "DROPDOWN")
+      .map(({ columnIndex }) =>
+        columnNameOfHeader(table.column(columnIndex).profile.header),
+      );
+    if (columns.length === 0) return [];
+    return [{ kind: "dropdownReset", columns, setting }];
   }
   // Read before the access changes are recorded, so these are the previous configs' Tables; the live read fetched their head rows.
-  private _keptApiAccessTables(revokedTableIds: string[]): IdColumnInsert[] {
+  private _keptApiAccessTables(revokedTableIds: string[]): IdColumnTable[] {
     const revoked = new Set(revokedTableIds);
     const configsByTableId = tableConfigsByTableId();
     return this.tableConfigOperator
       .tableIdsApiAccesses()
-      .flatMap((tableId): IdColumnInsert[] => {
+      .flatMap((tableId): IdColumnTable[] => {
         if (revoked.has(tableId)) return [];
         const { tableKey } = Val.assert(
           configsByTableId.get(tableId),
@@ -152,10 +183,11 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     return grants.filter(({ tableId }) => this.ss.raw.tableIdIsActive(tableId));
   }
   idColumnPlan(inserts: IdColumnInsert[]): SyncPlanItem[] {
-    return inserts.flatMap(({ tableId, table }) =>
+    return inserts.flatMap(({ tableId, table, effects }) =>
       idColumnPlanItems({
         tableKey: table,
         rowIndexes: this.ss.raw.table(tableId).rowIndexesFull,
+        effects,
       }),
     );
   }
@@ -174,9 +206,13 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     });
   }
   mintedIdColumnPlan(minted: MintedIdColumn[]): SyncPlanItem[] {
-    return minted.flatMap(({ table, rowIds }) =>
+    return minted.flatMap(({ table, rowIds, effects }) =>
       idColumnPlanItems(
-        { tableKey: table, rowIndexes: Arr.indexesFromUntil(0, rowIds.length) },
+        {
+          tableKey: table,
+          rowIndexes: Arr.indexesFromUntil(0, rowIds.length),
+          effects,
+        },
         rowIds,
       ),
     );
@@ -352,11 +388,15 @@ function sharedRowIds({ table, colIndex }: IdColumn): SyncSharedRowId[] {
 }
 
 function idColumnPlanItems(
-  fill: Pick<BlankIdColumn, "tableKey" | "rowIndexes">,
+  fill: Pick<BlankIdColumn, "tableKey" | "rowIndexes"> &
+    Pick<IdColumnInsert, "effects">,
   rowIds?: string[],
 ): SyncPlanItem[] {
   return [
-    idPlanItem(fill.tableKey, "insert, second in the Table"),
+    {
+      ...idPlanItem(fill.tableKey, "insert, second in the Table"),
+      effects: fill.effects,
+    },
     fillPlanItem(fill, rowIds),
   ];
 }

@@ -310,11 +310,13 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   run(props: SyncRunProps): SyncRun {
     const { alterations } = props.intendedState;
     const tabOfTable = tabsByTable(props.previousIdNameMap);
+    const dropdownStyleReset =
+      props.dropdownStyleReset ?? defaultDropdownStyleReset;
     const planner = SyncPlanner.init({
       alterations,
       tabsByTable: tabOfTable,
       forcedTraits: props.forcedTraits,
-      dropdownStyleReset: props.dropdownStyleReset ?? defaultDropdownStyleReset,
+      dropdownStyleReset,
     });
     const refusals = [
       ...SyncEntryRefuser.init({
@@ -345,8 +347,10 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       }),
     );
     const checkboxPlan = this.rowIdsOperator.checkboxPlan();
-    const plannedIdColumnInserts =
-      this.rowIdsOperator.idColumnInserts(accessChanges);
+    const plannedIdColumnInserts = this.rowIdsOperator.idColumnInserts({
+      ...accessChanges,
+      dropdownStyleReset,
+    });
     const readings = this._traitReadings();
     const plannedSends = planner.plan({
       ...withApiAccessReadings({
@@ -926,16 +930,19 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   ): FlushResult {
     // Outside the try, so a later flush's stop still reports what the ID columns' landed flush left visible.
     let notices: SyncNotice[] = [];
+    let untyped = applied.idColumns;
     try {
       notices = this._flushExistingTables(applied);
       this._flushNewTables(applied.newTables);
       // A refetch, so the dropdown rules the type resends are as this send's renames left them.
       if (applied.idColumns.length > 0) this.ss.fetchAllSheetProperties();
       this._flushIdColumnTypes(applied.idColumns);
+      untyped = [];
       this._flushNewTabTraits(applied.newTabTraits, previousIdNameMap);
       return { stop: undefined, notices };
     } catch (error) {
-      return { stop: this._flushStopOf(error), notices };
+      const stop = this._flushStopOf(error);
+      return { stop, notices: [...notices, ...untypedNotices(stop, untyped)] };
     }
   }
   private _flushStopOf(error: unknown): FlushStop {
@@ -1304,6 +1311,15 @@ function goneNotices({
     ]),
     ...fromLiveTabs,
   ];
+}
+
+// A stop past the first flush may have landed an ID column's insert, which no later run types.
+function untypedNotices(
+  { outcome }: FlushStop,
+  untyped: MintedIdColumn[],
+): SyncNotice[] {
+  if (outcome.kind === "stoppedBeforeSending") return [];
+  return untyped.map(({ table }) => ({ kind: "idColumnUntyped", table }));
 }
 
 // The Row ID sends ride the first flush, so they landed unless the stop came at it.

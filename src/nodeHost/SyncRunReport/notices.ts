@@ -26,6 +26,9 @@ export const noticeLines = {
     if (notice.kind === "idColumnNotHidden") {
       return `${table}: sync leaves its new ID column visible, since the same sheet column is also part of ${notice.sharedWith.join(" and ")}.`;
     }
+    if (notice.kind === "idColumnUntyped") {
+      return `${table}: this send stopped before setting its new ID column's text type, and no later run sets it by itself. Where the sheet now has the column, set columns: { id: { columnType: { type: "TEXT", rule: null } } } on ${table} in alterations.ts, once ${table} has API access, and send.`;
+    }
     if (notice.kind === "duplicateRowIds") {
       const { shared, keepOne, blankGetsOne } = duplicateRowIdWords;
       return `${table}: rows ${shared}, ${notice.shared.map(sharedRowIdText).join("; ")}. ${keepOne}; ${blankGetsOne}.`;

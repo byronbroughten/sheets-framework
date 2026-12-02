@@ -220,6 +220,8 @@ export type SyncRefusal =
       path: string;
       alteration: "deletes" | "overwrites" | "moves";
     }
+  // A new Table's ID column declared with a column type other than plain text.
+  | { kind: "newIdColumnType"; table: string; path: string }
   // A rule naming a column by the name a rename in this run gives it, while alterations key it by `oldName` (ADR 0035).
   | {
       kind: "renamedColumn";
@@ -422,6 +424,7 @@ export type SyncNotice =
   | { kind: "idFirst"; table: string }
   | SyncIdColumnGoneNotice
   | SyncIdColumnNotHiddenNotice
+  | SyncIdColumnUntypedNotice
   | SyncDuplicateRowIds
   | SyncTableGoneNotice
   | SyncTabGoneNotice
@@ -458,6 +461,12 @@ export interface SyncIdColumnNotHiddenNotice {
   kind: "idColumnNotHidden";
   table: string;
   sharedWith: string[];
+}
+
+// A Table whose new ID column a stopped send may have left without its text type, by its codebase name.
+export interface SyncIdColumnUntypedNotice {
+  kind: "idColumnUntyped";
+  table: string;
 }
 
 // A Table the previous configs hold that a person deleted from the sheet.

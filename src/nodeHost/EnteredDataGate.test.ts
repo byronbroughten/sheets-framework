@@ -234,3 +234,49 @@ describe("EnteredDataGate.cellWrites", () => {
     ).toEqual({ 4: 900 });
   });
 });
+
+describe("EnteredDataGate, a Table renamed between a send's reads", () => {
+  function tableRead(name: string): FlushRead {
+    return {
+      gridRanges: [],
+      spreadsheet: {
+        sheets: [
+          {
+            properties: {
+              sheetId: gid,
+              title: "Widget",
+              gridProperties: { rowCount: 6, columnCount: 4 },
+            },
+            tables: [
+              {
+                tableId: "tbl",
+                name,
+                range: cellRange(3, amountCol),
+                columnProperties: [{ columnType: "DROPDOWN" }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+  }
+
+  const retype: GoogleRequest = {
+    updateTable: {
+      table: { tableId: "tbl", columnProperties: [{ columnType: "TEXT" }] },
+      fields: "columnProperties",
+    },
+  };
+
+  it("names a held dropdown reset by the name the send first read", () => {
+    const gate = gateHolding(undefined);
+    gate.integrateRead(tableRead("Before"));
+    gate.classify([]);
+    gate.integrateRead(tableRead("After"));
+    gate.classify([retype]);
+
+    expect(gate.heldList.flushes[1]).toEqual([
+      { kind: "dropdownReset", requestIndex: 0, table: "Before" },
+    ]);
+  });
+});

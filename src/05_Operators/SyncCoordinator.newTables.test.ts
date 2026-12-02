@@ -223,6 +223,32 @@ describe("SyncCoordinator.run new tabs and Tables", () => {
     });
   });
 
+  it("creates a new Table's column headed ID as text", () => {
+    const service = seedFixture();
+
+    const { files } = runItem({
+      isSending: true,
+      alterations: {
+        newTabs: [
+          {
+            title: "Payments",
+            tables: [
+              {
+                name: "Payment Log",
+                columns: [{ header: "ID" }, { header: "Payee" }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const gid = tabGidOf(mapOf(files), "Payments");
+    expect(
+      service.grid.sheet(gid).tables[0]?.columnProperties?.[0],
+    ).toMatchObject({ columnName: "ID", columnType: "TEXT" });
+  });
+
   it.each([0, 1] as const)(
     "adds a Table right of Item with gap %i, empty columns between",
     (gap) => {

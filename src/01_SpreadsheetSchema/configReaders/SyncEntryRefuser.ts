@@ -233,6 +233,7 @@ export class SyncEntryRefuser {
     return [
       ...refusedPaths(tabEntry, newTableTraitPaths(newTable, at)),
       ...newColumns.repeatRefusals(tab),
+      ...IdColumnRefuser.newTableRefusals(newTable, at),
       ...this._braceRefuser.newTableRefusals({ tab, newTable, at }),
       ...RuleRefuser.ofNewTable({
         tab,

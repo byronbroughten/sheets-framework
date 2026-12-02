@@ -24,6 +24,7 @@ export interface RequestJudgeProps {
   requestIndex: number;
   verb: RequestVerb;
   dropdownStyleReset: DropdownStyleReset;
+  tableNames: ReadonlyMap<string, string>;
 }
 
 // Judges one request's cells against the run's reads and gathers what it holds.
@@ -33,6 +34,7 @@ export class RequestJudge {
   private requestIndex: number;
   private verb: RequestVerb;
   private dropdownStyleReset: DropdownStyleReset;
+  private tableNames: ReadonlyMap<string, string>;
   private held: HeldItem[];
   constructor(props: RequestJudgeProps) {
     this.reads = props.reads;
@@ -40,6 +42,7 @@ export class RequestJudge {
     this.requestIndex = props.requestIndex;
     this.verb = props.verb;
     this.dropdownStyleReset = props.dropdownStyleReset;
+    this.tableNames = props.tableNames;
     this.held = [];
   }
   get heldItems(): HeldItem[] {
@@ -125,7 +128,7 @@ export class RequestJudge {
     this.held.push({
       kind: "dropdownReset",
       requestIndex: this.requestIndex,
-      table: readTable?.name ?? table.name ?? tableId,
+      table: this.tableNames.get(tableId) ?? table.name ?? tableId,
     });
     return this;
   }

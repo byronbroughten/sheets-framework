@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { ColumnTypeBaseline } from "../columnBaseline.ts";
 import type { IdNameMapGeneric } from "./idNameMapTypes.ts";
 import {
   SyncEntryRefuser,
@@ -1069,5 +1070,38 @@ describe("SyncEntryRefuser, an API-access Table's ID column", () => {
         },
       }).filter(({ kind }) => kind === "idColumnAltered"),
     ).toEqual([]);
+  });
+});
+
+describe("SyncEntryRefuser, a new Table's ID column", () => {
+  function newIdColumnRefusals(columnType: ColumnTypeBaseline | undefined) {
+    return refusals({
+      alterations: {
+        tabs: {
+          items: {
+            newTables: [
+              { name: "stock", columns: [{ header: "ID", columnType }] },
+            ],
+          },
+        },
+      },
+    }).filter(({ kind }) => kind === "newIdColumnType");
+  }
+
+  it("refuses declaring it with a column type other than text", () => {
+    expect(newIdColumnRefusals({ type: "DOUBLE", rule: null })).toEqual([
+      {
+        kind: "newIdColumnType",
+        table: "stock",
+        path: "newTables[0].columns[0].columnType",
+      },
+    ]);
+  });
+
+  it.each([
+    ["no column type", undefined],
+    ["the text type", { type: "TEXT", rule: null }],
+  ])("lets through declaring it with %s", (_, columnType) => {
+    expect(newIdColumnRefusals(columnType)).toEqual([]);
   });
 });

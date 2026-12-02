@@ -112,7 +112,11 @@ export class EnteredDataGate {
   // A flush with no reads of its own is judged against the last ones, as docs/how-it-runs/sync.md's entered-data gate says.
   classify(requests: GoogleRequest[], fill: GoogleRequest[] = []): this {
     if (this.reads.length > 0) {
-      this.judgedReads = judgedReadsOf(this.reads, this.sendCellWrites);
+      this.judgedReads = judgedReadsOf(
+        this.reads,
+        this.sendCellWrites,
+        this.judgedReads.tableNames,
+      );
       this.reads = [];
     }
     const { judgedReads } = this;

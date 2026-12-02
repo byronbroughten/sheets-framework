@@ -2,6 +2,7 @@ import { Val } from "@byronbroughten/utils/val";
 
 import type { ModelableConditionalFormatRule } from "../00_Source/RawSource/ConditionalFormat.ts";
 import type { BoundedGridRange } from "../00_Source/RawSource/RawSource.ts";
+import type { ColumnTypeBaseline } from "../01_SpreadsheetSchema/columnBaseline.ts";
 import {
   type ApiAccessChanges,
   type ApiAccessGrant,
@@ -209,7 +210,7 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
           ...BraceFormula.compileColumn({
             configs: names,
             tableKey: newTable.table,
-            column,
+            column: withIdColumnType(column),
           }),
           columnId: dimensionIds.col(idPrefix),
         })),
@@ -509,4 +510,15 @@ function previousIdPrefixesByTableId(): IdPrefixesByTableId {
       ]),
     ),
   );
+}
+
+// A new Table's ID column declaring no type is created as text, as one sync adds is.
+function withIdColumnType<
+  CL extends { header: string; columnType?: ColumnTypeBaseline },
+>(column: CL): CL {
+  if (column.header !== tableLayout.idHeader) return column;
+  return {
+    ...column,
+    columnType: { type: tableLayout.idColumnType, rule: null },
+  };
 }

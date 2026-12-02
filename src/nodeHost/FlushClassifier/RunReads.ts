@@ -46,6 +46,14 @@ export class RunReads {
       return sizes;
     }, new Map<number, GridSize>());
   }
+  get tableNames(): [string, string][] {
+    return [...this.sheetTables.values()]
+      .flatMap(({ tables }) => tables)
+      .flatMap(({ tableId, name }): [string, string][] => {
+        if (!tableId || !name) return [];
+        return [[tableId, name]];
+      });
+  }
   table(tableId: string): GoogleTable | undefined {
     return [...this.sheetTables.values()]
       .flatMap(({ tables }) => tables)

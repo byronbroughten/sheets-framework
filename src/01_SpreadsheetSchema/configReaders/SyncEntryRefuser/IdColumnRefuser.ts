@@ -3,13 +3,16 @@ import { tableLayout } from "../../tableLayout.ts";
 import {
   moveColumnPath,
   type WideColumnEntry,
+  type WideNewTable,
   type WideTableEntry,
 } from "../SyncPlanner/wideAlterations.ts";
 import type { SyncRefusal } from "../syncRunResult.ts";
 
 type IdColumnAltered = Extract<SyncRefusal, { kind: "idColumnAltered" }>;
 
-const { idColumnName, idColumnType } = tableLayout;
+type NewIdColumnType = Extract<SyncRefusal, { kind: "newIdColumnType" }>;
+
+const { idColumnName, idColumnType, idHeader } = tableLayout;
 
 // A formula replaces the row IDs, a header stops naming the ID column and another column type can reformat or validate the IDs away, so each overwrites it.
 const idColumnTraits = [
@@ -26,6 +29,20 @@ export class IdColumnRefuser {
   constructor(table: string, entry: WideTableEntry) {
     this.table = table;
     this.entry = entry;
+  }
+  // A new Table's ID column, which it declares by its header; one declaring no type is created as text.
+  static newTableRefusals(
+    newTable: WideNewTable,
+    at: string,
+  ): NewIdColumnType[] {
+    return newTable.columns.flatMap(
+      ({ header, columnType }, index): NewIdColumnType[] => {
+        if (header !== idHeader || columnType === undefined) return [];
+        if (isIdColumnType(columnType)) return [];
+        const path = `${at}.columns[${index}].columnType`;
+        return [{ kind: "newIdColumnType", table: newTable.name, path }];
+      },
+    );
   }
   get refusals(): IdColumnAltered[] {
     return [...this._traitRefusals, ...this._moveRefusals];

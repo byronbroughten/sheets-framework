@@ -72,6 +72,7 @@ export class FlushClassifier {
     }
     const judge = new RequestJudge({
       reads,
+      tableNames: this.judgedReads.tableNames,
       tracker,
       requestIndex,
       verb,

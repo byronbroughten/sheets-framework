@@ -1,6 +1,7 @@
 import { Val } from "@byronbroughten/utils/val";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HeldFlushRefusal } from "../00_Source/RawSource/HeldFlushRefusal.ts";
 import { type IdNameMapGeneric } from "../01_SpreadsheetSchema/configReaders/idNameMapTypes.ts";
 import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
 import { getTableTraitByName } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
@@ -500,6 +501,83 @@ describe("SyncCoordinator.run API access", () => {
         liveColumns(service, "notes")[2]?.dataValidationRule?.condition?.values,
       ).toEqual([{ userEnteredValue: "After" }]);
     });
+
+    it.each([
+      ["a dry run", false],
+      ["a send", true],
+    ])(
+      "lists the dropdowns typing the new ID column resets on %s's insert line",
+      (_, isSending) => {
+        seedFixture({
+          extraSheets: [
+            fakeTableSheet.build({
+              sheetId: notesGid,
+              title: "Notes",
+              tableId: "notes",
+              name: "Desk Notes",
+              columnConfigs: columnsByHeader(["Name", "Note"]),
+              columnNames: ["Name", "Note"],
+              bodyRows: [{ Name: "First", Note: "Before" }],
+              actionRowCells: {},
+              columnTypes: { 1: "DROPDOWN" },
+              columnValidationConditionTypes: { 1: "ONE_OF_LIST" },
+              columnValidationValues: { 1: ["Before"] },
+            }),
+          ],
+          service: { dropdownStyleReset: "allow" },
+        });
+
+        const { result } = SyncCoordinator.init().run({
+          isSending,
+          intendedState: { alterations: grant },
+          previousIdNameMap: previousMapWithNotes(),
+          forcedTraits: [],
+          frame,
+          dropdownStyleReset: "allow",
+        });
+
+        expect("plan" in result ? result.plan : result).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              what: "insert, second in the Table",
+              effects: [
+                { kind: "dropdownReset", columns: ["note"], setting: "allow" },
+              ],
+            }),
+          ]),
+        );
+      },
+    );
+
+    it.each([
+      ["the fill's", 3],
+      ["the text type's", 4],
+    ])(
+      "says the new ID column may lack its text type where a send stops at %s flush",
+      (_, stoppedFlush) => {
+        let flushCount = 0;
+        seedFixture({
+          extraSheets: [notesSheetWith(["Name", "Note", "Owner"])],
+          service: {
+            beforeEachBatchUpdate() {
+              flushCount += 1;
+              if (flushCount !== stoppedFlush) return;
+              throw new HeldFlushRefusal({
+                kind: "uncovered",
+                landedFlushes: stoppedFlush - 1,
+                flushCount: undefined,
+              });
+            },
+          },
+        });
+
+        const { result } = runNotes({ isSending: true, alterations: grant });
+
+        expect(result).toMatchObject({
+          notices: [{ kind: "idColumnUntyped", table: "deskNotes" }],
+        });
+      },
+    );
 
     it("sends the new ID column's text type on a dry run whose host withholds", () => {
       const service = seedFixture({

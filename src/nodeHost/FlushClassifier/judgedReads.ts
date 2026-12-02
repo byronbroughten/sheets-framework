@@ -7,15 +7,19 @@ import type { SendCellWrites } from "./SendCellWrites.ts";
 export interface JudgedReads {
   reads: RunReads;
   tracker: FlushTracker;
+  // Each Table's name as the earliest of a send's reads gave it, so a rename the send lands can't rename a held item.
+  tableNames: ReadonlyMap<string, string>;
 }
 
 export function judgedReadsOf(
   reads: FlushRead[],
   cellWrites?: SendCellWrites,
+  earlierNames: ReadonlyMap<string, string> = new Map(),
 ): JudgedReads {
   const runReads = new RunReads(reads);
   return {
     reads: runReads,
     tracker: new FlushTracker(runReads.gridSizes, cellWrites),
+    tableNames: new Map([...runReads.tableNames, ...earlierNames]),
   };
 }
