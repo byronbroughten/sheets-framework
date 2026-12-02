@@ -14,6 +14,25 @@ export class TableColumnTypeGathererRaw extends TableBaseRaw {
   get table(): TableRaw {
     return new TableRaw(this.tableRawProps);
   }
+  // A column change or type send leaves the fetched list stale; the working view holds it even where a withheld flush leaves nothing to refetch.
+  rebuildColumnProperties(): void {
+    const { table } = this;
+    table._setWorkingColumnProperties(
+      table.fullTableColIndexes.map((columnIndex) => {
+        const { profile } = table.column(columnIndex);
+        const { columnType, validationConditionType } = profile;
+        return {
+          columnIndex,
+          columnName: profile.header,
+          dataValidationValues: profile.valueValidationStrings,
+          ...(columnType === undefined ? {} : { columnType }),
+          ...(validationConditionType === undefined
+            ? {}
+            : { dataValidationConditionType: validationConditionType }),
+        };
+      }),
+    );
+  }
   // A column type queued this flush is sent before growth, so it is the one the new rows meet.
   columnTypesAfterFlush(): Map<number, string | undefined> {
     const { table } = this;

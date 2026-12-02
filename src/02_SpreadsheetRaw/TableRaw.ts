@@ -605,6 +605,10 @@ export class TableRaw extends TableCommonRaw {
   growWithGridEdge(addedRowCount: number): void {
     this.rowAppender.growWithGridEdge(addedRowCount);
   }
+  rebuildColumnProperties(): this {
+    this.columnTypeGatherer.rebuildColumnProperties();
+    return this;
+  }
   assertDropdownStyleResetAllowed(): void {
     this.columnTypeGatherer.assertDropdownStyleResetAllowed();
   }

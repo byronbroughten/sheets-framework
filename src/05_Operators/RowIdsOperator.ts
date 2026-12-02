@@ -205,6 +205,17 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     }
     return this;
   }
+  // An insert takes no column type. Setting one resends the Table's whole column list, which resets its dropdowns' style.
+  typeIdColumns(minted: MintedIdColumn[]): this {
+    for (const { tableId } of minted) {
+      this.ss.raw
+        .table(tableId)
+        .rebuildColumnProperties()
+        .column(idColIndex)
+        .updateColumnType(tableLayout.idColumnType);
+    }
+    return this;
+  }
   // Beside the fill, after the inserts land: a hide is addressed on the sheet, and they have settled each Table's columns.
   hideIdColumns(minted: MintedIdColumn[]): SyncIdColumnNotHiddenNotice[] {
     const notices: SyncIdColumnNotHiddenNotice[] = [];

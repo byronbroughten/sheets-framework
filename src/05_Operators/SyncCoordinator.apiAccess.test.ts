@@ -11,6 +11,7 @@ import {
   type FakeSheetsService,
   type FakeSheetsServiceOptions,
 } from "../testSupport/fakeSheetsService.ts";
+import { fakeSpreadsheet } from "../testSupport/fakeSheetsService/fakeSpreadsheet.ts";
 import { type FakeTablePlacement } from "../testSupport/fakeSheetsService/fakeTables.ts";
 import { fakeTableSheet } from "../testSupport/fakeSheetsService/fakeTableSheet.ts";
 import { parseIdNameMapFileSource } from "./parseIdNameMapFileSource.ts";
@@ -111,6 +112,16 @@ describe("SyncCoordinator.run API access", () => {
         .sheetTitles()
         .map((title) => [title, grid.sheetByTitle(title).hiddenColumnIndexes]),
     );
+  }
+
+  function liveColumns(
+    { sheets }: FakeSheetsService,
+    tableId: string,
+  ): GoogleAppsScript.Sheets.Schema.TableColumnProperties[] {
+    const table = (sheets.Spreadsheets.get("").sheets ?? [])
+      .flatMap(({ tables }) => tables ?? [])
+      .find((candidate) => candidate.tableId === tableId);
+    return Val.assert(table?.columnProperties, `the columns of ${tableId}`);
   }
 
   function runNotes({ isSending, alterations = {} }: RunOptions): SyncRun {
@@ -407,13 +418,131 @@ describe("SyncCoordinator.run API access", () => {
       },
     );
 
-    it("appends the ID column to a one-column Table, as its second", () => {
-      const rows = [{ Note: "Call back" }];
-      const { grid } = seedFixture({
-        extraSheets: [notesSheetWith(["Note"], [], rows)],
+    it("gives the new ID column the text type, keeping the other columns' types and dropdown rules", () => {
+      const dropdown = fakeTableSheet.build({
+        sheetId: notesGid,
+        title: "Notes",
+        tableId: "notes",
+        name: "Desk Notes",
+        columnConfigs: columnsByHeader(["Name", "Note", "Owner"]),
+        columnNames: ["Name", "Note", "Owner"],
+        bodyRows,
+        actionRowCells: {},
+        columnTypes: { 1: "DROPDOWN", 2: "TEXT" },
+        columnValidationConditionTypes: { 1: "ONE_OF_LIST" },
+        columnValidationValues: { 1: ["Call back", "Send quote"] },
+      });
+      const service = seedFixture({
+        extraSheets: [dropdown],
+        service: { dropdownStyleReset: "allow" },
       });
 
       runNotes({ isSending: true, alterations: grant });
+
+      const columns = liveColumns(service, "notes");
+      expect(columns.map(({ columnName }) => columnName)).toEqual([
+        "Name",
+        "ID",
+        "Note",
+        "Owner",
+      ]);
+      expect(columns.map(({ columnType }) => columnType)).toEqual([
+        undefined,
+        "TEXT",
+        "DROPDOWN",
+        "TEXT",
+      ]);
+      expect(columns[2]?.dataValidationRule?.condition).toEqual({
+        type: "ONE_OF_LIST",
+        values: [
+          { userEnteredValue: "Call back" },
+          { userEnteredValue: "Send quote" },
+        ],
+      });
+    });
+
+    it("resends a dropdown's rule as Sheets holds it by then, not as the run first read it", () => {
+      let flushCount = 0;
+      const dropdown = fakeTableSheet.build({
+        sheetId: notesGid,
+        title: "Notes",
+        tableId: "notes",
+        name: "Desk Notes",
+        columnConfigs: columnsByHeader(["Name", "Note"]),
+        columnNames: ["Name", "Note"],
+        bodyRows: [{ Name: "First", Note: "Before" }],
+        actionRowCells: {},
+        columnTypes: { 1: "DROPDOWN" },
+        columnValidationConditionTypes: { 1: "ONE_OF_LIST" },
+        columnValidationValues: { 1: ["Before"] },
+      });
+      const service = seedFixture({
+        extraSheets: [dropdown],
+        service: {
+          dropdownStyleReset: "allow",
+          // Sheets rewriting the rule once the run's first flush lands, as a rename of what it reads would.
+          afterEachBatchUpdate(spreadsheet) {
+            flushCount += 1;
+            if (flushCount > 1) return;
+            const { table } = fakeSpreadsheet.table(spreadsheet, "notes");
+            for (const values of Object.values(
+              table.columnValidationValues ?? {},
+            )) {
+              values.splice(0, values.length, "After");
+            }
+          },
+        },
+      });
+
+      runNotes({ isSending: true, alterations: grant });
+
+      expect(
+        liveColumns(service, "notes")[2]?.dataValidationRule?.condition?.values,
+      ).toEqual([{ userEnteredValue: "After" }]);
+    });
+
+    it("sends the new ID column's text type on a dry run whose host withholds", () => {
+      const service = seedFixture({
+        extraSheets: [notesSheetWith(["Name", "Note", "Owner"])],
+        service: { isDryRun: true },
+      });
+      const batchUpdate = vi.spyOn(service.sheets.Spreadsheets, "batchUpdate");
+
+      const { result } = SyncCoordinator.init().run({
+        isSending: false,
+        intendedState: { alterations: grant },
+        previousIdNameMap: previousMapWithNotes(),
+        forcedTraits: [],
+        frame,
+        isHostWithholding: true,
+      });
+
+      expect(result).toMatchObject({ outcome: { kind: "ready" } });
+      const columnSends = batchUpdate.mock.calls
+        .flatMap(([resource]) => resource.requests ?? [])
+        .flatMap(
+          ({ updateTable }) => updateTable?.table?.columnProperties ?? [],
+        );
+      expect(columnSends).toMatchObject([
+        { columnName: "Name" },
+        { columnName: "ID", columnType: "TEXT" },
+        { columnName: "Note" },
+        { columnName: "Owner" },
+      ]);
+    });
+
+    it("appends the ID column to a one-column Table, as its second", () => {
+      const rows = [{ Note: "Call back" }];
+      const service = seedFixture({
+        extraSheets: [notesSheetWith(["Note"], [], rows)],
+      });
+      const { grid } = service;
+
+      runNotes({ isSending: true, alterations: grant });
+
+      expect(
+        liveColumns(service, "notes").map(({ columnType }) => columnType),
+      ).toEqual([undefined, "TEXT"]);
 
       expect(notesRow(grid, expectedSheetLayout.tableHeaderRowIndex)).toEqual([
         "Note",
@@ -673,13 +802,16 @@ describe("SyncCoordinator.run API access", () => {
     const { id: _id, ...keptColumns } = itemColumns;
     const idColumnGone = { kind: "idColumnGone", table: "item" };
 
-    function seedWithoutIdColumn(): FakeSheetsService {
+    function seedWithoutIdColumn(
+      service: Omit<FakeSheetsServiceOptions, "sheets"> = {},
+    ): FakeSheetsService {
       return seedFixture({
         item: {
           columnNames: Object.keys(keptColumns),
           bodyRows: [{ optionalNote: "first" }, { optionalNote: "second" }],
           actionRowCells: {},
         },
+        service,
       });
     }
 
@@ -713,6 +845,53 @@ describe("SyncCoordinator.run API access", () => {
         outcome: { kind: "sent" },
         notices: [idColumnGone],
       });
+    });
+
+    it("gives the added-back ID column the text type, keeping a header renamed in the same send", () => {
+      const service = seedWithoutIdColumn();
+
+      const { result } = runItem({
+        isSending: true,
+        alterations: {
+          tables: { item: { columns: { optionalNote: { header: "Remark" } } } },
+        },
+      });
+
+      expect(result).toMatchObject({ outcome: { kind: "sent" } });
+      const columns = liveColumns(service, "item");
+      expect(columns[1]).toMatchObject({
+        columnName: "ID",
+        columnType: "TEXT",
+      });
+      expect(columns.map(({ columnName }) => columnName)).toContain("Remark");
+    });
+
+    it("runs a withheld dry run that also retypes another of the Table's columns", () => {
+      seedWithoutIdColumn({ isDryRun: true });
+
+      const { result } = SyncCoordinator.init().run({
+        isSending: false,
+        intendedState: {
+          alterations: {
+            tables: {
+              item: {
+                columns: {
+                  optionalNote: { columnType: { type: "TEXT", rule: null } },
+                },
+              },
+            },
+          },
+        },
+        previousIdNameMap: previousItemMap(),
+        // The fixture's sheet holds no column types, unlike its configs.
+        forcedTraits: [
+          { table: "item", column: "optionalNote", trait: "columnType" },
+        ],
+        frame,
+        isHostWithholding: true,
+      });
+
+      expect(result).toMatchObject({ outcome: { kind: "ready" } });
     });
 
     it("lists the insert and the notice on a bare run, writing nothing and keeping the configs' record of the column", () => {

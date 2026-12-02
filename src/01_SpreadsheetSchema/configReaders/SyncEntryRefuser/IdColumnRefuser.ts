@@ -1,19 +1,22 @@
+import type { ColumnTypeBaseline } from "../../columnBaseline.ts";
 import { tableLayout } from "../../tableLayout.ts";
 import {
   moveColumnPath,
+  type WideColumnEntry,
   type WideTableEntry,
 } from "../SyncPlanner/wideAlterations.ts";
 import type { SyncRefusal } from "../syncRunResult.ts";
 
 type IdColumnAltered = Extract<SyncRefusal, { kind: "idColumnAltered" }>;
 
-const { idColumnName } = tableLayout;
+const { idColumnName, idColumnType } = tableLayout;
 
-// A formula replaces the row IDs and a header stops naming the ID column, so either overwrites it.
+// A formula replaces the row IDs, a header stops naming the ID column and another column type can reformat or validate the IDs away, so each overwrites it.
 const idColumnTraits = [
   { trait: "deleted", alteration: "deletes" },
   { trait: "formula", alteration: "overwrites" },
   { trait: "header", alteration: "overwrites" },
+  { trait: "columnType", alteration: "overwrites" },
 ] as const;
 
 // Refuses an API-access Table entry that deletes, overwrites or moves its ID column; a move that only shifts it is let through.
@@ -31,7 +34,7 @@ export class IdColumnRefuser {
     const idColumn = this.entry.columns?.[idColumnName];
     if (idColumn === undefined) return [];
     return idColumnTraits.flatMap(({ trait, alteration }) => {
-      if (idColumn[trait] === undefined) return [];
+      if (!altersIdColumn(idColumn, trait)) return [];
       return [this._refusal(`${idColumnName}.${trait}`, alteration)];
     });
   }
@@ -49,4 +52,19 @@ export class IdColumnRefuser {
   ): IdColumnAltered {
     return { kind: "idColumnAltered", table: this.table, path, alteration };
   }
+}
+
+function altersIdColumn(
+  idColumn: WideColumnEntry,
+  trait: (typeof idColumnTraits)[number]["trait"],
+): boolean {
+  if (idColumn[trait] === undefined) return false;
+  // Setting the type the ID column must have is how one without it gets there.
+  if (trait === "columnType") return !isIdColumnType(idColumn.columnType);
+  return true;
+}
+
+// A rule on the text type could still validate the IDs away.
+function isIdColumnType(columnType: ColumnTypeBaseline | undefined): boolean {
+  return columnType?.type === idColumnType && columnType.rule === null;
 }

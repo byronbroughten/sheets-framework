@@ -91,6 +91,9 @@ export abstract class TableCommonRaw extends TableBaseRaw {
   get columnProperties(): TableColumnSnapshot[] {
     return this._workingTableProperties().columnProperties;
   }
+  _setWorkingColumnProperties(columnProperties: TableColumnSnapshot[]): void {
+    this._workingTableProperties().columnProperties = columnProperties;
+  }
   get rowIndexesAreStale(): boolean {
     return this.tableProperties?.rowIndexesAreStale === true;
   }

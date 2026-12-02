@@ -973,6 +973,40 @@ describe("SyncEntryRefuser, an API-access Table's ID column", () => {
     ]);
   });
 
+  it.each([
+    ["another type", { type: "DOUBLE", rule: null }],
+    ["no type, removing it", { type: null, rule: null }],
+    [
+      "the text type with a rule",
+      { type: "TEXT", rule: { condition: "TEXT_CONTAINS", values: ["x"] } },
+    ],
+  ])("refuses setting its column type to %s", (_, columnType) => {
+    expect(
+      idColumnRefusals({
+        tables: { item: { columns: { id: { columnType } } } },
+      }).filter(({ kind }) => kind === "idColumnAltered"),
+    ).toEqual([
+      {
+        kind: "idColumnAltered",
+        table: "item",
+        path: "id.columnType",
+        alteration: "overwrites",
+      },
+    ]);
+  });
+
+  it("lets through setting its column type to text", () => {
+    expect(
+      idColumnRefusals({
+        tables: {
+          item: {
+            columns: { id: { columnType: { type: "TEXT", rule: null } } },
+          },
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it("lets through a move of other columns that only shifts it", () => {
     expect(
       idColumnRefusals({
@@ -1010,7 +1044,13 @@ describe("SyncEntryRefuser, an API-access Table's ID column", () => {
         tables: {
           item: {
             letApiAccess: false,
-            columns: { id: { deleted: true, header: "Key" } },
+            columns: {
+              id: {
+                deleted: true,
+                header: "Key",
+                columnType: { type: "DOUBLE", rule: null },
+              },
+            },
             moves: [{ columns: ["id"], before: "name" }],
           },
         },

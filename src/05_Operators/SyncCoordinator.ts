@@ -643,6 +643,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         }),
       );
       this._flushNewTables(applied.newTables);
+      this._flushIdColumnTypes(withheld.idColumns);
     }
     const landed = [...sent.filter(hasLanded(didntLand)), ...metSubjects];
     const nameRewriter = SyncNameRewriter.init({
@@ -928,6 +929,9 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     try {
       notices = this._flushExistingTables(applied);
       this._flushNewTables(applied.newTables);
+      // A refetch, so the dropdown rules the type resends are as this send's renames left them.
+      if (applied.idColumns.length > 0) this.ss.fetchAllSheetProperties();
+      this._flushIdColumnTypes(applied.idColumns);
       this._flushNewTabTraits(applied.newTabTraits, previousIdNameMap);
       return { stop: undefined, notices };
     } catch (error) {
@@ -989,10 +993,16 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.ss.batchUpdateGSheets();
     return notices;
   }
-  // After the ID columns' flushes, so a new Table is placed on the layout the ID columns leave.
+  // After the ID columns' inserts, so a new Table is placed on the layout they leave.
   private _flushNewTables(newTables: MintedNewTable[]): void {
     if (newTables.length === 0) return;
     this.tableConfigOperator.createTables(newTables);
+    this.ss.batchUpdateGSheets();
+  }
+  // After every flush that writes cells: the gate judges a flush by the last reads, and the send's refetch before this one reads none.
+  private _flushIdColumnTypes(idColumns: MintedIdColumn[]): void {
+    if (idColumns.length === 0) return;
+    this.rowIdsOperator.typeIdColumns(idColumns);
     this.ss.batchUpdateGSheets();
   }
   // After every addSheet, so a `before` may name any tab the run created; only on a send, since a refetch can't find a tab a dry run withheld.
