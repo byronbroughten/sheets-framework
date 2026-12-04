@@ -1,6 +1,8 @@
+// The plugin reads TypeScript's library API, which TypeScript 7 doesn't ship, so it loads on TypeScript 6.
+import "@byronbroughten/code-style/typescript6";
+
 import { resolve } from "node:path";
 
-import typescriptModule from "@rollup/plugin-typescript";
 import type {
   ExportNamedDeclaration,
   FunctionDeclaration,
@@ -16,6 +18,8 @@ import type {
 } from "rollup";
 import { parseAst } from "rollup/parseAst";
 
+// Imported only once the TypeScript 6 hook is registered: a static import's `typescript` would resolve before it is.
+const { default: typescriptModule } = await import("@rollup/plugin-typescript");
 // Its one types file reads as CommonJS under nodenext, but Node loads its ESM build, whose default export is the plugin itself.
 const typescript =
   typescriptModule as unknown as typeof typescriptModule.default;

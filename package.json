@@ -88,7 +88,12 @@
     "@vitest/coverage-v8": "^4.1.11",
     "eslint": "^9.35.0",
     "rollup": "^4.54.0",
-    "typescript": "^5.9.2",
+    "typescript": "^7.0.2",
     "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "typescript-eslint": {
+      "typescript": "$typescript"
+    }
   }
 }
