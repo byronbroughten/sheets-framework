@@ -123,8 +123,9 @@ export function claspCredential(
   try {
     ({ tokens } = JSON.parse(readFileSync(claspRc, "utf8")));
   } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
-      `Could not read ${claspRc}: ${error.message}. ` +
+      `Could not read ${claspRc}: ${reason}. ` +
         "Run sheets-framework setup-auth.",
     );
   }

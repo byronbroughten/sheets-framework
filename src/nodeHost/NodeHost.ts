@@ -167,9 +167,10 @@ export class NodeHost {
     try {
       this.beforeFlush(snapshot, this.summary);
     } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
       throw new SnapshotWriteFailure({
         landedFlushes: gate.landedFlushCount,
-        reason: error.message,
+        reason,
       });
     }
   }

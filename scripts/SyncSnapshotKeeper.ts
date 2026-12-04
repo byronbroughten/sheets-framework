@@ -99,7 +99,8 @@ export class SyncSnapshotKeeper {
       if (undo === undefined) return undefined;
       return { text: undo, isLost: false };
     } catch (error) {
-      return this._lostEnd(error.message, unrestorableItems);
+      const reason = error instanceof Error ? error.message : String(error);
+      return this._lostEnd(reason, unrestorableItems);
     }
   }
   // The file written before the last flush still undoes every landed flush, so its undo line still prints.

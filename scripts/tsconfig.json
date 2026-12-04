@@ -17,8 +17,7 @@
     "moduleDetection": "force",
     "skipLibCheck": true,
 
-    "noImplicitAny": true,
-    "strictNullChecks": true,
+    "strict": true, // TypeScript 7's default, set here so that both compilers check alike.
     "noUncheckedIndexedAccess": true,
     "noImplicitReturns": true
   },
