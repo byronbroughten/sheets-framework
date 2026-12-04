@@ -2,23 +2,23 @@
 
 Read the heading the task needs.
 
-Vitest, as plain Node against fakes, so `npm test` is always safe. The test-writing rules are the house style's Tests section; this file is the fakes, the seams and the exemplar columns. Most tests need only `stubSheetsService()`.
+Vitest, as plain Node against fakes, so `npm test` is always safe. The test-writing rules are [the house style's Tests section](./code-style.md#tests); this file is the fakes, the seams and the exemplar columns. Most tests need only `stubSheetsService()`.
 
 ## Running the tests
 
-Tests run on [Vitest](https://vitest.dev): `npm test` (single run), `npm run test:watch`, or `npm run test:coverage`, from the framework's own `vitest.config.ts`. None of it touches the live spreadsheet or Apps Script — it's plain Node against fakes — so it's always safe to run freely, same as `npm run tsc`.
+Tests run on [Vitest](https://vitest.dev), from the framework's own `vitest.config.ts`; `package.json` names the scripts. None of them touches the live spreadsheet or Apps Script.
 
 ## Co-located tests
 
-A test is co-located with what it tests — `Foo.ts` → `Foo.test.ts` in the same folder. What it may import: the house style's Tests section.
+A test is co-located with what it tests — `Foo.ts` → `Foo.test.ts` in the same folder. What it may import: [the house style's Tests section](./code-style.md#tests).
 
 ## Faking spreadsheet I/O with `stubSheetsService`
 
-No test reaches Google, through either host ([`docs/how-it-runs.md`](./how-it-runs.md)). Tests that construct `SpreadsheetRaw` inject a `RawSource` via `stubSheetsService()`, which builds a `GoogleSheetsAPI` on a fixture-backed Advanced Service lookalike — they do not install `globalThis.Sheets`. `src/testSupport/` holds shared fakes, sitting outside the numbered tiers so any tier's tests can import it:
+No test reaches Google, through either host ([`docs/how-it-runs.md`](./how-it-runs.md)). Tests that construct `SpreadsheetRaw` inject a `RawSource` via `stubSheetsService()`, which builds a `GoogleSheetsAPI` on a fixture-backed Advanced Service lookalike — they do not install `globalThis.Sheets`. `src/testSupport/` holds shared fakes, sitting outside the numbered tiers so any tier's tests can import it.
 
 ## `fakeSheetsService.ts`: the fixture-backed Sheets service
 
-`stubSheetsService()` installs that adapter, bound to a fixed spreadsheet ID, so no test stubs a bound spreadsheet to supply one. Fixture `get` / `getByDataFilter` are backed by a real in-memory grid and typed against the actual `GoogleAppsScript.Sheets.Schema` types, so a fixture that drifts from the real response shape is a compile error.
+`stubSheetsService()` installs a `GoogleSheetsAPI` on the fake, bound to a fixed spreadsheet ID, so no test stubs a bound spreadsheet to supply one. Fixture `get` / `getByDataFilter` are backed by a real in-memory grid and typed against the actual `GoogleAppsScript.Sheets.Schema` types, so a fixture that drifts from the real response shape is a compile error.
 
 ## Which requests the fake replays
 
@@ -68,7 +68,8 @@ The fake stays simpler than Google on purpose: it evaluates no formula (a pasted
 `fakeAppsScriptGlobals.ts` — `stubScriptAndSpreadsheetApp()` (a fluent trigger builder covering `AppsScript.trigger`'s usage, and an active spreadsheet whose `getId` feeds `GoogleSheetsAPI.forAppsScript()`; `{ spreadsheetId: null }` stands in for a standalone script).
 
 `valueTypesTableSheet.ts` — the dev `valueTypes` Table built with `fakeTableSheet.build`, for behaviour that reads or writes a whole row rather than one named cell (clearing, the blank test, the wipe, append reuse). Anything working from a sheet's *configured* columns resolves each of them against the live columnId row, so such a test needs a fixture listing every column the config declares, which this one does by default from `installedConfigs()`; `valueTypes` has a text and a checkbox column to write and read back. It names a dev Table, so only the framework's tests use it.
-## Three seams
+
+## The preview, raw-request and Node host seams
 
 SpreadsheetRaw / EndpointRun tests inject a RawSource (`stubSheetsService`). The preview renderer is a pure function — Google requests in, lines out — and is tested directly with no seam. The raw request opening is tested at the existing seam, since the fixture already records mapped batch updates and can show a raw request landing last. Chores are not tested (see [Chores](./architecture/chores.md)), and the chore runner's name lookup stays thin enough not to warrant a test — revisit that judgement if it grows past resolving a name to a module.
 
@@ -111,7 +112,7 @@ An exemplar's value name has to stay put. `sampledBoolean` must not be formatted
 
 ## Testing an endpoint through `EndpointRun`
 
-The rule and its why: the house style's Tests section and [its reasoning](./code-style/tests.md#endpoints-through-endpointrun). The seam is the run's entry point, driven by the fake Sheets service, and the assertion is the grid the run leaves: which cells hold what values. The real-estate app's `businessEndpoints/buildLedger.test.ts` stubs six sheets at once. The framework half of an endpoint's behaviour is tested separately in `06_API/EndpointRun.test.ts`, against synthetic endpoints on the `runItem` fixture.
+The rule and its why: [the house style's Tests section](./code-style.md#tests) and [its reasoning](./code-style/tests.md#endpoints-through-endpointrun). The seam is the run's entry point, driven by the fake Sheets service, and the assertion is the grid the run leaves: which cells hold what values. The real-estate app's `businessEndpoints/buildLedger.test.ts` stubs six sheets at once. The framework half of an endpoint's behaviour is tested separately in `06_API/EndpointRun.test.ts`, against synthetic endpoints on the `runItem` fixture.
 
 ## The fake answers what the adapter asked; Google doesn't
 
