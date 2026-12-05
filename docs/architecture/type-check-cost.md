@@ -10,6 +10,8 @@ The generated config describes ~574 columns across ~28 sheets, and a lot of this
 
 **Take both readings from clean checkouts of the two commits** — `git worktree add <dir> <commit>`, with `node_modules` symlinked in, is the quick way. Instantiation counts are deterministic for a given TypeScript version, so two runs of the same commit that disagree mean the trees differed, not that the number is noisy; a reading taken from a working tree mid-change is not comparable to one taken after the commit. Check times *are* noisy, so compare them only within one measurement run. A wrong "before" number is the easy mistake here, and it silently turns a saving into a cost.
 
+**Take both readings on one TypeScript version.** Every figure below was measured on TypeScript 5.x, 5.9.2 where it says so. The type check now runs on TypeScript 7, whose counts differ: the framework's program measured **258,655 instantiations** there (Dec 2026), so no figure below is a "before" for a TypeScript 7 reading.
+
 ## Baseline and the lazy mapped filter
 
 The baseline measured **~286k instantiations and ~1.2s check time**, and one mapped filter over the flat column map (`{ [K in ColumnFullName]: … }`) ~48k per distinct instantiation (Sept 2026). The filter is cheap, and cheaper *lazily* than precomputed: eagerly grouping every value name up front cost ~390k, while filtering per use pays one filter's cost for each value name actually used.
