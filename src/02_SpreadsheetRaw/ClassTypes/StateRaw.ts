@@ -89,7 +89,9 @@ export interface AppendTableRows {
 }
 
 export type TableGrowthOperation =
-  InsertRangeOperation | UpdateTableRangeOperation | CopyPasteOperation;
+  | InsertRangeOperation
+  | UpdateTableRangeOperation
+  | CopyPasteOperation;
 
 // One Table's column inserts, expanded at gathering; the flusher sends a sheet's inserts right to left.
 export interface InsertTableEndColumns {
@@ -100,7 +102,8 @@ export interface InsertTableEndColumns {
 }
 
 export type TableColumnInsertOperation =
-  InsertRangeOperation | UpdateTableRangeOperation;
+  | InsertRangeOperation
+  | UpdateTableRangeOperation;
 
 // One Table's column inserts and deletes inside it, in queue order; the flusher sends a sheet's Tables right to left.
 export interface ChangeTableColumns {
@@ -112,7 +115,9 @@ export interface ChangeTableColumns {
 }
 
 export type TableColumnChangeOperation =
-  InsertRangeOperation | DeleteRangeOperation | CutPasteOperation;
+  | InsertRangeOperation
+  | DeleteRangeOperation
+  | CutPasteOperation;
 
 export type SheetsStateRaw = Map<SheetId, SheetStateRaw>;
 
@@ -360,7 +365,8 @@ export interface CreatedTableColumn {
 
 // A fixed prefix, or the prefixes a prefix drawn from the Table's name must skip.
 export type CreatedTableIdPrefix =
-  string | Omit<IdPrefixFromTitleProps, "title">;
+  | string
+  | Omit<IdPrefixFromTitleProps, "title">;
 
 export interface CreateTableProps {
   name: string;
@@ -415,7 +421,10 @@ export type RowWriteFillCellProps = {
   action: "fillCell";
   colIndex: ColIndex;
 } & (
-  { value: CellValue } | { formula: string } | { backgroundColor: RgbColor }
+  | { value: CellValue }
+  | { formula: string }
+  | { backgroundColor: RgbColor }
 );
 export type RowWriteProps =
-  { action: "appendRow" | "deleteRow" } | RowWriteFillCellProps;
+  | { action: "appendRow" | "deleteRow" }
+  | RowWriteFillCellProps;

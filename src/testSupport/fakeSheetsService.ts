@@ -37,7 +37,8 @@ type Request = GoogleAppsScript.Sheets.Schema.Request;
 type Table = GoogleAppsScript.Sheets.Schema.Table;
 
 type FakeFetch =
-  { kind: "get" } | { kind: "getByDataFilter"; filterRanges: GridRange[] };
+  | { kind: "get" }
+  | { kind: "getByDataFilter"; filterRanges: GridRange[] };
 type Response = GoogleAppsScript.Sheets.Schema.Response;
 
 export { loneTableId as fakeTableId };

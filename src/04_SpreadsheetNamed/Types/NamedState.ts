@@ -68,7 +68,9 @@ export function isRowName(value: unknown): value is RowSpecifierName {
 }
 
 export type ColumnSpecifierNamed<TN extends TableName> =
-  ColumnName<TN> | ColumnName<TN>[] | "allColumns";
+  | ColumnName<TN>
+  | ColumnName<TN>[]
+  | "allColumns";
 
 export type NamedSheets<TN extends TableName> = {
   [T in TN]: TableNamed<T>;

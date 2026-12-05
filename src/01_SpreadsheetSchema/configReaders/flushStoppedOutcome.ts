@@ -3,7 +3,8 @@ import type { SnapshotWriteFailureProps } from "../../00_Source/RawSource/Snapsh
 
 // A send stopped at a flush the entered-data gate held, Google refused, or whose snapshot file couldn't be written.
 export type FlushStoppedOutcome =
-  StoppedBeforeSendingOutcome | StoppedPartwayOutcome;
+  | StoppedBeforeSendingOutcome
+  | StoppedPartwayOutcome;
 
 export type StoppedBeforeSendingOutcome = {
   kind: "stoppedBeforeSending";

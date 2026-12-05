@@ -28,7 +28,8 @@ interface SheetTables {
 }
 
 export type ReadValue =
-  { kind: "unread" } | { kind: "read"; value: ExtendedValue | undefined };
+  | { kind: "unread" }
+  | { kind: "read"; value: ExtendedValue | undefined };
 
 export type ReadCell = { kind: "outsideTables" } | ReadValue;
 

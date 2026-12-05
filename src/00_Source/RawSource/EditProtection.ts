@@ -26,7 +26,8 @@ export interface WholeSheetEditLockDeclaration extends EditLockDeclaration {
 }
 
 export type EditProtection =
-  ModelableEditProtection | UnmodelableEditProtection;
+  | ModelableEditProtection
+  | UnmodelableEditProtection;
 
 export interface ModelableEditProtection {
   kind: "warning" | "lock";

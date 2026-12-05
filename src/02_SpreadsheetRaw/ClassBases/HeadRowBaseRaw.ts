@@ -24,7 +24,8 @@ export class HeadRowBaseRaw<
   }
   get workingValueArr(): (HeadRowValue<HR> | "")[] {
     return [...this.rowState.values()].map((cellState) => cellState.value) as (
-      HeadRowValue<HR> | ""
+      | HeadRowValue<HR>
+      | ""
     )[];
   }
 }

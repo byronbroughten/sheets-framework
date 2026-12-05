@@ -39,7 +39,8 @@ export interface ConditionalFormatDeclaration {
 }
 
 export type ConditionalFormatRule =
-  ModelableConditionalFormatRule | UnmodelableConditionalFormatRule;
+  | ModelableConditionalFormatRule
+  | UnmodelableConditionalFormatRule;
 
 export interface ModelableConditionalFormatRule extends ConditionalFormatDeclaration {
   kind: "boolean";

@@ -118,7 +118,8 @@ export class EndpointRun<
     }
   }
   private _selectorColumn():
-    CheckboxColumnOperator<TN, CheckboxColumnName<TN>> | undefined {
+    | CheckboxColumnOperator<TN, CheckboxColumnName<TN>>
+    | undefined {
     const { selector } = this.endpoint;
     if (!selector) return undefined;
     return new CheckboxColumnOperator({

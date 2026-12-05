@@ -78,7 +78,8 @@ export interface RangeCut {
 }
 
 export type HeldRow =
-  { rowId: string } | { sheetRow: number; nameValue: string | undefined };
+  | { rowId: string }
+  | { sheetRow: number; nameValue: string | undefined };
 
 export interface HeldCell {
   sheetGid: number;

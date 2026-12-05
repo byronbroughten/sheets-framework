@@ -47,4 +47,6 @@ interface CellTarget {
 }
 
 export type FetchTargetIdentified =
-  FullRowTarget | FullColumnTarget | CellTarget;
+  | FullRowTarget
+  | FullColumnTarget
+  | CellTarget;

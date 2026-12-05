@@ -6,7 +6,9 @@ import { headerRowPlace } from "../../02_SpreadsheetRaw/SpreadsheetRaw/Spreadshe
 import { SpreadsheetBaseIdentified } from "../ClassBases/SpreadsheetBaseIdentified.ts";
 
 type Misplacement = { table: TableSchema } & (
-  { kind: "missing" } | { kind: "outside-zone" } | { kind: "band-shifted" }
+  | { kind: "missing" }
+  | { kind: "outside-zone" }
+  | { kind: "band-shifted" }
 );
 
 export class SpreadsheetTableValidatorIdentified extends SpreadsheetBaseIdentified {

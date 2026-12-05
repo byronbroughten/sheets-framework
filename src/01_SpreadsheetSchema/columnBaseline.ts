@@ -7,4 +7,5 @@ export interface ColumnTypeBaseline {
   rule: ColumnValidationRule | null;
 }
 export type ActionRowCellBaseline =
-  { kind: "checkbox" } | { kind: "groupHeading2"; text: string };
+  | { kind: "checkbox" }
+  | { kind: "groupHeading2"; text: string };

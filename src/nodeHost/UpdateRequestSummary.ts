@@ -104,7 +104,8 @@ const requestBody: {
   },
   setDataValidation(
     setDataValidation:
-      GoogleAppsScript.Sheets.Schema.SetDataValidationRequest | undefined,
+      | GoogleAppsScript.Sheets.Schema.SetDataValidationRequest
+      | undefined,
   ): string {
     const range = setDataValidation?.range;
     return columns(
@@ -284,7 +285,8 @@ const requestBody: {
   },
   deleteProtectedRange(
     remove:
-      GoogleAppsScript.Sheets.Schema.DeleteProtectedRangeRequest | undefined,
+      | GoogleAppsScript.Sheets.Schema.DeleteProtectedRangeRequest
+      | undefined,
   ): string {
     return columns(
       "(no sheet)",
@@ -357,7 +359,8 @@ const requestBody: {
   },
   updateSheetProperties(
     update:
-      GoogleAppsScript.Sheets.Schema.UpdateSheetPropertiesRequest | undefined,
+      | GoogleAppsScript.Sheets.Schema.UpdateSheetPropertiesRequest
+      | undefined,
   ): string {
     const properties = update?.properties;
     return columns(
@@ -385,7 +388,8 @@ function rawBody(request: GoogleUpdateRequest, verb: RequestVerb): string {
 
 function dimensionUpdateVerb(
   update:
-    GoogleAppsScript.Sheets.Schema.UpdateDimensionPropertiesRequest | undefined,
+    | GoogleAppsScript.Sheets.Schema.UpdateDimensionPropertiesRequest
+    | undefined,
 ): DimensionVerb {
   if (update?.fields !== "hiddenByUser") return "update";
   return update.properties?.hiddenByUser === true ? "hide" : "unhide";
@@ -474,7 +478,8 @@ const label = {
   },
   tableColumns(
     columnProperties:
-      GoogleAppsScript.Sheets.Schema.TableColumnProperties[] | undefined,
+      | GoogleAppsScript.Sheets.Schema.TableColumnProperties[]
+      | undefined,
   ): string {
     return [...(columnProperties ?? [])]
       .sort((a, b) => (a.columnIndex ?? 0) - (b.columnIndex ?? 0))

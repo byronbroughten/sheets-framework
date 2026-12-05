@@ -47,7 +47,9 @@ export interface SyncRunCommon {
 }
 
 export type SyncDryRunOutcome =
-  { kind: "stopped" } | { kind: "refused" } | { kind: "ready" };
+  | { kind: "stopped" }
+  | { kind: "refused" }
+  | { kind: "ready" };
 
 export type SyncSendOutcome =
   | { kind: "stopped" }
@@ -92,7 +94,9 @@ export interface SyncSendLine {
 }
 
 export type SyncLandedItem =
-  ({ kind: "send" } & SyncSendLine) | SyncCreatedColumn | SyncCreatedTable;
+  | ({ kind: "send" } & SyncSendLine)
+  | SyncCreatedColumn
+  | SyncCreatedTable;
 
 // A `newTabs` or `newTables` Table as the refetch found it, by the codebase name its name gives.
 export interface SyncCreatedTable {
@@ -299,7 +303,9 @@ export const duplicateRowIdWords = {
 } as const;
 
 export type SyncNewTableStop =
-  SyncTableNameTakenStop | SyncTabTitleTakenStop | SyncTabTitleRepeatedStop;
+  | SyncTableNameTakenStop
+  | SyncTabTitleTakenStop
+  | SyncTabTitleRepeatedStop;
 
 // Two or more `newTabs` entries giving one codebase name: `paths` are theirs, as `newTabs[0]`.
 export interface SyncTabTitleRepeatedStop {
