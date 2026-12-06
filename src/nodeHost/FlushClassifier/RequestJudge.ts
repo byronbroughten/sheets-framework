@@ -5,10 +5,10 @@ import { clearedWrites } from "./clearedWrites.ts";
 import type {
   BoundedRange,
   CellAfter,
-  CellChange,
   CellWrite,
   GoogleGridRange,
   GridCell,
+  HeldCellChange,
   HeldItem,
   RequestVerb,
 } from "./flushClassifierTypes.ts";
@@ -300,7 +300,7 @@ const dropdowns = {
 
 const emptyLabel = "(empty)";
 
-function cellChange(before: string, after: CellAfter): CellChange {
+function cellChange(before: string, after: CellAfter): HeldCellChange {
   switch (after.kind) {
     case "deleted":
       return { kind: "delete", before };

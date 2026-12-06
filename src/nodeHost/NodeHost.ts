@@ -160,20 +160,6 @@ export class NodeHost {
       return withoutLeadingReplies(send(flushRequests), fill.length);
     });
   }
-  // No flush goes out without its undo saved, so a failed save stops the send here.
-  private _saveSnapshot(gate: EnteredDataGate): void {
-    if (this.beforeFlush === undefined) return;
-    const snapshot = Val.assert(this.sendSnapshot(), "the send's snapshot");
-    try {
-      this.beforeFlush(snapshot, this.summary);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new SnapshotWriteFailure({
-        landedFlushes: gate.landedFlushCount,
-        reason,
-      });
-    }
-  }
   // Prepended, so its row positions are the ones read before the flush's own inserts shift them.
   private _firstFlushFill(requests: GoogleRequest[]): GoogleRequest[] {
     if (!this.fillsBlankRowIds || this.flushCount > 0) return [];
@@ -190,6 +176,27 @@ export class NodeHost {
     refuseWrittenDuplicates(duplicates, requests);
     return fill;
   }
+  // No flush goes out without its undo saved, so a failed save stops the send here.
+  private _saveSnapshot(gate: EnteredDataGate): void {
+    if (this.beforeFlush === undefined) return;
+    const snapshot = Val.assert(this.sendSnapshot(), "the send's snapshot");
+    try {
+      this.beforeFlush(snapshot, this.summary);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new SnapshotWriteFailure({
+        landedFlushes: gate.landedFlushCount,
+        reason,
+      });
+    }
+  }
+}
+
+function gateFor(
+  props: EnteredDataGateProps | undefined,
+): EnteredDataGate | undefined {
+  if (props === undefined) return undefined;
+  return EnteredDataGate.init(props);
 }
 
 function withoutLeadingReplies(
@@ -198,11 +205,4 @@ function withoutLeadingReplies(
 ): GoogleBatchUpdateResponse {
   if (count === 0 || response.replies === undefined) return response;
   return { ...response, replies: response.replies.slice(count) };
-}
-
-function gateFor(
-  props: EnteredDataGateProps | undefined,
-): EnteredDataGate | undefined {
-  if (props === undefined) return undefined;
-  return EnteredDataGate.init(props);
 }

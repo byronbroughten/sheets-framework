@@ -26,7 +26,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
     const raw = SpreadsheetRaw.init();
     raw.sheet(111).table(tableId111).queueSort({
-      colIdxToSortBy: 0,
+      colIndexToSortBy: 0,
       sortOrder: "ASCENDING",
     });
     raw.discardQueuedChanges();
@@ -912,14 +912,14 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
         raw.table("top").row(0).delete();
         const lower = raw.table("lower");
         lower.row(0).cell(1).updateValue("w");
-        lower.queueSort({ colIdxToSortBy: 1, sortOrder: "DESCENDING" });
+        lower.queueSort({ colIndexToSortBy: 1, sortOrder: "DESCENDING" });
         lower.column(0).addConditionalFormatRule({
           condition: { type: "NUMBER_EQ", value: true },
           format: { backgroundColor: lightGreen },
         });
         raw
           .table("aside")
-          .queueSort({ colIdxToSortBy: 1, sortOrder: "DESCENDING" });
+          .queueSort({ colIndexToSortBy: 1, sortOrder: "DESCENDING" });
         raw.batchUpdateGSheets();
 
         expect(tableRows(grid)).toEqual({
@@ -972,7 +972,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
         const lower = raw.table("lower");
         lower.row(0).delete();
         lower.row(1).cell(1).updateValue("z");
-        lower.queueSort({ colIdxToSortBy: 1, sortOrder: "ASCENDING" });
+        lower.queueSort({ colIndexToSortBy: 1, sortOrder: "ASCENDING" });
         raw.batchUpdateGSheets();
 
         expect(tableRows(grid)).toMatchObject({
@@ -1236,7 +1236,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
     raw
       .table(tableId111)
-      .queueSort({ colIdxToSortBy: 0, sortOrder: "ASCENDING" });
+      .queueSort({ colIndexToSortBy: 0, sortOrder: "ASCENDING" });
 
     expect(() => raw.batchUpdateGSheets()).toThrow(staleRowIndexes);
   });

@@ -48,17 +48,13 @@ export class RunReads {
     }, new Map<number, GridSize>());
   }
   get tableNames(): [string, string][] {
-    return [...this.sheetTables.values()]
-      .flatMap(({ tables }) => tables)
-      .flatMap(({ tableId, name }): [string, string][] => {
-        if (!tableId || !name) return [];
-        return [[tableId, name]];
-      });
+    return this._allTables.flatMap(({ tableId, name }): [string, string][] => {
+      if (!tableId || !name) return [];
+      return [[tableId, name]];
+    });
   }
   table(tableId: string): GoogleTable | undefined {
-    return [...this.sheetTables.values()]
-      .flatMap(({ tables }) => tables)
-      .find((table) => table.tableId === tableId);
+    return this._allTables.find((table) => table.tableId === tableId);
   }
   cellAt(cell: GridCell): ReadCell {
     const sheet = this.sheetTables.get(cell.sheetGid);
@@ -78,8 +74,9 @@ export class RunReads {
     );
   }
   isInHeadRows(cell: GridCell): boolean {
-    const tables = this.sheetTables.get(cell.sheetGid)?.tables ?? [];
-    return tables.some((table) => Grid.isInRange(headRowsRange(table), cell));
+    return this._tablesOn(cell.sheetGid).some((table) =>
+      Grid.isInRange(headRowsRange(table), cell),
+    );
   }
   valueAt(cell: GridCell): ReadValue {
     const data = this._cellData(cell);
@@ -87,10 +84,7 @@ export class RunReads {
     return { kind: "read", value: readValue(data) };
   }
   heldCell(cell: GridCell): HeldCell {
-    const table = bodyTableAt(
-      this.sheetTables.get(cell.sheetGid)?.tables ?? [],
-      cell,
-    );
+    const table = bodyTableAt(this._tablesOn(cell.sheetGid), cell);
     if (table === undefined) {
       return {
         sheetGid: cell.sheetGid,
@@ -135,6 +129,12 @@ export class RunReads {
       columnIdRowIndex,
       idColIndex: this._colIndexNamed(table, tableLayout.idHeader),
     };
+  }
+  private get _allTables(): GoogleTable[] {
+    return [...this.sheetTables.values()].flatMap(({ tables }) => tables);
+  }
+  private _tablesOn(sheetGid: number): GoogleTable[] {
+    return this.sheetTables.get(sheetGid)?.tables ?? [];
   }
   private _isReadBlank(cell: GridCell): boolean {
     const read = this.valueAt(cell);

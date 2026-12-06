@@ -99,7 +99,7 @@ export interface HeldColumn extends LocatedColumn {
   idColIndex: number | undefined;
 }
 
-export type CellChange =
+export type HeldCellChange =
   | { kind: "overwrite"; before: string; after: string }
   | { kind: "delete"; before: string };
 
@@ -109,7 +109,7 @@ export type HeldItem =
       requestIndex: number;
       verb: RequestVerb;
       cell: HeldCell;
-      change: CellChange;
+      change: HeldCellChange;
     }
   | {
       kind: "unreadCell";

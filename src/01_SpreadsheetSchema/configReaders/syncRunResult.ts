@@ -46,14 +46,12 @@ export interface SyncRunCommon {
   configs: SyncConfigs;
 }
 
-export type SyncDryRunOutcome =
-  | { kind: "stopped" }
-  | { kind: "refused" }
-  | { kind: "ready" };
+export type SyncUnsentOutcome = { kind: "stopped" } | { kind: "refused" };
+
+export type SyncDryRunOutcome = SyncUnsentOutcome | { kind: "ready" };
 
 export type SyncSendOutcome =
-  | { kind: "stopped" }
-  | { kind: "refused" }
+  | SyncUnsentOutcome
   | SyncSentOutcome
   | FlushStoppedOutcome;
 

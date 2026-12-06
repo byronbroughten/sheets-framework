@@ -52,7 +52,7 @@ describe("TableRaw.queueSort", () => {
     raw.fetchAllSheetProperties();
     raw
       .table("ranked")
-      .queueSort({ colIdxToSortBy: 1, sortOrder: "ASCENDING" });
+      .queueSort({ colIndexToSortBy: 1, sortOrder: "ASCENDING" });
     return raw;
   }
 
@@ -114,7 +114,7 @@ describe("TableRaw.queueSort", () => {
     raw.batchUpdateGSheets();
     raw
       .table("ranked")
-      .queueSort({ colIdxToSortBy: 1, sortOrder: "ASCENDING" });
+      .queueSort({ colIndexToSortBy: 1, sortOrder: "ASCENDING" });
 
     expect(() => raw.batchUpdateGSheets()).toThrow(
       /Row indexes are stale for Table "Ranked"/,

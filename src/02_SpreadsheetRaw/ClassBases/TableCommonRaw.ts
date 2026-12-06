@@ -272,7 +272,7 @@ export abstract class TableCommonRaw extends TableBaseRaw {
     switch (props.action) {
       case "sort":
         writes.sort = {
-          colIdxToSortBy: props.colIdxToSortBy,
+          colIndexToSortBy: props.colIndexToSortBy,
           sortOrder: props.sortOrder,
         };
         break;

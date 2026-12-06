@@ -239,7 +239,7 @@ type RowIndex = number;
 type ColIndex = number;
 
 export interface SortParameters {
-  colIdxToSortBy: number;
+  colIndexToSortBy: number;
   sortOrder: "ASCENDING" | "DESCENDING";
 }
 

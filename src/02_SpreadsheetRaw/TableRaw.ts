@@ -467,10 +467,10 @@ export class TableRaw extends TableCommonRaw {
       );
     }
   }
-  queueSort({ colIdxToSortBy, sortOrder }: SortParameters): void {
+  queueSort({ colIndexToSortBy, sortOrder }: SortParameters): void {
     this.queueTableWrite({
       action: "sort",
-      colIdxToSortBy,
+      colIndexToSortBy,
       sortOrder,
     });
   }
@@ -619,12 +619,12 @@ export class TableRaw extends TableCommonRaw {
   gatherSortTableOperation(): void {
     const { sort } = this.writes;
     if (sort === undefined) return;
-    const { colIdxToSortBy, sortOrder } = sort;
+    const { colIndexToSortBy, sortOrder } = sort;
     const body = this._bodyGridRangeAtGathering(this.dataRowCountAfterFlush);
     this.writeOperations.sortTable.push({
       kind: "sortTable",
       range: body,
-      colIdxToSortBy: SheetIndex.col(body.startColumnIndex + colIdxToSortBy),
+      colIdxToSortBy: SheetIndex.col(body.startColumnIndex + colIndexToSortBy),
       sortOrder,
     });
   }

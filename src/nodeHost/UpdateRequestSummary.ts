@@ -319,7 +319,7 @@ const requestBody: {
     const table = add?.table;
     const columnProperties = table?.columnProperties;
     return columns(
-      label.range(table?.range, gidLabel(table?.range?.sheetId)),
+      label.table(table),
       `add ${columnProperties?.length ?? 0} cols`,
       `${table?.name ?? ""} (${label.tableColumns(columnProperties)})`,
       "",
@@ -328,15 +328,16 @@ const requestBody: {
   deleteTable(
     remove: GoogleAppsScript.Sheets.Schema.DeleteTableRequest | undefined,
   ): string {
-    return columns(remove?.tableId ?? "(no table)", "delete Table", "", "");
+    return columns(label.tableId(remove?.tableId), "delete Table", "", "");
   },
   updateTable(
     update: GoogleAppsScript.Sheets.Schema.UpdateTableRequest | undefined,
   ): string {
     const table = update?.table;
+    const tableId = label.tableId(table?.tableId);
     if (update?.fields === "name") {
       return columns(
-        table?.tableId ?? "(no table)",
+        tableId,
         "name",
         table?.name ?? "",
         label.fields(update.fields),
@@ -344,14 +345,14 @@ const requestBody: {
     }
     if (update?.fields === "range") {
       return columns(
-        table?.tableId ?? "(no table)",
+        tableId,
         "range",
         label.range(table?.range),
         label.fields(update.fields),
       );
     }
     return columns(
-      table?.tableId ?? "(no table)",
+      tableId,
       `${table?.columnProperties?.length ?? 0} cols`,
       label.tableColumns(table?.columnProperties),
       label.fields(update?.fields),
@@ -468,6 +469,13 @@ const label = {
     const endColumn =
       endColumnIndex === undefined ? "" : colLetters(endColumnIndex - 1);
     return `${sheetLabel}!${startCell}:${endColumn}${endRowIndex ?? ""}`;
+  },
+  // An added Table's tab isn't fetched yet, so it prints by GID rather than config name.
+  table(table: GoogleAppsScript.Sheets.Schema.Table | undefined): string {
+    return label.range(table?.range, gidLabel(table?.range?.sheetId));
+  },
+  tableId(tableId: string | undefined): string {
+    return tableId ?? "(no table)";
   },
   coordinate(
     coordinate: GoogleAppsScript.Sheets.Schema.GridCoordinate | undefined,
