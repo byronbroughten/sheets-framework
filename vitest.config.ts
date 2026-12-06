@@ -40,8 +40,7 @@ export const frameworkProjects: TestProjectInlineConfiguration[] = [
   },
 ];
 
-// A workspace root running these tests in a Check slot sets the slot's test workers; with none, at most 2, never the
-// machine's core count.
+// A Check slot's test workers come from the workspace root's env; with none, 2, never the core count.
 function testWorkersOf(env: NodeJS.ProcessEnv): number {
   const count = Number(env.CHECK_SLOT_TEST_WORKERS);
   return Number.isInteger(count) && count > 0 ? count : 2;

@@ -35,8 +35,7 @@ export class ApiColumnIdentities {
     this.ss = ss;
     this.tableConfigOperator = tableConfigOperator;
   }
-  // Derived fresh each call, not cached — a stored field goes stale across
-  // this coordinator's per-access getter rebuilds.
+  // Derived fresh each call, not cached: a stored field goes stale across the coordinator's getter rebuilds.
   get tableIdsApiAccesses(): Set<string> {
     return new Set(this.tableConfigOperator.tableIdsApiAccesses());
   }
