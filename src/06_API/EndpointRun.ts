@@ -178,19 +178,20 @@ export class EndpointRun<
     const { runState, message, rows }: RunReport & { rows?: RowReports } =
       report ?? {};
     this._applyRunState(runState ?? "success", { message });
-    rows?.forEach((rowReport, rowIndex) => {
+    for (const [rowIndex, rowReport] of rows?.entries() ?? []) {
       this._applyRowReport(rowIndex, rowReport);
-    });
+    }
   }
   private _applyRunState(
     stateName: RunStateName,
     props: RunStateProps = {},
   ): void {
-    this._feedbackChanges(stateName, props).forEach(
-      ({ columnName, change }) => {
-        this._fillFeedbackColumn(columnName, change);
-      },
-    );
+    for (const { columnName, change } of this._feedbackChanges(
+      stateName,
+      props,
+    )) {
+      this._fillFeedbackColumn(columnName, change);
+    }
   }
   private _fillFeedbackColumn(
     columnName: FeedbackColumnName<TN> | undefined,
@@ -229,11 +230,12 @@ export class EndpointRun<
   // Per-cell and queued after the run-level fill, so it lands on top of it.
   private _applyRowReport(rowIndex: number, report: RunReport): void {
     this._validateIsDataRow(rowIndex);
-    this._feedbackChanges(report.runState ?? "success", {
+    const changes = this._feedbackChanges(report.runState ?? "success", {
       message: report.message,
-    }).forEach(({ columnName, change }) => {
-      this._updateFeedbackCell(columnName, rowIndex, change);
     });
+    for (const { columnName, change } of changes) {
+      this._updateFeedbackCell(columnName, rowIndex, change);
+    }
   }
   // A key outside the data rows is a reporting bug, and would write somewhere surprising.
   private _validateIsDataRow(rowIndex: number): void {

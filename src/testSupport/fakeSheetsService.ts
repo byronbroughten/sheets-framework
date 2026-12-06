@@ -238,11 +238,11 @@ export function stubSheetsService(
     fields?: string,
   ): GoogleAppsScript.Sheets.Schema.Spreadsheet {
     const isFilteredFetch = fetch.kind === "getByDataFilter";
-    function googleTables(s: FakeSheetState): Table[] | undefined {
+    function googleTables(sheet: FakeSheetState): Table[] | undefined {
       if (fetch.kind === "get" || options.isEveryTableInFilteredFetch) {
-        return fakeTables.googleTables(s);
+        return fakeTables.googleTables(sheet);
       }
-      return fakeTables.googleTablesOverlapping(s, fetch.filterRanges);
+      return fakeTables.googleTablesOverlapping(sheet, fetch.filterRanges);
     }
     // The fake returns every sheet's cell data whatever the range and gates tab properties by field-mask substring; narrower reads are modelled only when a test depends on one.
     // Like Google: getByDataFilter drops rules, and an empty list is omitted.
@@ -264,37 +264,37 @@ export function stubSheetsService(
     return {
       ...(includeTimeZone ? { properties: { timeZone } } : {}),
       sheets: spreadsheet.sheets.map(
-        (s): GoogleAppsScript.Sheets.Schema.Sheet => ({
+        (sheet): GoogleAppsScript.Sheets.Schema.Sheet => ({
           properties: {
-            sheetId: s.sheetId,
-            title: s.title,
+            sheetId: sheet.sheetId,
+            title: sheet.title,
             // Like Google: a false hidden and a zero frozen count are omitted.
-            ...(includeTabProperties && s.hidden ? { hidden: true } : {}),
-            ...(includeTabProperties && s.tabColorStyle !== undefined
-              ? { tabColorStyle: s.tabColorStyle }
+            ...(includeTabProperties && sheet.hidden ? { hidden: true } : {}),
+            ...(includeTabProperties && sheet.tabColorStyle !== undefined
+              ? { tabColorStyle: sheet.tabColorStyle }
               : {}),
             ...(includeGridSize
               ? {
                   gridProperties: {
-                    rowCount: s.rowCount,
-                    columnCount: s.columnCount,
-                    ...(s.frozenRowCount
-                      ? { frozenRowCount: s.frozenRowCount }
+                    rowCount: sheet.rowCount,
+                    columnCount: sheet.columnCount,
+                    ...(sheet.frozenRowCount
+                      ? { frozenRowCount: sheet.frozenRowCount }
                       : {}),
-                    ...(s.frozenColumnCount
-                      ? { frozenColumnCount: s.frozenColumnCount }
+                    ...(sheet.frozenColumnCount
+                      ? { frozenColumnCount: sheet.frozenColumnCount }
                       : {}),
                   },
                 }
               : {}),
           },
-          data: gridPayload.sheetData(s),
-          tables: googleTables(s),
-          ...(includeConditionalFormats && s.conditionalFormats?.length
-            ? { conditionalFormats: s.conditionalFormats }
+          data: gridPayload.sheetData(sheet),
+          tables: googleTables(sheet),
+          ...(includeConditionalFormats && sheet.conditionalFormats?.length
+            ? { conditionalFormats: sheet.conditionalFormats }
             : {}),
-          ...(includeProtectedRanges && s.protectedRanges?.length
-            ? { protectedRanges: s.protectedRanges }
+          ...(includeProtectedRanges && sheet.protectedRanges?.length
+            ? { protectedRanges: sheet.protectedRanges }
             : {}),
         }),
       ),

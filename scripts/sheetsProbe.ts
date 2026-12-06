@@ -151,12 +151,12 @@ function parsedFilter(filter: string): unknown {
 function valueAt(root: unknown, path: string | undefined): unknown {
   if (!path) return root;
   let value = root;
-  path.split(".").forEach((segment) => {
+  for (const segment of path.split(".")) {
     value = childAt(value, segment);
     if (value === undefined) {
       throw new Error(`Nothing at "${segment}" in path "${path}".`);
     }
-  });
+  }
   return value;
 }
 
@@ -192,11 +192,11 @@ function shapeLines(value: unknown): string[] {
 
 function arrayLines(array: unknown[]): string[] {
   const lines = [shapeOf(array)];
-  array.slice(0, printLimits.listed).forEach((each, index) => {
+  for (const [index, each] of array.slice(0, printLimits.listed).entries()) {
     const label = labelOf(each);
     const counts = countsOf(each);
     if (label || counts) lines.push(`    ${index}: ${label}${counts}`);
-  });
+  }
   if (array.length > printLimits.listed) {
     lines.push(`    … ${array.length - printLimits.listed} more`);
   }
