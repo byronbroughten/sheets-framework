@@ -289,7 +289,7 @@ const requestBody: {
       | undefined,
   ): string {
     return columns(
-      "(no sheet)",
+      label.gid(undefined),
       `id ${remove?.protectedRangeId ?? ""}`,
       "",
       "",
@@ -302,7 +302,7 @@ const requestBody: {
     const properties = add?.properties;
     const grid = properties?.gridProperties;
     return columns(
-      gidLabel(properties?.sheetId),
+      label.gid(properties?.sheetId),
       "add tab",
       `${properties?.title ?? ""} (${grid?.rowCount ?? 0} rows × ${grid?.columnCount ?? 0} cols)`,
       "",
@@ -472,7 +472,7 @@ const label = {
   },
   // An added Table's tab isn't fetched yet, so it prints by GID rather than config name.
   table(table: GoogleAppsScript.Sheets.Schema.Table | undefined): string {
-    return label.range(table?.range, gidLabel(table?.range?.sheetId));
+    return label.range(table?.range, label.gid(table?.range?.sheetId));
   },
   tableId(tableId: string | undefined): string {
     return tableId ?? "(no table)";
@@ -509,8 +509,11 @@ const label = {
     return fields ? `[${fields}]` : "";
   },
   sheet(sheetGid: number | undefined): string {
-    if (sheetGid === undefined) return "(no sheet)";
-    return loneTableConfigOnGid(sheetGid)?.tableKey ?? `gid ${sheetGid}`;
+    if (sheetGid === undefined) return label.gid(sheetGid);
+    return loneTableConfigOnGid(sheetGid)?.tableKey ?? label.gid(sheetGid);
+  },
+  gid(sheetGid: number | undefined): string {
+    return sheetGid === undefined ? "(no sheet)" : `gid ${sheetGid}`;
   },
   dimensionSpan(
     dimension: string,
@@ -539,10 +542,6 @@ const label = {
     return flags.join(", ");
   },
 };
-
-function gidLabel(sheetGid: number | undefined): string {
-  return sheetGid === undefined ? "(no sheet)" : `gid ${sheetGid}`;
-}
 
 function cellCount(rows: RowData[] | undefined): number {
   return (rows ?? []).reduce(
