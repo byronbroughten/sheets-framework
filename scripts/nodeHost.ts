@@ -54,7 +54,7 @@ const fetchSyncPath = fileURLToPath(new URL("./fetchSync.ts", import.meta.url));
 const fetchSyncFlags = ["--use-env-proxy", "--disable-warning=UNDICI-EHPA"];
 
 export class SheetsTransport {
-  accessToken: string | null = null;
+  accessToken: string | undefined = undefined;
   static init(): SheetsTransport {
     return new SheetsTransport();
   }
@@ -75,7 +75,7 @@ export class SheetsTransport {
     }
     return JSON.parse(body);
   }
-  _ensureAccessToken(): string {
+  private _ensureAccessToken(): string {
     if (this.accessToken) return this.accessToken;
     const credential = claspCredential();
     const { status, body } = fetchSync({
@@ -89,7 +89,7 @@ export class SheetsTransport {
         grant_type: "refresh_token",
       }).toString(),
     });
-    const accessToken = status === 200 ? accessTokenOf(body) : null;
+    const accessToken = status === 200 ? accessTokenOf(body) : undefined;
     if (!accessToken) {
       throw new Error(
         `Could not refresh the token of the ${credential.label} (HTTP ${status}). ` +
@@ -102,12 +102,12 @@ export class SheetsTransport {
 }
 
 // A failing token endpoint need not answer in JSON, so a parse error is one too.
-function accessTokenOf(body: string): string | null {
+function accessTokenOf(body: string): string | undefined {
   try {
     const { access_token: accessToken } = JSON.parse(body);
-    return Val.is.string(accessToken) ? accessToken : null;
+    return Val.is.string(accessToken) ? accessToken : undefined;
   } catch {
-    return null;
+    return undefined;
   }
 }
 

@@ -66,7 +66,7 @@ class SheetsProbe {
     console.log(`\n${this.path ? `at ${this.path}` : "response"}:`);
     console.log(printed(value, this.outputShown));
   }
-  _fetch(): unknown {
+  private _fetch(): unknown {
     const request = this._request();
     console.log(`probe: ${request.method} ${request.url}`);
     assertIsRead(request);
@@ -80,7 +80,7 @@ class SheetsProbe {
     return response;
   }
   // The only two requests this can build are reads; there is no way to name another verb.
-  _request(): SheetsHttpRequest {
+  private _request(): SheetsHttpRequest {
     const base = `${sheetsApiBase}/${this.sheetsConfig.spreadsheetId}`;
     const query = this.fields
       ? `?fields=${encodeURIComponent(this.fields)}`
@@ -94,7 +94,7 @@ class SheetsProbe {
       body: JSON.stringify(parsedFilter(this.filter)),
     };
   }
-  _lastResponse(): unknown {
+  private _lastResponse(): unknown {
     try {
       return JSON.parse(readFileSync(this.output, "utf8"));
     } catch {
