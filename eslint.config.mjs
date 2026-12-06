@@ -95,4 +95,33 @@ export default defineConfig(
     "src/TypeDeclarations/**",
   ]),
   ...layerImportBlocks,
+  // The typescript-eslint twin, so the tier blocks' no-restricted-imports can't replace it.
+  {
+    files: ["src/**/*.ts", "scripts/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/configRegister.ts", "**/configRegister"],
+              importNames: ["resetInstalledConfigs"],
+              message:
+                "resetInstalledConfigs is for test setup files only; a program installs one set of configs, once.",
+            },
+            {
+              group: [
+                "**/feedbackColumnRegister.ts",
+                "**/feedbackColumnRegister",
+              ],
+              importNames: ["resetInstalledFeedbackColumnIds"],
+              message:
+                "resetInstalledFeedbackColumnIds is for test setup files only; a program installs one set of endpoints, once.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

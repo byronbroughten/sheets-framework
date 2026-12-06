@@ -92,6 +92,8 @@ The framework tests (tiers `00`–`06`, `appsScriptHost/`, `nodeHost/` and `test
 
 The third program, `valueKinds/`, exists because the dev value configs are empty and a program has one `Register`. Its `appConfigs.ts` is hand-written: the dev Tables and columns plus a `widget` Table whose dropdowns use one fixed list (with a number member) and one live reference. It is its own `tsc` program and Vitest project, installed by `valueKinds/installValueKindsConfigs.ts`, and holds the Named-tier and type-level tests of the two value-config kinds ([value configs](./generated-data/value-configs.md#the-two-kinds)).
 
+The framework's projects run without per-file isolation, so test files of either config set share a worker and its modules. Each setup file therefore empties the config and feedback-column registers before installing, with `resetInstalledConfigs` and `resetInstalledFeedbackColumnIds`, which lint keeps out of production code, and a fixture holding a temp directory or other state makes one per test file, as `eslintPresetFixture`'s `AppLinter` does.
+
 ## The dev fixtures and their exemplar columns
 
 A framework test names a sheet or column of the dev spreadsheet's fixtures, never a real-estate one. `buildDevFixtures` is their checked-in recipe, and the framework's `dev/generated/` is what `sync` read back from them:

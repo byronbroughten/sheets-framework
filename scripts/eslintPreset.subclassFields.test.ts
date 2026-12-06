@@ -1,9 +1,11 @@
 import { afterAll, describe, expect, it } from "vitest";
 
-import { appRuleMessages, removeAppDir } from "./eslintPresetFixture.ts";
+import { AppLinter } from "./eslintPresetFixture.ts";
+
+const appLinter = new AppLinter();
 
 async function restrictedSyntax(code: string): Promise<string[]> {
-  return appRuleMessages({
+  return appLinter.ruleMessages({
     ruleId: "no-restricted-syntax",
     filePath: "src/app.ts",
     code,
@@ -15,7 +17,7 @@ function subclassWith(field: string): string {
 }
 
 describe("appEslintPreset's subclass fields", () => {
-  afterAll(removeAppDir);
+  afterAll(() => appLinter.removeAppDir());
 
   it("reports a subclass field with neither an initializer nor declare", async () => {
     expect(await restrictedSyntax(subclassWith("count: number;"))).toEqual([

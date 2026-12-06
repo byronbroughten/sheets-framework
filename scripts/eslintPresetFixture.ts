@@ -8,38 +8,38 @@ import { defineConfig } from "eslint/config";
 
 import { appEslintPreset } from "./eslintPreset.ts";
 
-const appDir = mkdtempSync(join(tmpdir(), "eslint-preset-"));
-const eslint = new ESLint({
-  cwd: appDir,
-  overrideConfigFile: true,
-  overrideConfig: defineConfig(
-    // Its JS literals infer rule levels as string, which Linter's types reject.
-    ...(eslintPreset as Linter.Config[]),
-    ...appEslintPreset({ testSetupFiles: [] }),
-  ),
-});
-
 interface AppLint {
   ruleId: string;
   filePath: string;
   code: string;
 }
 
-// The messages one rule reports on code linted as an app file under appEslintPreset.
-export async function appRuleMessages({
-  ruleId,
-  filePath,
-  code,
-}: AppLint): Promise<string[]> {
-  const results = await eslint.lintText(code, {
-    filePath: join(appDir, filePath),
+// One per test file: test files sharing a worker share this module, so a module-level directory would be removed under
+// the others.
+export class AppLinter {
+  readonly appDir = mkdtempSync(join(tmpdir(), "eslint-preset-"));
+  readonly #eslint = new ESLint({
+    cwd: this.appDir,
+    overrideConfigFile: true,
+    overrideConfig: defineConfig(
+      // Its JS literals infer rule levels as string, which Linter's types reject.
+      ...(eslintPreset as Linter.Config[]),
+      ...appEslintPreset({ testSetupFiles: [] }),
+    ),
   });
-  return results
-    .flatMap(({ messages }) => messages)
-    .filter((message) => message.ruleId === ruleId)
-    .map(({ message }) => message);
-}
 
-export function removeAppDir(): void {
-  rmSync(appDir, { recursive: true });
+  // The messages one rule reports on code linted as an app file under appEslintPreset.
+  async ruleMessages({ ruleId, filePath, code }: AppLint): Promise<string[]> {
+    const results = await this.#eslint.lintText(code, {
+      filePath: join(this.appDir, filePath),
+    });
+    return results
+      .flatMap(({ messages }) => messages)
+      .filter((message) => message.ruleId === ruleId)
+      .map(({ message }) => message);
+  }
+
+  removeAppDir(): void {
+    rmSync(this.appDir, { recursive: true });
+  }
 }

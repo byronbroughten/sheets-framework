@@ -3,6 +3,9 @@ import {
   type TestProjectInlineConfiguration,
 } from "vitest/config";
 
+// The suite passed two shuffled-order runs without per-file isolation; set this to true to switch isolation back on.
+const isolatesTestFiles = false;
+
 // Exported so a workspace root can run them in its own vitest run; vitest never expands a nested project's projects.
 export const frameworkProjects: TestProjectInlineConfiguration[] = [
   {
@@ -12,6 +15,7 @@ export const frameworkProjects: TestProjectInlineConfiguration[] = [
       name: "framework",
       include: ["{src,dev}/**/*.test.ts"],
       setupFiles: ["dev/installDevConfigs.ts"],
+      isolate: isolatesTestFiles,
     },
   },
   {
@@ -21,6 +25,7 @@ export const frameworkProjects: TestProjectInlineConfiguration[] = [
       name: "valueKinds",
       include: ["valueKinds/**/*.test.ts"],
       setupFiles: ["valueKinds/installValueKindsConfigs.ts"],
+      isolate: isolatesTestFiles,
     },
   },
   {
@@ -29,6 +34,7 @@ export const frameworkProjects: TestProjectInlineConfiguration[] = [
     test: {
       name: "scripts",
       include: ["scripts/**/*.test.ts", "vitest.config.test.ts"],
+      isolate: isolatesTestFiles,
     },
   },
 ];

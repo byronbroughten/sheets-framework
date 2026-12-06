@@ -54,4 +54,15 @@ describe("installFeedbackColumnIds", () => {
       ),
     ).toThrow("A different set of feedback columns is already installed");
   });
+
+  it("takes a different set after a test setup's reset, as the next test file's endpoints need", () => {
+    register.installFeedbackColumnIds(new Map([["item", new Set(["c:a"])]]));
+    register.resetInstalledFeedbackColumnIds();
+
+    expect(register.installedFeedbackColumnIds()).toEqual(new Map());
+    register.installFeedbackColumnIds(new Map([["item", new Set(["c:b"])]]));
+    expect(register.installedFeedbackColumnIds()).toEqual(
+      new Map([["item", new Set(["c:b"])]]),
+    );
+  });
 });

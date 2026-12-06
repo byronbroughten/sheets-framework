@@ -63,6 +63,11 @@ export function installConfigs(configs: Configs): void {
   installed = configs;
 }
 
+// Test-only, and lint keeps it out of production code: test projects with different config sets can share a worker.
+export function resetInstalledConfigs(): void {
+  installed = undefined;
+}
+
 export function installedConfigs(): Configs {
   if (installed === undefined) {
     throw new Error(

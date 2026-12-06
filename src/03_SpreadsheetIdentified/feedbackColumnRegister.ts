@@ -13,6 +13,11 @@ export function installFeedbackColumnIds(ids: FeedbackColumnIds): void {
   installed = ids;
 }
 
+// Test-only, and lint keeps it out of production code: test files with different endpoint maps can share a worker.
+export function resetInstalledFeedbackColumnIds(): void {
+  installed = undefined;
+}
+
 export function installedFeedbackColumnIds(): FeedbackColumnIds {
   return installed ?? new Map();
 }

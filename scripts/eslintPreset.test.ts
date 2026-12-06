@@ -1,12 +1,14 @@
 import { afterAll, describe, expect, it } from "vitest";
 
-import { appRuleMessages, removeAppDir } from "./eslintPresetFixture.ts";
+import { AppLinter } from "./eslintPresetFixture.ts";
+
+const appLinter = new AppLinter();
 
 async function restrictedImports(
   filePath: string,
   importPath: string,
 ): Promise<string[]> {
-  return appRuleMessages({
+  return appLinter.ruleMessages({
     ruleId: "no-restricted-imports",
     filePath,
     code: `import { x } from "${importPath}";\n\nexport const y = x;\n`,
@@ -14,7 +16,7 @@ async function restrictedImports(
 }
 
 describe("appEslintPreset's generated/ boundary", () => {
-  afterAll(removeAppDir);
+  afterAll(() => appLinter.removeAppDir());
 
   it("reports a config file imported from outside generated/", async () => {
     expect(

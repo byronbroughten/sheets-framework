@@ -12,6 +12,7 @@ import {
   type ConfigsOf,
   installConfigs,
   installedConfigs,
+  resetInstalledConfigs,
 } from "./configRegister.ts";
 import type {
   ColumnConfigsGeneric,
@@ -80,5 +81,18 @@ describe("installedConfigs", () => {
     expect(() => installConfigs({ ...installedConfigs() })).toThrow(
       "A different set of configs is already installed",
     );
+  });
+});
+
+describe("resetInstalledConfigs", () => {
+  it("lets a test setup install a different set, as another test project's does", () => {
+    const original = installedConfigs();
+    const other = { ...original };
+    resetInstalledConfigs();
+    expect(() => installedConfigs()).toThrow("Configs have not been installed");
+    installConfigs(other);
+    expect(installedConfigs()).toBe(other);
+    resetInstalledConfigs();
+    installConfigs(original);
   });
 });
