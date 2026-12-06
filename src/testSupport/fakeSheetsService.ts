@@ -45,10 +45,10 @@ export { loneTableId as fakeTableId };
 export const fakeSpreadsheetId = "fake-spreadsheet";
 export const fakeTimeZone = "America/Chicago";
 
-/** A cell's value as `CellRaw` reads it, `null` for an empty cell ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+/** A cell's value as `CellRaw` reads it, `null` for an empty cell ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
 export type FakeCellValue = string | number | boolean | null;
 
-/** A cell's value plus the live formula and number-format facts a test marks it with ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+/** A cell's value plus its live formula and number-format facts ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
 export interface FakeRichCellValue {
   value: FakeCellValue;
   isFormula?: boolean;
@@ -69,18 +69,18 @@ export interface FakeTable {
   /** Head-row cells keyed by offset above the header, written from the Table's first column. */
   headRows?: Partial<Record<FakeHeadRowOffset, readonly FakeCell[]>>;
   endRowIndex: number;
-  /** The exclusive column bound, defaulting to the widest row in `rows`; the payload describes every grid column ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Narrower than the widest row, as the payload describes every grid column ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   endColumnIndex?: number;
-  /** Where the Table starts, defaulting to `TableOrigin.expected()`; override to misplace it ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Override to misplace the Table ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   startRowIndex?: number;
   startColumnIndex?: number;
-  /** Omit to leave the Table unnamed in the payload ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Omit to leave the Table unnamed in the payload ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   name?: string;
-  /** A column's validation condition values, by absolute column index ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** A column's validation condition values, by absolute column index ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   columnValidationValues?: Record<number, string[]>;
-  /** A column's validation condition type, by absolute column index, independent of its values ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Independent of the values ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   columnValidationConditionTypes?: Record<number, string>;
-  /** A column's declared type by absolute column index; an absent column reads as Automatic ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** An absent column reads as Automatic ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   columnTypes?: Record<number, string>;
 }
 
@@ -91,18 +91,18 @@ export interface FakeSheetProperties {
   tabColorStyle?: GoogleAppsScript.Sheets.Schema.ColorStyle;
   frozenRowCount?: number;
   frozenColumnCount?: number;
-  /** Row-major grid data from row 0, at literal sheet row indexes that line up with `tableLayout` ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Literal sheet row indexes, lining up with `tableLayout` ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   rows?: readonly (readonly FakeCell[])[];
-  /** The sheet's one Table, shorthand for `tables: [table]`; a data-row read needs one ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Shorthand for `tables: [table]`; a data-row read needs one ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   table?: FakeTable;
   tables?: readonly FakeTable[]; // Every Table on the sheet, in place of `table`; the filter hatch withholds them all.
-  /** The sheet's conditional format rules in Sheets order, read by `get` only ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Read by `get` only, in Sheets order ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   conditionalFormats?: GoogleAppsScript.Sheets.Schema.ConditionalFormatRule[];
-  /** The sheet's protected ranges, left out of a read that doesn't ask for them ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Left out of a read that doesn't ask for them ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   protectedRanges?: GoogleAppsScript.Sheets.Schema.ProtectedRange[];
-  /** Row indexes that come back as a grid-data block with no `rowData`, as a blank row inside the grid does ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Rows that come back as a block with no `rowData`, as a blank row inside the grid does ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   rowsWithNoGridData?: readonly number[];
-  /** Row indexes that come back with no grid-data block at all, as a row past the populated grid does ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+  /** Rows that come back with no block at all, as a row past the populated grid does ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
   rowsWithNoGridBlock?: readonly number[];
 }
 
@@ -135,7 +135,7 @@ export interface FakeSheetsService {
   sheets: SheetsAdvancedTransport;
 }
 
-/** Builds `rows` from a sparse `{ rowIndex: cells }` map, padding gaps so array position is the sheet row index ([testing](../../docs/testing.md#fixture-tables-head-rows-and-absent-rows)). */
+/** Pads a sparse `{ rowIndex: cells }` map so array position is the sheet row index ([testing](../../docs/testing.md#fixture-sheets-tables-head-rows-and-absent-rows)). */
 export function buildGridRows(
   rowsByIndex: Record<number, readonly FakeCell[]>,
 ): FakeCell[][] {
