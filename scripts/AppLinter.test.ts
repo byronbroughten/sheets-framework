@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { AppLinter } from "./eslintPresetFixture.ts";
+import { AppLinter } from "./AppLinter.ts";
 
 describe("AppLinter", () => {
   it("removes only its own app directory, so another test file's linter keeps working", async () => {

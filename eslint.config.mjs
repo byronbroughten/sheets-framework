@@ -105,7 +105,11 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ["**/configRegister.ts", "**/configRegister"],
+              group: [
+                "**/configRegister.ts",
+                "**/configRegister.js",
+                "**/configRegister",
+              ],
               importNames: ["resetInstalledConfigs"],
               message:
                 "resetInstalledConfigs is for test setup files only; a program installs one set of configs, once.",
@@ -113,6 +117,7 @@ export default defineConfig(
             {
               group: [
                 "**/feedbackColumnRegister.ts",
+                "**/feedbackColumnRegister.js",
                 "**/feedbackColumnRegister",
               ],
               importNames: ["resetInstalledFeedbackColumnIds"],

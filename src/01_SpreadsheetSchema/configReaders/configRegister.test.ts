@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
   assertNotType,
@@ -87,12 +87,14 @@ describe("installedConfigs", () => {
 describe("resetInstalledConfigs", () => {
   it("lets a test setup install a different set, as another test project's does", () => {
     const original = installedConfigs();
+    onTestFinished(() => {
+      resetInstalledConfigs();
+      installConfigs(original);
+    });
     const other = { ...original };
     resetInstalledConfigs();
     expect(() => installedConfigs()).toThrow("Configs have not been installed");
     installConfigs(other);
     expect(installedConfigs()).toBe(other);
-    resetInstalledConfigs();
-    installConfigs(original);
   });
 });

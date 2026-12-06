@@ -92,7 +92,7 @@ The framework tests (tiers `00`–`06`, `appsScriptHost/`, `nodeHost/` and `test
 
 The third program, `valueKinds/`, exists because the dev value configs are empty and a program has one `Register`. Its `appConfigs.ts` is hand-written: the dev Tables and columns plus a `widget` Table whose dropdowns use one fixed list (with a number member) and one live reference. It is its own `tsc` program and Vitest project, installed by `valueKinds/installValueKindsConfigs.ts`, and holds the Named-tier and type-level tests of the two value-config kinds ([value configs](./generated-data/value-configs.md#the-two-kinds)).
 
-The framework's projects run without per-file isolation, so test files of either config set share a worker and its modules. Each setup file therefore empties the config and feedback-column registers before installing, with `resetInstalledConfigs` and `resetInstalledFeedbackColumnIds`, which lint keeps out of production code, and a fixture holding a temp directory or other state makes one per test file, as `eslintPresetFixture`'s `AppLinter` does.
+The framework's three projects, `framework`, `valueKinds` and `scripts`, run without per-file isolation, so test files of all three share a worker and its modules. Each project's setup file therefore installs its configs through `dev/installTestConfigs.ts`, which first empties the config and feedback-column registers with `resetInstalledConfigs` and `resetInstalledFeedbackColumnIds`; lint keeps both resets out of production code. The `scripts` project runs on the dev configs.
 
 ## The dev fixtures and their exemplar columns
 

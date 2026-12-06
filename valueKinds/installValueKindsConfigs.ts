@@ -1,11 +1,4 @@
-import {
-  installConfigs,
-  resetInstalledConfigs,
-} from "../src/01_SpreadsheetSchema/configReaders/configRegister.ts";
-import { resetInstalledFeedbackColumnIds } from "../src/03_SpreadsheetIdentified/feedbackColumnRegister.ts";
+import { installTestConfigs } from "../dev/installTestConfigs.ts";
 import { appConfigs } from "./appConfigs.ts";
 
-// Test files share a worker, so each starts from an empty register, as a program does.
-resetInstalledConfigs();
-resetInstalledFeedbackColumnIds();
-installConfigs(appConfigs);
+installTestConfigs(appConfigs);

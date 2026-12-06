@@ -34,6 +34,7 @@ export const frameworkProjects: TestProjectInlineConfiguration[] = [
     test: {
       name: "scripts",
       include: ["scripts/**/*.test.ts", "vitest.config.test.ts"],
+      setupFiles: ["dev/installDevConfigs.ts"],
       isolate: isolatesTestFiles,
     },
   },

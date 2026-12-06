@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 
-import { AppLinter } from "./eslintPresetFixture.ts";
+import { AppLinter } from "./AppLinter.ts";
 
 const appLinter = new AppLinter();
 
