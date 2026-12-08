@@ -151,7 +151,7 @@ describe("previousTraitTables group headings", () => {
     };
   }
 
-  it("reads each recorded heading, a blank cell as blank and a checkbox as no heading's text", () => {
+  it("reads each recorded heading, a blank cell as blank and a checkbox by name", () => {
     expect(
       nameHeadings(
         configsWithHeadings({
@@ -169,7 +169,7 @@ describe("previousTraitTables group headings", () => {
       nameHeadings(
         configsWithHeadings({ actionRowCell: { kind: "checkbox" } }),
       ),
-    ).toEqual({ groupHeading1: undefined, groupHeading2: true });
+    ).toEqual({ groupHeading1: undefined, groupHeading2: "(checkbox)" });
   });
 
   it("meets a heading the configs and the sheet already hold, sending nothing for it", () => {

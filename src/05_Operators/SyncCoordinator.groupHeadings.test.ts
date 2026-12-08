@@ -1,17 +1,28 @@
 import { Val } from "@byronbroughten/utils/val";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import type { PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
+import type { ColumnConfigStored } from "../01_SpreadsheetSchema/configReaders/makeConfigs.ts";
 import { expectedSheetLayout } from "../testSupport/expectedSheetLayout.ts";
 import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
 import {
   type FakeCell,
   type FakeSheetsService,
+  stubSheetsService,
 } from "../testSupport/fakeSheetsService.ts";
 import {
   emittedItemColumn,
   itemColumns,
   itemGid,
+  itemSheet,
   runItem,
   seedFixture,
 } from "./syncCoordinatorTestSupport.ts";
@@ -225,8 +236,96 @@ describe("SyncCoordinator group headings on an existing column", () => {
             path: "groupHeading2",
           },
           label: "both changed",
+          agreed: "",
+          live: "(checkbox)",
+        },
+      ],
+    });
+  });
+
+  it("meets a level-1 group heading the configs and the sheet already hold, sending nothing for it", () => {
+    recordCountHeadings({ groupHeading1: "Counts" });
+    const sheet = itemSheet();
+    const headingRowIndex = expectedSheetLayout.groupHeading1RowIndex;
+    const headingColIndex =
+      expectedSheetLayout.startTableColIndex + countColIndex;
+    const rows = Array.from(
+      { length: Math.max(sheet.rows?.length ?? 0, headingRowIndex + 1) },
+      (_, rowIndex) => {
+        const row = [...(sheet.rows?.[rowIndex] ?? [])];
+        if (rowIndex === headingRowIndex) row[headingColIndex] = "Counts";
+        return row;
+      },
+    );
+    const { batchUpdateCount } = stubSheetsService({
+      sheets: [{ ...sheet, rows }],
+    });
+
+    const { result } = runItem({
+      isSending: true,
+      alterations: countHeading({ groupHeading1: "Counts" }),
+    });
+
+    expect(batchUpdateCount()).toBe(0);
+    expect(result).toMatchObject({
+      outcome: { kind: "sent" },
+      plan: [],
+      landed: [],
+      alreadyMet: [
+        {
+          subject: {
+            table: "item",
+            column: "requiredCount",
+            path: "groupHeading1",
+          },
+          what: "already Counts",
+        },
+      ],
+    });
+  });
+
+  it("meets a level-2 group heading the configs and the sheet already hold, sending nothing for it", () => {
+    recordCountHeadings({
+      actionRowCell: { kind: "groupHeading2", text: "Due" },
+    });
+    const { grid, batchUpdateCount } = seedFixture({
+      item: { actionRowCells: { id: false, requiredCount: "Due" } },
+    });
+
+    const { result } = runItem({
+      isSending: true,
+      alterations: countHeading({ groupHeading2: "Due" }),
+    });
+
+    expect(batchUpdateCount()).toBe(0);
+    expect(
+      itemRow(grid, expectedSheetLayout.actionRowIndex)(countColIndex),
+    ).toBe("Due");
+    expect(result).toMatchObject({
+      outcome: { kind: "sent" },
+      plan: [],
+      landed: [],
+      alreadyMet: [
+        {
+          subject: {
+            table: "item",
+            column: "requiredCount",
+            path: "groupHeading2",
+          },
+          what: "already Due",
         },
       ],
     });
   });
 });
+
+// The previous configs recording requiredCount's headings for one test; the installed entry is restored after it.
+function recordCountHeadings(
+  headings: Pick<ColumnConfigStored, "groupHeading1" | "actionRowCell">,
+): void {
+  const { groupHeading1, actionRowCell } = itemColumns.requiredCount;
+  onTestFinished(() => {
+    Object.assign(itemColumns.requiredCount, { groupHeading1, actionRowCell });
+  });
+  Object.assign(itemColumns.requiredCount, headings);
+}
