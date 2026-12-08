@@ -17,7 +17,11 @@ import {
   type SyncPlanItem,
   type SyncSharedRowId,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-import { tableConfigsByTableId } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import {
+  previousAnchorTableIdOf,
+  tableConfigsByTableId,
+} from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import type { TablePairing } from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
@@ -134,16 +138,19 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
   duplicateRowIds(grants: ApiAccessGrant[]): DuplicateRowIds[] {
     return this._idColumnsWithGrants(grants).flatMap(tableDuplicateRowIds);
   }
-  // Every API-access Table has an ID column, so one kept or granted this run without one gets it.
+  // Every API-access Table but a companion has an ID column, so one kept or granted this run without one gets it.
   idColumnInserts({
     grants,
     revokedTableIds,
+    pairings,
     dropdownStyleReset,
   }: IdColumnInsertsProps): IdColumnInsert[] {
     const kept = this._keptApiAccessTables(revokedTableIds);
     return [...kept, ...this._activeGrants(grants)]
       .filter(
-        ({ tableId }) => !this.tableConfigOperator.hasLiveIdHeader(tableId),
+        ({ tableId }) =>
+          !isCompanion(tableId, pairings) &&
+          !this.tableConfigOperator.hasLiveIdHeader(tableId),
       )
       .map(({ tableId, table }) => ({
         tableId,
@@ -323,6 +330,14 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
 }
 
 const { idColumnName } = tableLayout;
+
+// This send's pairing or the previous configs': a pairing riding beside its companion's grant isn't recorded yet.
+function isCompanion(tableId: string, pairings: TablePairing[]): boolean {
+  return (
+    pairings.some(({ companionTableId }) => companionTableId === tableId) ||
+    previousAnchorTableIdOf(tableId) !== undefined
+  );
+}
 
 function idPlanItem(tableKey: string, what: string): SyncPlanItem {
   return {

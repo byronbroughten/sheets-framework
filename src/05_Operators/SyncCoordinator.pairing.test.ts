@@ -20,6 +20,7 @@ import {
   stubSheetsService,
 } from "../testSupport/fakeSheetsService.ts";
 import { fakeTableSheet } from "../testSupport/fakeSheetsService/fakeTableSheet.ts";
+import { parseIdNameMapFileSource } from "./parseIdNameMapFileSource.ts";
 import { SyncCoordinator, type SyncRun } from "./SyncCoordinator.ts";
 import {
   columnsByHeader,
@@ -272,12 +273,14 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
       });
     }
 
+    const grantAndPair: WideAlterations = {
+      tables: { deskNotes: { letApiAccess: true, anchorTable: "item" } },
+    };
+
     it("grants a Table API access and pairs it in one send, writing its column IDs and its config entry with the pairing", () => {
       const { grid } = seedItemWithNotes();
 
-      const { result, files } = runNotes({
-        tables: { deskNotes: { letApiAccess: true, anchorTable: "item" } },
-      });
+      const { result, files } = runNotes(grantAndPair);
 
       const emitted = Val.assert(files, "emitted files");
       const columnIdRow =
@@ -285,7 +288,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
       const columnIds = columnIdRow.filter((cell) =>
         String(cell).startsWith("c:dnt:"),
       );
-      expect(columnIds).toHaveLength(3);
+      expect(columnIds).toHaveLength(2);
       expect(emitted.tableConfigs).toMatch(
         /"deskNotes": \{ "tableId": "notes"[^}]*"anchorTableId": "item" \}/,
       );
@@ -300,6 +303,52 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
           },
         ]),
       });
+    });
+
+    it("gives the companion no ID column on the grant's send: its columns stay as they were and its config records none", () => {
+      const { grid } = seedItemWithNotes();
+      const headerRowBefore = grid.sheet(itemGid).values()[
+        expectedSheetLayout.tableHeaderRowIndex
+      ];
+
+      const { result, files } = runNotes(grantAndPair);
+
+      expect(
+        grid.sheet(itemGid).values()[expectedSheetLayout.tableHeaderRowIndex],
+      ).toEqual(headerRowBefore);
+      expect(grid.sheet(itemGid).hiddenColumnIndexes).toEqual([]);
+      const emitted = Val.assert(files, "emitted files");
+      expect(emitted.tableConfigs).toMatch(
+        /"deskNotes": \{[^}]*"hasIdColumn": false/,
+      );
+      expect(
+        parseIdNameMapFileSource(emitted.idNameMap).tables.notes?.columns?.id,
+      ).toBeUndefined();
+      expect(result).toMatchObject({ outcome: { kind: "sent" }, notices: [] });
+      expect("landed" in result ? result.landed : []).not.toContainEqual(
+        expect.objectContaining({
+          subject: { table: "deskNotes", column: "id" },
+        }),
+      );
+    });
+
+    it("plans no ID column insert or fill for the companion on a dry run", () => {
+      seedItemWithNotes();
+
+      const { result } = SyncCoordinator.init().run({
+        isSending: false,
+        intendedState: { alterations: grantAndPair as PendingAlterations },
+        previousIdNameMap: previousMapWithNotes(),
+        forcedTraits: [],
+        frame,
+      });
+
+      expect(result).toMatchObject({ outcome: { kind: "ready" } });
+      expect("plan" in result ? result.plan : []).not.toContainEqual(
+        expect.objectContaining({
+          subject: { table: "deskNotes", column: "id" },
+        }),
+      );
     });
 
     it("counts an anchor granted API access in the same send as in the configs", () => {

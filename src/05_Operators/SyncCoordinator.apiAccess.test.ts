@@ -2,6 +2,7 @@ import { Val } from "@byronbroughten/utils/val";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HeldFlushRefusal } from "../00_Source/RawSource/HeldFlushRefusal.ts";
+import { installedConfigs } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
 import { type IdNameMapGeneric } from "../01_SpreadsheetSchema/configReaders/idNameMapTypes.ts";
 import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
 import { getTableTraitByName } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
@@ -872,6 +873,50 @@ describe("SyncCoordinator.run API access", () => {
         outcome: { kind: "ready" },
         plan: logIdInsertPlan,
         notices: [],
+      });
+    });
+
+    describe("recorded as a companion", () => {
+      // The previous configs as a send that paired Log with Item left them.
+      beforeEach(() => {
+        const { tableConfigs } = installedConfigs();
+        // Read before the spy goes on, which would answer the spread.
+        const { log } = tableConfigs;
+        vi.spyOn(tableConfigs, "log", "get").mockReturnValue({
+          ...log,
+          anchorTableId: getTableTraitByName("item", "tableId"),
+        } as typeof log);
+      });
+
+      it("inserts no ID column on a send and gives no ID-column notice, and the configs record none", () => {
+        const { grid } = seedFixture({ extraSheets: [logSheet("=1")] });
+        const before = grid.sheet(logGid).values();
+
+        const { result, files } = runLog(true);
+
+        expect(grid.sheet(logGid).values()).toEqual(before);
+        expect(hiddenColumnsByTab(grid)).toEqual({ Item: [], Log: [] });
+        expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
+          /"log": \{[^}]*"hasIdColumn": false/,
+        );
+        expect(result).toMatchObject({
+          outcome: { kind: "sent" },
+          notices: [],
+        });
+      });
+
+      it("lists no insert or fill in a bare run's plan", () => {
+        seedFixture({ extraSheets: [logSheet("=1")] });
+
+        const { result } = runLog(false);
+
+        expect(result).toMatchObject({
+          outcome: { kind: "ready" },
+          notices: [],
+        });
+        expect("plan" in result ? result.plan : []).not.toContainEqual(
+          expect.objectContaining({ subject: { table: "log", column: "id" } }),
+        );
       });
     });
   });
