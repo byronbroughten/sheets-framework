@@ -3,7 +3,9 @@
 Map fragment. Sibling headings live in this folder.
 
 
-A column can be named **relatively** — a `<TN, CN>` pair, Table name plus column name — or **absolutely**, by its full name (`"occupancy_updateTermsSelect"`) as a single correlated key. Both families are current; neither is being migrated away.
+A column can be named **relatively** — a `<TN, CN>` pair, Table name plus column name — or **absolutely**, by its full name (`"occupancy_updateTermsSelect"`) as a single correlated key. Both families are current; neither is being migrated away. A cell formula names a column by brace instead, [below](#the-same-row-brace-form-between-an-anchor-and-its-companion-in-a-cell).
+
+## Relative or absolute addressing in code
 
 | | Relative `<TN, CN>` | Absolute `ColumnFullName` |
 | --- | --- | --- |
