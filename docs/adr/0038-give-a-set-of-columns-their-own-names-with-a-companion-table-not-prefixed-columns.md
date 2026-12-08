@@ -7,4 +7,4 @@ When an anchor Table needs a second set of columns named like ones it already ha
 - **Prefixed columns in the anchor Table** ("Latest base rent monthly" beside "Base rent monthly"): rejected for doubling every name, so a field's three homes can't share one name.
 - **Growing and shrinking the companion with its anchor**: rejected as framework work for a drift that is visible and cheap to fix by hand.
 
-Source: pending, the Project spec that `/project-spec` files for this grill
+Source: byronbroughten/byro-repo#1605
