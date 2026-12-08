@@ -904,22 +904,29 @@ function compiledOnPlan({
   };
 }
 
-// A pairing keeps both Tables on one tab, so the rule's own tab read holds them; each planned as the rule's own layout is.
+// A pairing keeps both Tables on one tab, so the rule's own tab read holds them; matched by ID and keyed by the previous configs' name, the one a brace names, since the read's name follows a Table renamed on the sheet.
 function pairedLayoutsOf({
   tableKey,
   rules,
   columnChanges,
   moves,
 }: Omit<CompiledOnPlanProps, "rule">): Map<string, RuleLayout> {
-  const pairedTableKeys = new Set(pairedTableKeysOf(tableKey));
+  const pairedTableKeysById = new Map(
+    pairedTableKeysOf(tableKey).flatMap((pairedKey): [string, string][] => {
+      const tableId = tableConfigsByName()[pairedKey]?.tableId;
+      if (tableId === undefined) return [];
+      return [[tableId, pairedKey]];
+    }),
+  );
   return new Map(
     rules.tab.tables.flatMap((other): [string, RuleLayout][] => {
-      if (!pairedTableKeys.has(other.tableKey)) return [];
+      const pairedKey = pairedTableKeysById.get(other.tableId);
+      if (pairedKey === undefined) return [];
       return [
         [
-          other.tableKey,
+          pairedKey,
           plannedLayoutOf({
-            table: other.tableKey,
+            table: pairedKey,
             layout: other.layout,
             columnChanges,
             moves,
