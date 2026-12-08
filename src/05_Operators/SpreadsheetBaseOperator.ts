@@ -53,7 +53,7 @@ export class SpreadsheetBaseOperator extends SpreadsheetBaseNamed {
         emptyValueAllowedByIds: new Map(),
       },
       valueConfigSync: { valueSources: [] },
-      apiAccessSync: { grants: [], revokedTableIds: [] },
+      apiAccessSync: { grants: [], revokedTableIds: [], pairings: [] },
     };
   }
   static initOperatorProps(): OperatorProps {

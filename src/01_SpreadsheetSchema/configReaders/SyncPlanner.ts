@@ -742,13 +742,16 @@ export class SyncPlanner {
   private get _alterationDeclarations(): IntendedTrait[] {
     const tableTraits = entriesOf(this.alterations.tables).flatMap(
       ([table, entry]): IntendedTrait[] => [
-        ...pickTraits(entry, ["name", "letApiAccess", "deleted"]).map(
-          (trait) => ({
-            kind: "table" as const,
-            table,
-            ...trait,
-          }),
-        ),
+        ...pickTraits(entry, [
+          "name",
+          "letApiAccess",
+          "anchorTable",
+          "deleted",
+        ]).map((trait) => ({
+          kind: "table" as const,
+          table,
+          ...trait,
+        })),
         ...entriesOf(entry.columns).flatMap(([column, columnEntry]) =>
           pickTraits(columnEntry, [
             "header",

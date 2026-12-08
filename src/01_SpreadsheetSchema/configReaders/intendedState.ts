@@ -105,6 +105,8 @@ interface TableTraits<CN extends string, CE extends object> {
   // A Sheets Table's name is its codebase name, so a rename renames both.
   name?: string;
   letApiAccess?: boolean;
+  // Makes this Table the companion of the anchor Table named, on its tab; recorded in the configs, never read from where the two sit (ADR 0038).
+  anchorTable?: MappedTableName;
   columns?: { [C in CN]?: CE };
   newColumns?: NewColumnGroup<CN>[];
   // Applied in list order.

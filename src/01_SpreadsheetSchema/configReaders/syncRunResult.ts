@@ -222,6 +222,21 @@ export type SyncRefusal =
       path: string;
       alteration: "deletes" | "overwrites" | "moves";
     }
+  // An `anchorTable` naming a Table that won't be in the configs after the run, sits on another tab, or is `table` itself.
+  | {
+      kind: "unpairableAnchor";
+      table: string;
+      path: string;
+      anchor: string;
+      reason: "notInConfigs" | "otherTab" | "itself";
+    }
+  // An entry taking a recorded anchor Table out of the configs while its companion stays: no entry removes a pairing yet.
+  | {
+      kind: "anchorLeavesConfigs";
+      table: string;
+      path: string;
+      companion: string;
+    }
   // A new Table's ID column declared with a column type other than plain text.
   | { kind: "newIdColumnType"; table: string; path: string }
   // A rule naming a column by the name a rename in this run gives it, while alterations key it by `oldName` (ADR 0035).

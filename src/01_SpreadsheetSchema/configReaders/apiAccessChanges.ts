@@ -13,6 +13,7 @@ import {
   entriesOf,
   type WideAlterations,
 } from "./SyncPlanner/wideAlterations.ts";
+import { type TablePairing, tablePairings } from "./tablePairings.ts";
 
 export interface ApiAccessGrant {
   tableId: string;
@@ -24,6 +25,8 @@ export interface ApiAccessGrant {
 export interface ApiAccessChanges {
   grants: ApiAccessGrant[];
   revokedTableIds: string[];
+  // Carried with the grants, since a pairing may ride beside its companion's grant and both land in the configs.
+  pairings: TablePairing[];
 }
 
 interface ApiAccessChangesProps {
@@ -42,7 +45,9 @@ export function apiAccessChanges({
   idNameMap,
 }: ApiAccessChangesProps): ApiAccessChanges {
   const tableIds = tableIdsByName(idNameMap);
-  return entriesOf(alterations.tables).reduce<ApiAccessChanges>(
+  const changes = entriesOf(alterations.tables).reduce<
+    Omit<ApiAccessChanges, "pairings">
+  >(
     (changes, [table, { letApiAccess }]) => {
       const tableId = tableIds.get(table);
       if (tableId === undefined || letApiAccess === undefined) return changes;
@@ -54,6 +59,7 @@ export function apiAccessChanges({
     },
     { grants: [], revokedTableIds: [] },
   );
+  return { ...changes, pairings: tablePairings({ alterations, idNameMap }) };
 }
 
 interface ApiAccessReadingsProps {

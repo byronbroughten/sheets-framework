@@ -8,6 +8,7 @@ import {
 } from "./SyncEntryRefuser/BraceRefuser.ts";
 import { IdColumnRefuser } from "./SyncEntryRefuser/IdColumnRefuser.ts";
 import { NewColumnNames } from "./SyncEntryRefuser/NewColumnNames.ts";
+import { PairingRefuser } from "./SyncEntryRefuser/PairingRefuser.ts";
 import { PlacementsRefuser } from "./SyncEntryRefuser/PlacementsRefuser.ts";
 import { RenamedColumnNames } from "./SyncEntryRefuser/RenamedColumnNames.ts";
 import { RuleRefuser } from "./SyncEntryRefuser/RuleRefuser.ts";
@@ -40,6 +41,7 @@ export const sendableTraits = {
   table: new Set<string>([
     ...sheetTraits.table,
     "letApiAccess",
+    "anchorTable",
     "newColumns",
     "moves",
     "conditionalFormats.remove",
@@ -89,6 +91,10 @@ export class SyncEntryRefuser {
       ...this._tableRefusals,
       ...this._tabRefusals,
       ...this._newTabRefusals,
+      ...new PairingRefuser({
+        alterations: this.alterations,
+        idNameMap: this.idNameMap,
+      }).refusals,
     ]);
   }
   // Checked against the map, not the Table configs: those hold only Tables with API access.
@@ -364,14 +370,19 @@ function newColumnTraitPaths({ newColumns }: WideTableEntry): TraitPath[] {
   });
 }
 
-// A grant takes its own run, since a column entry needs the column IDs the grant writes.
+// A grant takes its own run, since a column entry needs the column IDs the grant writes; a pairing needs none, and the grant writes the config entry that records it.
 function noApiAccessRefusals(
   table: string,
   entry: WideTableEntry,
 ): SyncRefusal[] {
-  const kind = entry.letApiAccess === true ? "besideGrant" : "noApiAccess";
+  const isGrant = entry.letApiAccess === true;
+  const kind = isGrant ? "besideGrant" : "noApiAccess";
+  const allowed = new Set([
+    "letApiAccess",
+    ...(isGrant ? ["anchorTable"] : []),
+  ]);
   return traitPaths(entry)
-    .filter(({ path }) => path !== "letApiAccess")
+    .filter(({ path }) => !allowed.has(path))
     .map(({ path }) => ({ kind, table, path }));
 }
 

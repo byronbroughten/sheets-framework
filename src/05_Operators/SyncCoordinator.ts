@@ -83,6 +83,7 @@ import {
   SyncRunResultBuilder,
   type SyncRunSendStop,
 } from "../01_SpreadsheetSchema/configReaders/SyncRunResultBuilder.ts";
+import { withPairingReadings } from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
 import { typedTraitChanges } from "../01_SpreadsheetSchema/configReaders/typedTraitChanges.ts";
 import type { PlannedTrait } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
@@ -353,11 +354,14 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     });
     const readings = this._traitReadings();
     const plannedSends = planner.plan({
-      ...withApiAccessReadings({
-        readings,
-        previousIdNameMap: props.previousIdNameMap,
-        liveTableIds: new Set(this.ss.raw.activeTableIds),
-      }),
+      ...withPairingReadings(
+        withApiAccessReadings({
+          readings,
+          previousIdNameMap: props.previousIdNameMap,
+          liveTableIds: new Set(this.ss.raw.activeTableIds),
+        }),
+        props.previousIdNameMap,
+      ),
       sheetStops: [
         ...this.tableConfigOperator.grantHeadRowStops(accessChanges.grants),
         ...duplicateRowIds.touched,

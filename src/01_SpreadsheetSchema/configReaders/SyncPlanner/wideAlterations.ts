@@ -41,6 +41,7 @@ export interface WideTableEntry {
   deleted?: true;
   name?: string;
   letApiAccess?: boolean;
+  anchorTable?: string;
   columns?: Record<string, WideColumnEntry | undefined>;
   newColumns?: WideNewColumnGroup[];
   moves?: WideColumnGroupMove[];

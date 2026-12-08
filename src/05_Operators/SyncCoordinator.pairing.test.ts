@@ -1,0 +1,340 @@
+import { Val } from "@byronbroughten/utils/val";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { installedConfigs } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
+import { type IdNameMapGeneric } from "../01_SpreadsheetSchema/configReaders/idNameMapTypes.ts";
+import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
+import {
+  anchorTableOf,
+  tablesArePaired,
+} from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import {
+  layoutGid,
+  layoutSheet,
+} from "../02_SpreadsheetRaw/spreadsheetRawTestSupport.ts";
+import { expectedSheetLayout } from "../testSupport/expectedSheetLayout.ts";
+import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
+import {
+  type FakeSheetsService,
+  stubSheetsService,
+} from "../testSupport/fakeSheetsService.ts";
+import { fakeTableSheet } from "../testSupport/fakeSheetsService/fakeTableSheet.ts";
+import { SyncCoordinator, type SyncRun } from "./SyncCoordinator.ts";
+import {
+  columnsByHeader,
+  frame,
+  itemColumns,
+  itemGid,
+  itemSheet,
+  logSheet,
+  previousItemAndLogMap,
+  previousLayoutMap,
+  runLayout,
+  withTablesOf,
+} from "./syncCoordinatorTestSupport.ts";
+
+beforeEach(() => {
+  stubLogger();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const pairRight = {
+  tables: { layoutRight: { anchorTable: "layoutLeft" } },
+} as PendingAlterations;
+
+const pairingLine = {
+  subject: { table: "layoutRight", path: "anchorTable" },
+  what: "set to layoutLeft",
+};
+
+const recordedPairing =
+  /"layoutRight": \{[^}]*"anchorTableId": "layoutLeft" \}/;
+
+// The previous configs as a send that paired layoutRight with layoutLeft left them.
+function recordRightsPairing(): void {
+  const { tableConfigs } = installedConfigs();
+  vi.spyOn(tableConfigs, "layoutRight", "get").mockReturnValue({
+    ...tableConfigs.layoutRight,
+    anchorTableId: "layoutLeft",
+  } as typeof tableConfigs.layoutRight);
+}
+
+function dryRunLayout(alterations: PendingAlterations = {}): SyncRun {
+  return SyncCoordinator.init().run({
+    isSending: false,
+    intendedState: { alterations },
+    previousIdNameMap: previousLayoutMap(),
+    forcedTraits: [],
+    frame,
+  });
+}
+
+describe("SyncCoordinator.run pairs a companion Table with its anchor Table", () => {
+  it("records the pairing on the companion's Table config on a send, naming its anchor, and empties the alteration", () => {
+    const { grid } = stubSheetsService({ sheets: [layoutSheet()] });
+
+    const { result, files } = runLayout(pairRight);
+
+    const emitted = Val.assert(files, "emitted files");
+    expect(emitted.tableConfigs).toMatch(recordedPairing);
+    expect(emitted.tableConfigs).not.toMatch(
+      /"layoutLeft": \{[^}]*"anchorTableId"/,
+    );
+    expect(emitted.alterations).toContain("makePendingAlterations({})");
+    // The pairing writes nothing to the sheet: its body cells are all still there.
+    const cells = grid.sheet(layoutGid).values().flat();
+    for (const entry of ["Left one", "Right one", "Right two"]) {
+      expect(cells).toContain(entry);
+    }
+    expect(result).toMatchObject({
+      outcome: { kind: "sent" },
+      refusals: [],
+      landed: expect.arrayContaining([{ kind: "send", ...pairingLine }]),
+    });
+  });
+
+  it("plans the pairing on a dry run, writing nothing and leaving the configs without it", () => {
+    const { grid, batchUpdateCount } = stubSheetsService({
+      sheets: [layoutSheet()],
+    });
+    const before = grid.sheet(layoutGid).values();
+
+    const { result, files } = dryRunLayout(pairRight);
+
+    expect(batchUpdateCount()).toBe(0);
+    expect(grid.sheet(layoutGid).values()).toEqual(before);
+    expect(Val.assert(files, "emitted files").tableConfigs).not.toContain(
+      "anchorTableId",
+    );
+    expect(result).toMatchObject({
+      outcome: { kind: "ready" },
+      plan: expect.arrayContaining([{ ...pairingLine, effects: [] }]),
+    });
+  });
+
+  describe("a pairing the previous configs record", () => {
+    beforeEach(recordRightsPairing);
+
+    it("keeps the pairing in the configs a run with no alterations regenerates, planning nothing for it", () => {
+      stubSheetsService({ sheets: [layoutSheet()] });
+
+      const { result, files } = runLayout({});
+
+      expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
+        recordedPairing,
+      );
+      expect(result).toMatchObject({ outcome: { kind: "sent" } });
+      expect("landed" in result ? result.landed : []).not.toContainEqual(
+        expect.objectContaining({ subject: pairingLine.subject }),
+      );
+    });
+
+    it("counts the same pairing again as already met", () => {
+      stubSheetsService({ sheets: [layoutSheet()] });
+
+      const { result } = dryRunLayout(pairRight);
+
+      expect(result).toMatchObject({
+        outcome: { kind: "ready" },
+        alreadyMet: [
+          { subject: pairingLine.subject, what: "already layoutLeft" },
+        ],
+      });
+    });
+
+    it("answers the companion's anchor and that the two are paired either way round, and no for an unpaired Table", () => {
+      expect(anchorTableOf("layoutRight")).toBe("layoutLeft");
+      expect(anchorTableOf("layoutLeft")).toBeUndefined();
+      expect(anchorTableOf("item")).toBeUndefined();
+      expect(tablesArePaired("layoutRight", "layoutLeft")).toBe(true);
+      expect(tablesArePaired("layoutLeft", "layoutRight")).toBe(true);
+      expect(tablesArePaired("layoutLeft", "item")).toBe(false);
+      expect(tablesArePaired("item", "log")).toBe(false);
+    });
+
+    it.each([
+      ["revoking its API access", { letApiAccess: false }, "letApiAccess"],
+      ["deleting it", { deleted: true }, "deleted"],
+    ])(
+      "refuses %s before reading, naming it and its companion, and sends nothing",
+      (_, entry, path) => {
+        const service = stubSheetsService({ sheets: [layoutSheet()] });
+
+        const { result, files } = runLayout({
+          tables: { layoutLeft: entry },
+        } as PendingAlterations);
+
+        expect(files).toBeUndefined();
+        expect(service.getCalls).toEqual([]);
+        expect(result).toMatchObject({
+          outcome: { kind: "refused" },
+          refusals: [
+            {
+              kind: "anchorLeavesConfigs",
+              table: "layoutLeft",
+              path,
+              companion: "layoutRight",
+            },
+          ],
+        });
+      },
+    );
+
+    it("lets the anchor's API access go when its companion's goes in the same run", () => {
+      stubSheetsService({ sheets: [layoutSheet()] });
+
+      const { result } = dryRunLayout({
+        tables: {
+          layoutLeft: { letApiAccess: false },
+          layoutRight: { letApiAccess: false },
+        },
+      } as PendingAlterations);
+
+      expect(result).toMatchObject({ outcome: { kind: "ready" } });
+    });
+  });
+
+  describe("beside a Table without API access on Item's tab", () => {
+    const notesTableId = "notes";
+
+    // Right of Item, past its columns, so the two Tables share no cell.
+    function seedItemWithNotes(): FakeSheetsService {
+      const notes = fakeTableSheet.build({
+        sheetId: itemGid,
+        title: "Item",
+        tableId: notesTableId,
+        name: "Desk Notes",
+        columnConfigs: columnsByHeader(["Note", "Owner"]),
+        columnNames: ["Note", "Owner"],
+        bodyRows: [{ Note: "Call back" }],
+        startColumnIndex: Object.keys(itemColumns).length + 2,
+      });
+      return stubSheetsService({
+        sheets: [withTablesOf(itemSheet(), notes), logSheet("=1")],
+      });
+    }
+
+    function previousMapWithNotes(): IdNameMapGeneric {
+      const map = previousItemAndLogMap();
+      map.tables[notesTableId] = { name: "deskNotes", sheetGid: itemGid };
+      const itemTab = Val.assert(map.tabs[String(itemGid)], "the item tab");
+      itemTab.tableIds = [...itemTab.tableIds, notesTableId];
+      return map;
+    }
+
+    function runNotes(alterations: PendingAlterations): SyncRun {
+      return SyncCoordinator.init().run({
+        isSending: true,
+        intendedState: { alterations },
+        previousIdNameMap: previousMapWithNotes(),
+        forcedTraits: [],
+        frame,
+      });
+    }
+
+    it("grants a Table API access and pairs it in one send, writing its column IDs and its config entry with the pairing", () => {
+      const { grid } = seedItemWithNotes();
+
+      const { result, files } = runNotes({
+        tables: { deskNotes: { letApiAccess: true, anchorTable: "item" } },
+      } as PendingAlterations);
+
+      const emitted = Val.assert(files, "emitted files");
+      const columnIdRow =
+        grid.sheet(itemGid).values()[expectedSheetLayout.colIdRowIndex] ?? [];
+      const columnIds = columnIdRow.filter((cell) =>
+        String(cell).startsWith("c:dnt:"),
+      );
+      expect(columnIds).toHaveLength(3);
+      expect(emitted.tableConfigs).toMatch(
+        /"deskNotes": \{ "tableId": "notes"[^}]*"anchorTableId": "item" \}/,
+      );
+      expect(result).toMatchObject({
+        outcome: { kind: "sent" },
+        refusals: [],
+        landed: expect.arrayContaining([
+          {
+            kind: "send",
+            subject: { table: "deskNotes", path: "anchorTable" },
+            what: "set to item",
+          },
+        ]),
+      });
+    });
+
+    it("counts an anchor granted API access in the same send as in the configs", () => {
+      seedItemWithNotes();
+
+      const { result, files } = runNotes({
+        tables: {
+          deskNotes: { letApiAccess: true },
+          item: { anchorTable: "deskNotes" },
+        },
+      } as PendingAlterations);
+
+      expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
+        /"item": \{[^}]*"anchorTableId": "notes" \}/,
+      );
+      expect(result).toMatchObject({ outcome: { kind: "sent" } });
+    });
+
+    it("still refuses any other entry beside the grant", () => {
+      const service = seedItemWithNotes();
+
+      const { result } = runNotes({
+        tables: {
+          deskNotes: {
+            letApiAccess: true,
+            anchorTable: "item",
+            columns: { note: { emptyValueAllowed: true } },
+          },
+        },
+      } as PendingAlterations);
+
+      expect(service.getCalls).toEqual([]);
+      expect(result).toMatchObject({
+        outcome: { kind: "refused" },
+        refusals: [
+          {
+            kind: "besideGrant",
+            table: "deskNotes",
+            path: "note.emptyValueAllowed",
+          },
+        ],
+      });
+    });
+
+    it.each([
+      ["isn't in the configs", "deskNotes", "notInConfigs"],
+      ["sits on another tab", "log", "otherTab"],
+      ["is the companion itself", "item", "itself"],
+    ])(
+      "refuses a pairing whose anchor %s before reading, naming both Tables, and sends nothing",
+      (_, anchor, reason) => {
+        const service = seedItemWithNotes();
+
+        const { result, files } = runNotes({
+          tables: { item: { anchorTable: anchor } },
+        } as PendingAlterations);
+
+        expect(files).toBeUndefined();
+        expect(service.getCalls).toEqual([]);
+        expect(result).toMatchObject({
+          outcome: { kind: "refused" },
+          refusals: [
+            {
+              kind: "unpairableAnchor",
+              table: "item",
+              path: "anchorTable",
+              anchor,
+              reason,
+            },
+          ],
+        });
+      },
+    );
+  });
+});

@@ -143,6 +143,19 @@ const refusalWords: {
       `Revoke ${table}'s API access in the same run, with letApiAccess: false on ${table}, to let this entry through; or take it out. Then rerun.`,
     ]);
   },
+  unpairableAnchor(refusal) {
+    return tableRefusal(refusal, [
+      unpairableAnchorText[refusal.reason](refusal),
+      `Name another anchor Table for ${refusal.table}, or take this entry out. Then rerun.`,
+    ]);
+  },
+  anchorLeavesConfigs(refusal) {
+    const { table, companion } = refusal;
+    return tableRefusal(refusal, [
+      `${table} is the anchor Table of ${companion}, and ${refusal.path} would take it out of the Table configs that record the pairing; sync has no way yet to remove a pairing.`,
+      `Take this entry out, or take ${companion} out of the configs in the same run. Then rerun.`,
+    ]);
+  },
   newIdColumnType(refusal) {
     return tableRefusal(refusal, [
       `${refusal.path} gives ${refusal.table}'s ID column a column type other than text, and an ID column is always text.`,
@@ -190,6 +203,20 @@ const clashingPlacementsText: Record<
     `${path} puts new columns before ${column}, as ${otherPath} puts its group: only one can sit right before it.`,
   newColumnsBeforeMovedColumn: ({ path, otherPath, column }) =>
     `${path} puts new columns before ${column}, which ${otherPath} moves: new columns' before can't itself move.`,
+};
+
+type SyncUnpairableAnchor = RefusalOf<"unpairableAnchor">;
+
+// Why a companion Table can't take the anchor Table its entry names.
+const unpairableAnchorText: Record<
+  SyncUnpairableAnchor["reason"],
+  (refusal: SyncUnpairableAnchor) => string
+> = {
+  notInConfigs: ({ table, anchor }) =>
+    `${anchor} won't have API access after this run, so the Table configs that record ${table}'s pairing won't hold it: grant ${anchor} letApiAccess in this run or an earlier one.`,
+  otherTab: ({ table, anchor }) =>
+    `${anchor} sits on another tab than ${table}, and a companion Table sits on its anchor Table's tab.`,
+  itself: ({ table }) => `${table} names itself as its anchor Table.`,
 };
 
 // The one phrase for two entries that can't both land.

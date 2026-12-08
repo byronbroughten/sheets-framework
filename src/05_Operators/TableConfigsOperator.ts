@@ -37,6 +37,7 @@ import type {
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import {
   configRetiredIdPrefixes,
+  previousAnchorTableIdOf,
   previousTableIdOf,
   tableConfigsByTableId,
 } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
@@ -338,6 +339,7 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
     const tableConfigs: TableConfigsBase = {};
     const idPrefixLabels: IdPrefixLabel[] = [];
     const idPrefixesByTableId = this.idPrefixesByTableId();
+    const apiAccessTableIds = new Set(this.tableIdsApiAccesses());
     this._apiAccessTables().forEach((table) => {
       const { tableId, name: tableName } = table;
       const tableKey = this.schema.titleToName(tableName);
@@ -348,6 +350,7 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
         );
       }
       const idPrefix = idPrefixesByTableId.assertIdPrefix(tableId);
+      const anchorTableId = this._anchorTableIdOf(tableId);
       tableConfigs[tableKey] = {
         tableId,
         tableName,
@@ -356,11 +359,22 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
         hasIdColumn:
           this.hasLiveIdHeader(tableId) || this.idColumnIsGone(tableId),
         hasNameColumn: table.headRow("header").hasValue(this.schema.nameHeader),
+        // A person's deletion of the anchor can't be refused before reading, so its record goes with it.
+        ...(anchorTableId === undefined || !apiAccessTableIds.has(anchorTableId)
+          ? {}
+          : { anchorTableId }),
       };
       idPrefixLabels.push({ label: tableName, idPrefix });
     });
     idPrefixes.assertUnique(idPrefixLabels);
     return tableConfigs;
+  }
+  // This send's pairing, else the previous configs', so every run carries it forward.
+  private _anchorTableIdOf(tableId: string): string | undefined {
+    const sent = this.configSyncState.apiAccessSync.pairings.find(
+      ({ companionTableId }) => companionTableId === tableId,
+    );
+    return sent?.anchorTableId ?? previousAnchorTableIdOf(tableId);
   }
   hasLiveIdHeader(tableId: string): boolean {
     return this.ss.raw

@@ -26,14 +26,40 @@ export function getTableTraitByName<
   if (key === "tableKey") {
     return tableKey as unknown as TableConfig[TK];
   }
-  return tableConfigs()[tableKey][
-    key as keyof TableConfigStored
-  ] as TableConfig[TK];
+  const config: TableConfigStored = tableConfigs()[tableKey];
+  return config[key as keyof TableConfigStored] as TableConfig[TK];
 }
 
 export const tableConfigsByTableId = lazy(() =>
   Obj.toKeyedMap(tableConfigs(), "tableId", "tableKey"),
 );
+
+// Undefined for a Table no pairing makes a companion.
+export function anchorTableOf(
+  tableKey: TableNameSimple,
+): TableNameSimple | undefined {
+  return anchorTableKeyOf(tableKey) as TableNameSimple | undefined;
+}
+
+export function tablesArePaired(
+  first: TableNameSimple,
+  second: TableNameSimple,
+): boolean {
+  return anchorTableOf(first) === second || anchorTableOf(second) === first;
+}
+
+// By an arbitrary name, as sync reads the previous configs, where an entry may be absent.
+export function anchorTableKeyOf(tableKey: string): string | undefined {
+  const anchorTableId = tableConfigsByName()[tableKey]?.anchorTableId;
+  if (anchorTableId === undefined) return undefined;
+  return tableConfigsByTableId().get(anchorTableId)?.tableKey;
+}
+
+export function previousAnchorTableIdOf(tableId: string): string | undefined {
+  const tableKey = tableConfigsByTableId().get(tableId)?.tableKey;
+  if (tableKey === undefined) return undefined;
+  return tableConfigsByName()[tableKey]?.anchorTableId;
+}
 
 export const tableKeysByGid = lazy(() =>
   configTableNames().reduce((byGid, tableKey) => {

@@ -36,6 +36,8 @@ export interface TableConfigStored {
   idPrefix: string;
   hasIdColumn: boolean;
   hasNameColumn: boolean;
+  // Set on a companion Table only: its anchor Table's ID, which a rename leaves as it is.
+  anchorTableId?: string;
 }
 export type TableConfigsBase = Record<string, TableConfigStored>;
 export function makeTableConfigs<TC extends TableConfigsBase>(
