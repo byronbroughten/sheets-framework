@@ -812,6 +812,14 @@ describe("SyncEntryRefuser, entries that can't all hold", () => {
         column: "total",
         oldName: "count",
       },
+      // A new Table is paired with none, so a rule on it reaches no other Table.
+      {
+        kind: "unpairedRuleBrace",
+        table: "Orders",
+        path: "newTabs[0].tables[0].conditionalFormats.add[0].condition.values[0]",
+        brace: "${item[@total]}",
+        braceTable: "item",
+      },
     ]);
   });
 
