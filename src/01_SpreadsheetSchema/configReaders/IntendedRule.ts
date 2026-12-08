@@ -32,6 +32,8 @@ export interface IntendedRuleProps {
   sheetGid: number;
   layout: RuleLayout;
   rule: WideRule;
+  // Each Table paired with this one, by Table key, as compileForRule takes them.
+  pairedLayouts?: ReadonlyMap<string, RuleLayout>;
 }
 
 // An agent's intended rule, compiled to the rule Sheets holds; RuleRecords reads one back the other way.
@@ -62,6 +64,7 @@ export const IntendedRule = {
     sheetGid,
     layout,
     rule,
+    pairedLayouts,
   }: IntendedRuleProps): ModelableConditionalFormatRule {
     return {
       kind: "boolean",
@@ -70,7 +73,7 @@ export const IntendedRule = {
         layout,
         offsets: columnOffsets(layout, rule),
       }),
-      condition: compiledCondition({ tableKey, layout, rule }),
+      condition: compiledCondition({ tableKey, layout, rule, pairedLayouts }),
       format: compiledFormat(rule.format),
     };
   },
@@ -145,6 +148,7 @@ function compiledCondition({
   tableKey,
   layout,
   rule,
+  pairedLayouts,
 }: Omit<IntendedRuleProps, "sheetGid">): BooleanCondition {
   const { type, values } = rule.condition;
   const value = values?.[0];
@@ -161,6 +165,7 @@ function compiledCondition({
         tableKey,
         formula: value,
         layout,
+        pairedLayouts,
       }),
     };
   }

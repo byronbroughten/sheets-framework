@@ -6,7 +6,7 @@ Map fragments, one file per heading. Open the file the task needs.
 | --- | --- |
 | Chore homes, no registry, not tested | [chores.md](./architecture/chores.md) |
 | `gatherRawOperation` | [raw-request-opening.md](./architecture/raw-request-opening.md) |
-| Conditional format rules (order, prepend, identity, anchored formulas) | [conditional-format-rules.md](./architecture/conditional-format-rules.md) |
+| Conditional format rules (order, prepend, identity, anchored formulas, a paired Table's same-row brace) | [conditional-format-rules.md](./architecture/conditional-format-rules.md) |
 | Edit protections (edit warnings, edit locks, identity, stale refetch) | [edit-protections.md](./architecture/edit-protections.md) |
 | Queuing and gathering a write, the shared queue, discarding it | [queued-writes.md](./architecture/queued-writes.md) |
 | The flush's send order, add-sheet and add-Table leading it | [flush-order.md](./architecture/flush-order.md) |

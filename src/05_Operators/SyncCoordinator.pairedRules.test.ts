@@ -1,0 +1,162 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { installedConfigs } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
+import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
+import {
+  layoutGid,
+  layoutSheet,
+} from "../02_SpreadsheetRaw/spreadsheetRawTestSupport.ts";
+import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
+import {
+  type FakeSheetsService,
+  stubSheetsService,
+} from "../testSupport/fakeSheetsService.ts";
+import { runLayout } from "./syncCoordinatorTestSupport.ts";
+
+type SheetsRule = GoogleAppsScript.Sheets.Schema.ConditionalFormatRule;
+
+beforeEach(() => {
+  stubLogger();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+// The previous configs as a send that paired layoutRight with layoutLeft left them.
+function recordRightsPairing(): void {
+  const { tableConfigs } = installedConfigs();
+  // Read before the spy goes on, which would answer the spread.
+  const { layoutRight, layoutLeft } = tableConfigs;
+  vi.spyOn(tableConfigs, "layoutRight", "get").mockReturnValue({
+    ...layoutRight,
+    anchorTableId: layoutLeft.tableId,
+  } as typeof layoutRight);
+}
+
+function rulesLeft(service: FakeSheetsService): SheetsRule[] {
+  return service.grid.sheet(layoutGid).conditionalFormats ?? [];
+}
+
+// A first send gives the anchor its ID column, which the companion goes without, so the rule's run moves no column: Left is entry, id, amount from column A, Right entry, amount from column E, both headers on row 4.
+function seedPairedLayout(): FakeSheetsService {
+  recordRightsPairing();
+  const service = stubSheetsService({ sheets: [layoutSheet()] });
+  runLayout({});
+  return service;
+}
+
+function addingOn(
+  table: "layoutLeft" | "layoutRight",
+  formula: string,
+): PendingAlterations {
+  const add = [
+    {
+      columns: ["amount"],
+      condition: { type: "CUSTOM_FORMULA", values: [formula] },
+      format: { backgroundColor: "#ff0000" },
+    },
+  ];
+  return {
+    tables: { [table]: { conditionalFormats: { add } } },
+  } as PendingAlterations;
+}
+
+function redWhen(
+  formula: string,
+  range: GoogleAppsScript.Sheets.Schema.GridRange,
+): SheetsRule {
+  return {
+    ranges: [range],
+    booleanRule: {
+      condition: {
+        type: "CUSTOM_FORMULA",
+        values: [{ userEnteredValue: formula }],
+      },
+      format: { backgroundColor: { red: 1, green: 0, blue: 0 } },
+    },
+  };
+}
+
+function landedAdd(table: string) {
+  return {
+    outcome: { kind: "sent" },
+    refusals: [],
+    didntLand: [],
+    landed: expect.arrayContaining([
+      expect.objectContaining({
+        subject: { table, path: "conditionalFormats.add[0]" },
+      }),
+    ]),
+  };
+}
+
+describe("SyncCoordinator.run adds a rule comparing a row with its paired row", () => {
+  it("compiles an anchor rule's companion brace to the companion column's address on the rule's top row", () => {
+    const service = seedPairedLayout();
+
+    const { result } = runLayout(
+      addingOn("layoutLeft", "=${@amount}=${layoutRight[@amount]}"),
+    );
+
+    expect(rulesLeft(service)).toEqual([
+      redWhen("=$C5=$F5", {
+        sheetId: layoutGid,
+        startRowIndex: 4,
+        endRowIndex: 7,
+        startColumnIndex: 2,
+        endColumnIndex: 3,
+      }),
+    ]);
+    expect(result).toMatchObject(landedAdd("layoutLeft"));
+  });
+
+  it("compiles a companion rule's anchor brace the same way", () => {
+    const service = seedPairedLayout();
+
+    const { result } = runLayout(
+      addingOn("layoutRight", "=${@amount}<>${layoutLeft[@amount]}"),
+    );
+
+    expect(rulesLeft(service)).toEqual([
+      redWhen("=$F5<>$C5", {
+        sheetId: layoutGid,
+        startRowIndex: 4,
+        endRowIndex: 6,
+        startColumnIndex: 5,
+        endColumnIndex: 6,
+      }),
+    ]);
+    expect(result).toMatchObject(landedAdd("layoutRight"));
+  });
+
+  it("refuses before any read a brace naming a Table not paired with the rule's, writing no rule", () => {
+    const service = stubSheetsService({ sheets: [layoutSheet()] });
+
+    const { result } = runLayout(
+      addingOn("layoutLeft", "=${@amount}=${layoutRight[@amount]}"),
+    );
+
+    expect(rulesLeft(service)).toEqual([]);
+    expect(result.refusals).toEqual([
+      {
+        kind: "unpairedRuleBrace",
+        table: "layoutLeft",
+        path: "conditionalFormats.add[0].condition.values[0]",
+        brace: "${layoutRight[@amount]}",
+        braceTable: "layoutRight",
+      },
+    ]);
+  });
+
+  it("still refuses a paired Table's whole-column brace, writing no rule", () => {
+    const service = seedPairedLayout();
+
+    expect(() =>
+      runLayout(
+        addingOn("layoutLeft", "=COUNTIF(${layoutRight[amount]}, ${@amount})"),
+      ),
+    ).toThrow("names another Table's whole column");
+    expect(rulesLeft(service)).toEqual([]);
+  });
+});

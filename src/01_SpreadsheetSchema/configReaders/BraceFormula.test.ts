@@ -321,7 +321,7 @@ describe("BraceFormula.compileForRule", () => {
     ).toBe("=COUNTIF($C$5:$C$10, $C5)>COUNTA($E$5:$E$10)");
   });
 
-  it("refuses a brace naming no column of the layout, or another Table", () => {
+  it("refuses a brace naming no column of the layout, or another Table's whole column", () => {
     expect(() =>
       BraceFormula.compileForRule({
         tableKey: "item",
@@ -335,10 +335,61 @@ describe("BraceFormula.compileForRule", () => {
       BraceFormula.compileForRule({
         tableKey: "item",
         layout,
+        pairedLayouts: new Map([["unit", unitLayout]]),
         formula: "=${unit[rent]}",
       }),
     ).toThrow(
-      "The brace ${unit[rent]} names another Table, which a rule's formula can't reach, in formula =${unit[rent]}.",
+      "The brace ${unit[rent]} names another Table's whole column, which a rule's formula can't reach, in formula =${unit[rent]}.",
+    );
+  });
+
+  // Unit sits right of Item from column G, its header on Item's sheet row.
+  const unitLayout = {
+    ...layout,
+    headerTopLeft: { ...layout.headerTopLeft, colIndex: SheetIndex.col(6) },
+    columnNamesLeftToRight: ["rent", "deposit"],
+  };
+
+  it("gives a paired Table's same-row brace its column's address on the rule range's top row", () => {
+    expect(
+      BraceFormula.compileForRule({
+        tableKey: "item",
+        layout,
+        pairedLayouts: new Map([["unit", unitLayout]]),
+        formula: "=${@price}=${unit[@deposit]}",
+      }),
+    ).toBe("=$E5=$H5");
+  });
+
+  it("refuses a same-row brace naming a Table not paired with the rule's", () => {
+    expect(() =>
+      BraceFormula.compileForRule({
+        tableKey: "item",
+        layout,
+        formula: "=${unit[@rent]}",
+      }),
+    ).toThrow(
+      "The brace ${unit[@rent]} names Table unit, which isn't paired with Table item, in formula =${unit[@rent]}.",
+    );
+  });
+
+  it("refuses a same-row brace naming a paired Table whose header row sits on another sheet row", () => {
+    const lowerUnit = {
+      ...unitLayout,
+      headerTopLeft: {
+        ...unitLayout.headerTopLeft,
+        rowIndex: SheetIndex.row(4),
+      },
+    };
+    expect(() =>
+      BraceFormula.compileForRule({
+        tableKey: "item",
+        layout,
+        pairedLayouts: new Map([["unit", lowerUnit]]),
+        formula: "=${unit[@rent]}",
+      }),
+    ).toThrow(
+      "The brace ${unit[@rent]} names Table unit, whose header row sits on another sheet row than Table item's, so its address would land on the wrong row, in formula =${unit[@rent]}.",
     );
   });
 });

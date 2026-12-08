@@ -4,7 +4,12 @@ import {
   type SheetRowIndex,
 } from "../../../00_Source/RawSource/SheetIndex.ts";
 import { SpreadsheetBaseSchema } from "../../SpreadsheetBaseSchema.ts";
-import { braces, formulaPatterns, type FormulaText } from "./braces.ts";
+import {
+  type Brace,
+  braces,
+  formulaPatterns,
+  type FormulaText,
+} from "./braces.ts";
 
 const schema = new SpreadsheetBaseSchema();
 
@@ -19,7 +24,20 @@ export interface RuleLayout {
 interface RuleFormulaProps extends FormulaText {
   layout: RuleLayout;
 }
-// No Table key: a rule reaches only its own Table, so every brace it gives back is bare.
+
+export interface RuleCompileProps extends RuleFormulaProps {
+  // Each Table paired with the rule's own, by Table key, so a same-row brace can reach its column.
+  pairedLayouts?: ReadonlyMap<string, RuleLayout>;
+}
+
+interface BraceLayoutProps {
+  brace: Brace;
+  ownTableKey: string;
+  layout: RuleLayout;
+  pairedLayouts: ReadonlyMap<string, RuleLayout>;
+  formula: string;
+}
+// No Table key: a read gives back only the rule's own Table's braces, so every one is bare.
 export interface RuleDecompileProps extends Omit<RuleFormulaProps, "tableKey"> {
   isOneColumn: boolean;
 }
@@ -45,22 +63,30 @@ interface RuleBraceContext {
 
 export const ruleFormula = {
   // Takes a layout rather than reading the configs, so a rule can compile against a planned layout.
-  compileForRule({ tableKey, formula, layout }: RuleFormulaProps): string {
+  compileForRule({
+    tableKey,
+    formula,
+    layout,
+    pairedLayouts = new Map(),
+  }: RuleCompileProps): string {
     return braces.replace({ tableKey, formula }, (brace) => {
-      if (brace.tableKey !== tableKey) {
-        throw new Error(
-          braces.message(
-            brace,
-            "names another Table, which a rule's formula can't reach",
-            formula,
-          ),
-        );
-      }
-      const offset = layout.columnNamesLeftToRight.indexOf(brace.columnName);
+      const braceLayout = braceLayoutOf({
+        brace,
+        ownTableKey: tableKey,
+        layout,
+        pairedLayouts,
+        formula,
+      });
+      const offset = braceLayout.columnNamesLeftToRight.indexOf(
+        brace.columnName,
+      );
       if (offset === -1) {
         throw new Error(braces.noColumnMessage(brace, formula));
       }
-      const colIndex = SheetIndex.col(layout.headerTopLeft.colIndex + offset);
+      const colIndex = SheetIndex.col(
+        braceLayout.headerTopLeft.colIndex + offset,
+      );
+      // The rule range's top row: a paired Table's header row is on the same sheet row.
       const firstBodyRow = SheetIndex.row(layout.headerTopLeft.rowIndex + 1);
       if (brace.isThisRow) return schema.anchoredA1(colIndex, firstBodyRow);
       return schema.anchoredColumnA1({
@@ -115,6 +141,46 @@ export const ruleFormula = {
     return decompiled;
   },
 };
+
+// Sheets refuses a Table reference in a rule's formula, so another Table is reached by A1 address, and only on the same sheet row (sheets-behaviour.md, Writing conditional formats).
+function braceLayoutOf({
+  brace,
+  ownTableKey,
+  layout,
+  pairedLayouts,
+  formula,
+}: BraceLayoutProps): RuleLayout {
+  if (brace.tableKey === ownTableKey) return layout;
+  if (!brace.isThisRow) {
+    throw new Error(
+      braces.message(
+        brace,
+        "names another Table's whole column, which a rule's formula can't reach",
+        formula,
+      ),
+    );
+  }
+  const pairedLayout = pairedLayouts.get(brace.tableKey);
+  if (pairedLayout === undefined) {
+    throw new Error(
+      braces.message(
+        brace,
+        `names Table ${brace.tableKey}, which isn't paired with Table ${ownTableKey}`,
+        formula,
+      ),
+    );
+  }
+  if (pairedLayout.headerTopLeft.rowIndex !== layout.headerTopLeft.rowIndex) {
+    throw new Error(
+      braces.message(
+        brace,
+        `names Table ${brace.tableKey}, whose header row sits on another sheet row than Table ${ownTableKey}'s, so its address would land on the wrong row`,
+        formula,
+      ),
+    );
+  }
+  return pairedLayout;
+}
 
 // Undefined for a bare word such as TRUE, which has neither a row nor a colon.
 function ruleReferenceOf(

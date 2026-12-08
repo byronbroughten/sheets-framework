@@ -43,7 +43,10 @@ import type {
   SyncSendLine,
   SyncUnmodelableRuleStop,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-import { tableConfigsByName } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import {
+  pairedTableKeysOf,
+  tableConfigsByName,
+} from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
 import type { SheetRaw } from "../02_SpreadsheetRaw/SheetRaw.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
 import { SpreadsheetNamed } from "../04_SpreadsheetNamed/SpreadsheetNamed.ts";
@@ -895,9 +898,36 @@ function compiledOnPlan({
       sheetGid: rules.sheetGid,
       layout: plannedTable.layout,
       rule,
+      pairedLayouts: pairedLayoutsOf({ tableKey, rules, columnChanges, moves }),
     }),
     plannedTable,
   };
+}
+
+// A pairing keeps both Tables on one tab, so the rule's own tab read holds them; each planned as the rule's own layout is.
+function pairedLayoutsOf({
+  tableKey,
+  rules,
+  columnChanges,
+  moves,
+}: Omit<CompiledOnPlanProps, "rule">): Map<string, RuleLayout> {
+  const pairedTableKeys = new Set(pairedTableKeysOf(tableKey));
+  return new Map(
+    rules.tab.tables.flatMap((other): [string, RuleLayout][] => {
+      if (!pairedTableKeys.has(other.tableKey)) return [];
+      return [
+        [
+          other.tableKey,
+          plannedLayoutOf({
+            table: other.tableKey,
+            layout: other.layout,
+            columnChanges,
+            moves,
+          }),
+        ],
+      ];
+    }),
+  );
 }
 
 function plannedLayoutOf({

@@ -862,6 +862,28 @@ describe("SyncRunReport, case F: two refusals, then a head-row stop", () => {
     );
   });
 
+  it("names a rule's brace to an unpaired Table, and both Tables", () => {
+    const text = render({
+      ...appDryRun,
+      outcome: { kind: "refused" },
+      refusals: [
+        {
+          kind: "unpairedRuleBrace",
+          table: "occCharge",
+          path: "conditionalFormats.add[0].condition.values[0]",
+          brace: "${vendor[@cost]}",
+          braceTable: "vendor",
+        },
+      ],
+    }).join("\n");
+    expect(text).toContain(
+      "REFUSED 1 · occCharge › conditionalFormats.add[0].condition.values[0]",
+    );
+    expect(text).toContain(
+      "${vendor[@cost]} names vendor, which isn't paired with occCharge",
+    );
+  });
+
   it("names a rule's unknown column, with the columns it could name", () => {
     const text = render({
       ...appDryRun,

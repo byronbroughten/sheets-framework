@@ -20,7 +20,7 @@ export interface NewTableAt {
   at: string;
 }
 
-interface FormulaBraceProps {
+export interface FormulaBraceProps {
   // The name a refusal gives; `tableKey` is the one a bare brace resolves against.
   table: string;
   tableKey: string;

@@ -181,6 +181,14 @@ export type SyncRefusal =
       braceTable: string;
       columns: string[];
     }
+  // A rule's brace naming braceTable, which the previous configs don't record as paired with the rule's own Table, `table`.
+  | {
+      kind: "unpairedRuleBrace";
+      table: string;
+      path: string;
+      brace: string;
+      braceTable: string;
+    }
   // A `${…}` in a formula that reads as no brace, such as `@` before a Table key.
   | { kind: "malformedBrace"; table: string; path: string; brace: string }
   // A rule's column neither in the map nor created by the Table's `newColumns`; `columns` lists both.

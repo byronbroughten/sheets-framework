@@ -55,6 +55,16 @@ export function anchorTableKeyOf(tableKey: string): string | undefined {
   return tableConfigsByTableId().get(anchorTableId)?.tableKey;
 }
 
+// By an arbitrary name, as sync reads the previous configs: the Table's anchor and every companion recording it as theirs.
+export function pairedTableKeysOf(tableKey: string): string[] {
+  const companions = Object.keys(tableConfigsByName()).filter(
+    (other) => anchorTableKeyOf(other) === tableKey,
+  );
+  const anchorTable = anchorTableKeyOf(tableKey);
+  if (anchorTable === undefined) return companions;
+  return [anchorTable, ...companions];
+}
+
 export function previousAnchorTableIdOf(tableId: string): string | undefined {
   const tableKey = tableConfigsByTableId().get(tableId)?.tableKey;
   if (tableKey === undefined) return undefined;

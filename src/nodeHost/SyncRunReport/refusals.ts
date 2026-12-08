@@ -173,6 +173,13 @@ const refusalWords: {
       `${refusal.brace} names no Table: ${noMapEntryText("Table", refusal.braceTable)}.`,
     ]);
   },
+  unpairedRuleBrace(refusal) {
+    const { table, braceTable } = refusal;
+    return tableRefusal(refusal, [
+      `${refusal.brace} names ${braceTable}, which isn't paired with ${table}; a rule reaches another Table only by its same-row address, which only a recorded pairing lines up.`,
+      `Pair the two Tables with an anchorTable entry in a run of its own, or take the brace out. Then rerun.`,
+    ]);
+  },
   unknownBrace(refusal) {
     return tableRefusal(refusal, [
       `${refusal.brace} names no column of ${refusal.braceTable}. Its columns: ${refusal.columns.join(", ")}.`,
