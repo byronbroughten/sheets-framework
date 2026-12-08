@@ -11,6 +11,7 @@ import {
   type FakeSheetsService,
   stubSheetsService,
 } from "../testSupport/fakeSheetsService.ts";
+import { fakeSpreadsheet } from "../testSupport/fakeSheetsService/fakeSpreadsheet.ts";
 import { runLayout } from "./syncCoordinatorTestSupport.ts";
 
 type SheetsRule = GoogleAppsScript.Sheets.Schema.ConditionalFormatRule;
@@ -130,6 +131,18 @@ describe("SyncCoordinator.run adds a rule comparing a row with its paired row", 
     expect(result).toMatchObject(landedAdd("layoutRight"));
   });
 
+  it("reads the added rule back with the brace it was added with, so the regen records it as a boolean rule", () => {
+    seedPairedLayout();
+
+    const { files } = runLayout(
+      addingOn("layoutLeft", "=${@amount}=${layoutRight[@amount]}"),
+    );
+
+    expect(files?.conditionalFormatConfigs).toContain(
+      `"amount | =\${@amount}=\${layoutRight[@amount]} | background #ff0000": { "kind": "boolean"`,
+    );
+  });
+
   it("refuses before any read a brace naming a Table not paired with the rule's, writing no rule", () => {
     const service = stubSheetsService({ sheets: [layoutSheet()] });
 
@@ -158,5 +171,40 @@ describe("SyncCoordinator.run adds a rule comparing a row with its paired row", 
       ),
     ).toThrow("names another Table's whole column");
     expect(rulesLeft(service)).toEqual([]);
+  });
+});
+
+describe("SyncCoordinator.run reads a hand-drawn rule holding its paired Table's address", () => {
+  const rightAmountRule = redWhen("=$F5<>$C5", {
+    sheetId: layoutGid,
+    startRowIndex: 4,
+    endRowIndex: 6,
+    startColumnIndex: 5,
+    endColumnIndex: 6,
+  });
+
+  // Drawn after each of the first send's batches, so it lands on the layout that send leaves, which the regen then reads.
+  function regenWithDrawnRule(): string | undefined {
+    stubSheetsService({
+      sheets: [layoutSheet()],
+      afterEachBatchUpdate: (spreadsheet) => {
+        fakeSpreadsheet.sheet(spreadsheet, layoutGid).conditionalFormats = [
+          rightAmountRule,
+        ];
+      },
+    });
+    return runLayout({}).files?.conditionalFormatConfigs;
+  }
+
+  it("records a companion rule's anchor address on the top row as the anchor's same-row brace", () => {
+    recordRightsPairing();
+
+    expect(regenWithDrawnRule()).toContain(
+      `"layoutRight": {\n      "amount | =\${@amount}<>\${layoutLeft[@amount]} | background #ff0000": { "kind": "boolean"`,
+    );
+  });
+
+  it("keeps the rule unmodelable when the two Tables aren't paired", () => {
+    expect(regenWithDrawnRule()).toContain(`"F5:F6 | unmodelable`);
   });
 });

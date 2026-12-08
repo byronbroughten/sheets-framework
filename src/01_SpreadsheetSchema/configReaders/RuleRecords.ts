@@ -40,6 +40,8 @@ export interface RuleRecordsTable {
   tableKey: string;
   tableId: string;
   layout: RuleLayout;
+  // Each Table paired with this one, by Table key, so a rule's address on its column reads back as a brace.
+  pairedLayouts?: ReadonlyMap<string, RuleLayout>;
 }
 
 export interface DeletedTableTab {
@@ -491,6 +493,7 @@ function braceCondition({
   if (condition.type !== "CUSTOM_FORMULA") return condition;
   const formula = BraceFormula.decompileForRule({
     layout: table.layout,
+    pairedLayouts: table.pairedLayouts,
     formula: condition.formula,
     isOneColumn,
   });

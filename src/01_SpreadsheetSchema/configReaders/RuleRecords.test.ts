@@ -1,3 +1,4 @@
+import { Val } from "@byronbroughten/utils/val";
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -8,7 +9,12 @@ import type {
 } from "../../00_Source/RawSource/ConditionalFormat.ts";
 import type { GridRangeProps } from "../../00_Source/RawSource/RawSource.ts";
 import { SheetIndex } from "../../00_Source/RawSource/SheetIndex.ts";
-import { RuleRecords, type RuleRecordsTab } from "./RuleRecords.ts";
+import type { RuleLayout } from "./BraceFormula.ts";
+import {
+  RuleRecords,
+  type RuleRecordsTab,
+  type RuleRecordsTable,
+} from "./RuleRecords.ts";
 
 const sheetGid = 7;
 const red: ConditionalFormat = { backgroundColor: { red: 1 } };
@@ -266,5 +272,170 @@ describe("RuleRecords.build", () => {
         },
       },
     });
+  });
+});
+
+interface PairedTablesProps {
+  isPaired: boolean;
+  noteHeaderRowIndex: number;
+}
+
+function layoutFrom(
+  colIndex: number,
+  headerRowIndex: number,
+  columnNamesLeftToRight: string[],
+): RuleLayout {
+  return {
+    headerTopLeft: {
+      rowIndex: SheetIndex.row(headerRowIndex),
+      colIndex: SheetIndex.col(colIndex),
+    },
+    endRowIndex: SheetIndex.row(headerRowIndex + 7),
+    columnNamesLeftToRight,
+  };
+}
+
+// Item's header row 4 over C:E, as itemTab has it, and its companion note's over G:H, body rows 5 to 10.
+function pairedTables({
+  isPaired,
+  noteHeaderRowIndex,
+}: PairedTablesProps): RuleRecordsTable[] {
+  const itemLayout = layoutFrom(2, 3, ["count", "newColumn", "price"]);
+  const noteLayout = layoutFrom(6, noteHeaderRowIndex, ["price", "remark"]);
+  if (!isPaired) {
+    return [
+      { tableKey: "item", tableId: "table-1", layout: itemLayout },
+      { tableKey: "note", tableId: "table-2", layout: noteLayout },
+    ];
+  }
+  return [
+    {
+      tableKey: "item",
+      tableId: "table-1",
+      layout: itemLayout,
+      pairedLayouts: new Map([["note", noteLayout]]),
+    },
+    {
+      tableKey: "note",
+      tableId: "table-2",
+      layout: noteLayout,
+      pairedLayouts: new Map([["item", itemLayout]]),
+    },
+  ];
+}
+
+function pairedTab(
+  rules: ConditionalFormatRule[],
+  props: PairedTablesProps = { isPaired: true, noteHeaderRowIndex: 3 },
+): RuleRecordsTab {
+  return { tabName: "items", sheetGid, tables: pairedTables(props), rules };
+}
+
+function redWhen(
+  cols: [number, number],
+  formula: string,
+): ConditionalFormatRule {
+  return booleanRule({
+    ranges: [range({ rows: [4, 10], cols })],
+    condition: { type: "CUSTOM_FORMULA", formula },
+    format: red,
+  });
+}
+
+const itemPrice: [number, number] = [4, 5];
+const notePrice: [number, number] = [6, 7];
+
+describe("RuleRecords.build on a rule naming its paired Table's column", () => {
+  it("reads an anchor rule's companion address on the top row back as the companion's same-row brace", () => {
+    const records = RuleRecords.build([
+      pairedTab([redWhen(itemPrice, "=$E5<>$G5")]),
+    ]);
+    expect(records.tables).toEqual({
+      item: {
+        "price | =${@price}<>${note[@price]} | background #ff0000": {
+          kind: "boolean",
+          tableId: "table-1",
+          columns: ["price"],
+          condition: {
+            type: "CUSTOM_FORMULA",
+            formula: "=${@price}<>${note[@price]}",
+          },
+          format: { backgroundColor: "#ff0000" },
+        },
+      },
+    });
+  });
+
+  it("reads a companion rule's anchor address back the same way", () => {
+    const records = RuleRecords.build([
+      pairedTab([redWhen(notePrice, "=$G5<>$E5")]),
+    ]);
+    expect(records.tables).toEqual({
+      note: {
+        "price | =${@price}<>${item[@price]} | background #ff0000": {
+          kind: "boolean",
+          tableId: "table-2",
+          columns: ["price"],
+          condition: {
+            type: "CUSTOM_FORMULA",
+            formula: "=${@price}<>${item[@price]}",
+          },
+          format: { backgroundColor: "#ff0000" },
+        },
+      },
+    });
+  });
+
+  it("still reads a rule naming only its own Table as bare braces", () => {
+    const records = RuleRecords.build([
+      pairedTab([redWhen(itemPrice, "=$E5>$C5")]),
+    ]);
+    expect(Object.keys(records.tables.item ?? {})).toEqual([
+      "price | =${@price}>${@count} | background #ff0000",
+    ]);
+  });
+
+  it.each([
+    ["isn't on the top row", "=$E5<>$G6"],
+    ["carries a sheet prefix", "=$E5<>items!$G5"],
+    ["spans the column", "=COUNTIF($G$5:$G$11,$E5)>0"],
+    ["anchors its row", "=$E5<>$G$5"],
+  ])(
+    "keeps a rule unmodelable when the paired address %s",
+    (_problem, formula) => {
+      const records = RuleRecords.build([
+        pairedTab([redWhen(itemPrice, formula)]),
+      ]);
+      expect(Object.values(records.tables.item ?? {})).toMatchObject([
+        { kind: "unmodelable", tableId: "table-1", ranges: ["E5:E10"] },
+      ]);
+    },
+  );
+
+  it.each([
+    ["isn't paired", { isPaired: false, noteHeaderRowIndex: 3 }],
+    [
+      "has its header row on another sheet row",
+      { isPaired: true, noteHeaderRowIndex: 2 },
+    ],
+  ])("keeps a rule unmodelable when the other Table %s", (_problem, props) => {
+    const records = RuleRecords.build([
+      pairedTab([redWhen(itemPrice, "=$E5<>$G5")], props),
+    ]);
+    expect(Object.values(records.tables.item ?? {})).toMatchObject([
+      { kind: "unmodelable", tableId: "table-1", ranges: ["E5:E10"] },
+    ]);
+  });
+});
+
+describe("RuleRecords.sharedHandleOf", () => {
+  it("names a rule holding a paired Table's address by its brace, as build files it", () => {
+    const [item] = pairedTables({ isPaired: true, noteHeaderRowIndex: 3 });
+    expect(
+      RuleRecords.sharedHandleOf(
+        redWhen(itemPrice, "=$E5<>$G5"),
+        Val.assert(item, "item"),
+      ),
+    ).toBe("price | =${@price}<>${note[@price]} | background #ff0000");
   });
 });

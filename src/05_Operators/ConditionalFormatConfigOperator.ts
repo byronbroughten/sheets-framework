@@ -47,6 +47,7 @@ import {
   pairedTableKeysOf,
   tableConfigsByName,
 } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import { anchorTableIdOf } from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
 import type { SheetRaw } from "../02_SpreadsheetRaw/SheetRaw.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
 import { SpreadsheetNamed } from "../04_SpreadsheetNamed/SpreadsheetNamed.ts";
@@ -269,6 +270,12 @@ interface CompiledOnPlan {
   plannedTable: RuleRecordsTable;
 }
 
+interface PlannedPairedTable {
+  previousKey: string;
+  readKey: string;
+  layout: RuleLayout;
+}
+
 interface PlannedLayoutOfProps {
   table: string;
   layout: RuleLayout;
@@ -334,9 +341,28 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
     return {
       tabName: this.schema.titleToName(sheet.title),
       sheetGid: sheet.sheetGid,
-      tables,
+      tables: this._withPairedLayouts(tables),
       rules: sheet.conditionalFormatRules(),
     };
+  }
+  // Paired as the regen's table configs record it, so a brace read back names a pairing the configs hold.
+  private _withPairedLayouts(tables: RuleRecordsTable[]): RuleRecordsTable[] {
+    const { pairings } = this.configSyncState.apiAccessSync;
+    return tables.map((table) => {
+      const anchorTableId = anchorTableIdOf(table.tableId, pairings);
+      const paired = tables.filter(
+        (other) =>
+          other.tableId === anchorTableId ||
+          anchorTableIdOf(other.tableId, pairings) === table.tableId,
+      );
+      if (paired.length === 0) return table;
+      return {
+        ...table,
+        pairedLayouts: new Map(
+          paired.map((other) => [other.tableKey, other.layout]),
+        ),
+      };
+    });
   }
   // Named from the previous configs: apiTableColumnsByTableId holds only after the regen, which no longer has the Table.
   deletionEffects({
@@ -883,6 +909,12 @@ function compiledOnPlan({
   columnChanges,
   moves,
 }: CompiledOnPlanProps): CompiledOnPlan {
+  const pairedTables = plannedPairedTablesOf({
+    tableKey,
+    rules,
+    columnChanges,
+    moves,
+  });
   const plannedTable: RuleRecordsTable = {
     ...rules.table,
     layout: plannedLayoutOf({
@@ -891,6 +923,10 @@ function compiledOnPlan({
       columnChanges,
       moves,
     }),
+    // By the read's name, as the refetch names the brace it reads back.
+    pairedLayouts: new Map(
+      pairedTables.map(({ readKey, layout }) => [readKey, layout]),
+    ),
   };
   return {
     compiled: IntendedRule.compile({
@@ -898,19 +934,21 @@ function compiledOnPlan({
       sheetGid: rules.sheetGid,
       layout: plannedTable.layout,
       rule,
-      pairedLayouts: pairedLayoutsOf({ tableKey, rules, columnChanges, moves }),
+      pairedLayouts: new Map(
+        pairedTables.map(({ previousKey, layout }) => [previousKey, layout]),
+      ),
     }),
     plannedTable,
   };
 }
 
-// A pairing keeps both Tables on one tab, so the rule's own tab read holds them; matched by ID and keyed by the previous configs' name, the one a brace names, since the read's name follows a Table renamed on the sheet.
-function pairedLayoutsOf({
+// A pairing keeps both Tables on one tab, so the rule's own tab read holds them; matched by ID, since the read's name follows a Table renamed on the sheet and a brace names the previous configs' one.
+function plannedPairedTablesOf({
   tableKey,
   rules,
   columnChanges,
   moves,
-}: Omit<CompiledOnPlanProps, "rule">): Map<string, RuleLayout> {
+}: Omit<CompiledOnPlanProps, "rule">): PlannedPairedTable[] {
   const pairedTableKeysById = new Map(
     pairedTableKeysOf(tableKey).flatMap((pairedKey): [string, string][] => {
       const tableId = tableConfigsByName()[pairedKey]?.tableId;
@@ -918,23 +956,17 @@ function pairedLayoutsOf({
       return [[tableId, pairedKey]];
     }),
   );
-  return new Map(
-    rules.tab.tables.flatMap((other): [string, RuleLayout][] => {
-      const pairedKey = pairedTableKeysById.get(other.tableId);
-      if (pairedKey === undefined) return [];
-      return [
-        [
-          pairedKey,
-          plannedLayoutOf({
-            table: pairedKey,
-            layout: other.layout,
-            columnChanges,
-            moves,
-          }),
-        ],
-      ];
-    }),
-  );
+  return rules.tab.tables.flatMap((other): PlannedPairedTable[] => {
+    const previousKey = pairedTableKeysById.get(other.tableId);
+    if (previousKey === undefined) return [];
+    const layout = plannedLayoutOf({
+      table: previousKey,
+      layout: other.layout,
+      columnChanges,
+      moves,
+    });
+    return [{ previousKey, readKey: other.tableKey, layout }];
+  });
 }
 
 function plannedLayoutOf({

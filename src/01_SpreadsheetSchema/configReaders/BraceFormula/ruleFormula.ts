@@ -25,10 +25,12 @@ interface RuleFormulaProps extends FormulaText {
   layout: RuleLayout;
 }
 
-export interface RuleCompileProps extends RuleFormulaProps {
+interface PairedLayouts {
   // Each Table paired with the rule's own, by Table key, so a same-row brace can reach its column.
   pairedLayouts?: ReadonlyMap<string, RuleLayout>;
 }
+
+export interface RuleCompileProps extends RuleFormulaProps, PairedLayouts {}
 
 interface BraceLayoutProps {
   brace: Brace;
@@ -37,8 +39,9 @@ interface BraceLayoutProps {
   pairedLayouts: ReadonlyMap<string, RuleLayout>;
   formula: string;
 }
-// No Table key: a read gives back only the rule's own Table's braces, so every one is bare.
-export interface RuleDecompileProps extends Omit<RuleFormulaProps, "tableKey"> {
+// No Table key: a brace on the rule's own Table comes back bare, and only a paired Table's is named.
+export interface RuleDecompileProps
+  extends Omit<RuleFormulaProps, "tableKey">, PairedLayouts {
   isOneColumn: boolean;
 }
 
@@ -55,8 +58,14 @@ interface CellAddress {
   rowNumber: number | undefined;
 }
 
+// No Table key for a column of the rule's own Table.
+interface BraceColumn {
+  tableKey: string | undefined;
+  columnName: string;
+}
+
 interface RuleBraceContext {
-  columnNamesByLetter: Map<string, string>;
+  columnsByLetter: Map<string, BraceColumn>;
   firstBodyRowNumber: number;
   isOneColumn: boolean;
 }
@@ -100,17 +109,21 @@ export const ruleFormula = {
   decompileForRule({
     formula,
     layout,
+    pairedLayouts = new Map(),
     isOneColumn,
   }: RuleDecompileProps): string | undefined {
-    const columnNamesByLetter = layout.columnNamesLeftToRight.reduce(
-      (byLetter, columnName, offset) => {
-        if (columnName === undefined) return byLetter;
-        const colIndex = SheetIndex.col(layout.headerTopLeft.colIndex + offset);
-        byLetter.set(schema.columnLetter(colIndex), columnName);
-        return byLetter;
+    // A paired Table off the rule's header row has no brace form: its compile is refused.
+    const pairedColumns = [...pairedLayouts].flatMap(
+      ([tableKey, pairedLayout]) => {
+        const { rowIndex } = pairedLayout.headerTopLeft;
+        if (rowIndex !== layout.headerTopLeft.rowIndex) return [];
+        return columnsByLetterOf(tableKey, pairedLayout);
       },
-      new Map<string, string>(),
     );
+    const columnsByLetter = new Map([
+      ...pairedColumns,
+      ...columnsByLetterOf(undefined, layout),
+    ]);
     const firstBodyRowNumber = layout.headerTopLeft.rowIndex + 2;
     const pattern = new RegExp(
       `(${formulaPatterns.stringLiteral})|${formulaPatterns.a1Reference}`,
@@ -129,7 +142,7 @@ export const ruleFormula = {
         const reference = ruleReferenceOf(sheetPrefix, addressParts);
         if (reference === undefined) return match;
         const brace = ruleBraceOf(reference, {
-          columnNamesByLetter,
+          columnsByLetter,
           firstBodyRowNumber,
           isOneColumn,
         });
@@ -182,6 +195,19 @@ function braceLayoutOf({
   return pairedLayout;
 }
 
+function columnsByLetterOf(
+  tableKey: string | undefined,
+  layout: RuleLayout,
+): [string, BraceColumn][] {
+  return layout.columnNamesLeftToRight.flatMap(
+    (columnName, offset): [string, BraceColumn][] => {
+      if (columnName === undefined) return [];
+      const colIndex = SheetIndex.col(layout.headerTopLeft.colIndex + offset);
+      return [[schema.columnLetter(colIndex), { tableKey, columnName }]];
+    },
+  );
+}
+
 // Undefined for a bare word such as TRUE, which has neither a row nor a colon.
 function ruleReferenceOf(
   sheetPrefix: string | undefined,
@@ -213,14 +239,18 @@ function ruleBraceOf(
   context: RuleBraceContext,
 ): string | undefined {
   if (sheetPrefix !== undefined) return undefined;
-  const columnName = context.columnNamesByLetter.get(start.colLetter);
-  if (columnName === undefined) return undefined;
+  const column = context.columnsByLetter.get(start.colLetter);
+  if (column === undefined) return undefined;
+  const { tableKey, columnName } = column;
   if (end === undefined) {
     if (start.isRowAbsolute) return undefined;
     if (start.rowNumber !== context.firstBodyRowNumber) return undefined;
     if (!start.isColAbsolute && !context.isOneColumn) return undefined;
-    return `\${@${columnName}}`;
+    if (tableKey === undefined) return `\${@${columnName}}`;
+    return `\${${tableKey}[@${columnName}]}`;
   }
+  // A rule's formula reaches another Table only on its own row.
+  if (tableKey !== undefined) return undefined;
   const isBodyColumn =
     start.isColAbsolute &&
     start.isRowAbsolute &&
