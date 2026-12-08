@@ -18,6 +18,7 @@ import {
   type SyncSharedRowId,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import { tableConfigsByTableId } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import { anchorTableIdOf } from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
@@ -134,16 +135,19 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
   duplicateRowIds(grants: ApiAccessGrant[]): DuplicateRowIds[] {
     return this._idColumnsWithGrants(grants).flatMap(tableDuplicateRowIds);
   }
-  // Every API-access Table has an ID column, so one kept or granted this run without one gets it.
+  // Every API-access Table but a companion has an ID column, so one kept or granted this run without one gets it.
   idColumnInserts({
     grants,
     revokedTableIds,
+    pairings,
     dropdownStyleReset,
   }: IdColumnInsertsProps): IdColumnInsert[] {
     const kept = this._keptApiAccessTables(revokedTableIds);
     return [...kept, ...this._activeGrants(grants)]
       .filter(
-        ({ tableId }) => !this.tableConfigOperator.hasLiveIdHeader(tableId),
+        ({ tableId }) =>
+          anchorTableIdOf(tableId, pairings) === undefined &&
+          !this.tableConfigOperator.hasLiveIdHeader(tableId),
       )
       .map(({ tableId, table }) => ({
         tableId,

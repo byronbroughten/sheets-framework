@@ -4,7 +4,10 @@ import {
   entriesOf,
   type WideAlterations,
 } from "./SyncPlanner/wideAlterations.ts";
-import { anchorTableKeyOf } from "./tableConfigsTypes.ts";
+import {
+  anchorTableKeyOf,
+  previousAnchorTableIdOf,
+} from "./tableConfigsTypes.ts";
 
 // A companion Table and its anchor Table, by Table ID, as the companion's config records it.
 export interface TablePairing {
@@ -32,6 +35,17 @@ export function tablePairings({
     }
     return [{ companionTableId, anchorTableId }];
   });
+}
+
+// This send's pairing, else the previous configs', so every run carries it forward.
+export function anchorTableIdOf(
+  tableId: string,
+  pairings: TablePairing[],
+): string | undefined {
+  const sent = pairings.find(
+    ({ companionTableId }) => companionTableId === tableId,
+  );
+  return sent?.anchorTableId ?? previousAnchorTableIdOf(tableId);
 }
 
 // A pairing isn't a sheet trait, so live carries the previous configs' record, as API access does.

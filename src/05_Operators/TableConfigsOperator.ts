@@ -37,10 +37,10 @@ import type {
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import {
   configRetiredIdPrefixes,
-  previousAnchorTableIdOf,
   previousTableIdOf,
   tableConfigsByTableId,
 } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import { anchorTableIdOf } from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import { headerZone } from "../01_SpreadsheetSchema/headerZone.ts";
 import {
@@ -350,7 +350,10 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
         );
       }
       const idPrefix = idPrefixesByTableId.assertIdPrefix(tableId);
-      const anchorTableId = this._anchorTableIdOf(tableId);
+      const anchorTableId = anchorTableIdOf(
+        tableId,
+        this.configSyncState.apiAccessSync.pairings,
+      );
       tableConfigs[tableKey] = {
         tableId,
         tableName,
@@ -368,13 +371,6 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
     });
     idPrefixes.assertUnique(idPrefixLabels);
     return tableConfigs;
-  }
-  // This send's pairing, else the previous configs', so every run carries it forward.
-  private _anchorTableIdOf(tableId: string): string | undefined {
-    const sent = this.configSyncState.apiAccessSync.pairings.find(
-      ({ companionTableId }) => companionTableId === tableId,
-    );
-    return sent?.anchorTableId ?? previousAnchorTableIdOf(tableId);
   }
   hasLiveIdHeader(tableId: string): boolean {
     return this.ss.raw
