@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installedConfigs } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
 import { type IdNameMapGeneric } from "../01_SpreadsheetSchema/configReaders/idNameMapTypes.ts";
 import { type PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
+import { type WideAlterations } from "../01_SpreadsheetSchema/configReaders/SyncPlanner/wideAlterations.ts";
 import {
   anchorTableOf,
   tablesArePaired,
@@ -225,10 +226,11 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
       return map;
     }
 
-    function runNotes(alterations: PendingAlterations): SyncRun {
+    // Wide, since the dev map's types don't hold Desk Notes.
+    function runNotes(alterations: WideAlterations): SyncRun {
       return SyncCoordinator.init().run({
         isSending: true,
-        intendedState: { alterations },
+        intendedState: { alterations: alterations as PendingAlterations },
         previousIdNameMap: previousMapWithNotes(),
         forcedTraits: [],
         frame,
@@ -240,7 +242,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
 
       const { result, files } = runNotes({
         tables: { deskNotes: { letApiAccess: true, anchorTable: "item" } },
-      } as PendingAlterations);
+      });
 
       const emitted = Val.assert(files, "emitted files");
       const columnIdRow =
@@ -273,7 +275,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
           deskNotes: { letApiAccess: true },
           item: { anchorTable: "deskNotes" },
         },
-      } as PendingAlterations);
+      });
 
       expect(Val.assert(files, "emitted files").tableConfigs).toMatch(
         /"item": \{[^}]*"anchorTableId": "notes" \}/,
@@ -292,7 +294,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
             columns: { note: { emptyValueAllowed: true } },
           },
         },
-      } as PendingAlterations);
+      });
 
       expect(service.getCalls).toEqual([]);
       expect(result).toMatchObject({
@@ -318,7 +320,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
 
         const { result, files } = runNotes({
           tables: { item: { anchorTable: anchor } },
-        } as PendingAlterations);
+        });
 
         expect(files).toBeUndefined();
         expect(service.getCalls).toEqual([]);
