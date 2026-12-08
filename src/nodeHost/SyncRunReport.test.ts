@@ -1132,6 +1132,28 @@ describe("SyncRunReport's duplicate row IDs", () => {
   });
 });
 
+describe("SyncRunReport's companion length drift", () => {
+  it("names the companion, its anchor and each Table's body row count on one line", () => {
+    const warned = render({
+      ...appDryRun,
+      outcome: { kind: "ready" },
+      notices: [
+        {
+          kind: "companionLengthDrift",
+          companion: "unitTerms",
+          anchor: "unit",
+          companionBodyRowCount: 11,
+          anchorBodyRowCount: 12,
+        },
+      ],
+    });
+
+    expect(warned).toContain(
+      "unitTerms: its body has 11 rows and its anchor Table unit's has 12, so its rows line up with the wrong ones of unit's. sync never adds or removes a row; add or delete one so the two match.",
+    );
+  });
+});
+
 describe("SyncRunReport's header-taken stop", () => {
   const stopped = render({
     ...appDryRun,

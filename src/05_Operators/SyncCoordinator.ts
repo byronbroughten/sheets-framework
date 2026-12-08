@@ -416,6 +416,9 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       ...this.rowIdsOperator.idFirstNotices(),
       ...this.rowIdsOperator.idColumnGoneNotices(idColumnInserts),
       ...duplicateRowIds.untouched,
+      ...this.tableConfigOperator.companionLengthDriftNotices(
+        props.previousIdNameMap,
+      ),
     ];
     if (deletedTables.size > 0 || deletedTabs.size > 0) {
       notices.push(OutsideReferences.uncheckedNotice);

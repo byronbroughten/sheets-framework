@@ -448,7 +448,17 @@ export type SyncNotice =
   | SyncTableGoneNotice
   | SyncTabGoneNotice
   | SyncRuleHeldBackNotice
+  | SyncCompanionLengthDriftNotice
   | { kind: "text"; text: string };
+
+// A recorded companion whose body row count differs from its anchor's, so its rows line up with the wrong ones; sync never repairs it.
+export interface SyncCompanionLengthDriftNotice {
+  kind: "companionLengthDrift";
+  companion: string;
+  anchor: string;
+  companionBodyRowCount: number;
+  anchorBodyRowCount: number;
+}
 
 // A rule add or replace, or a column change with its rule rewrites, on a Table whose columns `shiftedBy`'s column insert or delete shifts this run; it stays in alterations.ts and is sent next run.
 export interface SyncHeldBackChange {

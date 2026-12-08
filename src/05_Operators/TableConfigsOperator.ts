@@ -17,6 +17,7 @@ import {
   type ColumnReference,
   type IdNameMapGeneric,
   mapTablesByLiveness,
+  tableIdsByName,
 } from "../01_SpreadsheetSchema/configReaders/idNameMapTypes.ts";
 import { IntendedRule } from "../01_SpreadsheetSchema/configReaders/IntendedRule.ts";
 import {
@@ -30,6 +31,7 @@ import type {
   PlannedNewTablePlacement,
 } from "../01_SpreadsheetSchema/configReaders/SyncPlanner.ts";
 import type {
+  SyncCompanionLengthDriftNotice,
   SyncHeadRowsStop,
   SyncNewTableStop,
   SyncTableGoneNotice,
@@ -40,7 +42,10 @@ import {
   previousTableIdOf,
   tableConfigsByTableId,
 } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
-import { anchorTableIdOf } from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
+import {
+  anchorTableIdOf,
+  recordedAnchors,
+} from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import { headerZone } from "../01_SpreadsheetSchema/headerZone.ts";
 import {
@@ -117,6 +122,40 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
         neighbour: neighbour.name,
       }));
     });
+  }
+  // Reported, never repaired: the fix is a person's added or removed row.
+  companionLengthDriftNotices(
+    previousIdNameMap: IdNameMapGeneric,
+  ): SyncCompanionLengthDriftNotice[] {
+    const { raw } = this.ss;
+    const tableIds = tableIdsByName(previousIdNameMap);
+    return [...recordedAnchors(previousIdNameMap)].flatMap(
+      ([companion, anchor]): SyncCompanionLengthDriftNotice[] => {
+        const companionTableId = tableIds.get(companion);
+        const anchorTableId = tableIds.get(anchor);
+        if (companionTableId === undefined || anchorTableId === undefined) {
+          return [];
+        }
+        if (
+          !raw.tableIdIsActive(companionTableId) ||
+          !raw.tableIdIsActive(anchorTableId)
+        ) {
+          return [];
+        }
+        const companionBodyRowCount = raw.table(companionTableId).dataRowCount;
+        const anchorBodyRowCount = raw.table(anchorTableId).dataRowCount;
+        if (companionBodyRowCount === anchorBodyRowCount) return [];
+        return [
+          {
+            kind: "companionLengthDrift",
+            companion,
+            anchor,
+            companionBodyRowCount,
+            anchorBodyRowCount,
+          },
+        ];
+      },
+    );
   }
   // Matched by the codebase name the regen would give, since two Tables or tabs giving one name can't both be configured.
   newTableStops(newTables: PlannedNewTable[]): SyncNewTableStop[] {
