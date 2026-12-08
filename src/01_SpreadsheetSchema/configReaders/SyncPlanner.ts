@@ -204,7 +204,14 @@ export const tabTraits = [
 // The sent traits the run refetches after sending, so the refetch can show whether each landed; a tab's other traits land in the working view.
 export const sheetTraits = {
   table: new Set<string>(["name", "deleted"]),
-  column: new Set<string>(["header", "columnType", "formula", "deleted"]),
+  column: new Set<string>([
+    "header",
+    "columnType",
+    "formula",
+    "groupHeading1",
+    "groupHeading2",
+    "deleted",
+  ]),
   tab: new Set<string>(["deleted"]),
 } as const;
 
@@ -758,6 +765,8 @@ export class SyncPlanner {
             "columnType",
             "formula",
             "emptyValueAllowed",
+            "groupHeading1",
+            "groupHeading2",
             "deleted",
           ]).map((trait) => ({
             kind: "column" as const,

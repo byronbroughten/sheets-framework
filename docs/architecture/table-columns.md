@@ -2,7 +2,7 @@
 
 Map fragment. Sibling headings live in this folder.
 
-A column is inserted at a Table's end or strictly inside it, deleted, or moved within it, in a band bounded to the Table and its head rows. Changing a column's type with `updateColumnType` has limits of its own.
+A column is inserted at a Table's end or strictly inside it, deleted, or moved within it, in a band bounded to the Table and its head rows. An existing column's group headings are cell writes. Changing a column's type with `updateColumnType` has limits of its own.
 
 ## Column inserts are bounded to the Table
 
@@ -15,6 +15,10 @@ No queued operation inserts or deletes whole sheet columns. `TableRaw.appendColu
 ## Moving columns within a Table
 
 `TableRaw.moveColumns({ colIndex, count, beforeColIndex })` moves a block of columns to before another column, strictly inside the Table like an insert; it refuses a block outside the Table, a destination at the Table's end and a move that changes nothing. It is gathered, in the same `changeTableColumns` as the other column changes, as an `insertRange` of the gap at the destination, a `cutPaste` of the block (shifted right when it sits right of the destination) into the gap, and a `deleteRange` of the vacated cells, all over the same band. An insert whose own range runs past the grid's edge is clipped to it ([observed](../sheets-behaviour.md#the-grids-edge)), which would lose a cut column, so a gap ending past the grid's last column gets an `appendDimension` (`COLUMNS`) first, as a Table-end insert does. The cells an insert inside the grid pushes past its last column are kept, growing the grid, and the `deleteRange` leaves the grid's size alone, so a move can leave blank columns at the grid's edge: moving the last of a Table's columns, which ended at the grid's last column, to second left one ([observed](../sheets-behaviour.md#the-grids-edge)). A move of more than one column there hasn't been measured. `moveDimension` isn't used, because it reorders a Table stacked in the same sheet columns ([observed](../sheets-behaviour.md#moving-columns-within-a-table)). A move counts as no net column change, and the gather permutes the working view's rows and columns to match. The neighbour-split guard runs on the gap and checks head rows only; Google refuses a taller neighbour at send time. `sync` sends each `moves` group through it ([sync](../how-it-runs/sync.md#moving-columns-with-moves)).
+
+## Group headings on an existing column
+
+A column entry's `groupHeading1` and `groupHeading2` traits write its level-1 and level-2 group headings into its head cells, beside its header and formula, with no insert or delete: `ColumnConfigsOperator.updateGroupHeadings` queues each through `ColumnRaw.updateGroupHeading`, a cell write that leaves the column's other head cells and body alone. Both are sheet traits, so the refetch shows whether each landed. The configs read level 1 from `groupHeading1` and level 2 from `actionRowCell`, since a level-2 heading shares its row with the action row: a checkbox there reads as `(checkbox)`, so a stop line names it and a send over one a person put there stops. One the previous configs record holding a checkbox is refused before the read (`actionRowCellTaken`), since there the configs and the sheet agree and the planner would send over it.
 
 ## `updateColumnType` has three limits
 

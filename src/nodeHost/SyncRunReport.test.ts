@@ -708,7 +708,7 @@ describe("SyncRunReport's refusals before the read", () => {
   it("names the Table and the trait it can't send yet", () => {
     expect(text).toContain("REFUSED 3 · Table item › newColumns[0].columnType");
     expect(text).toContain(
-      "  sync can't send newColumns[0].columnType yet: for now it sends only a Table's name, deleted, letApiAccess, anchorTable, newColumns, moves, conditionalFormats.remove, conditionalFormats.replace, conditionalFormats.add, a column's header, columnType, formula, deleted, emptyValueAllowed and a tab's title, color, before, frozenRows, frozenColumns, hidden, deleted, newTables.",
+      "  sync can't send newColumns[0].columnType yet: for now it sends only a Table's name, deleted, letApiAccess, anchorTable, newColumns, moves, conditionalFormats.remove, conditionalFormats.replace, conditionalFormats.add, a column's header, columnType, formula, groupHeading1, groupHeading2, deleted, emptyValueAllowed and a tab's title, color, before, frozenRows, frozenColumns, hidden, deleted, newTables.",
     );
   });
 
@@ -720,6 +720,25 @@ describe("SyncRunReport's refusals before the read", () => {
 
   it("names a new tab by its title", () => {
     expect(text).toContain("REFUSED 5 · new tab Empty › newTabs[0].tables");
+  });
+
+  it("names the column whose action-row cell a level-2 group heading would take", () => {
+    const actionRowText = render({
+      ...appDryRun,
+      outcome: { kind: "refused" },
+      refusals: [
+        {
+          kind: "actionRowCellTaken",
+          table: "item",
+          path: "id.groupHeading2",
+          column: "id",
+        },
+      ],
+    }).join("\n");
+
+    expect(actionRowText).toContain(
+      "REFUSED 1 · item › id.groupHeading2\n  id.groupHeading2 writes a level-2 group heading into id's action-row cell, which holds a checkbox.",
+    );
   });
 });
 
