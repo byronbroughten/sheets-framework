@@ -184,8 +184,8 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
       },
     );
 
-    it("lets the anchor's API access go when its companion's goes in the same run", () => {
-      stubSheetsService({ sheets: [layoutSheet()] });
+    it("refuses revoking the anchor's API access even when its companion's goes in the same run", () => {
+      const service = stubSheetsService({ sheets: [layoutSheet()] });
 
       const { result } = dryRunLayout({
         tables: {
@@ -194,7 +194,42 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
         },
       } as PendingAlterations);
 
-      expect(result).toMatchObject({ outcome: { kind: "ready" } });
+      expect(service.getCalls).toEqual([]);
+      expect(result).toMatchObject({
+        outcome: { kind: "refused" },
+        refusals: [
+          {
+            kind: "anchorLeavesConfigs",
+            table: "layoutLeft",
+            path: "letApiAccess",
+            companion: "layoutRight",
+          },
+        ],
+      });
+    });
+
+    it("refuses a pairing on a companion whose API access this run revokes, naming both Tables", () => {
+      const service = stubSheetsService({ sheets: [layoutSheet()] });
+
+      const { result } = dryRunLayout({
+        tables: {
+          layoutRight: { letApiAccess: false, anchorTable: "layoutLeft" },
+        },
+      } as PendingAlterations);
+
+      expect(service.getCalls).toEqual([]);
+      expect(result).toMatchObject({
+        outcome: { kind: "refused" },
+        refusals: [
+          {
+            kind: "unpairableAnchor",
+            table: "layoutRight",
+            path: "anchorTable",
+            anchor: "layoutLeft",
+            reason: "companionLeaves",
+          },
+        ],
+      });
     });
   });
 

@@ -222,15 +222,15 @@ export type SyncRefusal =
       path: string;
       alteration: "deletes" | "overwrites" | "moves";
     }
-  // An `anchorTable` naming a Table that won't be in the configs after the run, sits on another tab, or is `table` itself.
+  // An `anchorTable` naming a Table that won't be in the configs after the run, sits on another tab, or is `table` itself; or on a `table` this run takes out of them.
   | {
       kind: "unpairableAnchor";
       table: string;
       path: string;
       anchor: string;
-      reason: "notInConfigs" | "otherTab" | "itself";
+      reason: "notInConfigs" | "otherTab" | "itself" | "companionLeaves";
     }
-  // An entry taking a recorded anchor Table out of the configs while its companion stays: no entry removes a pairing yet.
+  // An entry taking a recorded anchor Table out of the configs: no entry removes a pairing yet.
   | {
       kind: "anchorLeavesConfigs";
       table: string;

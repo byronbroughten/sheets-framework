@@ -153,7 +153,7 @@ const refusalWords: {
     const { table, companion } = refusal;
     return tableRefusal(refusal, [
       `${table} is the anchor Table of ${companion}, and ${refusal.path} would take it out of the Table configs that record the pairing; sync has no way yet to remove a pairing.`,
-      `Take this entry out, or take ${companion} out of the configs in the same run. Then rerun.`,
+      `Take this entry out, then rerun.`,
     ]);
   },
   newIdColumnType(refusal) {
@@ -217,6 +217,8 @@ const unpairableAnchorText: Record<
   otherTab: ({ table, anchor }) =>
     `${anchor} sits on another tab than ${table}, and a companion Table sits on its anchor Table's tab.`,
   itself: ({ table }) => `${table} names itself as its anchor Table.`,
+  companionLeaves: ({ table, anchor }) =>
+    `This run takes ${table} out of the Table configs, so they can't record its pairing with ${anchor}.`,
 };
 
 // The one phrase for two entries that can't both land.

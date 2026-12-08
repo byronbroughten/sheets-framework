@@ -34,6 +34,7 @@ export class PairingRefuser {
   }
   private get _unpairableRefusals(): SyncRefusal[] {
     const inConfigs = this._inConfigsAfterRun;
+    const leaving = this._leavingPaths;
     return this._entries.flatMap(([table, { anchorTable }]) => {
       const companion = this._mapTables.get(table);
       if (anchorTable === undefined || companion === undefined) return [];
@@ -43,6 +44,7 @@ export class PairingRefuser {
         companion,
         anchor: this._mapTables.get(anchorTable),
         inConfigs,
+        isCompanionLeaving: leaving.has(table),
       });
       if (reason === undefined) return [];
       return [
@@ -61,7 +63,7 @@ export class PairingRefuser {
     return [...this._keptRecordedAnchors].flatMap(
       ([companion, anchor]): SyncRefusal[] => {
         const path = leaving.get(anchor);
-        if (path === undefined || leaving.has(companion)) return [];
+        if (path === undefined) return [];
         return [
           { kind: "anchorLeavesConfigs", table: anchor, path, companion },
         ];
@@ -127,6 +129,7 @@ interface UnpairableReasonProps {
   companion: IdNameMapTable;
   anchor: IdNameMapTable | undefined;
   inConfigs: Set<string>;
+  isCompanionLeaving: boolean;
 }
 
 function unpairableReason({
@@ -135,8 +138,10 @@ function unpairableReason({
   companion,
   anchor,
   inConfigs,
+  isCompanionLeaving,
 }: UnpairableReasonProps): UnpairableAnchor["reason"] | undefined {
   if (anchorTable === table) return "itself";
+  if (isCompanionLeaving) return "companionLeaves";
   if (anchor === undefined || !inConfigs.has(anchorTable)) {
     return "notInConfigs";
   }
