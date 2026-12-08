@@ -87,6 +87,8 @@ export class ApiColumnIdentities {
       | "columnType"
       | "formula"
       | "emptyValueAllowed"
+      | "groupHeading1"
+      | "groupHeading2"
       | "deleted",
   ): SentColumnTrait[] {
     const identities = this.namedColumnIdentities();

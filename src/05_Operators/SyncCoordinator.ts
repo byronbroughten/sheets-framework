@@ -8,6 +8,7 @@ import {
 } from "../00_Source/RawSource/RawSource.ts";
 import { RuleFlushRefusal } from "../00_Source/RawSource/RuleFlushRefusal.ts";
 import { SnapshotWriteFailure } from "../00_Source/RawSource/SnapshotWriteFailure.ts";
+import { actionRowRefusals } from "../01_SpreadsheetSchema/configReaders/actionRowRefusals.ts";
 import {
   type ApiAccessChanges,
   apiAccessChanges,
@@ -325,6 +326,10 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         idNameMap: props.previousIdNameMap,
       }).refusals,
       ...planner.refusals,
+      ...actionRowRefusals({
+        alterations,
+        columnConfigs: columnConfigsByName(),
+      }),
     ];
     const resultBuilder = SyncRunResultBuilder.init(props);
     if (refusals.length > 0) {
@@ -416,6 +421,9 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       ...this.rowIdsOperator.idFirstNotices(),
       ...this.rowIdsOperator.idColumnGoneNotices(idColumnInserts),
       ...duplicateRowIds.untouched,
+      ...this.tableConfigOperator.companionLengthDriftNotices(
+        props.previousIdNameMap,
+      ),
     ];
     if (deletedTables.size > 0 || deletedTabs.size > 0) {
       notices.push(OutsideReferences.uncheckedNotice);
@@ -888,6 +896,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       .addMissingColumnIds()
       .appendColumns(newColumns)
       .updateHeaders(sentTraits)
+      .updateGroupHeadings(sentTraits)
       .updateColumnTypes(sentTraits)
       .updateFormulas(sentTraits);
     this.tableConfigOperator

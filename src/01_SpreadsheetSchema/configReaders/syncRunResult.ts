@@ -247,6 +247,8 @@ export type SyncRefusal =
     }
   // A new Table's ID column declared with a column type other than plain text.
   | { kind: "newIdColumnType"; table: string; path: string }
+  // A level-2 group heading on a column whose action-row cell, its head row too, the previous configs record holding a checkbox.
+  | { kind: "actionRowCellTaken"; table: string; path: string; column: string }
   // A rule naming a column by the name a rename in this run gives it, while alterations key it by `oldName` (ADR 0035).
   | {
       kind: "renamedColumn";
@@ -456,7 +458,17 @@ export type SyncNotice =
   | SyncTableGoneNotice
   | SyncTabGoneNotice
   | SyncRuleHeldBackNotice
+  | SyncCompanionLengthDriftNotice
   | { kind: "text"; text: string };
+
+// A recorded companion whose body row count differs from its anchor's, so its rows line up with the wrong ones; sync never repairs it.
+export interface SyncCompanionLengthDriftNotice {
+  kind: "companionLengthDrift";
+  companion: string;
+  anchor: string;
+  companionBodyRowCount: number;
+  anchorBodyRowCount: number;
+}
 
 // A rule add or replace, or a column change with its rule rewrites, on a Table whose columns `shiftedBy`'s column insert or delete shifts this run; it stays in alterations.ts and is sent next run.
 export interface SyncHeldBackChange {

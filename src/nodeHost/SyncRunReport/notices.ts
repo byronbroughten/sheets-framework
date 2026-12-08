@@ -16,6 +16,10 @@ export const noticeLines = {
     if (notice.kind === "ruleHeldBack") {
       return `${ReportText.subjectLabel(notice.subject)}: ${heldBackChangeWhat(notice)}.`;
     }
+    if (notice.kind === "companionLengthDrift") {
+      const { companion, anchor } = notice;
+      return `${companion}: its body has ${notice.companionBodyRowCount} rows and its anchor Table ${anchor}'s has ${notice.anchorBodyRowCount}, so its rows line up with the wrong ones of ${anchor}'s. sync never adds or removes a row; add or delete one so the two match.`;
+    }
     const { table } = notice;
     if (notice.kind === "tableGone") {
       return `${table}: a person deleted this Table from the sheet, so sync dropped it from the configs and retired its ID prefix.`;

@@ -1,6 +1,7 @@
 import type { StrictOmit } from "@byronbroughten/utils/obj";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { groupHeading2Of } from "../01_SpreadsheetSchema/columnBaseline.ts";
 import { installedConfigs } from "../01_SpreadsheetSchema/configReaders/configRegister.ts";
 import type { ColumnConfigStored } from "../01_SpreadsheetSchema/configReaders/makeConfigs.ts";
 import type { TableReading } from "../01_SpreadsheetSchema/configReaders/SyncPlanner.ts";
@@ -239,16 +240,21 @@ describe("ColumnConfigsOperator.traitReadings", () => {
         },
       ],
     });
-    // The live fixture sets no column types, so each live column reads Automatic.
+    // The live fixture sets no column types or head cells, so each live column reads Automatic and unheaded.
     function expectedColumns(isLive: boolean): TableReading["columns"] {
       return Object.fromEntries(
         Object.entries(columnConfigs.item).map(
-          ([columnName, { header, emptyValueAllowed, columnType }]) => [
+          ([
+            columnName,
+            { header, emptyValueAllowed, columnType, actionRowCell },
+          ]) => [
             columnName,
             {
               header: isLive ? `${header} Renamed` : header,
               emptyValueAllowed,
               columnType: isLive ? { type: null, rule: null } : columnType,
+              groupHeading1: "",
+              groupHeading2: isLive ? "" : groupHeading2Of(actionRowCell),
             },
           ],
         ),
@@ -300,6 +306,8 @@ describe("ColumnConfigsOperator.traitReadings", () => {
         header: "Brand New",
         emptyValueAllowed: false,
         columnType: { type: null, rule: null },
+        groupHeading1: "",
+        groupHeading2: "",
       },
     });
   });

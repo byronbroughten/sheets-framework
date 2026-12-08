@@ -21,6 +21,8 @@ export interface WideColumnEntry {
   header?: string;
   columnType?: ColumnTypeBaseline;
   emptyValueAllowed?: boolean;
+  groupHeading1?: string;
+  groupHeading2?: string;
 }
 
 export interface WideNewColumn extends WideColumnEntry {
