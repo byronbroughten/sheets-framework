@@ -17,11 +17,8 @@ import {
   type SyncPlanItem,
   type SyncSharedRowId,
 } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-import {
-  previousAnchorTableIdOf,
-  tableConfigsByTableId,
-} from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
-import type { TablePairing } from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
+import { tableConfigsByTableId } from "../01_SpreadsheetSchema/configReaders/tableConfigsTypes.ts";
+import { anchorTableIdOf } from "../01_SpreadsheetSchema/configReaders/tablePairings.ts";
 import { dimensionIds } from "../01_SpreadsheetSchema/dimensionIds.ts";
 import { tableLayout } from "../01_SpreadsheetSchema/tableLayout.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
@@ -149,7 +146,7 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     return [...kept, ...this._activeGrants(grants)]
       .filter(
         ({ tableId }) =>
-          !isCompanion(tableId, pairings) &&
+          anchorTableIdOf(tableId, pairings) === undefined &&
           !this.tableConfigOperator.hasLiveIdHeader(tableId),
       )
       .map(({ tableId, table }) => ({
@@ -330,14 +327,6 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
 }
 
 const { idColumnName } = tableLayout;
-
-// This send's pairing or the previous configs': a pairing riding beside its companion's grant isn't recorded yet.
-function isCompanion(tableId: string, pairings: TablePairing[]): boolean {
-  return (
-    pairings.some(({ companionTableId }) => companionTableId === tableId) ||
-    previousAnchorTableIdOf(tableId) !== undefined
-  );
-}
 
 function idPlanItem(tableKey: string, what: string): SyncPlanItem {
   return {
