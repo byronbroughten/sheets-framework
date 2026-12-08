@@ -48,7 +48,7 @@ const configs: BraceConfigs = {
 };
 
 describe("BraceFormula.compileForCell", () => {
-  it("wraps an @ brace in SINGLE, as this row's value, of its own Table or another", () => {
+  it("wraps an @ brace in SINGLE, as this row's value, of its own Table or another, paired with it or not", () => {
     expect(
       BraceFormula.compileForCell({
         configs,
@@ -186,6 +186,61 @@ describe("BraceFormula.decompile", () => {
       BraceFormula.decompile({ configs, tableKey: "item", formula: compiled }),
     ).toBe(formula);
   });
+});
+
+describe("BraceFormula's same-row brace between an anchor Table and its companion", () => {
+  // Fees pairs with Items: it has no ID column, each row computed from the anchor's ID on its sheet row.
+  const pairedConfigs: BraceConfigs = {
+    tableConfigs: {
+      item: itemTable,
+      fees: {
+        tableId: "tbl-fees",
+        tableName: "Item_fees",
+        sheetGid: 1,
+        idPrefix: "fee",
+        hasIdColumn: false,
+        hasNameColumn: false,
+        anchorTableId: itemTable.tableId,
+      },
+    },
+    columnConfigs: {
+      item: { ...itemColumns, id: column("c:itm:id", "ID") },
+      fees: { fee: column("c:fee:fee", "Fee") },
+    },
+  };
+
+  it.each([
+    [
+      "the companion to its anchor's ID column",
+      "fees",
+      "=${item[@id]}",
+      "=SINGLE(Items[ID])",
+    ],
+    [
+      "the anchor to a companion column",
+      "item",
+      "=${fees[@fee]}*2",
+      "=SINGLE(Item_fees[Fee])*2",
+    ],
+  ])(
+    "compiles a brace from %s to a SINGLE reference, and decompiles it back",
+    (_, tableKey, formula, compiled) => {
+      expect(
+        BraceFormula.compileForCell({
+          configs: pairedConfigs,
+          tableKey,
+          formula,
+        }),
+      ).toBe(compiled);
+      expect(
+        BraceFormula.decompile({
+          configs: pairedConfigs,
+          tableKey,
+          formula: compiled,
+        }),
+      ).toBe(formula);
+    },
+  );
 });
 
 describe("BraceFormula.decompileColumnType", () => {
