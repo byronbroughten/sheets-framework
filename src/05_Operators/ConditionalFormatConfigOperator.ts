@@ -377,8 +377,36 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
     return RuleRecords.deletionEffects({
       tabName: this.schema.titleToName(sheet.title),
       rules: sheet.conditionalFormatRules(),
-      table: this._ruleRecordsTable(tableId, { tableKey, columnConfigs }),
+      table: {
+        ...this._ruleRecordsTable(tableId, { tableKey, columnConfigs }),
+        pairedLayouts: this._previousPairedLayouts(tableKey, sheet.sheetGid),
+      },
     });
+  }
+  // Paired and keyed as the previous configs record it, as the deleted Table's own rule records were; the paired Table's columns are the regen's, since it stays live and may have gained one since.
+  private _previousPairedLayouts(
+    tableKey: string,
+    sheetGid: number,
+  ): Map<string, RuleLayout> {
+    const apiTableColumnsByTableId =
+      this.columnConfigOperator.identifiedApiTableColumnsByTableId();
+    return new Map(
+      pairedTableKeysOf(tableKey).flatMap(
+        (pairedKey): [string, RuleLayout][] => {
+          const tableId = tableConfigsByName()[pairedKey]?.tableId;
+          if (tableId === undefined) return [];
+          if (!this.ss.raw.tableIdIsActive(tableId)) return [];
+          if (this.ss.raw.table(tableId).sheetGid !== sheetGid) return [];
+          const apiTableColumns = apiTableColumnsByTableId.get(tableId);
+          if (apiTableColumns === undefined) return [];
+          const { layout } = this._ruleRecordsTable(tableId, {
+            tableKey: pairedKey,
+            columnConfigs: apiTableColumns.columnConfigs,
+          });
+          return [[pairedKey, layout]];
+        },
+      ),
+    );
   }
   private _ruleRecordsTable(
     tableId: string,

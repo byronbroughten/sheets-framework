@@ -143,6 +143,29 @@ describe("SyncCoordinator.run adds a rule comparing a row with its paired row", 
     );
   });
 
+  it("names the rule by its brace handle among the rules a deletion of its Table removes", () => {
+    seedPairedLayout();
+    runLayout(addingOn("layoutRight", "=${@amount}<>${layoutLeft[@amount]}"));
+
+    const { result } = runLayout({
+      tables: { layoutRight: { deleted: true } },
+    } as PendingAlterations);
+
+    expect(result.plan).toContainEqual(
+      expect.objectContaining({
+        subject: { table: "layoutRight", path: "deleted" },
+        effects: [
+          {
+            kind: "rulesRemoved",
+            handles: [
+              "amount | =${@amount}<>${layoutLeft[@amount]} | background #ff0000",
+            ],
+          },
+        ],
+      }),
+    );
+  });
+
   it("refuses before any read a brace naming a Table not paired with the rule's, writing no rule", () => {
     const service = stubSheetsService({ sheets: [layoutSheet()] });
 
