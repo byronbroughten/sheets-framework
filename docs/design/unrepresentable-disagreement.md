@@ -23,6 +23,7 @@ This is the most-repeated argument in the codebase, and it's what most often dis
 - [ADR 0014](../adr/0014-type-a-dropdown-from-any-let-api-access-table-column-and-take-value-config-off-the-floor.md): a Name or ID column value source is deliberately left out of the literal union, since its members are rows that grow without a regen, so it is a reference typed `string` and a name with no matching row is the endpoint's to report.
 - [ADR 0035](../adr/0035-key-alterations-by-codebase-name-and-have-sync-rewrite-pending-names-on-a-rename.md): an alteration is keyed by name alone, with no ID beside a `name` field, so an entry whose ID and name point at different columns is unrepresentable rather than a `tsc` failure.
 - The request builders return only the kinds `ModeledRequestVerb` names, and the dry-run summary's formatter table is keyed by that union, so a request kind the framework builds but can't preview is a compile error rather than a raw-JSON line (`bd03c23`). The entered-data gate's judgement table is keyed by it too, so a kind it can't classify is a compile error rather than a request sent unjudged.
+- [ADR 0038](../adr/0038-give-a-set-of-columns-their-own-names-with-a-companion-table-not-prefixed-columns.md): a companion Table's row is computed from the anchor's ID on its own sheet row, so a companion row paired with the wrong anchor row is unrepresentable, leaving only a length mismatch, which is reported rather than repaired.
 
 ## Corollaries
 

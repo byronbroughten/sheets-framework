@@ -14,6 +14,14 @@ _Avoid_: range, data range, grid
 A formula that names a Table column by the Table's name and the column header — `test[Number]`, usually wrapped in `SINGLE(...)` when one cell is wanted — so the formula stays readable when columns move. It is not an A1 address like `$C5`.
 _Avoid_: structured reference, A1, cell address
 
+**Companion Table**:
+A Table of formulas only, beside another on the same sheet, whose every row is computed from the other Table's row on the same sheet row. It gives a set of columns names of their own, so they can share the names of the columns they are compared with. Its rows can fall short of, or run past, the other Table's, but never belong to another row.
+_Avoid_: side table, shadow table, helper table, namespace table
+
+**Anchor Table**:
+The Table a companion Table is computed from.
+_Avoid_: parent table, main table, base table
+
 **Header zone**:
 The top rows of a sheet, across every column, where each Table with **API access** must have its Table header row. Its head rows then sit inside it too. It's four rows by default, so the header sits on row 4. A Table may move within it freely; one outside it stops any run that reads or writes that Table, or inserts a column on its sheet.
 _Avoid_: search area, Table zone, header band
