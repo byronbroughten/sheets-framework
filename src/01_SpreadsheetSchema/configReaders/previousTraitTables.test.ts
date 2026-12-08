@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ColumnTypeBaseline } from "../columnBaseline.ts";
 import type { BraceConfigs } from "./BraceFormula.ts";
+import type { ColumnConfigStored } from "./makeConfigs.ts";
 import { previousTraitTables } from "./previousTraitTables.ts";
 import { SyncPlanner, type TraitReadings } from "./SyncPlanner.ts";
 
@@ -125,5 +126,89 @@ describe("previousTraitTables", () => {
 
     expect(result.stops).toEqual([]);
     expect(result.plan).toHaveLength(1);
+  });
+});
+
+describe("previousTraitTables group headings", () => {
+  const nameSubject = { table: "item", column: "name" };
+
+  function configsWithHeadings(
+    headings: Pick<ColumnConfigStored, "groupHeading1" | "actionRowCell">,
+  ): BraceConfigs {
+    return {
+      tableConfigs: { item: table("item", "Items", 2) },
+      columnConfigs: {
+        item: { name: { ...column("c:itm:name", "Name"), ...headings } },
+      },
+    };
+  }
+
+  function nameHeadings(configs: BraceConfigs): Record<string, unknown> {
+    const reading = previousTraitTables(configs).item?.columns.name;
+    return {
+      groupHeading1: reading?.groupHeading1,
+      groupHeading2: reading?.groupHeading2,
+    };
+  }
+
+  it("reads each recorded heading, a blank cell as blank and a checkbox as no heading's text", () => {
+    expect(
+      nameHeadings(
+        configsWithHeadings({
+          groupHeading1: "Counts",
+          actionRowCell: { kind: "groupHeading2", text: "Due" },
+        }),
+      ),
+    ).toEqual({ groupHeading1: "Counts", groupHeading2: "Due" });
+    expect(
+      nameHeadings(
+        configsWithHeadings({ groupHeading1: null, actionRowCell: null }),
+      ),
+    ).toEqual({ groupHeading1: "", groupHeading2: "" });
+    expect(
+      nameHeadings(
+        configsWithHeadings({ actionRowCell: { kind: "checkbox" } }),
+      ),
+    ).toEqual({ groupHeading1: undefined, groupHeading2: true });
+  });
+
+  it("meets a heading the configs and the sheet already hold, sending nothing for it", () => {
+    const previous: TraitReadings = {
+      tables: previousTraitTables(
+        configsWithHeadings({
+          groupHeading1: "Counts",
+          actionRowCell: { kind: "groupHeading2", text: "Due" },
+        }),
+      ),
+      tabs: {},
+    };
+
+    const result = SyncPlanner.init({
+      alterations: {
+        tables: {
+          item: {
+            columns: {
+              name: { groupHeading1: "Counts", groupHeading2: "Due" },
+            },
+          },
+        },
+      },
+      tabsByTable: {},
+      forcedTraits: [],
+      dropdownStyleReset: "ask",
+    }).plan({ previous, live: previous });
+
+    expect(result.plan).toEqual([]);
+    expect(result.sentTraits).toEqual([]);
+    expect(result.alreadyMet).toEqual([
+      {
+        subject: { ...nameSubject, path: "groupHeading1" },
+        what: "already Counts",
+      },
+      {
+        subject: { ...nameSubject, path: "groupHeading2" },
+        what: "already Due",
+      },
+    ]);
   });
 });

@@ -41,6 +41,12 @@ interface ColumnTraits {
   emptyValueAllowed?: boolean;
 }
 
+// Written into an existing column's head cells; level 2 shares its row with the action row.
+interface ExistingColumnTraits extends ColumnTraits {
+  groupHeading1?: string;
+  groupHeading2?: string;
+}
+
 interface HeadedColumn extends ColumnTraits {
   header: string;
 }
@@ -115,7 +121,7 @@ interface TableTraits<CN extends string, CE extends object> {
 }
 
 type TableAlteration<TN extends MappedTableName> = Deletable<
-  TableTraits<MappedColumnName<TN>, Deletable<ColumnTraits>>
+  TableTraits<MappedColumnName<TN>, Deletable<ExistingColumnTraits>>
 >;
 
 // Its columns are named by header, since none is in the map until the run that adds it.

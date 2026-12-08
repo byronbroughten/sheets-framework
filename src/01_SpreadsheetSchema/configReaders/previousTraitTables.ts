@@ -1,3 +1,4 @@
+import { groupHeading2Of } from "../columnBaseline.ts";
 import {
   type BraceConfigs,
   BraceFormula,
@@ -16,15 +17,16 @@ export function previousTraitTables(
       tables[tableKey] = {
         traits: tableName === undefined ? {} : { name: tableName },
         columns: Object.entries(columns).reduce<TableReading["columns"]>(
-          (
-            byName,
-            [columnName, { header, emptyValueAllowed, formula, columnType }],
-          ) => {
+          (byName, [columnName, config]) => {
+            const { header, emptyValueAllowed, formula, columnType } = config;
             byName[columnName] = {
               header,
               emptyValueAllowed,
               formula: formula ?? undefined,
               columnType: previousColumnType({ configs, tableKey, columnType }),
+              groupHeading1: previousGroupHeading1(config),
+              // An unrecorded action-row cell reads blank, so a checkbox the configs predate stops a heading rather than taking it.
+              groupHeading2: groupHeading2Of(config.actionRowCell),
             };
             return byName;
           },
@@ -35,6 +37,14 @@ export function previousTraitTables(
     },
     {},
   );
+}
+
+// Recorded null is a blank cell; absent is unrecorded, so live is the baseline.
+function previousGroupHeading1({
+  groupHeading1,
+}: Pick<ColumnConfigStored, "groupHeading1">): string | undefined {
+  if (groupHeading1 === undefined) return undefined;
+  return groupHeading1 ?? "";
 }
 
 // A rule recorded as Sheets wrote it, before rules were braced, counts as not recorded, so live is the baseline.

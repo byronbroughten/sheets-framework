@@ -24,6 +24,10 @@
 
 **`SyncEntryRefuser` refuses an entry that deletes, overwrites or moves an API-access Table's ID column, unless the same run revokes that Table's `letApiAccess`**, since row matching reads that column (`IdColumnRefuser`). The column's `deleted` deletes it, its `formula`, `header` or `columnType` overwrites it, and a `moves` group naming it moves it; a `columnType` of `TEXT` with no rule, which is how an ID column of another type or none gets there, a move of other columns that only shifts its index, and a whole Table's deletion, are let through. The refusal names the Table and the entry's path, and names a revoke in the same run as the way through.
 
+## Heading columns with groupHeading1 and groupHeading2
+
+**A column entry's `groupHeading1` and `groupHeading2` are sendable on an existing column**, compared three-way like its `header` ([group headings](../architecture/table-columns.md#group-headings-on-an-existing-column)); a `groupHeading2` on a column whose action-row cell the previous configs record holding a checkbox is refused before the read, naming the column.
+
 ## sync's entered-data gate and --confirm
 
 **A formula alteration is sent by `--send`**: its brace text ([forms](../architecture/cell-writes.md)) is compiled to live Table references and filled into every body row through `pasteData`, by `ColumnConfigsOperator.updateFormulas`. `SyncEntryRefuser` refuses a malformed brace before any send.

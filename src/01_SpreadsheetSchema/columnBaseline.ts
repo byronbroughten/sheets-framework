@@ -9,3 +9,12 @@ export interface ColumnTypeBaseline {
 export type ActionRowCellBaseline =
   | { kind: "checkbox" }
   | { kind: "groupHeading2"; text: string };
+
+// Blank for an empty cell, and `true` for a checkbox, so no heading's text can match one and a send over it stops.
+export function groupHeading2Of(
+  actionRowCell: ActionRowCellBaseline | null | undefined,
+): string | true {
+  if (actionRowCell === null || actionRowCell === undefined) return "";
+  if (actionRowCell.kind === "checkbox") return true;
+  return actionRowCell.text;
+}

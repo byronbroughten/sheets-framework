@@ -162,6 +162,12 @@ const refusalWords: {
       `Set it to { type: "TEXT", rule: null }, or take it out. Then rerun.`,
     ]);
   },
+  actionRowCellTaken(refusal) {
+    return tableRefusal(refusal, [
+      `${refusal.path} writes a level-2 group heading into ${refusal.column}'s action-row cell, which holds a checkbox.`,
+      "Head another column, or take this entry out. Then rerun.",
+    ]);
+  },
   renamedColumn(refusal) {
     return tableRefusal(refusal, [
       `${refusal.column} is the name this run's rename gives ${refusal.oldName}, and alterations.ts names a column by its old name until the run lands.`,

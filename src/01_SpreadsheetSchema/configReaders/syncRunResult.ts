@@ -239,6 +239,8 @@ export type SyncRefusal =
     }
   // A new Table's ID column declared with a column type other than plain text.
   | { kind: "newIdColumnType"; table: string; path: string }
+  // A level-2 group heading on a column whose action-row cell, its head row too, the previous configs record holding a checkbox.
+  | { kind: "actionRowCellTaken"; table: string; path: string; column: string }
   // A rule naming a column by the name a rename in this run gives it, while alterations key it by `oldName` (ADR 0035).
   | {
       kind: "renamedColumn";

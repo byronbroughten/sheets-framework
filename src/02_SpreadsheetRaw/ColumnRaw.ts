@@ -190,8 +190,16 @@ export class ColumnRaw<
     this.headCell("columnId").updateValue(columnId);
     this.headCell("header").updateValue(header);
     if (groupHeading1 !== undefined) {
-      this.headCell("groupHeading1").updateValue(groupHeading1);
+      this.updateGroupHeading("groupHeading1", groupHeading1);
     }
+    return this;
+  }
+  // Level 2's cell is the action row's, so a caller checks it holds no action control first.
+  updateGroupHeading(
+    headRole: "groupHeading1" | "groupHeading2",
+    text: string,
+  ): this {
+    this.headCell(headRole).updateValue(text);
     return this;
   }
   updateColumnType(columnType: TableColumnType): this {

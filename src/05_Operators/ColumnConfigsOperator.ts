@@ -1,4 +1,7 @@
-import type { ColumnTypeBaseline } from "../01_SpreadsheetSchema/columnBaseline.ts";
+import {
+  type ColumnTypeBaseline,
+  groupHeading2Of,
+} from "../01_SpreadsheetSchema/columnBaseline.ts";
 import {
   type BraceConfigs,
   BraceFormula,
@@ -145,8 +148,13 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           traits: { name: this.ss.raw.table(tableId).name },
           columns: {},
         };
-        const { header, columnType, validationRule } =
-          apiColumnIdentities.describedColumn(identity);
+        const {
+          header,
+          columnType,
+          validationRule,
+          groupHeading1,
+          actionRowCell,
+        } = apiColumnIdentities.describedColumn(identity);
         const next = this.layoutOperator
           ._columnOrder(tableId, tableKey)
           .columnIdAfter(columnId);
@@ -163,6 +171,8 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
               rule: validationRule ?? null,
             },
           }),
+          groupHeading1,
+          groupHeading2: groupHeading2Of(actionRowCell),
           before: next === undefined ? undefined : namesByColumnId.get(next),
         };
         tables[tableKey] = reading;
@@ -221,6 +231,22 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
       value,
     } of this.apiColumnIdentities.sentColumnTraits(sent, "header")) {
       this.ss.raw.table(tableId).updateHeader(columnId, String(value));
+    }
+    return this;
+  }
+  // Queues each sent group heading into its head cell, leaving the column's other cells alone.
+  updateGroupHeadings(sent: IntendedTrait[]): this {
+    for (const trait of groupHeadingTraits) {
+      for (const {
+        tableId,
+        columnId,
+        value,
+      } of this.apiColumnIdentities.sentColumnTraits(sent, trait)) {
+        const table = this.ss.raw.table(tableId);
+        table
+          .column(table.columnResolver.colIndexOf(columnId))
+          .updateGroupHeading(trait, String(value));
+      }
     }
     return this;
   }
@@ -531,6 +557,9 @@ function namesAfterSends(sent: IntendedTrait[]): BraceNames {
   );
   return { tableConfigs, columnConfigs: reheaded };
 }
+
+// Each trait is named for the head row it's written in.
+const groupHeadingTraits = ["groupHeading1", "groupHeading2"] as const;
 
 function sentColumnType(
   value: IntendedTrait["value"],
