@@ -16,7 +16,7 @@ import { DuplicateRowIdsRefusal } from "./DuplicateRowIdsRefusal.ts";
 // Fills every blank row ID on a fresh spreadsheet and flushes it, for the caller to catch; returns the duplicates in the ID columns it read.
 export function fillBlankRowIds(): DuplicateRowIds[] {
   const ss = SpreadsheetNamed.init().fetchAllSheetProperties();
-  const tableNames = tableNamesWithIdColumn().filter((tableName) =>
+  const tableNames = liveTableNamesOf(ss).filter((tableName) =>
     hasLiveIdColumn(ss, tableName),
   );
   ss.fillMissingRowIds(tableNames);
@@ -40,14 +40,25 @@ export function refuseWrittenDuplicates(
   }
 }
 
-// The sheet may lack a configured Table, or a Table its ID column until sync adds it back; checked by column ID, which the fill's named lookup needs.
+// The sheet may lack a configured Table; a properties fetch carries no cells, so each live one's head rows are read here, for the ID column checks.
+function liveTableNamesOf(ss: SpreadsheetNamed): SheetNameWithIdColumn[] {
+  const tableNames = tableNamesWithIdColumn().filter((tableName) =>
+    ss.raw.tableIdIsActive(getTableTraitByName(tableName, "tableId")),
+  );
+  for (const tableName of tableNames) {
+    const { raw } = ss.table(tableName);
+    raw.columnResolver.gatherFetchColumnIds();
+    raw.headRow("header").gatherFetchFull();
+  }
+  ss.fetchAllPrepped();
+  return tableNames;
+}
+
+// A Table may lack its ID column until sync adds it back; checked by column ID, which the fill's named lookup needs.
 function hasLiveIdColumn(
   ss: SpreadsheetNamed,
   tableName: SheetNameWithIdColumn,
 ): boolean {
-  if (!ss.raw.tableIdIsActive(getTableTraitByName(tableName, "tableId"))) {
-    return false;
-  }
   const table = ss.table(tableName);
   return table.raw.columnResolver.hasColumnId(
     table.schema.columnByName("id").columnId,

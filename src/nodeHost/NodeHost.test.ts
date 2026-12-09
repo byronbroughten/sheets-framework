@@ -385,6 +385,109 @@ function sendFlushes({
   return { host, refusal, posts: batchUpdatePosts(transport) };
 }
 
+// The dev dates Table where the layout expects it, its one data row's ID blank.
+const datesGid = getTableTraitByName("dates", "sheetGid");
+const datesHeads = [
+  ["c:dat:requiredDate", "c:dat:optionalDate", "c:dat:id"],
+  ["Required date", "Optional date", "ID"],
+];
+
+function datesSheet(rows?: GoogleCellData[][]) {
+  const startCol = expectedSheetLayout.startTableColIndex;
+  return {
+    properties: {
+      sheetId: datesGid,
+      title: "Dates",
+      gridProperties: { rowCount: 20, columnCount: startCol + 3 },
+    },
+    tables: [
+      {
+        tableId: getTableTraitByName("dates", "tableId"),
+        name: "dates",
+        range: {
+          sheetId: datesGid,
+          startRowIndex: expectedSheetLayout.tableHeaderRowIndex,
+          endRowIndex: expectedSheetLayout.topDataRowIndex + 1,
+          startColumnIndex: startCol,
+          endColumnIndex: startCol + 3,
+        },
+      },
+    ],
+    data:
+      rows === undefined
+        ? undefined
+        : [
+            {
+              startRow: 0,
+              startColumn: 0,
+              columnMetadata: Array.from({ length: startCol + 3 }, () => ({})),
+              rowData: rows.map((values) => ({ values })),
+            },
+          ],
+  };
+}
+
+function datesRows(): GoogleCellData[][] {
+  const pad = Array.from(
+    { length: expectedSheetLayout.startTableColIndex },
+    (): GoogleCellData => ({}),
+  );
+  const rows = Array.from(
+    { length: expectedSheetLayout.topDataRowIndex + 1 },
+    (): GoogleCellData[] => [],
+  );
+  rows[expectedSheetLayout.colIdRowIndex] = [
+    ...pad,
+    ...(datesHeads[0] ?? []).map(text),
+  ];
+  rows[expectedSheetLayout.tableHeaderRowIndex] = [
+    ...pad,
+    ...(datesHeads[1] ?? []).map(text),
+  ];
+  rows[expectedSheetLayout.topDataRowIndex] = [...pad, amount(46000)];
+  return rows;
+}
+
+// As Google answers: properties alone on a get, cells only on a getByDataFilter.
+function datesTransport() {
+  return vi.fn((request: SheetsHttpRequest) => {
+    if (request.url.includes(":batchUpdate")) return { replies: [] };
+    if (request.url.includes(":getByDataFilter")) {
+      return { sheets: [datesSheet(datesRows())] };
+    }
+    return { sheets: [datesSheet()] };
+  });
+}
+
+describe("NodeHost filling blank row IDs before a chore's first flush", () => {
+  it("reads the ID columns it checks, since a properties get carries no cells", () => {
+    const transport = datesTransport();
+    NodeHost.init({
+      configs: installedConfigs(),
+      spreadsheetId,
+      transport,
+      isDryRun: false,
+      log: vi.fn(),
+      fillsBlankRowIds: true,
+    }).ensureGlobals();
+
+    const raw = SpreadsheetRaw.init();
+    raw.fetchAllSheetProperties();
+    raw
+      .table(getTableTraitByName("dates", "tableId"))
+      .row(0)
+      .cell(expectedSheetLayout.startTableColIndex + 1)
+      .updateValue(46001);
+    raw.batchUpdateGSheets();
+
+    const posts = transport.mock.calls.filter(([request]) =>
+      request.url.includes(":batchUpdate"),
+    );
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.[0].body).toContain('"r:dat:');
+  });
+});
+
 describe("NodeHost with an entered-data gate", () => {
   it.each([
     { label: "frees an append", request: appendRows, kinds: [] },
