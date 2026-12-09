@@ -311,12 +311,12 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   }
   run(props: SyncRunProps): SyncRun {
     const { alterations } = props.intendedState;
-    const tabOfTable = tabsByTable(props.previousIdNameMap);
+    const tabsOfTables = tabsByTable(props.previousIdNameMap);
     const dropdownStyleReset =
       props.dropdownStyleReset ?? defaultDropdownStyleReset;
     const planner = SyncPlanner.init({
       alterations,
-      tabsByTable: tabOfTable,
+      tabsByTable: tabsOfTables,
       forcedTraits: props.forcedTraits,
       dropdownStyleReset,
     });
@@ -416,7 +416,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         tablesGone: this.tableConfigOperator.goneTableNotices(
           props.previousIdNameMap,
         ),
-        tabsByTable: tabOfTable,
+        tabsByTable: tabsOfTables,
       }),
       ...this.rowIdsOperator.idFirstNotices(),
       ...this.rowIdsOperator.idColumnGoneNotices(idColumnInserts),

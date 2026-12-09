@@ -196,19 +196,23 @@ export class SyncEntryRefuser {
       const tab = newTab.title;
       const tabEntry: TabTraitEntry = { entry: "newTabs", name: tab };
       // addSheet is sent only with a Table to create on it.
-      const tablesRefusals =
-        newTab.tables.length === 0
-          ? [notSendableYet({ ...tabEntry, path: `${at}.tables` })]
-          : this._newTablesRefusals({
-              tabEntry,
-              newTables: newTab.tables,
-              tablesAt: `${at}.tables`,
-            });
+      let tablesRefusals: SyncRefusal[] = [
+        notSendableYet({ ...tabEntry, path: `${at}.tables` }),
+      ];
+      if (newTab.tables.length > 0) {
+        tablesRefusals = this._newTablesRefusals({
+          tabEntry,
+          newTables: newTab.tables,
+          tablesAt: `${at}.tables`,
+        });
+      }
       const { before } = newTab;
-      const beforeRefusals =
-        before === undefined || beforeTabs.has(before)
-          ? []
-          : [noSuchBeforeTab({ table: tab, path: `${at}.before`, before })];
+      const beforeRefusals: SyncRefusal[] = [];
+      if (before !== undefined && !beforeTabs.has(before)) {
+        beforeRefusals.push(
+          noSuchBeforeTab({ table: tab, path: `${at}.before`, before }),
+        );
+      }
       return [
         ...refusedPaths(tabEntry, traitPathsAt("newTab", newTab, `${at}.`)),
         ...beforeRefusals,

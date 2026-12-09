@@ -132,8 +132,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     this.untypedColumnsOperator.recordUntypedColumns();
     return this;
   }
-  // emptyValueAllowed isn't a sheet trait, so its live side carries the previous configs and only a deleted column can stop it.
-  // `before` is read live only, as a tab's is: order is never in the configs, so it can't conflict.
+  // emptyValueAllowed's live side carries the previous configs, as it's no sheet trait; `before` is read live only, as order is never in the configs.
   traitReadings(): PlanReadings {
     const liveConfigs = this._liveBraceConfigs();
     const { apiColumnIdentities } = this;

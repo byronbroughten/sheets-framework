@@ -713,8 +713,7 @@ export class SyncPlanner {
       }));
     });
   }
-  // Google resets every dropdown on a Table its column list is sent to, a newly set one included: docs/sheets-behaviour.md#creating-and-updating-tables.
-  // A dropdown the send removes has no style to keep, so a column this run retypes counts by its intended rule alone.
+  // Google resets every dropdown on a Table its column list is sent to (docs/sheets-behaviour.md#creating-and-updating-tables), and a retyped column counts by its intended rule alone.
   private _dropdownResetEffects(
     intended: IntendedTrait,
     live: TraitReadings,
