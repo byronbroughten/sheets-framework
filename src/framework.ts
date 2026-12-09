@@ -1,6 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- ambient declarations ship with the entry, not as a module
 /// <reference path="./TypeDeclarations/google-apps-script-ext.d.ts" />
 // The framework's public runtime entry (`.`): app code imports nothing else, bar `./testing` in tests.
+export type { ColumnName } from "./01_SpreadsheetSchema/configReaders/columnConfigsTypes.ts";
 export type { Register } from "./01_SpreadsheetSchema/configReaders/configRegister.ts";
 export {
   makeColumnConfigs,
@@ -11,6 +12,7 @@ export {
   makeValueConfigs,
 } from "./01_SpreadsheetSchema/configReaders/makeConfigs.ts";
 export {
+  type ConditionalFormatRuleIntended,
   makePendingAlterations,
   type PendingAlterations,
 } from "./01_SpreadsheetSchema/configReaders/intendedState.ts";

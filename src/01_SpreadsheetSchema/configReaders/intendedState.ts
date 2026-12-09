@@ -87,7 +87,7 @@ interface NonNumberConditionIntended {
 type ConditionIntended = NumberConditionIntended | NonNumberConditionIntended;
 
 // Spans the body rows of the columns named, so a rule never needs a column letter.
-interface ConditionalFormatRuleIntended<CN extends string> {
+export interface ConditionalFormatRuleIntended<CN extends string> {
   columns: CN[] | "all";
   condition: ConditionIntended;
   format: ConditionalFormatIntended;
