@@ -8,13 +8,16 @@ import {
 import {
   entriesOf,
   rulesOf,
-  type WideNewTable,
   type WideRule,
   type WideTableEntry,
 } from "../SyncPlanner/wideAlterations.ts";
 import type { SyncRefusal } from "../syncRunResult.ts";
 import { pairedTableKeysOf } from "../tableConfigsTypes.ts";
-import { BraceRefuser, type FormulaBraceProps } from "./BraceRefuser.ts";
+import {
+  BraceRefuser,
+  type FormulaBraceProps,
+  type NewTableAt,
+} from "./BraceRefuser.ts";
 import {
   type ColumnNamedAt,
   namedColumnRefusals,
@@ -31,11 +34,7 @@ export interface RuleRefuserProps {
   renamedColumnsByTable: Map<string, RenamedColumnNames>;
 }
 
-export interface NewTableRuleRefuserProps {
-  tab: string;
-  newTable: WideNewTable;
-  // Where the new Table sits in its alterations, as `newTables[0]`.
-  at: string;
+export interface NewTableRuleRefuserProps extends NewTableAt {
   newColumns: NewColumnNames;
   columnNamesByTable: Map<string, string[]>;
   renamedColumnsByTable: Map<string, RenamedColumnNames>;

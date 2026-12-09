@@ -204,18 +204,24 @@ const clashingPlacementsText: Record<
   SyncClashingPlacements["clash"],
   (refusal: SyncClashingPlacements) => string
 > = {
-  sameBefore: ({ path, otherPath, column }) =>
-    `${path} puts its group before ${column}, as ${otherPath} does: only one group can sit right before it.`,
-  repeatedColumn: ({ path, otherPath, column }) =>
-    `${path} moves ${column}, as ${otherPath} does: a column can sit in only one group.`,
-  movedBefore: ({ path, otherPath, column }) =>
-    `${path} puts its group before ${column}, which ${otherPath} moves: a group's target can't itself move.`,
-  sameNewColumnsBefore: ({ path, otherPath, column }) =>
-    `${path} puts new columns before ${column}, as ${otherPath} does: write them as one group, in the order they go.`,
-  newColumnsBeforeMoveTarget: ({ path, otherPath, column }) =>
-    `${path} puts new columns before ${column}, as ${otherPath} puts its group: only one can sit right before it.`,
-  newColumnsBeforeMovedColumn: ({ path, otherPath, column }) =>
-    `${path} puts new columns before ${column}, which ${otherPath} moves: new columns' before can't itself move.`,
+  sameBefore({ path, otherPath, column }) {
+    return `${path} puts its group before ${column}, as ${otherPath} does: only one group can sit right before it.`;
+  },
+  repeatedColumn({ path, otherPath, column }) {
+    return `${path} moves ${column}, as ${otherPath} does: a column can sit in only one group.`;
+  },
+  movedBefore({ path, otherPath, column }) {
+    return `${path} puts its group before ${column}, which ${otherPath} moves: a group's target can't itself move.`;
+  },
+  sameNewColumnsBefore({ path, otherPath, column }) {
+    return `${path} puts new columns before ${column}, as ${otherPath} does: write them as one group, in the order they go.`;
+  },
+  newColumnsBeforeMoveTarget({ path, otherPath, column }) {
+    return `${path} puts new columns before ${column}, as ${otherPath} puts its group: only one can sit right before it.`;
+  },
+  newColumnsBeforeMovedColumn({ path, otherPath, column }) {
+    return `${path} puts new columns before ${column}, which ${otherPath} moves: new columns' before can't itself move.`;
+  },
 };
 
 type SyncUnpairableAnchor = RefusalOf<"unpairableAnchor">;
@@ -225,13 +231,18 @@ const unpairableAnchorText: Record<
   SyncUnpairableAnchor["reason"],
   (refusal: SyncUnpairableAnchor) => string
 > = {
-  notInConfigs: ({ table, anchor }) =>
-    `${anchor} won't have API access after this run, so the Table configs that record ${table}'s pairing won't hold it: grant ${anchor} letApiAccess in this run or an earlier one.`,
-  otherTab: ({ table, anchor }) =>
-    `${anchor} sits on another tab than ${table}, and a companion Table sits on its anchor Table's tab.`,
-  itself: ({ table }) => `${table} names itself as its anchor Table.`,
-  companionLeaves: ({ table, anchor }) =>
-    `This run takes ${table} out of the Table configs, so they can't record its pairing with ${anchor}.`,
+  notInConfigs({ table, anchor }) {
+    return `${anchor} won't have API access after this run, so the Table configs that record ${table}'s pairing won't hold it: grant ${anchor} letApiAccess in this run or an earlier one.`;
+  },
+  otherTab({ table, anchor }) {
+    return `${anchor} sits on another tab than ${table}, and a companion Table sits on its anchor Table's tab.`;
+  },
+  itself({ table }) {
+    return `${table} names itself as its anchor Table.`;
+  },
+  companionLeaves({ table, anchor }) {
+    return `This run takes ${table} out of the Table configs, so they can't record its pairing with ${anchor}.`;
+  },
 };
 
 // The one phrase for two entries that can't both land.

@@ -1134,7 +1134,7 @@ function heldBackColumnChangesOf(
   });
   return [
     ...new Map(
-      heldBack.map((rule) => [subjectKey(rule.subject), rule]),
+      heldBack.map((change) => [subjectKey(change.subject), change]),
     ).values(),
   ];
 }
@@ -1213,12 +1213,10 @@ function withColumnChangeRuleEffects({
 }
 
 function isDeletedColumn(subject: SyncSubject): boolean {
-  return isColumnTrait(subject, "deleted");
-}
-
-function isColumnTrait(subject: SyncSubject, path: string): boolean {
   return (
-    "table" in subject && subject.column !== undefined && subject.path === path
+    "table" in subject &&
+    subject.column !== undefined &&
+    subject.path === "deleted"
   );
 }
 

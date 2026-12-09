@@ -122,13 +122,13 @@ export class ColumnRaw<
     this.table.validateNotPrunedToSelection();
     const { dataRowCount } = this.table;
     const { value } = change;
-    this.table.rowIndexesFull.forEach((rowIndex) => {
+    for (const rowIndex of this.table.rowIndexesFull) {
       const row = this.table.row(rowIndex);
       row.validateIsWritable();
       if (value !== undefined && row.rowInWorking()) {
         this.cell(rowIndex).setValueState(value);
       }
-    });
+    }
     return this._queueFillColumn(
       { startIndex: 0, endIndex: dataRowCount },
       change,
@@ -139,9 +139,9 @@ export class ColumnRaw<
     validateFormulaString(formula);
     this.table.validateNotPrunedToSelection();
     const { dataRowCount } = this.table;
-    this.table.rowIndexesFull.forEach((rowIndex) => {
+    for (const rowIndex of this.table.rowIndexesFull) {
       this.table.row(rowIndex).validateIsWritable();
-    });
+    }
     return this._queueFillColumn(
       { startIndex: 0, endIndex: dataRowCount },
       { formula },
@@ -152,21 +152,21 @@ export class ColumnRaw<
     const rowIndexes = this.workingCellIndexes;
     const { value } = change;
     if (value !== undefined) {
-      rowIndexes.forEach((rowIndex) => {
+      for (const rowIndex of rowIndexes) {
         this.cell(rowIndex).setValueState(value);
-      });
+      }
     }
-    Arr.contiguousRanges(rowIndexes).forEach((rows) => {
+    for (const rows of Arr.contiguousRanges(rowIndexes)) {
       this._queueFillColumn(rows, change);
-    });
+    }
     return this;
   }
   updateWorkingFormulas(formula: string): this {
     this.table.assertRowIndexesNotStale();
     validateFormulaString(formula);
-    Arr.contiguousRanges(this.workingCellIndexes).forEach((rows) => {
+    for (const rows of Arr.contiguousRanges(this.workingCellIndexes)) {
       this._queueFillColumn(rows, { formula });
-    });
+    }
     return this;
   }
   // Reaches every data row like a whole-column fill, so it takes the same guards.
@@ -273,9 +273,9 @@ export class ColumnRaw<
     return this;
   }
   gatherFetchWorking(): this {
-    this.workingCellIndexes.forEach((rowIndex) => {
+    for (const rowIndex of this.workingCellIndexes) {
       this.cell(rowIndex).gatherFetchRange();
-    });
+    }
     return this;
   }
   gatherFetchFull(): this {
@@ -283,14 +283,12 @@ export class ColumnRaw<
     this.tableState.fetchQueue.toFinalize.columns.add(this.colIndex);
     return this;
   }
-  // A full-column fetch can hit rows that are entirely blank across every
-  // column, which Sheets omits from the response — ensureStateExists
-  // backfills those before ensureInWorking tries to touch a cell in them.
+  // Sheets omits a full-column fetch's all-blank rows, so their state is backfilled before a cell in one is touched.
   ensureFullWorkingDataCells(): void {
-    this.table.rowIndexesFull.forEach((rowIndex) => {
+    for (const rowIndex of this.table.rowIndexesFull) {
       this.table.row(rowIndex).ensureStateExists();
       this.cell(rowIndex).ensureInWorking();
-    });
+    }
   }
   private _queueFillColumn(
     { startIndex, endIndex }: IndexRange,

@@ -447,7 +447,7 @@ function coveredColumnNames(
   for (const range of ranges) {
     const rangeOffsets = bodyColumnOffsets(range, table);
     if (rangeOffsets === undefined) return undefined;
-    rangeOffsets.forEach((offset) => offsets.add(offset));
+    for (const offset of rangeOffsets) offsets.add(offset);
   }
   const columnNames = table.layout.columnNamesLeftToRight.filter((_, offset) =>
     offsets.has(offset),

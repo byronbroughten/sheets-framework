@@ -364,12 +364,12 @@ describe("SyncCoordinator.run API access", () => {
         idPrefix: "dnt",
         headers,
       });
-      notesBody(grid).forEach((row, rowIndex) => {
+      for (const [rowIndex, row] of notesBody(grid).entries()) {
         expect(row[1]).toMatch(/^r:dnt:/);
         const otherCells = [row[0], ...row.slice(2)];
         const bodyRow: Record<string, string> = bodyRows[rowIndex] ?? {};
         expect(otherCells).toEqual(headers.map((header) => bodyRow[header]));
-      });
+      }
     }
 
     it.each([

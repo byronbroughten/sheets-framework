@@ -1,4 +1,5 @@
 // What one `sync` run did or would do, as `SyncRunReport` prints it. Facts, apart from the few phrases a producer words: a stop's label and cause, a send's what, a sent summary.
+import type { DropdownStyleReset } from "../../00_Source/RawSource/RawSource.ts";
 import type { DryRunHeld, SentHeld } from "./dryRunHeld.ts";
 import type { FlushStoppedOutcome } from "./flushStoppedOutcome.ts";
 
@@ -431,7 +432,7 @@ export interface SyncPlanItem extends SyncSendLine {
 }
 
 export type SyncPlanEffect =
-  | { kind: "dropdownReset"; columns: string[]; setting: "ask" | "allow" }
+  | { kind: "dropdownReset"; columns: string[]; setting: DropdownStyleReset }
   | { kind: "addedFirst"; outranks: string[] }
   | {
       kind: "rulesRewritten";

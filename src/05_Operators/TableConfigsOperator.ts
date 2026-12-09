@@ -379,7 +379,7 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
     const idPrefixLabels: IdPrefixLabel[] = [];
     const idPrefixesByTableId = this.idPrefixesByTableId();
     const apiAccessTableIds = new Set(this.tableIdsApiAccesses());
-    this._apiAccessTables().forEach((table) => {
+    for (const table of this._apiAccessTables()) {
       const { tableId, name: tableName } = table;
       const tableKey = this.schema.titleToName(tableName);
       const existing = tableConfigs[tableKey];
@@ -407,7 +407,7 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
           : { anchorTableId }),
       };
       idPrefixLabels.push({ label: tableName, idPrefix });
-    });
+    }
     idPrefixes.assertUnique(idPrefixLabels);
     return tableConfigs;
   }
@@ -474,11 +474,12 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
     return previousTableIdOf(tableKey);
   }
   tableKeysByTableId(): Map<string, string> {
-    const map = new Map<string, string>();
-    Object.entries(this.newTableConfigs()).forEach(([tableKey, config]) => {
-      map.set(config.tableId, tableKey);
-    });
-    return map;
+    return new Map(
+      Object.entries(this.newTableConfigs()).map(([tableKey, config]) => [
+        config.tableId,
+        tableKey,
+      ]),
+    );
   }
   toFileSource(): string {
     return [

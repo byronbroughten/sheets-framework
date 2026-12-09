@@ -1052,7 +1052,7 @@ function shiftingTables({
   newColumns,
 }: PlannedColumnSends): Set<string> {
   const deleting = sentTraits.flatMap((intended) =>
-    intended.kind === "column" && intended.trait === "deleted"
+    intended.kind === "column" && isColumnDeletion(intended)
       ? [intended.table]
       : [],
   );
@@ -1104,7 +1104,7 @@ function columnChangesByTable(
   moves: Pick<PlannedColumnMove, "table">[],
 ): Map<string, TableColumnChange> {
   const deletes = sentTraits.reduce((byTable, intended) => {
-    if (intended.kind !== "column" || intended.trait !== "deleted") {
+    if (intended.kind !== "column" || !isColumnDeletion(intended)) {
       return byTable;
     }
     const change = byTable.get(intended.table) ?? {

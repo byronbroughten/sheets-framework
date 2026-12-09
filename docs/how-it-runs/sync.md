@@ -26,7 +26,7 @@
 
 ## Heading columns with groupHeading1 and groupHeading2
 
-**A column entry's `groupHeading1` and `groupHeading2` are sendable on an existing column**, compared three-way like its `header` ([group headings](../architecture/table-columns.md#group-headings-on-an-existing-column)); a `groupHeading2` on a column whose action-row cell the previous configs record holding a checkbox is refused before the read, naming the column.
+**A column entry's `groupHeading1` and `groupHeading2` are sendable on an existing column**, compared three-way like its `header` ([group headings](../architecture/table-columns.md#group-headings-on-an-existing-column), which names the `groupHeading2` it refuses before the read).
 
 ## sync's entered-data gate and --confirm
 
