@@ -66,7 +66,11 @@ class SheetsProbe {
     }
     const response = isRequest ? this._fetch() : this._lastResponse();
     const value = valueAt(response, this.path);
-    console.log(`\n${this.path ? `at ${this.path}` : "response"}:`);
+    const shownPath =
+      this.path === undefined || this.path === ""
+        ? "response"
+        : `at ${this.path}`;
+    console.log(`\n${shownPath}:`);
     console.log(printed(value, this.outputShown));
   }
 
@@ -86,9 +90,10 @@ class SheetsProbe {
   // The only two requests this can build are reads; there is no way to name another verb.
   private _request(): SheetsHttpRequest {
     const base = `${sheetsApiBase}/${this.sheetsConfig.spreadsheetId}`;
-    const query = this.fields
-      ? `?fields=${encodeURIComponent(this.fields)}`
-      : "";
+    const query =
+      this.fields === undefined || this.fields === ""
+        ? ""
+        : `?fields=${encodeURIComponent(this.fields)}`;
     if (this.filter === undefined) {
       return { method: "GET", url: `${base}${query}`, body: null };
     }
@@ -153,7 +158,7 @@ function parsedFilter(filter: string): unknown {
 }
 
 function valueAt(root: unknown, path: string | undefined): unknown {
-  if (!path) return root;
+  if (path === undefined || path === "") return root;
   let value = root;
   for (const segment of path.split(".")) {
     value = childAt(value, segment);
@@ -199,7 +204,9 @@ function arrayLines(array: unknown[]): string[] {
   for (const [index, each] of array.slice(0, printLimits.listed).entries()) {
     const label = labelOf(each);
     const counts = countsOf(each);
-    if (label || counts) lines.push(`    ${index}: ${label}${counts}`);
+    if (label !== "" || counts !== "") {
+      lines.push(`    ${index}: ${label}${counts}`);
+    }
   }
   if (array.length > printLimits.listed) {
     lines.push(`    … ${array.length - printLimits.listed} more`);
@@ -230,7 +237,7 @@ function shapeOf(value: unknown): string {
   if (Array.isArray(value)) {
     const keys = new Set(
       value.flatMap((each) =>
-        each && typeof each === "object" && !Array.isArray(each)
+        each !== null && typeof each === "object" && !Array.isArray(each)
           ? Object.keys(each)
           : [],
       ),

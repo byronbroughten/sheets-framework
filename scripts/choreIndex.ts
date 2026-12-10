@@ -23,7 +23,7 @@ export class ChoreIndex {
           );
         }
         const other = own.get(name);
-        if (other) {
+        if (other !== undefined) {
           throw new Error(
             `"${name}" exists in more than one chore home: ${other}, ${path}. Rename or delete one.`,
           );

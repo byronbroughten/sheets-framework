@@ -275,7 +275,15 @@ export function parseForcedTraits(argv: string[]): ForcedTrait[] {
     if (arg !== "--force") return [];
     const address = argv[index + 1] ?? "";
     const [table, column, trait, ...rest] = address.split("/");
-    if (!table || !column || !trait || rest.length > 0) {
+    if (
+      table === undefined ||
+      table === "" ||
+      column === undefined ||
+      column === "" ||
+      trait === undefined ||
+      trait === "" ||
+      rest.length > 0
+    ) {
       throw new Error(
         `--force takes <table>/<column>/<trait>, got "${address}".`,
       );

@@ -79,7 +79,7 @@ export class SheetsTransport {
   }
 
   private _ensureAccessToken(): string {
-    if (this.accessToken) return this.accessToken;
+    if (this.accessToken !== undefined) return this.accessToken;
     const credential = claspCredential();
     const { status, body } = fetchSync({
       url: claspAuth.tokenUrl,
@@ -93,7 +93,7 @@ export class SheetsTransport {
       }).toString(),
     });
     const accessToken = status === 200 ? accessTokenOf(body) : undefined;
-    if (!accessToken) {
+    if (accessToken === undefined || accessToken === "") {
       throw new Error(
         `Could not refresh the token of the ${credential.label} (HTTP ${status}). ` +
           `Run sheets-framework setup-auth to re-mint it.\n${body}`,
@@ -136,7 +136,8 @@ export function claspCredential(
     );
   }
   const credential = tokens?.[user];
-  if (!credential?.refresh_token) {
+  const refreshToken: unknown = credential?.refresh_token;
+  if (typeof refreshToken !== "string" || refreshToken === "") {
     throw new Error(
       `No "${user}" credential in ${claspRc}. ` +
         "Run sheets-framework setup-auth.",
@@ -163,7 +164,7 @@ function fetchSync(request: FetchRequest): FetchResponse {
   if (error) throw error;
   if (status !== 0) {
     throw new Error(
-      `The request subprocess exited with ${status}.${stderr.trim() ? ` ${stderr.trim()}` : ""}`,
+      `The request subprocess exited with ${status}.${stderr.trim() === "" ? "" : ` ${stderr.trim()}`}`,
     );
   }
   const response = JSON.parse(stdout);

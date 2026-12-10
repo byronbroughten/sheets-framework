@@ -49,7 +49,7 @@ export async function importConstNamedAfterFile<MX>(
 ): Promise<MX> {
   const name = basename(modulePath).replace(/\.ts$/, "");
   const value = (await import(pathToFileURL(modulePath).href))[name];
-  if (!value) {
+  if (value === undefined) {
     throw new Error(
       `${modulePath} exports no "${name}". ${fileKind} exports one const named after the file.`,
     );

@@ -150,7 +150,7 @@ function assertDistinctIds(paths: string[]): void {
   for (const path of paths) {
     const { spreadsheetId } = JSON.parse(readFileSync(path, "utf8"));
     const other = byId.get(spreadsheetId);
-    if (other) {
+    if (other !== undefined) {
       throw new Error(
         `${other} and ${path} share a spreadsheet ID. Fix one before running anything.`,
       );

@@ -72,7 +72,9 @@ switch (command ?? "") {
   }
   default:
     console.error(
-      command ? `Unknown command "${command}".\n\n${usage}` : usage,
+      command === undefined || command === ""
+        ? usage
+        : `Unknown command "${command}".\n\n${usage}`,
     );
     process.exit(1);
 }

@@ -119,7 +119,7 @@ export class ChoreRunner {
   }
 
   async run(): Promise<void> {
-    if (!this.choreName) {
+    if (this.choreName === undefined || this.choreName === "") {
       console.log(
         "Usage: npm run <app|dev>:chore <name> [-- --send [--confirm <token>]] [-- --json]",
       );
@@ -181,7 +181,9 @@ export class ChoreRunner {
       await this._keepSnapshot(host, host.landedUnrestorableItems);
       return;
     }
-    if (result) console.log(`result: ${result}`);
+    if (typeof result === "string" && result !== "") {
+      console.log(`result: ${result}`);
+    }
     const held = await this._dryRunHeld(host);
     this._report(host, held);
     if (held !== undefined) await reportHeld(held);
@@ -239,7 +241,7 @@ export class ChoreRunner {
   }
   _choreModulePath(choreName: string): string {
     const path = this.index.pathOf(choreName);
-    if (!path) {
+    if (path === undefined) {
       throw new Error(
         `No chore named "${choreName}".\n\n${this.index.listing(this.sheetsConfig.dir)}`,
       );
