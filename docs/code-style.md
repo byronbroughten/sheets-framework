@@ -61,3 +61,4 @@ Each rule is one top-level list item that opens with its tier in backticks, then
 - `Lint-backed` **A test imports only from its own tier and below.**
 - `Normative` **Test an endpoint through `EndpointRun`, never by calling its action**, and reach for no private helper.
 - `Normative` **A type-level test names an exemplar column whose value name can't churn under `sync`.**
+- `Guidance` **A test whose subject resolves identifiers through the schema uses committed schema data over invented literals** ([why](./code-style/tests.md#real-schema-data-over-invented-literals)).
