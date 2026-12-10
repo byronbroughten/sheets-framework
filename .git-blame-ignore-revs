@@ -5,3 +5,6 @@
 
 # Apply ESLint's fixes for unicorn/no-array-for-each, curly across framework
 c9179ca1130a62fe7849ab86929a668495e8dcc5
+
+# Apply ESLint's fixes for perfectionist/sort-classes across framework
+9a1b3f635edff72d533c97177005aaf6d15785f1
