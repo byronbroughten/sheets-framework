@@ -1,11 +1,12 @@
-import {
-  styleSyntax,
-  syntaxRuleOf,
-  variableNaming,
-} from "@byronbroughten/code-style/eslint";
-import type { ESLint, Linter } from "eslint";
+import { styleSyntax, variableNaming } from "@byronbroughten/code-style/eslint";
+import type { ESLint, Linter, Rule } from "eslint";
 
-// The framework's own checks, for the framework and its apps alike.
+interface SyntaxCheck {
+  selector: string;
+  message: string;
+}
+
+// The framework's own checks, for the framework and its apps alike; each has a rule id of its own rather than a place in no-restricted-syntax's shared list, so its suppressions grow only when it lands.
 const frameworkPlugin: ESLint.Plugin = {
   rules: {
     "no-make-structured-config": syntaxRuleOf({
@@ -166,4 +167,17 @@ export function appEslintPreset({
     ];
   });
   return [...sheetsSrcBlocks([]), ...appImportBlocks];
+}
+
+function syntaxRuleOf({ selector, message }: SyntaxCheck): Rule.RuleModule {
+  return {
+    meta: { type: "suggestion", messages: { matched: message } },
+    create(context) {
+      return {
+        [selector](node: Rule.Node) {
+          context.report({ node, messageId: "matched" });
+        },
+      };
+    },
+  };
 }
