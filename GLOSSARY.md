@@ -138,6 +138,10 @@ _Avoid_: column type, value type, cell type, permissible
 A column the operator made a checkbox: the type menu says Checkbox, or Insert > Checkbox put BOOLEAN data validation on the Table column or the first data row. A row nobody has touched counts as unchecked rather than as blank, and only such a column can be an endpoint's selector.
 _Avoid_: boolean column, tickbox column, flag column
 
+**Formula column**:
+A column whose body cells all hold one formula, which the app writes and keeps. The app never writes a value into one, and the column has to be able to hold a formula: a Text type on it is refused.
+_Avoid_: computed column, calculated column
+
 **Empty value allowed**:
 A column's declaration that a blank in it is a real answer rather than something missing. The app's own record of the column holds it, not the spreadsheet: it carries from one sync to the next, only a developer's alteration changes it, and a new column starts without it unless its alteration says otherwise. Without it, the app treats a blank there as missing and stops on it, naming the cell, unless the work reading it says what a blank means; with it, the app hands the blank on to whatever asked for it, and that work has to say what a missing value means.
 _Avoid_: nullable, optional column, blank allowed
