@@ -66,11 +66,11 @@ class SheetsProbe {
     }
     const response = isRequest ? this._fetch() : this._lastResponse();
     const value = valueAt(response, this.path);
-    const shownPath =
+    const heading =
       this.path === undefined || this.path === ""
         ? "response"
         : `at ${this.path}`;
-    console.log(`\n${shownPath}:`);
+    console.log(`\n${heading}:`);
     console.log(printed(value, this.outputShown));
   }
 
