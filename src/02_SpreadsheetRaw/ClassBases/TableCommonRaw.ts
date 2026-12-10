@@ -276,60 +276,62 @@ export abstract class TableCommonRaw extends TableBaseRaw {
           colIndexToSortBy: props.colIndexToSortBy,
           sortOrder: props.sortOrder,
         };
-        break;
+        return this;
       case "insertTableEndColumn":
         writes.insertTableEndColumnCount++;
-        break;
+        return this;
       case "insertColumn":
         writes.columnChanges.push({
           kind: "insertColumn",
           colIndex: props.colIndex,
           headCells: props.headCells,
         });
-        break;
+        return this;
       case "deleteColumn":
         writes.columnChanges.push({
           kind: "deleteColumn",
           colIndex: props.colIndex,
         });
-        break;
+        return this;
       case "moveColumns":
         writes.columnChanges.push({
           ...Obj.strictOmit(props, "action"),
           kind: "moveColumns",
         });
-        break;
+        return this;
       case "fillColumn": {
         const fill = Obj.strictOmit(props, "action");
         this._eraseCellFieldsUnder(fill);
         writes.fillColumns.push(fill);
-        break;
+        return this;
       }
       case "findReplace":
         writes.findReplaces.push(Obj.strictOmit(props, "action"));
-        break;
+        return this;
       case "updateColumnType":
         writes.columnTypes.set(props.colIndex, props.columnType);
-        break;
+        return this;
       case "addCheckboxValidation":
         writes.checkboxCells.push(Obj.strictOmit(props, "action"));
-        break;
+        return this;
       case "copyAppendedFormulas":
         for (const colIndex of props.colIndexes) {
           writes.appendedFormulaColIndexes.add(colIndex);
         }
-        break;
+        return this;
       case "addConditionalFormatRule":
         writes.conditionalFormatRules.push(Obj.strictOmit(props, "action"));
-        break;
+        return this;
       case "addEditProtection":
         writes.editProtections.push(Obj.strictOmit(props, "action"));
-        break;
+        return this;
       case "deleteTable":
         writes.deletesTable = true;
-        break;
+        return this;
     }
-    return this;
+    throw new Error(
+      `Invalid action: ${(props as TableWriteProps).action}. Must be one of "sort", "insertTableEndColumn", "insertColumn", "deleteColumn", "fillColumn", "findReplace", "updateColumnType", "addCheckboxValidation", "addConditionalFormatRule", "addEditProtection" or "deleteTable".`,
+    );
   }
   // The flusher's step once it has gathered this Table's queue into operations.
   _clearWriteQueue(): void {

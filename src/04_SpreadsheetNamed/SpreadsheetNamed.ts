@@ -242,19 +242,19 @@ function prepFetchRowSpecifier(
   switch (rowSpecifier) {
     case "data":
       column.prepFetchFull();
-      break;
+      return;
     case "topDatum":
       column.cell(0).prepFetch();
-      break;
+      return;
     case "actions":
       column.cell(schema.actionRowIndex).prepFetch();
-      break;
+      return;
     case "columnIds":
       column.cell(schema.colIdRowIndex).prepFetch();
-      break;
+      return;
     case "headers":
       column.cell(schema.tableHeaderRowIndex).prepFetch();
-      break;
+      return;
     case "all":
       for (const specifier of [
         "headers",
@@ -264,6 +264,9 @@ function prepFetchRowSpecifier(
       ] as const) {
         prepFetchRowSpecifier(table, specifier, columnId);
       }
-      break;
+      return;
   }
+  throw new Error(
+    `Invalid rowSpecifier: ${rowSpecifier as string}. Must be a valid RowSpecifierName.`,
+  );
 }
