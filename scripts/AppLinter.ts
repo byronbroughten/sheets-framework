@@ -28,7 +28,10 @@ export class AppLinter {
       // The linted text has no file on disk for a tsconfig to hold, so it lints without the project service or the rules that need it.
       {
         languageOptions: { parserOptions: { projectService: false } },
-        rules: { "@typescript-eslint/switch-exhaustiveness-check": "off" },
+        rules: {
+          "@typescript-eslint/switch-exhaustiveness-check": "off",
+          "@typescript-eslint/prefer-nullish-coalescing": "off",
+        },
       },
     ),
   });
