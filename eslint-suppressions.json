@@ -146,12 +146,20 @@
       "count": 1
     }
   },
+  "src/01_SpreadsheetSchema/configReaders/RuleRecords.ts": {
+    "no-param-reassign": {
+      "count": 3
+    }
+  },
   "src/01_SpreadsheetSchema/configReaders/SpreadsheetSchema.test.ts": {
     "style/no-comment-run": {
       "count": 1
     }
   },
   "src/01_SpreadsheetSchema/configReaders/SyncAlterationsRewriter.ts": {
+    "no-param-reassign": {
+      "count": 3
+    },
     "style/private-member-underscore": {
       "count": 4
     }
@@ -205,6 +213,9 @@
     }
   },
   "src/01_SpreadsheetSchema/configReaders/SyncFormulaRewriter.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 1
     },
@@ -235,6 +246,11 @@
       "count": 1
     }
   },
+  "src/01_SpreadsheetSchema/configReaders/apiAccessChanges.ts": {
+    "no-param-reassign": {
+      "count": 1
+    }
+  },
   "src/01_SpreadsheetSchema/configReaders/configRegister.test.ts": {
     "style/no-null": {
       "count": 1
@@ -260,12 +276,20 @@
       "count": 3
     }
   },
+  "src/01_SpreadsheetSchema/configReaders/previousTraitTables.ts": {
+    "no-param-reassign": {
+      "count": 2
+    }
+  },
   "src/01_SpreadsheetSchema/configReaders/typedTraitChanges.test.ts": {
     "style/no-null": {
       "count": 5
     }
   },
   "src/01_SpreadsheetSchema/configReaders/valueConfigSchemas.ts": {
+    "no-param-reassign": {
+      "count": 2
+    },
     "style/no-null": {
       "count": 1
     }
@@ -301,6 +325,9 @@
     }
   },
   "src/02_SpreadsheetRaw/ClassTypes/queuedColumnType.ts": {
+    "no-param-reassign": {
+      "count": 7
+    },
     "style/no-null": {
       "count": 4
     }
@@ -341,6 +368,9 @@
     }
   },
   "src/02_SpreadsheetRaw/SpreadsheetRaw.fetch.test.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 12
     }
@@ -392,6 +422,9 @@
     }
   },
   "src/02_SpreadsheetRaw/TableRaw.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 3
     }
@@ -434,6 +467,11 @@
       "count": 14
     }
   },
+  "src/04_SpreadsheetNamed/SpreadsheetNamed.ts": {
+    "no-param-reassign": {
+      "count": 3
+    }
+  },
   "src/04_SpreadsheetNamed/TableNamed.test.ts": {
     "style/no-null": {
       "count": 22
@@ -453,6 +491,9 @@
     }
   },
   "src/05_Operators/ColumnConfigsOperator.ts": {
+    "no-param-reassign": {
+      "count": 4
+    },
     "style/no-null": {
       "count": 5
     }
@@ -471,6 +512,9 @@
     }
   },
   "src/05_Operators/ColumnConfigsOperator/ColumnConfigsOutputOperator.ts": {
+    "no-param-reassign": {
+      "count": 2
+    },
     "style/no-null": {
       "count": 6
     }
@@ -486,6 +530,9 @@
     }
   },
   "src/05_Operators/ColumnConfigsOperator/InstalledBraceConfigs.ts": {
+    "no-param-reassign": {
+      "count": 5
+    },
     "style/no-comment-run": {
       "count": 1
     },
@@ -528,22 +575,49 @@
       "count": 1
     }
   },
+  "src/05_Operators/SyncCoordinator.ruleAdd.test.ts": {
+    "no-param-reassign": {
+      "count": 1
+    }
+  },
   "src/05_Operators/SyncCoordinator.sendValueSources.test.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 7
     }
   },
+  "src/05_Operators/SyncCoordinator.tabDeletion.test.ts": {
+    "no-param-reassign": {
+      "count": 1
+    }
+  },
   "src/05_Operators/SyncCoordinator.tableDeletion.test.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 1
     }
   },
   "src/05_Operators/SyncCoordinator.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/no-comment-run": {
       "count": 2
     }
   },
+  "src/05_Operators/SyncCoordinator/IdNameMapBuilderOperator.ts": {
+    "no-param-reassign": {
+      "count": 3
+    }
+  },
   "src/05_Operators/TabConfigOperator.ts": {
+    "no-param-reassign": {
+      "count": 3
+    },
     "style/no-null": {
       "count": 2
     }
@@ -559,16 +633,25 @@
     }
   },
   "src/05_Operators/ValueConfigsOperator.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 1
     }
   },
   "src/05_Operators/configFileSource.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 1
     }
   },
   "src/05_Operators/parseIdNameMapFileSource.ts": {
+    "no-param-reassign": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 1
     }
@@ -586,6 +669,11 @@
   "src/06_API/EndpointRun.test.ts": {
     "style/no-null": {
       "count": 12
+    }
+  },
+  "src/06_API/frameworkEndpoints.ts": {
+    "no-param-reassign": {
+      "count": 1
     }
   },
   "src/TypeDeclarations/google-apps-script-ext.d.ts": {
@@ -794,6 +882,31 @@
     },
     "style/private-member-underscore": {
       "count": 2
+    }
+  },
+  "src/testSupport/fakeSheetsService/fakeGrid.ts": {
+    "no-param-reassign": {
+      "count": 23
+    }
+  },
+  "src/testSupport/fakeSheetsService/fakeSpreadsheet.ts": {
+    "no-param-reassign": {
+      "count": 1
+    }
+  },
+  "src/testSupport/fakeSheetsService/rangeReplays.ts": {
+    "no-param-reassign": {
+      "count": 3
+    }
+  },
+  "src/testSupport/fakeSheetsService/ruleReplays.ts": {
+    "no-param-reassign": {
+      "count": 1
+    }
+  },
+  "src/testSupport/fakeSheetsService/tableReplays.ts": {
+    "no-param-reassign": {
+      "count": 3
     }
   },
   "valueKinds/appConfigs.ts": {
