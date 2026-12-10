@@ -169,9 +169,9 @@ export class TableRaw extends TableCommonRaw {
   }
   private _queuedRowDeleteCount(): number {
     let count = 0;
-    this.tableState.writeQueue.rows.forEach((writes) => {
+    for (const writes of this.tableState.writeQueue.rows.values()) {
       if (writes.deleteRow) count++;
-    });
+    }
     return count;
   }
   get cellStateIsStale(): boolean {
@@ -275,9 +275,9 @@ export class TableRaw extends TableCommonRaw {
     this.finalizeFetches();
   }
   private _prepFetchHeadRowBackfills(): void {
-    headRows.indexes().forEach((rowIndex) => {
+    for (const rowIndex of headRows.indexes()) {
       this.headRowByIndex(rowIndex).cell(0).prepFetchBackfill();
-    });
+    }
   }
   holdsActionCellAt(
     sheetRowIndex: SheetRowIndex,
@@ -301,26 +301,23 @@ export class TableRaw extends TableCommonRaw {
     if (toFinalize.rows.has(this.schema.colIdRowIndex)) {
       this.tableState.working.hasFetchedColumnIds = true;
     }
-    toFinalize.rows.forEach((rowIndex) => {
+    for (const rowIndex of toFinalize.rows) {
       this.rowCommon(rowIndex).ensureFullWorkingDataCells();
-    });
-    toFinalize.columns.forEach((colIndex) => {
+    }
+    for (const colIndex of toFinalize.columns) {
       this.column(colIndex).ensureFullWorkingDataCells();
-    });
+    }
     this._ensureFetchedSampledFacts();
     toFinalize.rows.clear();
     toFinalize.columns.clear();
   }
   private _finalizeFetchedCells(): void {
-    this.tableState.fetchQueue.toFinalize.cells.forEach(
-      (colIndexes, rowIndex) => {
-        const row = this.rowCommon(rowIndex);
-        row.ensureStateExists();
-        colIndexes.forEach((colIndex) => {
-          row.cell(colIndex).ensureInWorking();
-        });
-      },
-    );
+    for (const [rowIndex, colIndexes] of this.tableState.fetchQueue.toFinalize
+      .cells) {
+      const row = this.rowCommon(rowIndex);
+      row.ensureStateExists();
+      for (const colIndex of colIndexes) row.cell(colIndex).ensureInWorking();
+    }
     this.tableState.fetchQueue.toFinalize.cells.clear();
   }
   // After the backfills above, so a blank fact is sampled rather than built.
@@ -328,14 +325,14 @@ export class TableRaw extends TableCommonRaw {
     const { toFinalize } = this.tableState.fetchQueue;
     // Only table columns: a fact is always reached through a column ID.
     if (toFinalize.rows.has(0)) {
-      this.fullTableColIndexes.forEach((colIndex) => {
+      for (const colIndex of this.fullTableColIndexes) {
         this._ensureSampledFacts(colIndex);
-      });
+      }
     }
-    toFinalize.columns.forEach((colIndex) => {
-      if (!this.isTableColIndex(colIndex)) return;
+    for (const colIndex of toFinalize.columns) {
+      if (!this.isTableColIndex(colIndex)) continue;
       this._ensureSampledFacts(colIndex);
-    });
+    }
   }
   // Gap-filling only, so a fact the payload described always wins.
   private _ensureSampledFacts(colIndex: number): void {
@@ -365,14 +362,14 @@ export class TableRaw extends TableCommonRaw {
     const origin = originOf(properties);
     const bodyRowCount = properties.endRowIndex - properties.startRowIndex - 1;
     const columnCount = properties.endColumnIndex - properties.startColumnIndex;
-    gridBlocks.forEach((block) => {
+    for (const block of gridBlocks) {
       const firstColIndex = origin.colIndex(block.startColumn);
       const firstRowIndex = origin.rowIndex(block.startRow);
-      block.rows.forEach((rowSnapshot, rowOffset) => {
+      for (const [rowOffset, rowSnapshot] of block.rows.entries()) {
         const rowIndex = firstRowIndex + rowOffset;
         // The column ID row is the topmost head row.
-        if (rowIndex < this.schema.colIdRowIndex) return;
-        if (rowIndex >= bodyRowCount) return;
+        if (rowIndex < this.schema.colIdRowIndex) continue;
+        if (rowIndex >= bodyRowCount) continue;
         const row = this.rowCommon(rowIndex);
         row.ensureStateExists();
         for (
@@ -390,8 +387,8 @@ export class TableRaw extends TableCommonRaw {
             this._integrateSampledFacts(colIndex, cellData);
           }
         }
-      });
-    });
+      }
+    }
   }
   addConditionalFormatRule(declaration: ConditionalFormatDeclaration): this {
     return this.addConditionalFormatRuleAt(
@@ -451,12 +448,12 @@ export class TableRaw extends TableCommonRaw {
   // The head rows survive, or every later column-index resolution breaks.
   removeRowsExcept(...rowIdxesToKeep: number[]): void {
     const allRowIdxs = Array.from(this.rowStates.keys());
-    allRowIdxs.forEach((rowIndex) => {
-      if (headRows.isIndex(rowIndex)) return;
+    for (const rowIndex of allRowIdxs) {
+      if (headRows.isIndex(rowIndex)) continue;
       if (!rowIdxesToKeep.includes(rowIndex)) {
         this.rowCommon(rowIndex).remove();
       }
-    });
+    }
     this.tableState.working.isPrunedToSelection = true;
   }
   // A whole-column fill ignores working rows, so it would rewrite what a prune excluded.
@@ -504,26 +501,26 @@ export class TableRaw extends TableCommonRaw {
   }
   gatherQueuedTableWrites(): void {
     const { writes } = this;
-    writes.fillColumns.forEach((fill) => {
+    for (const fill of writes.fillColumns) {
       this.gatherFillColumnOperation(fill);
-    });
-    writes.findReplaces.forEach((findReplace) => {
+    }
+    for (const findReplace of writes.findReplaces) {
       this.gatherFindReplaceOperation(findReplace);
-    });
-    writes.checkboxCells.forEach((cell) => {
+    }
+    for (const cell of writes.checkboxCells) {
       this.gatherCheckboxValidationOperation(cell);
-    });
+    }
     const { conditionalFormatAndProtectionQueuer } = this;
-    writes.conditionalFormatRules.forEach((rule) => {
+    for (const rule of writes.conditionalFormatRules) {
       conditionalFormatAndProtectionQueuer.gatherConditionalFormatRuleOperation(
         rule,
       );
-    });
-    writes.editProtections.forEach((protection) => {
+    }
+    for (const protection of writes.editProtections) {
       conditionalFormatAndProtectionQueuer.gatherEditProtectionOperation(
         protection,
       );
-    });
+    }
     if (writes.deletesTable) this._gatherDeleteTableOperation();
   }
   // Before the row deletes, which are sent after it, so the head rows are where it measures them.

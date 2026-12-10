@@ -23,8 +23,8 @@ export class IdPrefixesByTableId {
   idPrefixes(): string[] {
     return [...this.byTableId.values()];
   }
-  forEach(callback: (idPrefix: string, tableId: string) => void): void {
-    this.byTableId.forEach(callback);
+  entries(): Iterable<[string, string]> {
+    return this.byTableId.entries();
   }
 }
 
@@ -88,14 +88,14 @@ export const idPrefixes = {
     liveTableIds,
   }: RetiredOrGoneProps): Set<string> {
     const retired = new Set(previouslyRetired);
-    previousByTableId.forEach((idPrefix, tableId) => {
+    for (const [tableId, idPrefix] of previousByTableId.entries()) {
       if (!liveTableIds.has(tableId)) retired.add(idPrefix);
-    });
+    }
     return retired;
   },
   assertUnique(idPrefixLabels: ReadonlyArray<IdPrefixLabel>): void {
     const labelByPrefix = new Map<string, string>();
-    idPrefixLabels.forEach(({ label, idPrefix }) => {
+    for (const { label, idPrefix } of idPrefixLabels) {
       if (!idPrefix) {
         throw new Error(`Sheet "${label}" has no ID prefix.`);
       }
@@ -106,7 +106,7 @@ export const idPrefixes = {
         );
       }
       labelByPrefix.set(idPrefix, label);
-    });
+    }
   },
 };
 

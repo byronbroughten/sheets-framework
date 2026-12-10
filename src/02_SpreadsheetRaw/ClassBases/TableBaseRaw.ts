@@ -210,12 +210,12 @@ export function integrateColumnProperties(
   tableState: TableStateRaw,
   table: TableSnapshot,
 ): void {
-  tableState.working.columnStates.forEach((columnState) => {
+  for (const columnState of tableState.working.columnStates.values()) {
     delete columnState.validationValues;
     delete columnState.validationConditionType;
     delete columnState.columnType;
-  });
-  table.columnProperties.forEach((colProps) => {
+  }
+  for (const colProps of table.columnProperties) {
     // The API states columnIndex table-relative, as Raw does.
     const columnState = ensureColumnState(tableState, colProps.columnIndex);
     if (colProps.dataValidationValues.length > 0) {
@@ -228,14 +228,15 @@ export function integrateColumnProperties(
     if (colProps.columnType !== undefined) {
       columnState.columnType = colProps.columnType;
     }
-  });
+  }
   // Queued column types outlive a re-fetch until the flush sends them.
-  tableState.writeQueue.table.columnTypes.forEach((columnType, colIndex) => {
+  for (const [colIndex, columnType] of tableState.writeQueue.table
+    .columnTypes) {
     queuedColumnType.applyTo(
       ensureColumnState(tableState, colIndex),
       columnType,
     );
-  });
+  }
 }
 
 function ensureColumnState(

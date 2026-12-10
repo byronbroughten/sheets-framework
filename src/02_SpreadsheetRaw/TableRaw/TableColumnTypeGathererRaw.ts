@@ -50,9 +50,9 @@ export class TableColumnTypeGathererRaw extends TableBaseRaw {
         `${table.tableLabel} has no fetched type for ${tableColumnLabel(unfetched)}; refetch it before appending a row.`,
       );
     }
-    table.writes.columnTypes.forEach((columnType, colIndex) =>
-      columnTypes.set(colIndex, queuedColumnType.typeOf(columnType)),
-    );
+    for (const [colIndex, columnType] of table.writes.columnTypes) {
+      columnTypes.set(colIndex, queuedColumnType.typeOf(columnType));
+    }
     return columnTypes;
   }
   // Google resets every dropdown's style and colours on a columnProperties send; observed: docs/sheets-behaviour.md#creating-and-updating-tables.
@@ -101,13 +101,13 @@ export class TableColumnTypeGathererRaw extends TableBaseRaw {
         `Refusing to set column types on ${tableLabel}: the same flush inserts or deletes a column on that sheet.`,
       );
     }
-    columnTypes.forEach((_, columnIndex) => {
+    for (const columnIndex of columnTypes.keys()) {
       if (!fetched.some((column) => column.columnIndex === columnIndex)) {
         throw new Error(
           `${tableLabel} has no fetched ${tableColumnLabel(columnIndex)}.`,
         );
       }
-    });
+    }
   }
   // Full list with each rule, since a partial columnProperties replaces the rest and a dropdown sent without its rule is refused.
   private _columnTypesColumnProperties(

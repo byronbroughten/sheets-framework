@@ -52,21 +52,21 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
       this._sheetGidsWithEditProtectionMutations();
     const hasFindReplace = this.writeOperations.findReplace.length > 0;
     this._sendWriteOperations();
-    tableIdsWithColumnTypeUpdates.forEach((tableId) =>
-      this.ss.table(tableId).markColumnPropertiesStale(),
-    );
-    sheetGidsWithRowDeletes.forEach((sheetGid) =>
-      this.ss.sheet(sheetGid).markRowIndexesStale(),
-    );
-    tableIdsWithSorts.forEach((tableId) =>
-      this.ss.table(tableId).markRowIndexesStale(),
-    );
-    sheetGidsWithConditionalFormatMutations.forEach((sheetGid) =>
-      this.ss.sheet(sheetGid).markConditionalFormatIndexesStale(),
-    );
-    sheetGidsWithEditProtectionMutations.forEach((sheetGid) =>
-      this.ss.sheet(sheetGid).markEditProtectionsStale(),
-    );
+    for (const tableId of tableIdsWithColumnTypeUpdates) {
+      this.ss.table(tableId).markColumnPropertiesStale();
+    }
+    for (const sheetGid of sheetGidsWithRowDeletes) {
+      this.ss.sheet(sheetGid).markRowIndexesStale();
+    }
+    for (const tableId of tableIdsWithSorts) {
+      this.ss.table(tableId).markRowIndexesStale();
+    }
+    for (const sheetGid of sheetGidsWithConditionalFormatMutations) {
+      this.ss.sheet(sheetGid).markConditionalFormatIndexesStale();
+    }
+    for (const sheetGid of sheetGidsWithEditProtectionMutations) {
+      this.ss.sheet(sheetGid).markEditProtectionsStale();
+    }
     if (hasFindReplace) this._invalidateFetchedCellState();
   }
   private _tableIdsWhere(
@@ -78,9 +78,9 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
   }
   private _gatherWriteOperations(): void {
     const tables = this._tablesWithWriteQueues();
-    tables.forEach((table) => table.gatherAppendTableRowsOperation());
+    for (const table of tables) table.gatherAppendTableRowsOperation();
     this._shiftTablesBelowGrowth(this.writeOperations.appendTableRows);
-    tables.forEach((table) => table.gatherInsertTableEndColumnsOperation());
+    for (const table of tables) table.gatherInsertTableEndColumnsOperation();
     const { insertTableEndColumns, changeTableColumns } = this.writeOperations;
     this._shiftTablesRight((table) =>
       table.columnShiftFrom(insertTableEndColumns),
@@ -90,32 +90,36 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
     this._shiftTablesRight((table) =>
       table.columnShiftFromChanges(changeTableColumns),
     );
-    tables.forEach((table) => {
+    for (const table of tables) {
       table.gatherQueuedTableWrites();
       for (const [rowIndex, writes] of table.rowWrites) {
         gatherRowWrites(table, { rowIndex, writes });
       }
-    });
+    }
     this._shiftTablesBelowRowDeletes(this.writeOperations.deleteTableRows);
-    tables.forEach((table) => {
+    for (const table of tables) {
       // After the delete shift, since sorts are the one sheet-coordinate write sent after the deletes.
       table.gatherSortTableOperation();
       // After the Table queues, so the insert-column refusal sees this flush's inserts.
       table.gatherSetTableColumnPropertiesOperation();
       table._clearWriteQueue();
-    });
+    }
   }
   private _shiftTablesBelowGrowth(growths: AppendTableRows[]): void {
-    this._measuredShifts((table) => table.rowShiftFrom(growths)).forEach(
-      ({ table, shiftCount }) => table.shiftRowsDown(shiftCount),
-    );
+    for (const { table, shiftCount } of this._measuredShifts((table) =>
+      table.rowShiftFrom(growths),
+    )) {
+      table.shiftRowsDown(shiftCount);
+    }
   }
   private _shiftTablesBelowRowDeletes(
     deletes: DeleteTableRowsOperation[],
   ): void {
-    this._measuredShifts((table) => table.rowPullFrom(deletes)).forEach(
-      ({ table, shiftCount }) => table.shiftRowsUp(shiftCount),
-    );
+    for (const { table, shiftCount } of this._measuredShifts((table) =>
+      table.rowPullFrom(deletes),
+    )) {
+      table.shiftRowsUp(shiftCount);
+    }
   }
   private _shiftTablesRight(shiftOf: (table: TableRaw) => number): void {
     for (const { table, shiftCount } of this._measuredShifts(shiftOf)) {
@@ -158,10 +162,11 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
   }
   private _sheetGidsWithConditionalFormatMutations(): Set<number> {
     const sheetGids = new Set<number>(this._sheetGidsWithColumnChanges());
-    this.writeOperations.deleteConditionalFormatRule.forEach(({ sheetId }) =>
-      sheetGids.add(sheetId),
-    );
-    this.writeOperations.addConditionalFormatRule.forEach(({ rule }) => {
+    for (const { sheetId } of this.writeOperations
+      .deleteConditionalFormatRule) {
+      sheetGids.add(sheetId);
+    }
+    for (const { rule } of this.writeOperations.addConditionalFormatRule) {
       const sheetId = rule.ranges[0]?.sheetId;
       if (sheetId === undefined) {
         throw new Error(
@@ -169,7 +174,7 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
         );
       }
       sheetGids.add(sheetId);
-    });
+    }
     // A tab this flush adds has no sheet state to mark; its first fetch reads its rules fresh.
     for (const { sheetId } of this.writeOperations.addSheet) {
       sheetGids.delete(sheetId);
@@ -229,9 +234,9 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
     this._flush(operations);
     this.spreadsheetStateRaw.writeQueue.operations =
       emptyStateRaw.writeOperations();
-    this.sheetsStateRaw.forEach((state) => {
+    for (const state of this.sheetsStateRaw.values()) {
       state.writeQueue = emptyStateRaw.sheetWriteQueue();
-    });
+    }
   }
   private _flush(operations: LocalWriteOperation[]): void {
     try {
@@ -292,9 +297,9 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
   }
   // Scope can be allSheets, so one rule: every Table's fetched cells go stale.
   private _invalidateFetchedCellState(): void {
-    this.tablesStateRaw.forEach((_, tableId) =>
-      this.ss.table(tableId).invalidateCellState(),
-    );
+    for (const tableId of this.tablesStateRaw.keys()) {
+      this.ss.table(tableId).invalidateCellState();
+    }
   }
 }
 

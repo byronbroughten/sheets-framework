@@ -67,7 +67,7 @@ export class TableIdentified extends TableCommonIdentified {
   gatherFetchDataPrepped(): void {
     // This is so that table dimensions and columnIndexes can be guaranteed
     // before their fetch requests are generated.
-    this.fetchTargets.forEach((target) => {
+    for (const target of this.fetchTargets) {
       if (target.kind === "fullRow") {
         this.raw.rowCommon(target.row).gatherFetchFull();
       } else if (target.kind === "fullDataColumn") {
@@ -79,7 +79,7 @@ export class TableIdentified extends TableCommonIdentified {
         const exhaustive: never = target;
         throw new Error(`Unknown fetch target: ${JSON.stringify(exhaustive)}`);
       }
-    });
+    }
   }
   ensureColumnIdsAreFetched(): this {
     this.columnResolver.gatherDataPrerequisites();
@@ -89,11 +89,11 @@ export class TableIdentified extends TableCommonIdentified {
   }
   addMissingColumnIds(): number {
     const colIndexes = this.raw.columnResolver.colIndexesWithoutColumnId;
-    colIndexes.forEach((colIndex) => {
+    for (const colIndex of colIndexes) {
       this.raw
         .headRow("columnId")
         .updateValue(colIndex, dimensionIds.col(this.schema.idPrefix));
-    });
+    }
     return colIndexes.length;
   }
   findReplace(terms: FindReplaceTerms): this {
@@ -143,14 +143,14 @@ export class TableIdentified extends TableCommonIdentified {
   DELETE_ALL_DATA_ROWS(): void {
     const [topRowIndex, ...rowIndexesBelow] = this.raw.rowIndexesFull;
     if (topRowIndex === undefined) return;
-    rowIndexesBelow.forEach((rowIndex) => this.row(rowIndex).delete());
+    for (const rowIndex of rowIndexesBelow) this.row(rowIndex).delete();
     this.row(topRowIndex).clearValues();
   }
   appendRowDefault(): RowIdentified {
     const row = this._rowToFillWithDefaults();
-    this._defaultDataValues().forEach((value, columnId) => {
+    for (const [columnId, value] of this._defaultDataValues()) {
       row.updateValue(columnId, value);
-    });
+    }
     row.reserve();
     return row;
   }

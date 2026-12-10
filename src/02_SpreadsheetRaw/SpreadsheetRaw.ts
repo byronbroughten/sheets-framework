@@ -236,15 +236,15 @@ export class SpreadsheetRaw extends SpreadsheetBaseRaw {
   // Abandons queued writes while local state still reflects them — terminal step only.
   discardQueuedChanges(): this {
     this.spreadsheetStateRaw.writeQueue = emptyStateRaw.spreadsheetWriteQueue();
-    this.tablesStateRaw.forEach((state) => {
+    for (const state of this.tablesStateRaw.values()) {
       state.writeQueue = emptyStateRaw.tableWriteQueue();
-    });
-    this.sheetsStateRaw.forEach((state) => {
+    }
+    for (const state of this.sheetsStateRaw.values()) {
       state.writeQueue = emptyStateRaw.sheetWriteQueue();
-      state.tablesBeforePropertiesById.forEach((tableState) => {
+      for (const tableState of state.tablesBeforePropertiesById.values()) {
         tableState.writeQueue = emptyStateRaw.tableWriteQueue();
-      });
-    });
+      }
+    }
     return this;
   }
   private _gatherAddedFillCellOperation(props: AddedSheetCell): this {

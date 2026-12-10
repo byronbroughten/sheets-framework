@@ -87,26 +87,26 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
   }
   // Only a fetch covering the whole sheet lists every Table on it, so only it can tell one is gone.
   private _removeTablesAbsentFrom(sheets: SheetSnapshot[]): void {
-    sheets.forEach((sheet) =>
-      this.ss.sheet(sheet.sheetGid).removeTablesAbsentFrom(sheet.tables ?? []),
-    );
+    for (const sheet of sheets) {
+      this.ss.sheet(sheet.sheetGid).removeTablesAbsentFrom(sheet.tables ?? []);
+    }
   }
   // Backfills cells for every range fetched this cycle so a Sheets
   // response that omits empty cells (or whole blank rows) never leaves
   // them looking merely "not yet fetched" to callers.
   private _finalizeGatheredFetches(): void {
-    this.spreadsheetStateRaw.sheets.forEach((state) => {
-      state.tablesBeforePropertiesById.forEach((tableState) => {
+    for (const state of this.spreadsheetStateRaw.sheets.values()) {
+      for (const tableState of state.tablesBeforePropertiesById.values()) {
         tableState.fetchQueue = emptyStateRaw.tableFetchQueue();
-      });
+      }
       if (state.fetchQueue.gatherHeaderZone) {
         state.working.hasFetchedHeaderZone = true;
       }
       state.fetchQueue.gatherHeaderZone = false;
-    });
-    this.spreadsheetStateRaw.tables.forEach((_state, tableId) => {
+    }
+    for (const tableId of this.spreadsheetStateRaw.tables.keys()) {
       this.ss.table(tableId).finalizeFetches();
-    });
+    }
   }
   // A Table reached before its properties gathers under its ID on the sheet, so both count.
   private _usedTableIds(): Set<string> {
@@ -137,22 +137,20 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
   private _fetchGatheredConditionalFormatRules(): void {
     const gatheringGids = this._gatheringGids("gatherConditionalFormats");
     if (gatheringGids.length === 0) return;
-    this.spreadsheetStateRaw.rawSource
+    for (const { sheetGid, rules } of this.spreadsheetStateRaw.rawSource
       .fetchConditionalFormatRules()
-      .filter(({ sheetGid }) => gatheringGids.includes(sheetGid))
-      .forEach(({ sheetGid, rules }) =>
-        this.ss.sheet(sheetGid).integrateConditionalFormatRules(rules),
-      );
+      .filter(({ sheetGid }) => gatheringGids.includes(sheetGid))) {
+      this.ss.sheet(sheetGid).integrateConditionalFormatRules(rules);
+    }
   }
   private _fetchGatheredEditProtections(): void {
     const gatheringGids = this._gatheringGids("gatherEditProtections");
     if (gatheringGids.length === 0) return;
-    this.spreadsheetStateRaw.rawSource
+    for (const { sheetGid, protections } of this.spreadsheetStateRaw.rawSource
       .fetchEditProtections()
-      .filter(({ sheetGid }) => gatheringGids.includes(sheetGid))
-      .forEach(({ sheetGid, protections }) =>
-        this.ss.sheet(sheetGid).integrateEditProtections(protections),
-      );
+      .filter(({ sheetGid }) => gatheringGids.includes(sheetGid))) {
+      this.ss.sheet(sheetGid).integrateEditProtections(protections);
+    }
   }
   private _gatheringGids(
     flag: "gatherConditionalFormats" | "gatherEditProtections",
@@ -165,9 +163,9 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
     if (snapshot.timeZone !== null) {
       this.spreadsheetStateRaw.timeZone = snapshot.timeZone;
     }
-    snapshot.sheets.forEach((sheetSnapshot) =>
-      this.ss.sheet(sheetSnapshot.sheetGid).integrateSnapshot(sheetSnapshot),
-    );
+    for (const sheetSnapshot of snapshot.sheets) {
+      this.ss.sheet(sheetSnapshot.sheetGid).integrateSnapshot(sheetSnapshot);
+    }
   }
 }
 
