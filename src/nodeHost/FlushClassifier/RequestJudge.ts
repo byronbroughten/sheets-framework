@@ -318,9 +318,6 @@ function cellChange(before: string, after: CellAfter): HeldCellChange {
       };
     case "unknown":
       return { kind: "overwrite", before, after: after.label };
-    default: {
-      const exhaustive: never = after;
-      throw new Error(`Unknown cell after: ${JSON.stringify(exhaustive)}`);
-    }
   }
+  throw new Error(`Unknown cell after: ${JSON.stringify(after)}`);
 }

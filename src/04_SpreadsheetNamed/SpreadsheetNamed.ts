@@ -265,9 +265,5 @@ function prepFetchRowSpecifier(
         prepFetchRowSpecifier(table, specifier, columnId);
       }
       break;
-    default:
-      throw new Error(
-        `Invalid rowSpecifier: ${rowSpecifier as string}. Must be a valid RowSpecifierName.`,
-      );
   }
 }

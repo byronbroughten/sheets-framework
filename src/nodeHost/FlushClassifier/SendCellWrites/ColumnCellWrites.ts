@@ -94,11 +94,8 @@ export class ColumnCellWrites {
         this.written.clear();
         this.isLost = this.isCaptured;
         return;
-      default: {
-        const exhaustive: never = event;
-        throw new Error(`Unknown grid event: ${JSON.stringify(exhaustive)}`);
-      }
     }
+    throw new Error(`Unknown grid event: ${JSON.stringify(event)}`);
   }
   private _replayWrites(writes: CellWrite[]): void {
     if (this.isLost) return;

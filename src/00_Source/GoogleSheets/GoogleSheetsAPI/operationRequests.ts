@@ -259,13 +259,10 @@ function modeledOperationToGoogleRequests(
           },
         },
       ];
-    default: {
-      const exhaustive: never = operation;
-      throw new Error(
-        `Unknown local write operation: ${JSON.stringify(exhaustive)}`,
-      );
-    }
   }
+  throw new Error(
+    `Unknown local write operation: ${JSON.stringify(operation)}`,
+  );
 }
 
 type TabProperty = keyof UpdateTabPropertiesOperation["properties"];

@@ -34,7 +34,7 @@ The spreadsheet ID comes only from the nearest sheets.config.json above cwd.`;
 
 const [command, ...argv] = process.argv.slice(2);
 
-switch (command) {
+switch (command ?? "") {
   case "sync": {
     const { runSync } = await import("./sync.ts");
     await runSync(loadSheetsConfig(), argv);
