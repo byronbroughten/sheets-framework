@@ -58,10 +58,12 @@ const recordedPairing =
 // The previous configs as a send that paired layoutRight with layoutLeft left them.
 function recordRightsPairing(): void {
   const { tableConfigs } = installedConfigs();
+  // Read before the spy goes on, which would answer the spread.
+  const { layoutRight } = tableConfigs;
   vi.spyOn(tableConfigs, "layoutRight", "get").mockReturnValue({
-    ...tableConfigs.layoutRight,
+    ...layoutRight,
     anchorTableId: "layoutLeft",
-  } as typeof tableConfigs.layoutRight);
+  } as typeof layoutRight);
 }
 
 function dryRunLayout(alterations: PendingAlterations = {}): SyncRun {
