@@ -31,7 +31,10 @@ export class SpreadsheetWire {
   }
 
   url({ suffix = "", fields }: SpreadsheetUrlProps = {}): string {
-    const query = fields ? `?fields=${encodeURIComponent(fields)}` : "";
+    const query =
+      fields !== undefined && fields !== ""
+        ? `?fields=${encodeURIComponent(fields)}`
+        : "";
     return `${sheetsApiBase}/${this.spreadsheetId}${suffix}${query}`;
   }
   postBatchUpdate(

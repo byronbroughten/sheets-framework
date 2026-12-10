@@ -320,7 +320,11 @@ function rangeShiftOf(
   request: RangeShiftRequest,
   judge: RequestJudge,
 ): MeasuredRangeShift | undefined {
-  if (!request.range || !request.shiftDimension) {
+  if (
+    !request.range ||
+    request.shiftDimension === undefined ||
+    request.shiftDimension === ""
+  ) {
     judge.holdUnmeasured("a range shift without a range or shift dimension");
     return undefined;
   }

@@ -217,7 +217,7 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
     tableName: SheetNameWithIdColumn,
   ): TableNamed<SheetNameWithIdColumn> {
     const table = this.table(tableName);
-    if (!table.schema.trait("idPrefix")) {
+    if (table.schema.trait("idPrefix") === "") {
       throw new Error(
         `Cannot fill missing row IDs in sheet "${tableName}" because it does not have an "ID prefix" defined in the schema.`,
       );

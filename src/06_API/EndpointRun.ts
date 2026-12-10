@@ -201,7 +201,7 @@ export class EndpointRun<
     columnName: FeedbackColumnName<TN> | undefined,
     change: CellChange<"string">,
   ): void {
-    if (!columnName) return;
+    if (columnName === undefined) return;
     // Re-deriving the value type here would compose two mapped filters, at ~43k instantiations.
     const column = this.table.columnIdentified(columnName);
     if (this.endpoint.selector) {
@@ -253,7 +253,7 @@ export class EndpointRun<
     rowIndex: number,
     change: CellChange<"string">,
   ): void {
-    if (!columnName) return;
+    if (columnName === undefined) return;
     this.table.columnIdentified(columnName).cell(rowIndex).update(change);
   }
   // Queued changes are shared by reference, so a half-finished run must be dropped before status is written.
@@ -266,7 +266,7 @@ export class EndpointRun<
   // With no feedback column the log is the only trace, and whoever ticked never reads the log.
   private _toastFailureWithoutFeedback(error: unknown): void {
     const { timeLastRan, runStatus } = this.endpoint;
-    if (timeLastRan || runStatus) return;
+    if (timeLastRan !== undefined || runStatus !== undefined) return;
     this.ss.toast(String(error));
   }
 }

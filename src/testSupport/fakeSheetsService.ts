@@ -200,10 +200,12 @@ export function stubSheetsService(
                   gridProperties: {
                     rowCount: sheet.rowCount,
                     columnCount: sheet.columnCount,
-                    ...(sheet.frozenRowCount
+                    ...(sheet.frozenRowCount !== undefined &&
+                    sheet.frozenRowCount !== 0
                       ? { frozenRowCount: sheet.frozenRowCount }
                       : {}),
-                    ...(sheet.frozenColumnCount
+                    ...(sheet.frozenColumnCount !== undefined &&
+                    sheet.frozenColumnCount !== 0
                       ? { frozenColumnCount: sheet.frozenColumnCount }
                       : {}),
                   },
@@ -212,10 +214,11 @@ export function stubSheetsService(
           },
           data: gridPayload.sheetData(sheet),
           tables: googleTables(sheet),
-          ...(includeConditionalFormats && sheet.conditionalFormats?.length
+          ...(includeConditionalFormats &&
+          (sheet.conditionalFormats?.length ?? 0) > 0
             ? { conditionalFormats: sheet.conditionalFormats }
             : {}),
-          ...(includeProtectedRanges && sheet.protectedRanges?.length
+          ...(includeProtectedRanges && (sheet.protectedRanges?.length ?? 0) > 0
             ? { protectedRanges: sheet.protectedRanges }
             : {}),
         }),

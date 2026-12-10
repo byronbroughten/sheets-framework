@@ -47,7 +47,7 @@ describe("ColumnProfileRaw sampled facts", () => {
             [tableHeaderRowIndex]: ["Purchase Price", "Notes"],
             [topDataRowIndex]: topDataRow,
           }),
-          ...(absence ? { [absence]: [topDataRowIndex] } : {}),
+          ...(absence !== undefined ? { [absence]: [topDataRowIndex] } : {}),
           table: { endRowIndex: tableEndRow },
         },
       ],

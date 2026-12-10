@@ -51,7 +51,14 @@ export class RunReads {
   }
   get tableNames(): [string, string][] {
     return this._allTables.flatMap(({ tableId, name }): [string, string][] => {
-      if (!tableId || !name) return [];
+      if (
+        tableId === undefined ||
+        tableId === "" ||
+        name === undefined ||
+        name === ""
+      ) {
+        return [];
+      }
       return [[tableId, name]];
     });
   }
@@ -142,11 +149,13 @@ export class RunReads {
   }
   private _isReadBlank(cell: GridCell): boolean {
     const read = this.valueAt(cell);
-    return read.kind === "read" && !ExtVal.text(read.value);
+    if (read.kind !== "read") return false;
+    const text = ExtVal.text(read.value);
+    return text === undefined || text === "";
   }
   private _heldRow(table: GoogleTable, cell: GridCell): HeldRow {
     const rowId = this._textInColumn(table, cell, tableLayout.idHeader);
-    if (rowId) return { rowId };
+    if (rowId !== undefined && rowId !== "") return { rowId };
     return {
       sheetRow: cell.rowIndex + 1,
       nameValue: this._textInColumn(table, cell, tableLayout.nameHeader),
