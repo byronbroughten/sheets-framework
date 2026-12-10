@@ -39,8 +39,16 @@
     }
   },
   "scripts/chore.ts": {
+    "style/class-file-name": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 10
+    }
+  },
+  "scripts/choreIndex.ts": {
+    "style/class-file-name": {
+      "count": 1
     }
   },
   "scripts/configsDiff.test.ts": {
@@ -49,6 +57,9 @@
     }
   },
   "scripts/nodeHost.ts": {
+    "style/class-file-name": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 1
     }
@@ -74,6 +85,9 @@
     }
   },
   "scripts/restore.ts": {
+    "style/class-file-name": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 1
     }
@@ -88,12 +102,30 @@
       "count": 1
     }
   },
+  "scripts/setup-clasp-run-auth.test.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    }
+  },
+  "scripts/sheets-framework.test.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    }
+  },
+  "scripts/sheets-framework.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    }
+  },
   "scripts/sync.test.ts": {
     "style/no-null": {
       "count": 1
     }
   },
   "scripts/sync.ts": {
+    "style/class-file-name": {
+      "count": 1
+    },
     "style/no-comment-run": {
       "count": 1
     },
@@ -143,6 +175,11 @@
   },
   "src/01_SpreadsheetSchema/configReaders/BraceFormula/cellFormula.ts": {
     "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/ColumnSchema.ts": {
+    "import-x/no-cycle": {
       "count": 1
     }
   },
@@ -242,6 +279,9 @@
     }
   },
   "src/01_SpreadsheetSchema/configReaders/TableSchema.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 1
     }
@@ -295,12 +335,30 @@
     }
   },
   "src/01_SpreadsheetSchema/idPrefixes.ts": {
+    "style/class-file-name": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 1
     }
   },
   "src/01_SpreadsheetSchema/snapshotTraits.ts": {
     "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/CellRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/ClassBases/HeadRowBaseRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/ClassBases/RowCommonRaw.ts": {
+    "import-x/no-cycle": {
       "count": 1
     }
   },
@@ -324,6 +382,11 @@
       "count": 2
     }
   },
+  "src/02_SpreadsheetRaw/ClassTypes/AccessorsRaw.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    }
+  },
   "src/02_SpreadsheetRaw/ClassTypes/queuedColumnType.ts": {
     "no-param-reassign": {
       "count": 7
@@ -333,23 +396,50 @@
     }
   },
   "src/02_SpreadsheetRaw/ColumnProfileRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 2
     }
   },
   "src/02_SpreadsheetRaw/ColumnRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 2
+    },
     "style/private-member-underscore": {
       "count": 1
     }
   },
+  "src/02_SpreadsheetRaw/HeadRowRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
   "src/02_SpreadsheetRaw/RowRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 2
     }
   },
   "src/02_SpreadsheetRaw/SheetRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 3
+    },
     "style/private-member-underscore": {
       "count": 3
+    }
+  },
+  "src/02_SpreadsheetRaw/SheetRaw/SheetConditionalFormatsRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/SheetRaw/SheetEditProtectionsRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
     }
   },
   "src/02_SpreadsheetRaw/SpreadsheetRaw.batchUpdate.test.ts": {
@@ -396,11 +486,17 @@
     }
   },
   "src/02_SpreadsheetRaw/SpreadsheetRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 5
+    },
     "style/private-member-underscore": {
       "count": 5
     }
   },
   "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetFetcherRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "style/no-comment-run": {
       "count": 2
     },
@@ -409,6 +505,9 @@
     }
   },
   "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetFlusherRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "style/no-comment-run": {
       "count": 1
     },
@@ -416,12 +515,33 @@
       "count": 1
     }
   },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetRefusalRewriterRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetTableCreatorRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetTableValidatorRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
   "src/02_SpreadsheetRaw/TableProfileRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 1
     }
   },
   "src/02_SpreadsheetRaw/TableRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 12
+    },
     "no-param-reassign": {
       "count": 1
     },
@@ -429,12 +549,33 @@
       "count": 3
     }
   },
+  "src/02_SpreadsheetRaw/TableRaw/TableColumnQueuerRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/TableRaw/TableColumnResolverRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
   "src/02_SpreadsheetRaw/TableRaw/TableColumnTypeGathererRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "style/no-comment-run": {
       "count": 1
     }
   },
+  "src/02_SpreadsheetRaw/TableRaw/TableConditionalFormatAndProtectionQueuerRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
   "src/02_SpreadsheetRaw/TableRaw/TableRowAppenderRaw.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    },
     "style/no-comment-run": {
       "count": 2
     },
@@ -447,8 +588,28 @@
       "count": 1
     }
   },
+  "src/03_SpreadsheetIdentified/CellIdentified.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
   "src/03_SpreadsheetIdentified/ClassBases/TableBaseIdentified.ts": {
     "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/03_SpreadsheetIdentified/ColumnIdentified.ts": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "src/03_SpreadsheetIdentified/HeadRowIdentified.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "src/03_SpreadsheetIdentified/RowIdentified.ts": {
+    "import-x/no-cycle": {
       "count": 1
     }
   },
@@ -458,7 +619,25 @@
     }
   },
   "src/03_SpreadsheetIdentified/TableIdentified.ts": {
+    "import-x/no-cycle": {
+      "count": 3
+    },
     "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/04_SpreadsheetNamed/CellNamed.ts": {
+    "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "src/04_SpreadsheetNamed/ColumnNamed.ts": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "src/04_SpreadsheetNamed/RowNamed.ts": {
+    "import-x/no-cycle": {
       "count": 1
     }
   },
@@ -472,9 +651,24 @@
       "count": 3
     }
   },
+  "src/04_SpreadsheetNamed/TableNameGroups.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    }
+  },
   "src/04_SpreadsheetNamed/TableNamed.test.ts": {
     "style/no-null": {
       "count": 22
+    }
+  },
+  "src/04_SpreadsheetNamed/TableNamed.ts": {
+    "import-x/no-cycle": {
+      "count": 2
+    }
+  },
+  "src/04_SpreadsheetNamed/Types/NamedState.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
     }
   },
   "src/05_Operators/CheckboxColumnOperator.test.ts": {
@@ -677,6 +871,9 @@
     }
   },
   "src/TypeDeclarations/google-apps-script-ext.d.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    },
     "style/no-comment-run": {
       "count": 4
     }
