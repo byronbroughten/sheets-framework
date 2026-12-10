@@ -7,7 +7,7 @@ import {
 
 export type UntypedHeadersByTableName = Map<string, string[]>;
 // Table ID, then column ID.
-export type EmptyValueAllowedByIds = Map<string, Map<string, boolean>>;
+export type CanBeEmptyByIds = Map<string, Map<string, boolean>>;
 
 export interface SourceColumn {
   tableId: string;
@@ -22,7 +22,7 @@ export interface ConfigSyncState {
   columnConfigSync: {
     isSyncedToSpreadsheet: boolean;
     untypedHeadersByTableName: UntypedHeadersByTableName;
-    emptyValueAllowedByIds: EmptyValueAllowedByIds;
+    canBeEmptyByIds: CanBeEmptyByIds;
   };
   valueConfigSync: { valueSources: ValueSource[] };
   // This run's grants and revokes, set only once they are sure to be sent.
@@ -53,7 +53,7 @@ export class SpreadsheetBaseOperator extends SpreadsheetBaseNamed {
       columnConfigSync: {
         isSyncedToSpreadsheet: false,
         untypedHeadersByTableName: new Map(),
-        emptyValueAllowedByIds: new Map(),
+        canBeEmptyByIds: new Map(),
       },
       valueConfigSync: { valueSources: [] },
       apiAccessSync: { grants: [], revokedTableIds: [], pairings: [] },

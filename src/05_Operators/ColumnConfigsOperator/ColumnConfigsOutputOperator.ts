@@ -59,11 +59,9 @@ export class ColumnConfigsOutputOperator extends ColumnConfigsBaseOperator {
         header,
         valueName: valueName as ValueName,
         isFormula: describedColumn.isFormula,
-        emptyValueAllowed:
-          this.columnConfigSync.emptyValueAllowedByIds
-            .get(tableId)
-            ?.get(columnId) ??
-          new PreviousColumnConfigs(tableId).emptyValueAllowed(columnId),
+        canBeEmpty:
+          this.columnConfigSync.canBeEmptyByIds.get(tableId)?.get(columnId) ??
+          new PreviousColumnConfigs(tableId).canBeEmpty(columnId),
         customDefaultValue: null,
         formula: describedColumn.topFormula ?? null,
         columnType: {

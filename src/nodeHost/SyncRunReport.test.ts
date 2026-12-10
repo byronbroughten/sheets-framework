@@ -494,7 +494,7 @@ describe("SyncRunReport, case E: a rename and a swap the dry run took up", () =>
     checks: [
       {
         kind: "followedSwap",
-        subject: { ...swapped, path: "emptyValueAllowed" },
+        subject: { ...swapped, path: "canBeEmpty" },
         header: "Move out",
       },
     ],
@@ -513,7 +513,7 @@ describe("SyncRunReport, case E: a rename and a swap the dry run took up", () =>
       },
       {
         subject: swapped,
-        what: "emptyValueAllowed → false. Changes the configs only; nothing is sent to the sheet.",
+        what: "canBeEmpty → false. Changes the configs only; nothing is sent to the sheet.",
         effects: [],
       },
       {
@@ -594,10 +594,10 @@ describe("SyncRunReport, case E: a rename and a swap the dry run took up", () =>
 
   it("shows the rewritten key as written", () => {
     expect(text).toContain(
-      'unit › moveOut (you wrote moveIn; c:unt:k2PqA9x) › emptyValueAllowed: sync rewrote this entry across a swap, so it still names the column it named before, now headed "Move out".',
+      'unit › moveOut (you wrote moveIn; c:unt:k2PqA9x) › canBeEmpty: sync rewrote this entry across a swap, so it still names the column it named before, now headed "Move out".',
     );
     expect(text).toContain(
-      " 2. unit › moveOut (you wrote moveIn; c:unt:k2PqA9x): emptyValueAllowed → false.",
+      " 2. unit › moveOut (you wrote moveIn; c:unt:k2PqA9x): canBeEmpty → false.",
     );
   });
 
@@ -708,7 +708,7 @@ describe("SyncRunReport's refusals before the read", () => {
   it("names the Table and the trait it can't send yet", () => {
     expect(text).toContain("REFUSED 3 · Table item › newColumns[0].columnType");
     expect(text).toContain(
-      "  sync can't send newColumns[0].columnType yet: for now it sends only a Table's name, isDeleted, hasApiAccess, anchorTable, newColumns, moves, conditionalFormats.remove, conditionalFormats.replace, conditionalFormats.add, a column's header, columnType, formula, groupHeading1, groupHeading2, isDeleted, emptyValueAllowed and a tab's title, color, before, frozenRows, frozenColumns, hidden, isDeleted, newTables.",
+      "  sync can't send newColumns[0].columnType yet: for now it sends only a Table's name, isDeleted, hasApiAccess, anchorTable, newColumns, moves, conditionalFormats.remove, conditionalFormats.replace, conditionalFormats.add, a column's header, columnType, formula, groupHeading1, groupHeading2, isDeleted, canBeEmpty and a tab's title, color, before, frozenRows, frozenColumns, hidden, isDeleted, newTables.",
     );
   });
 

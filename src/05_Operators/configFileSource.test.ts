@@ -27,7 +27,7 @@ describe("alterationsFileSource", () => {
           item: {
             name: "thing",
             columns: {
-              note: { emptyValueAllowed: false },
+              note: { canBeEmpty: false },
               count: { header: "Count", formula: undefined },
             },
           },
@@ -44,7 +44,7 @@ describe("alterationsFileSource", () => {
         `    "item": {`,
         `      "name": "thing",`,
         `      "columns": {`,
-        `        "note": { "emptyValueAllowed": false },`,
+        `        "note": { "canBeEmpty": false },`,
         `        "count": { "header": "Count" }`,
         `      }`,
         `    },`,

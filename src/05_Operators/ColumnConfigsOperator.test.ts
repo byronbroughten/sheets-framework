@@ -81,7 +81,7 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
         valueName: "number",
         header: "Unit Price",
         isFormula: false,
-        emptyValueAllowed: false,
+        canBeEmpty: false,
         customDefaultValue: null,
         ...emptyBaseline,
       },
@@ -90,7 +90,7 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
         valueName: "string",
         header: "Notes",
         isFormula: false,
-        emptyValueAllowed: false,
+        canBeEmpty: false,
         customDefaultValue: null,
         ...emptyBaseline,
       },
@@ -101,7 +101,7 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
         valueName: "string",
         header: "Some Field",
         isFormula: false,
-        emptyValueAllowed: false,
+        canBeEmpty: false,
         customDefaultValue: null,
         ...emptyBaseline,
       },
@@ -114,7 +114,7 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
     const sourceLines = syncedOperator().toFileSource().split("\n");
 
     expect(sourceLines).toContain(
-      '    "unitPrice": { "columnId": "c:itm:aaa", "header": "Unit Price", "valueName": "number", "isFormula": false, "emptyValueAllowed": false, "customDefaultValue": null, "formula": null, "columnType": {"type":null,"rule":null}, "actionRowCell": null, "groupHeading1": null },',
+      '    "unitPrice": { "columnId": "c:itm:aaa", "header": "Unit Price", "valueName": "number", "isFormula": false, "canBeEmpty": false, "customDefaultValue": null, "formula": null, "columnType": {"type":null,"rule":null}, "actionRowCell": null, "groupHeading1": null },',
     );
     expect(
       sourceLines.find((line) => line.includes('"widget":')),
@@ -125,21 +125,18 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
       expect(line).toContain('"header"');
       expect(line).toContain('"valueName"');
       expect(line).toContain('"isFormula"');
-      expect(line).toContain('"emptyValueAllowed"');
+      expect(line).toContain('"canBeEmpty"');
       expect(line).toContain('"customDefaultValue"');
     }
   });
 
   describe("empty value allowed", () => {
-    type EmptyValueAllowedTrait = Pick<
-      ColumnConfigStored,
-      "columnId" | "emptyValueAllowed"
-    >;
+    type CanBeEmptyTrait = Pick<ColumnConfigStored, "columnId" | "canBeEmpty">;
     function traitOf({
       columnId,
-      emptyValueAllowed,
-    }: EmptyValueAllowedTrait): EmptyValueAllowedTrait {
-      return { columnId, emptyValueAllowed };
+      canBeEmpty,
+    }: CanBeEmptyTrait): CanBeEmptyTrait {
+      return { columnId, canBeEmpty };
     }
     const previousColumns = Object.values(columnConfigs.item);
     const previousTraits = previousColumns.map(traitOf);
@@ -163,9 +160,7 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
       });
     }
 
-    function emittedTraits(
-      operator: ColumnConfigsOperator,
-    ): EmptyValueAllowedTrait[] {
+    function emittedTraits(operator: ColumnConfigsOperator): CanBeEmptyTrait[] {
       return Object.values(operator.newColumnConfigs().item ?? {}).map(traitOf);
     }
 
@@ -174,7 +169,7 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
 
       expect(emittedTraits(syncedOperator())).toEqual([
         ...previousTraits,
-        { columnId: "c:itm:new", emptyValueAllowed: false },
+        { columnId: "c:itm:new", canBeEmpty: false },
       ]);
     });
 
@@ -182,11 +177,11 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
       stubItemWithNewColumn();
       const operator = syncedOperator();
 
-      operator.recordEmptyValueAllowed({
+      operator.recordCanBeEmpty({
         tables: {
           item: {
             traits: {},
-            columns: { brandNew: { emptyValueAllowed: true } },
+            columns: { brandNew: { canBeEmpty: true } },
           },
         },
         tabs: {},
@@ -194,7 +189,7 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
 
       expect(emittedTraits(operator)).toEqual([
         ...previousTraits,
-        { columnId: "c:itm:new", emptyValueAllowed: true },
+        { columnId: "c:itm:new", canBeEmpty: true },
       ]);
     });
   });
@@ -222,7 +217,7 @@ describe("ColumnConfigsOperator.newColumnConfigs / toFileSource", () => {
 });
 
 describe("ColumnConfigsOperator.traitReadings", () => {
-  it("reads emptyValueAllowed from the previous configs on both sides and header, column type and name from each side, by previous names", () => {
+  it("reads canBeEmpty from the previous configs on both sides and header, column type and name from each side, by previous names", () => {
     stubSheetsService({
       sheets: [
         {
@@ -244,14 +239,11 @@ describe("ColumnConfigsOperator.traitReadings", () => {
     function expectedColumns(isLive: boolean): TableReading["columns"] {
       return Object.fromEntries(
         Object.entries(columnConfigs.item).map(
-          ([
-            columnName,
-            { header, emptyValueAllowed, columnType, actionRowCell },
-          ]) => [
+          ([columnName, { header, canBeEmpty, columnType, actionRowCell }]) => [
             columnName,
             {
               header: isLive ? `${header} Renamed` : header,
-              emptyValueAllowed,
+              canBeEmpty,
               columnType: isLive ? { type: null, rule: null } : columnType,
               groupHeading1: "",
               groupHeading2: isLive ? "" : groupHeading2Of(actionRowCell),
@@ -304,7 +296,7 @@ describe("ColumnConfigsOperator.traitReadings", () => {
     expect(live.tables.item?.columns).toEqual({
       brandNew: {
         header: "Brand New",
-        emptyValueAllowed: false,
+        canBeEmpty: false,
         columnType: { type: null, rule: null },
         groupHeading1: "",
         groupHeading2: "",

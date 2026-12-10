@@ -13,24 +13,24 @@ describe("remainingAlterations", () => {
       tables: {
         item: {
           columns: {
-            note: { emptyValueAllowed: false, header: "Note" },
-            count: { emptyValueAllowed: true },
+            note: { canBeEmpty: false, header: "Note" },
+            count: { canBeEmpty: true },
           },
         },
-        unit: { columns: { size: { emptyValueAllowed: false } } },
+        unit: { columns: { size: { canBeEmpty: false } } },
       },
     };
     expect(
       remainingAlterations(alterations, [
-        landedTrait("item", "note", "emptyValueAllowed"),
-        landedTrait("unit", "size", "emptyValueAllowed"),
+        landedTrait("item", "note", "canBeEmpty"),
+        landedTrait("unit", "size", "canBeEmpty"),
       ]),
     ).toEqual({
       tables: {
         item: {
           columns: {
             note: { header: "Note" },
-            count: { emptyValueAllowed: true },
+            count: { canBeEmpty: true },
           },
         },
       },
@@ -40,12 +40,12 @@ describe("remainingAlterations", () => {
   it("drops emptied columns, Tables and the tables key", () => {
     const alterations: WideAlterations = {
       tables: {
-        item: { columns: { note: { emptyValueAllowed: false } } },
+        item: { columns: { note: { canBeEmpty: false } } },
       },
     };
     expect(
       remainingAlterations(alterations, [
-        landedTrait("item", "note", "emptyValueAllowed"),
+        landedTrait("item", "note", "canBeEmpty"),
       ]),
     ).toEqual({});
   });
@@ -55,13 +55,13 @@ describe("remainingAlterations", () => {
       tables: {
         item: {
           name: "thing",
-          columns: { note: { emptyValueAllowed: false } },
+          columns: { note: { canBeEmpty: false } },
         },
       },
     };
     expect(
       remainingAlterations(alterations, [
-        landedTrait("item", "note", "emptyValueAllowed"),
+        landedTrait("item", "note", "canBeEmpty"),
       ]),
     ).toEqual({ tables: { item: { name: "thing" } } });
   });
@@ -70,12 +70,12 @@ describe("remainingAlterations", () => {
     const alterations: WideAlterations = {
       tabs: { itemTab: { hidden: true } },
       tables: {
-        b: { columns: { y: { emptyValueAllowed: true }, x: { header: "X" } } },
-        a: { name: "aa", columns: { z: { emptyValueAllowed: true } } },
+        b: { columns: { y: { canBeEmpty: true }, x: { header: "X" } } },
+        a: { name: "aa", columns: { z: { canBeEmpty: true } } },
       },
     };
     const remaining = remainingAlterations(alterations, [
-      landedTrait("b", "y", "emptyValueAllowed"),
+      landedTrait("b", "y", "canBeEmpty"),
     ]);
     expect(Object.keys(remaining)).toEqual(["tabs", "tables"]);
     expect(Object.keys(remaining.tables ?? {})).toEqual(["b", "a"]);
@@ -84,13 +84,13 @@ describe("remainingAlterations", () => {
 
   it("doesn't mutate its input", () => {
     const alterations: WideAlterations = {
-      tables: { item: { columns: { note: { emptyValueAllowed: false } } } },
+      tables: { item: { columns: { note: { canBeEmpty: false } } } },
     };
     remainingAlterations(alterations, [
-      landedTrait("item", "note", "emptyValueAllowed"),
+      landedTrait("item", "note", "canBeEmpty"),
     ]);
     expect(alterations).toEqual({
-      tables: { item: { columns: { note: { emptyValueAllowed: false } } } },
+      tables: { item: { columns: { note: { canBeEmpty: false } } } },
     });
   });
 

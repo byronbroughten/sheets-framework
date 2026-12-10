@@ -6,7 +6,7 @@ import { expectedSheetLayout } from "../testSupport/expectedSheetLayout.ts";
 import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
 import { parseIdNameMapFileSource } from "./parseIdNameMapFileSource.ts";
 import {
-  emptyValueAllowedOf,
+  canBeEmptyOf,
   itemColumns,
   itemGid,
   optionalNoteAlteration,
@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("SyncCoordinator.run", () => {
-  it("lands an emptyValueAllowed alteration in the configs, writing nothing to the sheet, and removes it from alterations.ts", () => {
+  it("lands a canBeEmpty alteration in the configs, writing nothing to the sheet, and removes it from alterations.ts", () => {
     const { batchUpdateCount } = seedFixture();
 
     const { result, files } = runItem({
@@ -32,8 +32,8 @@ describe("SyncCoordinator.run", () => {
     });
 
     const emitted = Val.assert(files, "emitted files");
-    expect(itemColumns.optionalNote.emptyValueAllowed).toBe(true);
-    expect(emptyValueAllowedOf(emitted, "optionalNote")).toBe(false);
+    expect(itemColumns.optionalNote.canBeEmpty).toBe(true);
+    expect(canBeEmptyOf(emitted, "optionalNote")).toBe(false);
     expect(emitted.alterations).toBe(
       [
         "// sync rewrites this file: each alteration that lands is removed, and comments here won't survive a run.",
@@ -53,7 +53,7 @@ describe("SyncCoordinator.run", () => {
           subject: {
             table: "item",
             column: "optionalNote",
-            path: "emptyValueAllowed",
+            path: "canBeEmpty",
           },
           what: "set to false",
         },
@@ -78,7 +78,7 @@ describe("SyncCoordinator.run", () => {
     const emitted = Val.assert(files, "emitted files");
     expect(itemColumns.requiredCount.header).not.toBe("Tally");
     expect(emitted.columnConfigs).toContain('"header": "Tally"');
-    expect(emptyValueAllowedOf(emitted, "optionalNote")).toBe(true);
+    expect(canBeEmptyOf(emitted, "optionalNote")).toBe(true);
     expect(emitted.alterations).toBeUndefined();
     expect(batchUpdateCount()).toBe(0);
     expect(result).toMatchObject({
@@ -90,7 +90,7 @@ describe("SyncCoordinator.run", () => {
           subject: {
             table: "item",
             column: "optionalNote",
-            path: "emptyValueAllowed",
+            path: "canBeEmpty",
           },
           what: "set to false",
         },
@@ -127,8 +127,8 @@ describe("SyncCoordinator.run", () => {
         tables: {
           item: {
             columns: {
-              optionalNote: { emptyValueAllowed: false },
-              requiredCount: { emptyValueAllowed: true },
+              optionalNote: { canBeEmpty: false },
+              requiredCount: { canBeEmpty: true },
             },
           },
         },
@@ -138,7 +138,7 @@ describe("SyncCoordinator.run", () => {
     const emitted = Val.assert(files, "emitted files");
     expect(batchUpdateCount()).toBe(0);
     expect(emitted.alterations).toBeUndefined();
-    expect(emptyValueAllowedOf(emitted, "requiredCount")).toBe(false);
+    expect(canBeEmptyOf(emitted, "requiredCount")).toBe(false);
     expect(result).toMatchObject({
       mode: "send",
       outcome: { kind: "stopped" },
@@ -149,7 +149,7 @@ describe("SyncCoordinator.run", () => {
           subject: {
             table: "item",
             column: "optionalNote",
-            path: "emptyValueAllowed",
+            path: "canBeEmpty",
           },
           label: "a person deleted this column",
           isColumnGone: true,
@@ -160,7 +160,7 @@ describe("SyncCoordinator.run", () => {
           subject: {
             table: "item",
             column: "requiredCount",
-            path: "emptyValueAllowed",
+            path: "canBeEmpty",
           },
           what: "set to true",
         },

@@ -31,13 +31,13 @@ const emptyAlterationsFile = [
 
 // The configs and the live sheet both already allow optionalNote empty.
 const metNote = {
-  subject: { table: "item", column: "optionalNote", path: "emptyValueAllowed" },
+  subject: { table: "item", column: "optionalNote", path: "canBeEmpty" },
   what: "already true",
 };
 
 const metNoteAlteration: PendingAlterations = {
   tables: {
-    item: { columns: { optionalNote: { emptyValueAllowed: true } } },
+    item: { columns: { optionalNote: { canBeEmpty: true } } },
   },
 };
 
@@ -46,8 +46,8 @@ const metNoteAndCountAlterations: PendingAlterations = {
   tables: {
     item: {
       columns: {
-        optionalNote: { emptyValueAllowed: true },
-        requiredCount: { emptyValueAllowed: true },
+        optionalNote: { canBeEmpty: true },
+        requiredCount: { canBeEmpty: true },
       },
     },
   },
@@ -56,7 +56,7 @@ const metNoteAndCountAlterations: PendingAlterations = {
 describe("SyncCoordinator already-met alterations", () => {
   it("removes an alteration already met on both sides when nothing else is sent", () => {
     seedFixture();
-    expect(itemColumns.optionalNote.emptyValueAllowed).toBe(true);
+    expect(itemColumns.optionalNote.canBeEmpty).toBe(true);
 
     const { result, files } = runItem({
       isSending: true,
@@ -81,7 +81,7 @@ describe("SyncCoordinator already-met alterations", () => {
 
   it("removes a met alteration beside a sent one, listing each apart", () => {
     seedFixture();
-    expect(itemColumns.requiredCount.emptyValueAllowed).toBe(false);
+    expect(itemColumns.requiredCount.canBeEmpty).toBe(false);
 
     const { result, files } = runItem({
       isSending: true,
@@ -103,7 +103,7 @@ describe("SyncCoordinator already-met alterations", () => {
           subject: {
             table: "item",
             column: "requiredCount",
-            path: "emptyValueAllowed",
+            path: "canBeEmpty",
           },
           what: "set to true",
         },
@@ -129,7 +129,7 @@ describe("SyncCoordinator already-met alterations", () => {
           item: {
             columns: {
               optionalNote: { header: "Remark" },
-              requiredCount: { emptyValueAllowed: true },
+              requiredCount: { canBeEmpty: true },
             },
           },
         },
@@ -160,7 +160,7 @@ describe("SyncCoordinator already-met alterations", () => {
         alterations: {
           tabs: { log: { title: "Logbook" } },
           tables: {
-            item: { columns: { requiredCount: { emptyValueAllowed: true } } },
+            item: { columns: { requiredCount: { canBeEmpty: true } } },
           },
         },
       },

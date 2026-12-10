@@ -18,10 +18,10 @@ export function previousTraitTables(
         traits: tableName === undefined ? {} : { name: tableName },
         columns: Object.entries(columns).reduce<TableReading["columns"]>(
           (byName, [columnName, config]) => {
-            const { header, emptyValueAllowed, formula, columnType } = config;
+            const { header, canBeEmpty, formula, columnType } = config;
             byName[columnName] = {
               header,
-              emptyValueAllowed,
+              canBeEmpty,
               formula: formula ?? undefined,
               columnType: previousColumnType({ configs, tableKey, columnType }),
               groupHeading1: previousGroupHeading1(config),

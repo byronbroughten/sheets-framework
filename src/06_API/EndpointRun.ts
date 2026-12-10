@@ -143,7 +143,7 @@ export class EndpointRun<
   }
   // The entry cell is a button unless the endpoint also runs on unticking.
   private _resetEntryCheckbox(): void {
-    if (this.endpoint.runOnUncheck) return;
+    if (this.endpoint.shouldRunOnUncheck) return;
     this.table
       .column(this.entryColumnName)
       .headCell("action")
@@ -161,7 +161,7 @@ export class EndpointRun<
   }
   // First inside the `try`, so the refusal reports like any other failure and keeps the ticks.
   private _validateOneRowSelected(selectedRowIndexes: number[]): void {
-    if (!this.endpoint.selector?.requireOneRow) return;
+    if (!this.endpoint.selector?.shouldRequireOneRow) return;
     if (selectedRowIndexes.length <= 1) return;
     throw new Error(
       // The sheet's own title, not its config name: the operator reads this cell.
@@ -170,7 +170,7 @@ export class EndpointRun<
   }
   // Inside the run's `try`, so an action that throws has its clearing discarded too.
   private _clearSelection(): void {
-    if (this.endpoint.selector?.retainSelection) return;
+    if (this.endpoint.selector?.shouldRetainSelection) return;
     this._selectorColumn()?.uncheckWorkingCells();
   }
   // A string is a success with that message, and nothing at all is a bare success.

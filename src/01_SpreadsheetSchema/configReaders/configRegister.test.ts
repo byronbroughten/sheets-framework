@@ -31,7 +31,7 @@ type ColumnConfigsWithValueName<VN extends string> = ReturnType<
           header: string;
           valueName: VN;
           isFormula: boolean;
-          emptyValueAllowed: boolean;
+          canBeEmpty: boolean;
           customDefaultValue: null;
         };
       };

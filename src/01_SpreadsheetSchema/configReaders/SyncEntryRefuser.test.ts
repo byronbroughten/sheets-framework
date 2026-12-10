@@ -37,7 +37,7 @@ describe("SyncEntryRefuser, a Table or tab that no longer exists", () => {
       refusals({
         alterations: {
           tables: {
-            vendor: { columns: { name: { emptyValueAllowed: true } } },
+            vendor: { columns: { name: { canBeEmpty: true } } },
           },
         },
       }),
@@ -64,7 +64,7 @@ describe("SyncEntryRefuser, a Table or tab that no longer exists", () => {
         alterations: {
           tables: {
             vendor: { isDeleted: true },
-            item: { columns: { name: { emptyValueAllowed: false } } },
+            item: { columns: { name: { canBeEmpty: false } } },
           },
           tabs: { gone: {} },
         },
@@ -120,7 +120,7 @@ describe("SyncEntryRefuser, a new tab's before", () => {
 });
 
 describe("SyncEntryRefuser, traits not sendable yet", () => {
-  it("lets a Table's name and a column's header and emptyValueAllowed through", () => {
+  it("lets a Table's name and a column's header and canBeEmpty through", () => {
     expect(
       refusals({
         alterations: {
@@ -128,8 +128,8 @@ describe("SyncEntryRefuser, traits not sendable yet", () => {
             item: {
               name: "Stock",
               columns: {
-                name: { header: "Mine", emptyValueAllowed: true },
-                count: { emptyValueAllowed: false },
+                name: { header: "Mine", canBeEmpty: true },
+                count: { canBeEmpty: false },
               },
             },
           },
@@ -207,7 +207,7 @@ describe("SyncEntryRefuser, traits not sendable yet", () => {
             item: {
               newColumns: [
                 {
-                  columns: [{ header: "New", emptyValueAllowed: true }],
+                  columns: [{ header: "New", canBeEmpty: true }],
                   before: "count",
                 },
                 {
@@ -255,7 +255,7 @@ describe("SyncEntryRefuser, traits not sendable yet", () => {
               newTables: [
                 {
                   name: "Extra",
-                  columns: [{ header: "Note", emptyValueAllowed: true }],
+                  columns: [{ header: "Note", canBeEmpty: true }],
                   gap: 1,
                 },
               ],
@@ -895,14 +895,14 @@ describe("SyncEntryRefuser, API access", () => {
           tables: {
             log: {
               name: "journal",
-              columns: { x: { emptyValueAllowed: true } },
+              columns: { x: { canBeEmpty: true } },
             },
           },
         },
       }),
     ).toEqual([
       { kind: "noApiAccess", table: "log", path: "name" },
-      { kind: "noApiAccess", table: "log", path: "x.emptyValueAllowed" },
+      { kind: "noApiAccess", table: "log", path: "x.canBeEmpty" },
     ]);
   });
 
@@ -913,15 +913,13 @@ describe("SyncEntryRefuser, API access", () => {
           tables: {
             log: {
               hasApiAccess: true,
-              columns: { x: { emptyValueAllowed: true } },
+              columns: { x: { canBeEmpty: true } },
             },
-            item: { columns: { name: { emptyValueAllowed: true } } },
+            item: { columns: { name: { canBeEmpty: true } } },
           },
         },
       }),
-    ).toEqual([
-      { kind: "besideGrant", table: "log", path: "x.emptyValueAllowed" },
-    ]);
+    ).toEqual([{ kind: "besideGrant", table: "log", path: "x.canBeEmpty" }]);
   });
 });
 

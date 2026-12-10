@@ -182,7 +182,7 @@ function oneRowEndpoint(
 ): Endpoint<"runItem"> {
   return {
     ...reportingEndpoint(action),
-    selector: { column: "selected", requireOneRow: true },
+    selector: { column: "selected", shouldRequireOneRow: true },
   };
 }
 
@@ -191,7 +191,7 @@ function retainingEndpoint(
 ): Endpoint<"runItem"> {
   return {
     ...reportingEndpoint(action),
-    selector: { column: "selected", retainSelection: true },
+    selector: { column: "selected", shouldRetainSelection: true },
   };
 }
 
@@ -415,7 +415,7 @@ describe("EndpointRun.run, the selection a successful run consumes", () => {
     const { grid } = stubRunItemSheet();
 
     runEndpoint(
-      { ...selectiveEndpoint(noOp), runOnUncheck: true },
+      { ...selectiveEndpoint(noOp), shouldRunOnUncheck: true },
       { isChecked: false },
     );
 

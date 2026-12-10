@@ -14,7 +14,7 @@ export interface TypedTraitChangesProps extends ConfigSnapshots {
 
 /**
  * The value-kind changes between the previous and regenerated configs, per
- * column matched by ID, on Tables with API access in both. emptyValueAllowed
+ * column matched by ID, on Tables with API access in both. canBeEmpty
  * is typed too but isn't a sheet trait, so only an alteration changes it, and
  * a sent one is skipped like any other.
  */

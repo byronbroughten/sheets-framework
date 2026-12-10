@@ -29,10 +29,10 @@ export class PreviousColumnConfigs {
     )?.[0];
   }
   // A column new to the configs is required until a later run's configs say otherwise.
-  emptyValueAllowed(columnId: string): boolean {
+  canBeEmpty(columnId: string): boolean {
     const previous = this.columnConfigs.find(
       (columnConfig) => columnConfig.columnId === columnId,
     );
-    return previous?.emptyValueAllowed ?? false;
+    return previous?.canBeEmpty ?? false;
   }
 }

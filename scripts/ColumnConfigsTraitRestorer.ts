@@ -3,19 +3,19 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Val } from "@byronbroughten/utils/val";
 
 import type {
-  SnapshotEmptyValueAllowedTrait,
+  SnapshotCanBeEmptyTrait,
   SnapshotTrait,
 } from "../src/01_SpreadsheetSchema/snapshotTraits.ts";
 import type { CheckedFileTraits } from "../src/nodeHost/SendSnapshotRestorer.ts";
 
-const emptyValueAllowedPattern = /"emptyValueAllowed": (true|false)/;
+const canBeEmptyPattern = /"canBeEmpty": (true|false)/;
 
 interface ColumnConfigsTraitRestorerProps {
   path: string;
   traits: SnapshotTrait[];
 }
 
-// A snapshot's emptyValueAllowed records, put back in the generated column configs by rewriting that one value on its column's line, so every other byte stays as it is.
+// A snapshot's canBeEmpty records, put back in the generated column configs by rewriting that one value on its column's line, so every other byte stays as it is.
 export class ColumnConfigsTraitRestorer {
   readonly path: string;
   private readonly lines: string[];
@@ -26,11 +26,11 @@ export class ColumnConfigsTraitRestorer {
     this.lines = existsSync(path) ? readFileSync(path, "utf8").split("\n") : [];
     this.checked = { restorable: [], changed: [] };
     for (const trait of traits) {
-      if (trait.trait !== "emptyValueAllowed") continue;
+      if (trait.trait !== "canBeEmpty") continue;
       const canBeEmptyNow = this._valueNow(trait.columnId);
-      if (canBeEmptyNow === trait.after) {
+      if (canBeEmptyNow === trait.canBeEmptyAfter) {
         this.checked.restorable.push(trait);
-      } else if (canBeEmptyNow !== trait.before) {
+      } else if (canBeEmptyNow !== trait.canBeEmptyBefore) {
         this.checked.changed.push(trait);
       }
     }
@@ -48,7 +48,7 @@ export class ColumnConfigsTraitRestorer {
     const lines = [...this.lines];
     for (const trait of restorable) {
       const index = columnLineIndex(lines, trait.columnId);
-      lines[index] = withEmptyValueAllowed(
+      lines[index] = withCanBeEmpty(
         Val.assert(lines[index], "restorable column's configs line"),
         trait,
       );
@@ -59,7 +59,7 @@ export class ColumnConfigsTraitRestorer {
   // Undefined where the file, its column's line or the value on it is gone, which no send left.
   private _valueNow(columnId: string): boolean | undefined {
     const line = this.lines[columnLineIndex(this.lines, columnId)];
-    const match = line?.match(emptyValueAllowedPattern);
+    const match = line?.match(canBeEmptyPattern);
     if (match === undefined || match === null) return undefined;
     return match[1] === "true";
   }
@@ -71,12 +71,12 @@ function columnLineIndex(lines: string[], columnId: string): number {
   return lines.findIndex((line) => line.includes(key));
 }
 
-function withEmptyValueAllowed(
+function withCanBeEmpty(
   line: string,
-  { before }: SnapshotEmptyValueAllowedTrait,
+  { canBeEmptyBefore }: SnapshotCanBeEmptyTrait,
 ): string {
   return line.replace(
-    emptyValueAllowedPattern,
-    `"emptyValueAllowed": ${String(before)}`,
+    canBeEmptyPattern,
+    `"canBeEmpty": ${String(canBeEmptyBefore)}`,
   );
 }

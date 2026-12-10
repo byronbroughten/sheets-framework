@@ -15,7 +15,7 @@ export interface ColumnIdentity {
 export interface NamedColumnIdentity extends ColumnIdentity {
   tableKey: string;
   columnName: string;
-  previousEmptyValueAllowed: boolean;
+  canBeEmptyBefore: boolean;
 }
 
 export interface SentColumnTrait extends NamedColumnIdentity {
@@ -63,7 +63,7 @@ export class ApiColumnIdentities {
   // Keyed by previous names through the IDs, so a rename keeps an alteration's target (ADR 0035).
   namedColumnIdentities(): NamedColumnIdentity[] {
     const tableKeysByTableId = this.tableConfigOperator.tableKeysByTableId();
-    return this.columnIdentities().map((identity) => {
+    return this.columnIdentities().map((identity): NamedColumnIdentity => {
       const previous = new PreviousColumnConfigs(identity.tableId);
       return {
         ...identity,
@@ -74,9 +74,7 @@ export class ApiColumnIdentities {
         columnName:
           previous.columnName(identity.columnId) ??
           columnNameOfHeader(this.describedColumn(identity).header),
-        previousEmptyValueAllowed: previous.emptyValueAllowed(
-          identity.columnId,
-        ),
+        canBeEmptyBefore: previous.canBeEmpty(identity.columnId),
       };
     });
   }
@@ -89,7 +87,7 @@ export class ApiColumnIdentities {
       | "header"
       | "columnType"
       | "formula"
-      | "emptyValueAllowed"
+      | "canBeEmpty"
       | "groupHeading1"
       | "groupHeading2"
       | "isDeleted",

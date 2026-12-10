@@ -204,10 +204,10 @@ describe("SyncCoordinator send with no alterations Empty value allowed", () => {
 
     const item = generateItemColumns();
 
-    expect(itemColumns.optionalNote.emptyValueAllowed).toBe(true);
-    expect(itemColumns.requiredCount.emptyValueAllowed).toBe(false);
-    expect(item.sideNote?.emptyValueAllowed).toBe(true);
-    expect(item.requiredCount?.emptyValueAllowed).toBe(false);
+    expect(itemColumns.optionalNote.canBeEmpty).toBe(true);
+    expect(itemColumns.requiredCount.canBeEmpty).toBe(false);
+    expect(item.sideNote?.canBeEmpty).toBe(true);
+    expect(item.requiredCount?.canBeEmpty).toBe(false);
   });
 
   it("gives a new column Empty value allowed false", () => {
@@ -218,7 +218,7 @@ describe("SyncCoordinator send with no alterations Empty value allowed", () => {
     const item = generateItemColumns();
 
     expect(item.extra?.columnId).toMatch(/^c:itm:/);
-    expect(item.extra?.emptyValueAllowed).toBe(false);
+    expect(item.extra?.canBeEmpty).toBe(false);
   });
 });
 

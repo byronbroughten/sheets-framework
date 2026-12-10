@@ -43,7 +43,7 @@ describe("SyncCoordinator.run name rewrites", () => {
       alterations: {
         tables: {
           item: {
-            columns: { requiredCount: { emptyValueAllowed: true } },
+            columns: { requiredCount: { canBeEmpty: true } },
             newColumns: [
               { columns: [{ header: "Extra" }], before: "requiredCount" },
             ],
@@ -58,7 +58,7 @@ describe("SyncCoordinator.run name rewrites", () => {
         '  "tables": {',
         '    "item": {',
         '      "columns": {',
-        '        "tally": { "emptyValueAllowed": true }',
+        '        "tally": { "canBeEmpty": true }',
         "      },",
         '      "newColumns": [{"columns":[{"header":"Extra"}],"before":"tally"}]',
         "    }",
@@ -97,7 +97,7 @@ describe("SyncCoordinator.run name rewrites", () => {
             wrote: "requiredCount",
             columnId: requiredCount.columnId,
           },
-          path: "emptyValueAllowed",
+          path: "canBeEmpty",
         },
       }),
     );
@@ -196,7 +196,7 @@ describe("SyncCoordinator.run name rewrites", () => {
       isSending: false,
       alterations: {
         tables: {
-          item: { columns: { optionalNote: { emptyValueAllowed: false } } },
+          item: { columns: { optionalNote: { canBeEmpty: false } } },
         },
       },
     });
@@ -206,7 +206,7 @@ describe("SyncCoordinator.run name rewrites", () => {
         '  "tables": {',
         '    "stock": {',
         '      "columns": {',
-        '        "optionalNote": { "emptyValueAllowed": false }',
+        '        "optionalNote": { "canBeEmpty": false }',
         "      }",
         "    }",
         "  }",
@@ -217,7 +217,7 @@ describe("SyncCoordinator.run name rewrites", () => {
         subject: {
           table: "stock",
           column: "optionalNote",
-          path: "emptyValueAllowed",
+          path: "canBeEmpty",
         },
       }),
     );
@@ -237,7 +237,7 @@ describe("SyncCoordinator.run name rewrites", () => {
       isSending: false,
       alterations: {
         tables: {
-          item: { columns: { optionalNote: { emptyValueAllowed: false } } },
+          item: { columns: { optionalNote: { canBeEmpty: false } } },
         },
       },
     });
@@ -247,7 +247,7 @@ describe("SyncCoordinator.run name rewrites", () => {
         '  "tables": {',
         '    "item": {',
         '      "columns": {',
-        '        "requiredCount": { "emptyValueAllowed": false }',
+        '        "requiredCount": { "canBeEmpty": false }',
         "      }",
         "    }",
         "  }",
@@ -438,7 +438,7 @@ describe("SyncCoordinator.run name rewrites", () => {
       isSending: false,
       alterations: {
         tables: {
-          item: { columns: { optionalNote: { emptyValueAllowed: false } } },
+          item: { columns: { optionalNote: { canBeEmpty: false } } },
         },
       },
     });

@@ -111,7 +111,7 @@ interface ColumnConfigLiteral extends ColumnBaselineLiteral {
   columnId: string;
   header: string;
   isFormula: boolean;
-  emptyValueAllowed: boolean;
+  canBeEmpty: boolean;
 }
 export interface ColumnConfigStored<
   VN extends ValueName = ValueName,

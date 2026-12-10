@@ -16,7 +16,7 @@ function column(
     header,
     valueName: "string",
     isFormula: false,
-    emptyValueAllowed: true,
+    canBeEmpty: true,
     customDefaultValue: null,
     columnType,
   };

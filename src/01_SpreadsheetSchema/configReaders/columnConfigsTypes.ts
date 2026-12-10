@@ -63,10 +63,10 @@ export type ColumnIsFormula<
   CN extends ColumnName<TN>,
 > = ColumnConfigField<TN, CN, "isFormula">;
 
-export type ColumnEmptyValueAllowed<
+export type ColumnCanBeEmpty<
   TN extends TableNameSimple,
   CN extends ColumnName<TN>,
-> = ColumnConfigField<TN, CN, "emptyValueAllowed">;
+> = ColumnConfigField<TN, CN, "canBeEmpty">;
 
 export type ColumnNameFiltered<
   TN extends TableNameSimple,
@@ -108,7 +108,7 @@ export type ColumnValueDeclared<
   TN extends TableNameSimple,
   CN extends ColumnName<TN>,
 > =
-  ColumnEmptyValueAllowed<TN, CN> extends true
+  ColumnCanBeEmpty<TN, CN> extends true
     ? ColumnValue<TN, CN>
     : NotEmpty<ColumnValue<TN, CN>>;
 

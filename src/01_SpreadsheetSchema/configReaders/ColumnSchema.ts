@@ -56,8 +56,8 @@ export class ColumnSchema<
   get isFormula(): boolean {
     return this.trait("isFormula");
   }
-  get emptyValueAllowed(): boolean {
-    return this.trait("emptyValueAllowed");
+  get canBeEmpty(): boolean {
+    return this.trait("canBeEmpty");
   }
   get fullName(): MakeColumnFullName<TN, CN> & ColumnFullName {
     return this.combineNames(
@@ -99,7 +99,7 @@ export class ColumnSchema<
     return this.valTrait("makeDefault")() as ColumnValue<TN, CN>;
   }
   validate(value: unknown): ColumnValue<TN, CN> | "" {
-    if (this.emptyValueAllowed && value === "") {
+    if (this.canBeEmpty && value === "") {
       return value;
     }
     return this.valTrait("strictValidate")(value);

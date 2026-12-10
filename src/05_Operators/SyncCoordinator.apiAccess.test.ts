@@ -245,7 +245,7 @@ describe("SyncCoordinator.run API access", () => {
         tables: {
           deskNotes: {
             hasApiAccess: true,
-            columns: { note: { emptyValueAllowed: true } },
+            columns: { note: { canBeEmpty: true } },
           },
           ...optionalNoteAlteration.tables,
         },
@@ -260,7 +260,7 @@ describe("SyncCoordinator.run API access", () => {
         {
           kind: "besideGrant",
           table: "deskNotes",
-          path: "note.emptyValueAllowed",
+          path: "note.canBeEmpty",
         },
       ],
     });
@@ -273,7 +273,7 @@ describe("SyncCoordinator.run API access", () => {
       isSending: true,
       alterations: {
         tables: {
-          deskNotes: { columns: { note: { emptyValueAllowed: true } } },
+          deskNotes: { columns: { note: { canBeEmpty: true } } },
         },
       } as PendingAlterations,
     });
@@ -286,7 +286,7 @@ describe("SyncCoordinator.run API access", () => {
         {
           kind: "noApiAccess",
           table: "deskNotes",
-          path: "note.emptyValueAllowed",
+          path: "note.canBeEmpty",
         },
       ],
     });

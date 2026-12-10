@@ -48,9 +48,9 @@ export const sendableTraits = {
     "conditionalFormats.replace",
     "conditionalFormats.add",
   ]),
-  column: new Set<string>([...sheetTraits.column, "emptyValueAllowed"]),
+  column: new Set<string>([...sheetTraits.column, "canBeEmpty"]),
   // A new column's own traits: a formula or column type would need a write after the insert.
-  newColumn: new Set<string>(["header", "emptyValueAllowed"]),
+  newColumn: new Set<string>(["header", "canBeEmpty"]),
   newColumnGroup: new Set<string>(["columns", "before"]),
   tab: new Set<string>([...tabTraits, ...sheetTraits.tab, "newTables"]),
   newTab: new Set<string>([...tabTraits, "tables"]),
@@ -62,7 +62,7 @@ export const sendableTraits = {
   ]),
   newTableColumn: new Set<string>([
     "header",
-    "emptyValueAllowed",
+    "canBeEmpty",
     "formula",
     "columnType",
   ]),

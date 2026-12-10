@@ -80,14 +80,14 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
   ): SheetDataValuesDeclared<TN, CN> {
     return this._valuesRefusingBlanks(
       [columnName, ...columnNames],
-      (name) => !this.cell(name).schema.emptyValueAllowed,
+      (name) => !this.cell(name).schema.canBeEmpty,
     ) as SheetDataValuesDeclared<TN, CN>;
   }
   // The column's own Empty value allowed tick is the only record of mandatoriness.
   blankRequiredColumnNames(): ColumnName<TN>[] {
     return this.workingCellNames.filter((columnName) => {
       const cell = this.cell(columnName);
-      return !cell.schema.emptyValueAllowed && cell.valueOrEmpty() === "";
+      return !cell.schema.canBeEmpty && cell.valueOrEmpty() === "";
     });
   }
   updateCellsToDefault(...columnNames: ColumnName<TN>[]): RowNamed<TN> {

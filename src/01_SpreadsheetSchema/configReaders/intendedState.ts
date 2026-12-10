@@ -38,7 +38,7 @@ interface ColumnTraits {
   columnType?: ColumnTypeBaseline;
   // Brace form: `${columnName}` for its own Table, `${tableName[columnName]}` for another.
   formula?: string;
-  emptyValueAllowed?: boolean;
+  canBeEmpty?: boolean;
 }
 
 // Written into an existing column's head cells; level 2 shares its row with the action row.

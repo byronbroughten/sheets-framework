@@ -30,10 +30,7 @@ describe("SyncCoordinator.run new tabs and Tables", () => {
     expectedSheetLayout;
   const paymentLog = {
     name: "Payment Log",
-    columns: [
-      { header: "Payee" },
-      { header: "Amount", emptyValueAllowed: true },
-    ],
+    columns: [{ header: "Payee" }, { header: "Amount", canBeEmpty: true }],
   };
   const deskLogColumns = [
     { header: "Desk" },
@@ -196,7 +193,7 @@ describe("SyncCoordinator.run new tabs and Tables", () => {
     expect(emitted.columnConfigs).toContain(`"columnId": "${payeeId}"`);
     expect(emitted.columnConfigs).toMatch(
       new RegExp(
-        `"amount": \\{[^\\n]*"columnId": "${amountId}"[^\\n]*"emptyValueAllowed": true`,
+        `"amount": \\{[^\\n]*"columnId": "${amountId}"[^\\n]*"canBeEmpty": true`,
       ),
     );
     expect(map.tables[tableId]).toEqual({

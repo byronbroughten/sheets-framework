@@ -20,7 +20,7 @@ export interface WideColumnEntry {
   formula?: string;
   header?: string;
   columnType?: ColumnTypeBaseline;
-  emptyValueAllowed?: boolean;
+  canBeEmpty?: boolean;
   groupHeading1?: string;
   groupHeading2?: string;
 }
@@ -58,7 +58,7 @@ export interface WideNewTableColumn {
   header: string;
   formula?: string;
   columnType?: ColumnTypeBaseline;
-  emptyValueAllowed?: boolean;
+  canBeEmpty?: boolean;
 }
 
 export interface WideNewTable {

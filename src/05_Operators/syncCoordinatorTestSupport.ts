@@ -519,14 +519,14 @@ export function emittedItemColumn(
   return Val.assert(line, `emitted ${columnName} column`);
 }
 
-export function emptyValueAllowedOf(
+export function canBeEmptyOf(
   files: ConfigRegeneration,
   columnName: string,
 ): unknown {
   const match = emittedItemColumn(files, columnName).match(
-    /"emptyValueAllowed": (true|false)/,
+    /"canBeEmpty": (true|false)/,
   );
-  return JSON.parse(Val.assert(match?.[1], "emitted emptyValueAllowed"));
+  return JSON.parse(Val.assert(match?.[1], "emitted canBeEmpty"));
 }
 
 export function retiredPrefixesOf(files: ConfigRegeneration): unknown {
@@ -536,6 +536,6 @@ export function retiredPrefixesOf(files: ConfigRegeneration): unknown {
 
 export const optionalNoteAlteration: PendingAlterations = {
   tables: {
-    item: { columns: { optionalNote: { emptyValueAllowed: false } } },
+    item: { columns: { optionalNote: { canBeEmpty: false } } },
   },
 };

@@ -87,7 +87,7 @@ export class Api extends SpreadsheetBaseNamed {
     if (!endpoint) {
       return;
     }
-    if (!isChecked && !endpoint.runOnUncheck) {
+    if (!isChecked && !endpoint.shouldRunOnUncheck) {
       return;
     }
     // The full name is only known at runtime, so the run widens to every sheet.

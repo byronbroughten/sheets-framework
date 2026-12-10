@@ -95,7 +95,7 @@ const traitHandlings: { [TK in TraitKind]: TraitHandling<TK> } = {
       };
     },
   },
-  emptyValueAllowed: {
+  canBeEmpty: {
     columnTypes: () => [],
     formulaFills: () => [],
     taken: (trait) => trait,

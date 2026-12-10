@@ -377,7 +377,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
           deskNotes: {
             hasApiAccess: true,
             anchorTable: "item",
-            columns: { note: { emptyValueAllowed: true } },
+            columns: { note: { canBeEmpty: true } },
           },
         },
       });
@@ -389,7 +389,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
           {
             kind: "besideGrant",
             table: "deskNotes",
-            path: "note.emptyValueAllowed",
+            path: "note.canBeEmpty",
           },
         ],
       });

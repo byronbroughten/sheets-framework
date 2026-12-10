@@ -10,8 +10,8 @@ import {
 } from "../testSupport/fakeSheetsService.ts";
 import { parseIdNameMapFileSource } from "./parseIdNameMapFileSource.ts";
 import {
+  canBeEmptyOf,
   emittedItemColumn,
-  emptyValueAllowedOf,
   type ItemColumnName,
   itemColumns,
   itemGid,
@@ -117,7 +117,7 @@ describe("SyncCoordinator.run new columns", () => {
     expect(emittedItemColumn(emitted, "lateFee")).toContain(
       `"columnId": "${columnId}"`,
     );
-    expect(emptyValueAllowedOf(emitted, "lateFee")).toBe(false);
+    expect(canBeEmptyOf(emitted, "lateFee")).toBe(false);
     expect(
       parseIdNameMapFileSource(emitted.idNameMap).tables.item?.columns,
     ).toMatchObject({ lateFee: columnId });
@@ -150,7 +150,7 @@ describe("SyncCoordinator.run new columns", () => {
           item: {
             newColumns: [
               {
-                columns: [{ header: "Ref", emptyValueAllowed: true }],
+                columns: [{ header: "Ref", canBeEmpty: true }],
                 before: secondName,
               },
             ],
@@ -169,7 +169,7 @@ describe("SyncCoordinator.run new columns", () => {
     expect(emittedItemColumn(emitted, "ref")).toContain(
       `"columnId": "${columnId}"`,
     );
-    expect(emptyValueAllowedOf(emitted, "ref")).toBe(true);
+    expect(canBeEmptyOf(emitted, "ref")).toBe(true);
   });
 
   it("creates a group's columns together, in order, before the column it names", () => {
@@ -187,7 +187,7 @@ describe("SyncCoordinator.run new columns", () => {
               {
                 columns: [
                   { header: "Ref" },
-                  { header: "Late fee", emptyValueAllowed: true },
+                  { header: "Late fee", canBeEmpty: true },
                 ],
                 before: Val.assert(secondColumn, "second column"),
               },
@@ -206,8 +206,8 @@ describe("SyncCoordinator.run new columns", () => {
       ...restHeaders,
     ]);
     expect(itemTableEnd(service)).toBe(endBefore + 2);
-    expect(emptyValueAllowedOf(emitted, "ref")).toBe(false);
-    expect(emptyValueAllowedOf(emitted, "lateFee")).toBe(true);
+    expect(canBeEmptyOf(emitted, "ref")).toBe(false);
+    expect(canBeEmptyOf(emitted, "lateFee")).toBe(true);
     expect(emitted.alterations).toContain("makePendingAlterations({})");
     expect(result).toMatchObject({
       outcome: { kind: "sent" },

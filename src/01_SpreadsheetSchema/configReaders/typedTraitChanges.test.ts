@@ -9,7 +9,7 @@ function statusColumn(valueName: string): ColumnConfigStored {
     header: "Status",
     valueName,
     isFormula: false,
-    emptyValueAllowed: false,
+    canBeEmpty: false,
     customDefaultValue: null,
     formula: null,
     columnType: { type: "DROPDOWN", rule: null },

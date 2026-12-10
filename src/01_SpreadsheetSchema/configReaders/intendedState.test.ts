@@ -48,14 +48,14 @@ describe("makePendingAlterations", () => {
                 type: "DROPDOWN",
                 rule: { condition: "ONE_OF_LIST", values: ["a", "b"] },
               },
-              emptyValueAllowed: true,
+              canBeEmpty: true,
             },
             requiredCount: { formula: "=${log[amount]} * 2" },
             id: { isDeleted: true },
           },
           newColumns: [
             {
-              columns: [{ header: "Price", emptyValueAllowed: true }],
+              columns: [{ header: "Price", canBeEmpty: true }],
               before: "requiredCount",
             },
           ],
@@ -188,7 +188,7 @@ describe("PendingAlterations' keys", () => {
   it("give a new column and a new tab their display text", () => {
     const headerless: ItemEntry = {
       // @ts-expect-error a new column needs its header
-      newColumns: [{ columns: [{ emptyValueAllowed: true }] }],
+      newColumns: [{ columns: [{ canBeEmpty: true }] }],
     };
     // @ts-expect-error a new tab needs its title
     const untitled: NewTabs = [{ tables: [] }];

@@ -433,7 +433,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     }
     const isApplying = props.isSending && !withDeletions.isStopped;
     // An unstopped dry run records the live readings: configTraits carry sends it won't make.
-    this.columnConfigOperator.recordEmptyValueAllowed(
+    this.columnConfigOperator.recordCanBeEmpty(
       props.isSending || withDeletions.isStopped
         ? withDeletions.configTraits
         : readings.live,
@@ -811,7 +811,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       ],
     });
     this._readLive();
-    this.columnConfigOperator.recordEmptyValueAllowed(configTraits);
+    this.columnConfigOperator.recordCanBeEmpty(configTraits);
     const { live } = this._traitReadings();
     const traitsDidntLand = [
       ...didntLandOf({ sentTraits: plan.sentTraits, plan: plan.plan, live }),

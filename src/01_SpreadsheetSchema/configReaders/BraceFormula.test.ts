@@ -9,7 +9,7 @@ function column(columnId: string, header: string) {
     header,
     valueName: "number",
     isFormula: false,
-    emptyValueAllowed: true,
+    canBeEmpty: true,
     customDefaultValue: null,
   };
 }

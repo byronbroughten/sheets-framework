@@ -82,7 +82,7 @@ function trackingEndpoints(calls: string[]): Endpoints {
       action: (_ss, { isChecked }) => {
         calls.push(`twoWay:${isChecked}`);
       },
-      runOnUncheck: true,
+      shouldRunOnUncheck: true,
     },
     runItem_result: {
       action: () => {
@@ -419,7 +419,7 @@ describe("Api.handleSheetEdit, endpoint dispatch", () => {
     expect(calls).toEqual([]);
   });
 
-  it("runs an entry that declares runOnUncheck on both tick and untick", () => {
+  it("runs an entry that declares shouldRunOnUncheck on both tick and untick", () => {
     const calls: string[] = [];
     stubRunItemSheet();
     const api = Api.init(trackingEndpoints(calls));

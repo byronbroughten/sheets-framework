@@ -20,7 +20,7 @@ const usage = `Usage: sheets-framework <command> [args]
                        put a send's snapshot back, each saved column
                        by its column ID, each saved row onto the row
                        holding its row ID, each header and generated
-                       emptyValueAllowed the send changed as it was;
+                       canBeEmpty the send changed as it was;
                        any one changed since the send stops it,
                        writing nothing,
                        unless --leave-changed restores the rest and

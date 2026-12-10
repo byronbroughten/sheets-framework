@@ -9,9 +9,9 @@ import {
 } from "../00_Source/RawSource/RawSource.ts";
 import type { SyncSharedRowId } from "../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
 import type {
+  SnapshotCanBeEmptyTrait,
   SnapshotColumnPlace,
   SnapshotColumnTypeTrait,
-  SnapshotEmptyValueAllowedTrait,
   SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import {
@@ -69,8 +69,8 @@ interface ColumnSharedRowIds {
 
 // The traits a restore puts back off the sheet, each checked by the host against the file holding it now; one already back is in neither list.
 export interface CheckedFileTraits {
-  restorable: SnapshotEmptyValueAllowedTrait[];
-  changed: SnapshotEmptyValueAllowedTrait[];
+  restorable: SnapshotCanBeEmptyTrait[];
+  changed: SnapshotCanBeEmptyTrait[];
 }
 
 // A refused restore, which wrote nothing.

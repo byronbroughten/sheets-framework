@@ -170,7 +170,7 @@ function restoreLines({
       leftHeading(`since ${dropdownResetReason}`),
       dropdownResets,
     ),
-    ...(restoredTraits.some(({ trait }) => trait === "emptyValueAllowed")
+    ...(restoredTraits.some(({ trait }) => trait === "canBeEmpty")
       ? [staleConfigsHeader]
       : []),
   ];
@@ -243,7 +243,7 @@ function changedCellLabel(cell: ChangedCell): string {
 const traitNames: Record<SnapshotTrait["trait"], string> = {
   header: "header",
   formula: "formula",
-  emptyValueAllowed: "emptyValueAllowed",
+  canBeEmpty: "canBeEmpty",
   columnType: "column type and rule",
 };
 

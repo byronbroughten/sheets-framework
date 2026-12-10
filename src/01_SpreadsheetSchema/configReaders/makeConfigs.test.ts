@@ -41,7 +41,7 @@ describe("makeColumnConfigs", () => {
           header: "Amount",
           valueName: "number",
           isFormula: false,
-          emptyValueAllowed: false,
+          canBeEmpty: false,
           customDefaultValue: null,
         },
       },

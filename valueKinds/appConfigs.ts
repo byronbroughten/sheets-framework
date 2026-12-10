@@ -29,7 +29,7 @@ const columnConfigs = makeColumnConfigs({
       header: "Status",
       valueName: "widgetStatus",
       isFormula: false,
-      emptyValueAllowed: false,
+      canBeEmpty: false,
       customDefaultValue: null,
     },
     itemName: {
@@ -37,7 +37,7 @@ const columnConfigs = makeColumnConfigs({
       header: "Item name",
       valueName: "itemName",
       isFormula: false,
-      emptyValueAllowed: false,
+      canBeEmpty: false,
       customDefaultValue: null,
     },
     optionalItemName: {
@@ -45,7 +45,7 @@ const columnConfigs = makeColumnConfigs({
       header: "Optional item name",
       valueName: "itemName",
       isFormula: false,
-      emptyValueAllowed: true,
+      canBeEmpty: true,
       customDefaultValue: null,
     },
   },

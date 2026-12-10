@@ -29,10 +29,10 @@ export interface SnapshotFormulaTrait extends PlannedFormulaTrait {
 }
 
 // Never on the sheet: restore puts it back in the generated column configs.
-export interface SnapshotEmptyValueAllowedTrait extends SnapshotColumnPlace {
-  trait: "emptyValueAllowed";
-  before: boolean;
-  after: boolean;
+export interface SnapshotCanBeEmptyTrait extends SnapshotColumnPlace {
+  trait: "canBeEmpty";
+  canBeEmptyBefore: boolean;
+  canBeEmptyAfter: boolean;
 }
 
 // Null where a body row has no entered number format.
@@ -57,12 +57,12 @@ export interface SnapshotColumnTypeTrait extends SnapshotColumnPlace {
 export type PlannedTrait =
   | SnapshotHeaderTrait
   | PlannedFormulaTrait
-  | SnapshotEmptyValueAllowedTrait
+  | SnapshotCanBeEmptyTrait
   | SnapshotColumnTypeTrait;
 
 // A column trait a send changes, with its value before the send and the one planned for it, never read back; a later trait joins the union.
 export type SnapshotTrait =
   | SnapshotHeaderTrait
   | SnapshotFormulaTrait
-  | SnapshotEmptyValueAllowedTrait
+  | SnapshotCanBeEmptyTrait
   | SnapshotColumnTypeTrait;

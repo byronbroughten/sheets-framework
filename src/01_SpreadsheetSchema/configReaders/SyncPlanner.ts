@@ -74,7 +74,7 @@ export interface PlannedNewColumn {
   column: string;
   header: string;
   before?: string;
-  emptyValueAllowed: boolean;
+  canBeEmpty: boolean;
 }
 
 // One `moves` group, by its Table's codebase name and its columns' previous names.
@@ -94,7 +94,7 @@ export type PlannedNewTablePlacement =
 export interface PlannedNewTableColumn {
   header: string;
   column: string;
-  emptyValueAllowed: boolean;
+  canBeEmpty: boolean;
   // In brace form, as the alterations give them.
   formula?: string;
   columnType?: ColumnTypeBaseline;
@@ -468,7 +468,7 @@ export class SyncPlanner {
     return entriesOf(this.alterations.tables).flatMap(([table, entry]) =>
       newColumnsOf(entry).flatMap(
         ({ newColumn, path, beforePath }): PlannedNewColumn[] => {
-          const { header, before, emptyValueAllowed } = newColumn;
+          const { header, before, canBeEmpty } = newColumn;
           if (header === undefined) return [];
           return [
             {
@@ -478,7 +478,7 @@ export class SyncPlanner {
               column: columnNameOfHeader(header),
               header,
               ...(before === undefined ? {} : { before }),
-              emptyValueAllowed: emptyValueAllowed ?? false,
+              canBeEmpty: canBeEmpty ?? false,
             },
           ];
         },
@@ -768,7 +768,7 @@ export class SyncPlanner {
             "header",
             "columnType",
             "formula",
-            "emptyValueAllowed",
+            "canBeEmpty",
             "groupHeading1",
             "groupHeading2",
             "isDeleted",
@@ -810,15 +810,13 @@ export function unplacedNewTable({
     table: schema.titleToName(name),
     name,
     rules: conditionalFormats?.add ?? [],
-    columns: columns.map(
-      ({ header, emptyValueAllowed, formula, columnType }) => ({
-        header,
-        column: columnNameOfHeader(header),
-        emptyValueAllowed: emptyValueAllowed ?? false,
-        ...(formula === undefined ? {} : { formula }),
-        ...(columnType === undefined ? {} : { columnType }),
-      }),
-    ),
+    columns: columns.map(({ header, canBeEmpty, formula, columnType }) => ({
+      header,
+      column: columnNameOfHeader(header),
+      canBeEmpty: canBeEmpty ?? false,
+      ...(formula === undefined ? {} : { formula }),
+      ...(columnType === undefined ? {} : { columnType }),
+    })),
   };
 }
 
@@ -1099,11 +1097,11 @@ function configTraitsOf({
     ),
   ];
   const created = createdColumns.flatMap((createdColumn) => {
-    const { table, column, header, emptyValueAllowed, formula, columnType } =
+    const { table, column, header, canBeEmpty, formula, columnType } =
       createdColumn;
     const traits: { trait: string; value: TraitValue | undefined }[] = [
       { trait: "header", value: header },
-      { trait: "emptyValueAllowed", value: emptyValueAllowed },
+      { trait: "canBeEmpty", value: canBeEmpty },
       { trait: "formula", value: formula },
       { trait: "columnType", value: columnType },
     ];

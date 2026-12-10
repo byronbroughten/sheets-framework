@@ -413,21 +413,21 @@ describe("restore when a header changed since the send", () => {
 });
 
 const noteRequired: PendingAlterations = {
-  tables: { item: { columns: { optionalNote: { emptyValueAllowed: false } } } },
+  tables: { item: { columns: { optionalNote: { canBeEmpty: false } } } },
 };
 const noteRequiredRecord = {
-  trait: "emptyValueAllowed",
+  trait: "canBeEmpty",
   table: "Item",
   columnId: itemColumns.optionalNote.columnId,
   header: itemColumns.optionalNote.header,
-  before: true,
-  after: false,
+  canBeEmptyBefore: true,
+  canBeEmptyAfter: false,
 };
-const noteRequiredLabel = `Item › ${itemColumns.optionalNote.header}, emptyValueAllowed`;
+const noteRequiredLabel = `Item › ${itemColumns.optionalNote.header}, canBeEmpty`;
 const staleHeader =
   "the column configs' header stays stale until the next bare sync";
 
-// A held overwrite of the note column's cells beside its emptyValueAllowed change.
+// A held overwrite of the note column's cells beside its canBeEmpty change.
 function overwriteAndRequire(): Promise<SyncSend> {
   return syncSend({
     isHeld: true,
@@ -435,7 +435,7 @@ function overwriteAndRequire(): Promise<SyncSend> {
       tables: {
         item: {
           columns: {
-            optionalNote: { formula: '="computed"', emptyValueAllowed: false },
+            optionalNote: { formula: '="computed"', canBeEmpty: false },
           },
         },
       },
@@ -449,14 +449,14 @@ function isNoteLine(line: string): boolean {
   );
 }
 
-function withNoteEmptyValueAllowed(text: string, canBeEmpty: boolean): string {
+function withNoteCanBeEmpty(text: string, canBeEmpty: boolean): string {
   return text
     .split("\n")
     .map((line) =>
       isNoteLine(line)
         ? line.replace(
-            /"emptyValueAllowed": (true|false)/,
-            `"emptyValueAllowed": ${String(canBeEmpty)}`,
+            /"canBeEmpty": (true|false)/,
+            `"canBeEmpty": ${String(canBeEmpty)}`,
           )
         : line,
     )
@@ -477,13 +477,13 @@ function editFile(path: string, edit: (text: string) => string): string {
   return text;
 }
 
-describe("restore of a sync send's emptyValueAllowed change", () => {
+describe("restore of a sync send's canBeEmpty change", () => {
   it("puts back the value the snapshot file recorded, leaving the rest of the column configs as the send left them", async () => {
     const { fake, before, folder, columnConfigsPath, restore } = await syncSend(
       { alterations: noteRequired },
     );
     const sentText = readFileSync(columnConfigsPath, "utf8");
-    expect(withNoteEmptyValueAllowed(sentText, false)).toBe(sentText);
+    expect(withNoteCanBeEmpty(sentText, false)).toBe(sentText);
     expect(savedTraits(folder)).toEqual([
       {
         ...noteRequiredRecord,
@@ -499,7 +499,7 @@ describe("restore of a sync send's emptyValueAllowed change", () => {
     expect(exitCode, output).toBeUndefined();
     const restoredText = readFileSync(columnConfigsPath, "utf8");
     expect(restoredText).not.toBe(sentText);
-    expect(restoredText).toBe(withNoteEmptyValueAllowed(sentText, true));
+    expect(restoredText).toBe(withNoteCanBeEmpty(sentText, true));
     expect(itemGrid(fake)).toEqual(before);
     expect(output).toContain(`restored:\n  ${noteRequiredLabel}`);
     expect(output).toContain(staleHeader);
@@ -510,7 +510,7 @@ describe("restore of a sync send's emptyValueAllowed change", () => {
       alterations: noteRequired,
     });
     const backText = editFile(columnConfigsPath, (text) =>
-      withNoteEmptyValueAllowed(text, true),
+      withNoteCanBeEmpty(text, true),
     );
 
     const { output, exitCode } = await restore();
@@ -522,7 +522,7 @@ describe("restore of a sync send's emptyValueAllowed change", () => {
   });
 });
 
-describe("restore when an emptyValueAllowed changed in the column configs since the send", () => {
+describe("restore when a canBeEmpty changed in the column configs since the send", () => {
   it("writes nothing to the sheet or the file, naming it and a changed cell in one refusal", async () => {
     const { fake, columnConfigsPath, restore } = await overwriteAndRequire();
     typeInCell(fake, {

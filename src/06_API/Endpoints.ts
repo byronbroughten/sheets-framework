@@ -46,10 +46,10 @@ export interface Endpoint<TN extends TableNameSimple> {
   // Inline, not a named type: a named one compares by variance, which the widened dispatch boundary rejects.
   selector?: {
     column: CheckboxColumnName<TN>;
-    retainSelection?: boolean;
-    requireOneRow?: boolean;
+    shouldRetainSelection?: boolean;
+    shouldRequireOneRow?: boolean;
   };
-  runOnUncheck?: boolean;
+  shouldRunOnUncheck?: boolean;
 }
 
 // The entry as the dispatch hands it over — a structural copy, for the same reason.

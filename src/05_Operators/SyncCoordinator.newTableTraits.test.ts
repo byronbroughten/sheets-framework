@@ -34,7 +34,7 @@ describe("SyncCoordinator.run a new Table's formulas and column types", () => {
                 header: "Payee Name",
                 columnType: { type: "DROPDOWN", rule: payeeRule },
               },
-              { header: "Amount", emptyValueAllowed: true },
+              { header: "Amount", canBeEmpty: true },
               { header: "Doubled", formula: "=${@amount}*2" },
               { header: "Label", formula: "=${@payeeName}" },
             ],

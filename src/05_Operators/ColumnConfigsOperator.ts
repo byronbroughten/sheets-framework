@@ -134,7 +134,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     this.untypedColumnsOperator.recordUntypedColumns();
     return this;
   }
-  // emptyValueAllowed's live side carries the previous configs, as it's no sheet trait; `before` is read live only, as order is never in the configs.
+  // canBeEmpty's live side carries the previous configs, as it's no sheet trait; `before` is read live only, as order is never in the configs.
   traitReadings(): PlanReadings {
     const liveConfigs = this._liveBraceConfigs();
     const { apiColumnIdentities } = this;
@@ -161,7 +161,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           .columnIdAfter(columnId);
         reading.columns[columnName] = {
           header,
-          emptyValueAllowed: identity.previousEmptyValueAllowed,
+          canBeEmpty: identity.canBeEmptyBefore,
           formula: this._bracedTopFormula(liveConfigs, identity),
           // Against live names under previous keys, so a person renaming a Table a rule names reads as no change.
           columnType: BraceFormula.decompileColumnType({
@@ -261,13 +261,13 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           }),
         };
       });
-    const emptyValuesAllowed = apiColumnIdentities
-      .sentColumnTraits(sent, "emptyValueAllowed")
+    const canBeEmptyTraits = apiColumnIdentities
+      .sentColumnTraits(sent, "canBeEmpty")
       .map(({ value, ...identity }): PlannedTrait => ({
-        trait: "emptyValueAllowed",
+        trait: "canBeEmpty",
         ...this._snapshotColumnPlace(identity),
-        before: identity.previousEmptyValueAllowed,
-        after: Boolean(value),
+        canBeEmptyBefore: identity.canBeEmptyBefore,
+        canBeEmptyAfter: Boolean(value),
       }));
     const columnTypes = apiColumnIdentities
       .sentColumnTraits(sent, "columnType")
@@ -285,7 +285,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           }),
         };
       });
-    return [...headers, ...formulas, ...emptyValuesAllowed, ...columnTypes];
+    return [...headers, ...formulas, ...canBeEmptyTraits, ...columnTypes];
   }
   // Fills every body row with one formula; a Table copies a uniform column formula into the rows it grows by.
   updateFormulas(sent: IntendedTrait[]): this {
@@ -447,8 +447,8 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     this.layoutOperator.moveColumns(moves);
     return this;
   }
-  recordEmptyValueAllowed(configTraits: TraitReadings): this {
-    const byIds = this.columnConfigSync.emptyValueAllowedByIds;
+  recordCanBeEmpty(configTraits: TraitReadings): this {
+    const byIds = this.columnConfigSync.canBeEmptyByIds;
     byIds.clear();
     for (const {
       tableId,
@@ -457,7 +457,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
       columnName,
     } of this.apiColumnIdentities.namedColumnIdentities()) {
       const value =
-        configTraits.tables[tableKey]?.columns[columnName]?.emptyValueAllowed;
+        configTraits.tables[tableKey]?.columns[columnName]?.canBeEmpty;
       if (typeof value !== "boolean") continue;
       const byColumnId = byIds.get(tableId) ?? new Map<string, boolean>();
       byColumnId.set(columnId, value);
