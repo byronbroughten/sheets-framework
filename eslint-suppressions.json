@@ -12,16 +12,35 @@
   "scripts/ColumnConfigsTraitRestorer.ts": {
     "style/no-null": {
       "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 1
     }
   },
   "scripts/HeldFile.ts": {
     "style/no-null": {
+      "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "scripts/PackageConfigLoader.ts": {
+    "style/private-member-underscore": {
       "count": 1
     }
   },
   "scripts/SnapshotFolder.ts": {
     "style/no-null": {
       "count": 8
+    },
+    "style/private-member-underscore": {
+      "count": 3
+    }
+  },
+  "scripts/chore.ts": {
+    "style/private-member-underscore": {
+      "count": 10
     }
   },
   "scripts/configsDiff.test.ts": {
@@ -54,6 +73,11 @@
       "count": 3
     }
   },
+  "scripts/restore.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
   "scripts/rollupPreset.ts": {
     "style/no-null": {
       "count": 4
@@ -72,6 +96,9 @@
   "scripts/sync.ts": {
     "style/no-comment-run": {
       "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 4
     }
   },
   "src/00_Source/CellValues/frameworkValueSchemas.ts": {
@@ -82,6 +109,21 @@
   "src/00_Source/CellValues/valueSchema.ts": {
     "style/no-null": {
       "count": 1
+    }
+  },
+  "src/00_Source/GoogleSheets/GoogleSheetsAPI.ts": {
+    "style/private-member-underscore": {
+      "count": 3
+    }
+  },
+  "src/00_Source/GoogleSheets/GoogleSheetsAPI/HttpSpreadsheet.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/00_Source/GoogleSheets/GoogleSheetsAPI/SpreadsheetWire.ts": {
+    "style/private-member-underscore": {
+      "count": 2
     }
   },
   "src/00_Source/RawSource/RawSource.ts": {
@@ -109,24 +151,88 @@
       "count": 1
     }
   },
+  "src/01_SpreadsheetSchema/configReaders/SyncAlterationsRewriter.ts": {
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
   "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser.test.ts": {
     "style/no-null": {
       "count": 10
     }
   },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser/BraceRefuser.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
   "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser/IdColumnRefuser.ts": {
     "style/no-null": {
       "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser/NewColumnNames.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser/PairingRefuser.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser/PlacementsRefuser.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser/RenamedColumnNames.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser/RuleRefuser.ts": {
+    "style/private-member-underscore": {
+      "count": 9
     }
   },
   "src/01_SpreadsheetSchema/configReaders/SyncFormulaRewriter.ts": {
     "style/no-null": {
       "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncNameRewriter.ts": {
+    "style/private-member-underscore": {
+      "count": 2
     }
   },
   "src/01_SpreadsheetSchema/configReaders/SyncPlanner.ts": {
     "style/no-null": {
       "count": 2
+    },
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncPlanner/DeletionRefuser.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/TableSchema.ts": {
+    "style/private-member-underscore": {
+      "count": 1
     }
   },
   "src/01_SpreadsheetSchema/configReaders/configRegister.test.ts": {
@@ -164,14 +270,59 @@
       "count": 1
     }
   },
+  "src/01_SpreadsheetSchema/idPrefixes.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
   "src/01_SpreadsheetSchema/snapshotTraits.ts": {
     "style/no-null": {
       "count": 1
     }
   },
+  "src/02_SpreadsheetRaw/ClassBases/SheetBaseRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/ClassBases/SpreadsheetBaseRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/ClassBases/TableBaseRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 3
+    }
+  },
+  "src/02_SpreadsheetRaw/ClassBases/TableCommonRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
   "src/02_SpreadsheetRaw/ClassTypes/queuedColumnType.ts": {
     "style/no-null": {
       "count": 4
+    }
+  },
+  "src/02_SpreadsheetRaw/ColumnProfileRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/02_SpreadsheetRaw/ColumnRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/RowRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/02_SpreadsheetRaw/SheetRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 3
     }
   },
   "src/02_SpreadsheetRaw/SpreadsheetRaw.batchUpdate.test.ts": {
@@ -214,6 +365,11 @@
       "count": 8
     }
   },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 5
+    }
+  },
   "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetFetcherRaw.ts": {
     "style/no-comment-run": {
       "count": 2
@@ -225,6 +381,19 @@
   "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetFlusherRaw.ts": {
     "style/no-comment-run": {
       "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/TableProfileRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/TableRaw.ts": {
+    "style/private-member-underscore": {
+      "count": 3
     }
   },
   "src/02_SpreadsheetRaw/TableRaw/TableColumnTypeGathererRaw.ts": {
@@ -235,10 +404,18 @@
   "src/02_SpreadsheetRaw/TableRaw/TableRowAppenderRaw.ts": {
     "style/no-comment-run": {
       "count": 2
+    },
+    "style/private-member-underscore": {
+      "count": 1
     }
   },
   "src/02_SpreadsheetRaw/spreadsheetRawTestSupport.ts": {
     "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/03_SpreadsheetIdentified/ClassBases/TableBaseIdentified.ts": {
+    "style/private-member-underscore": {
       "count": 1
     }
   },
@@ -280,14 +457,32 @@
       "count": 5
     }
   },
+  "src/05_Operators/ColumnConfigsOperator/ApiColumnIdentities.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
   "src/05_Operators/ColumnConfigsOperator/ColumnConfigsLayoutOperator.ts": {
     "style/no-comment-run": {
+      "count": 1
+    },
+    "style/private-member-underscore": {
       "count": 1
     }
   },
   "src/05_Operators/ColumnConfigsOperator/ColumnConfigsOutputOperator.ts": {
     "style/no-null": {
       "count": 6
+    }
+  },
+  "src/05_Operators/ColumnConfigsOperator/ColumnConfigsUntypedColumnsOperator.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/ColumnConfigsOperator/ColumnConfigsValueSourcesOperator.ts": {
+    "style/private-member-underscore": {
+      "count": 2
     }
   },
   "src/05_Operators/ColumnConfigsOperator/InstalledBraceConfigs.ts": {
@@ -298,8 +493,18 @@
       "count": 1
     }
   },
+  "src/05_Operators/ColumnConfigsOperator/TableColumnOrder.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
   "src/05_Operators/ConditionalFormatConfigOperator.ts": {
     "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/PreviousColumnConfigs.ts": {
+    "style/private-member-underscore": {
       "count": 1
     }
   },
@@ -396,16 +601,77 @@
   "src/nodeHost/ColumnFormatTabs.ts": {
     "style/no-null": {
       "count": 2
+    },
+    "style/private-member-underscore": {
+      "count": 1
     }
   },
   "src/nodeHost/EnteredDataGate.ts": {
     "style/no-comment-run": {
       "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 11
+    }
+  },
+  "src/nodeHost/FlushClassifier.ts": {
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
+  "src/nodeHost/FlushClassifier/FlushTracker.ts": {
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
+  "src/nodeHost/FlushClassifier/FlushTracker/CutLayer.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/nodeHost/FlushClassifier/FlushTracker/MoveLayer.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/nodeHost/FlushClassifier/FlushTracker/ShiftLayer.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/nodeHost/FlushClassifier/RequestJudge.ts": {
+    "style/private-member-underscore": {
+      "count": 7
+    }
+  },
+  "src/nodeHost/FlushClassifier/RunReads.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/nodeHost/FlushClassifier/SendCellWrites.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/nodeHost/FlushClassifier/SendCellWrites/ColumnCellWrites.ts": {
+    "style/private-member-underscore": {
+      "count": 6
     }
   },
   "src/nodeHost/NodeHost.test.ts": {
     "style/no-null": {
       "count": 4
+    }
+  },
+  "src/nodeHost/NodeHost.ts": {
+    "style/private-member-underscore": {
+      "count": 10
+    }
+  },
+  "src/nodeHost/ReadsBeforeFlush.ts": {
+    "style/private-member-underscore": {
+      "count": 2
     }
   },
   "src/nodeHost/SendSnapshotRestorer.sideBySideTables.test.ts": {
@@ -416,11 +682,47 @@
   "src/nodeHost/SendSnapshotRestorer.ts": {
     "style/no-comment-run": {
       "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 3
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/RecreatedColumn.ts": {
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/SnapshotColumnRecreator.ts": {
+    "style/private-member-underscore": {
+      "count": 2
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/SnapshotColumnRestorer.ts": {
+    "style/private-member-underscore": {
+      "count": 4
     }
   },
   "src/nodeHost/SendSnapshotRestorer/SnapshotColumnTypeRestorer.ts": {
     "style/no-null": {
       "count": 6
+    },
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/SnapshotCurrentTabs.ts": {
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/SnapshotFormulaRestorer.ts": {
+    "style/private-member-underscore": {
+      "count": 6
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/SnapshotHeaderRestorer.ts": {
+    "style/private-member-underscore": {
+      "count": 3
     }
   },
   "src/nodeHost/SendSnapshotRestorer/columnNumberFormatWrite.ts": {
@@ -438,8 +740,31 @@
       "count": 2
     }
   },
+  "src/nodeHost/SendSnapshotTaker.ts": {
+    "style/private-member-underscore": {
+      "count": 8
+    }
+  },
+  "src/nodeHost/SendSnapshotTaker/ColumnBeforeFlush.ts": {
+    "style/private-member-underscore": {
+      "count": 3
+    }
+  },
+  "src/nodeHost/SendSnapshotTaker/ColumnFormatsTaker.ts": {
+    "style/private-member-underscore": {
+      "count": 4
+    }
+  },
+  "src/nodeHost/SyncRunReport.ts": {
+    "style/private-member-underscore": {
+      "count": 1
+    }
+  },
   "src/nodeHost/UpdateRequestSummary.ts": {
     "style/no-null": {
+      "count": 1
+    },
+    "style/private-member-underscore": {
       "count": 1
     }
   },
@@ -466,6 +791,9 @@
   "src/testSupport/fakeSheetsService/FakeGridPayload.ts": {
     "style/no-comment-run": {
       "count": 1
+    },
+    "style/private-member-underscore": {
+      "count": 2
     }
   },
   "valueKinds/appConfigs.ts": {

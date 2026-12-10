@@ -337,7 +337,9 @@ function replayRequest(
     return replay(spreadsheet, request[kind]);
   } catch (error) {
     if (!(error instanceof FakeGoogleRefusal)) throw error;
-    throw new Error(`Invalid requests[${index}].${kind}: ${error.message}`);
+    throw new Error(`Invalid requests[${index}].${kind}: ${error.message}`, {
+      cause: error,
+    });
   }
 }
 

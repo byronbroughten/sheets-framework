@@ -127,6 +127,7 @@ export function claspCredential(
     throw new Error(
       `Could not read ${claspRc}: ${reason}. ` +
         "Run sheets-framework setup-auth.",
+      { cause: error },
     );
   }
   const credential = tokens?.[user];

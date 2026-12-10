@@ -230,7 +230,9 @@ export function readSnapshotFile(named: string): SavedSnapshotFile {
     contents = JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Could not read the snapshot file ${named}: ${reason}`);
+    throw new Error(`Could not read the snapshot file ${named}: ${reason}`, {
+      cause: error,
+    });
   }
   if (!isSavedSnapshotFile(contents)) {
     throw new Error(refusalOf(named, contents));

@@ -140,7 +140,7 @@ function parsedFilter(filter: string): unknown {
     body = JSON.parse(filter);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`--filter is not JSON: ${reason}`);
+    throw new Error(`--filter is not JSON: ${reason}`, { cause: error });
   }
   if (!Array.isArray(body?.dataFilters)) {
     throw new Error('--filter needs a "dataFilters" array.');

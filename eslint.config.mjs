@@ -9,6 +9,14 @@ import {
   sheetsSrcBlocks,
 } from "./scripts/eslintPreset.ts";
 
+// The tests whose subject is a process, each beside why, which style/no-child-process-in-tests lets import child_process.
+const processTests = {
+  "scripts/configsDiff.test.ts":
+    "readConfigsDiff reads the committed configs through real git",
+  "scripts/setup-clasp-run-auth.test.ts": "parses the wizard under bash -n",
+  "scripts/sheets-framework.test.ts":
+    "runs the bin through a node_modules/.bin symlink",
+};
 const importPatterns = {
   raw: {
     regex: "^(\\.\\./)+01_SpreadsheetSchema/configReaders(/|$)",
@@ -106,6 +114,10 @@ export default defineConfig(
       "scripts/sheetsProbe.ts",
     ],
     rules: { "style/no-null": "off" },
+  },
+  {
+    files: Object.keys(processTests),
+    rules: { "style/no-child-process-in-tests": "off" },
   },
   // The typescript-eslint twin, so the tier blocks' no-restricted-imports can't replace it.
   {
