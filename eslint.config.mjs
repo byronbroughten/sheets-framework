@@ -116,6 +116,7 @@ export default defineConfig(
     rules: {
       "style/no-null": "off",
       "style/record-property-casing": "off",
+      "style/boolean-prefix": "off",
     },
   },
   {
