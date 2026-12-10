@@ -125,14 +125,14 @@ function siblingConfigPaths(configPath: string): string[] {
     const path = join(dir, sheetsConfigFileNames.config);
     if (existsSync(path)) found.push(path);
     if (depth === siblingScan.depth) return;
-    readdirSync(dir, { withFileTypes: true })
-      .filter(
-        (entry) =>
-          entry.isDirectory() &&
-          !entry.name.startsWith(".") &&
-          !siblingScan.skippedDirs.has(entry.name),
-      )
-      .forEach((entry) => visit(join(dir, entry.name), depth + 1));
+    for (const entry of readdirSync(dir, { withFileTypes: true }).filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !entry.name.startsWith(".") &&
+        !siblingScan.skippedDirs.has(entry.name),
+    )) {
+      visit(join(dir, entry.name), depth + 1);
+    }
   }
   visit(root, 0);
   return found;
@@ -147,7 +147,7 @@ function repoRootOf(start: string): string {
 
 function assertDistinctIds(paths: string[]): void {
   const byId = new Map<string, string>();
-  paths.forEach((path) => {
+  for (const path of paths) {
     const { spreadsheetId } = JSON.parse(readFileSync(path, "utf8"));
     const other = byId.get(spreadsheetId);
     if (other) {
@@ -156,7 +156,7 @@ function assertDistinctIds(paths: string[]): void {
       );
     }
     byId.set(spreadsheetId, path);
-  });
+  }
 }
 
 function isFilledString(value: unknown): value is string {

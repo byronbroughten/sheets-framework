@@ -62,7 +62,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
   // Several Tables on one sheet, which the one-Table builder can't place.
   function recordsSheet(tables: readonly RecordsTable[]): FakeSheetProperties {
     const rows: Record<number, FakeCellValue[]> = {};
-    tables.forEach((table) => {
+    for (const table of tables) {
       const headerRow = (rows[table.headerRowIndex] ??= []);
       const topRow = (rows[table.headerRowIndex + 1] ??= []);
       for (
@@ -73,7 +73,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
         headerRow[col] = `${table.name} ${col}`;
         topRow[col] ??= "";
       }
-    });
+    }
     return {
       sheetId: recordsGid,
       title: "Records",

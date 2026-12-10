@@ -1292,11 +1292,11 @@ describe("SpreadsheetIdentified.fetchAllGathered, the placement check", () => {
     const rightId = layoutTableId("layoutRight");
 
     function gatherEveryZone(ssi: SpreadsheetIdentified): void {
-      managedLayoutTableNames.forEach((tableName) => {
+      for (const tableName of managedLayoutTableNames) {
         const table = ssi.raw.sheet(layoutGid).table(layoutTableId(tableName));
         table.gatherFetchProperties();
         table.columnResolver.gatherFetchColumnIds();
-      });
+      }
     }
 
     it("names a Table met below the header zone while its neighbours pass", () => {

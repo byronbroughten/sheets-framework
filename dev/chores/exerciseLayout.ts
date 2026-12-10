@@ -21,16 +21,16 @@ export const exerciseLayout: Chore = {
     }
     left.appendRowWithVals({ entry: "Left four", amount: 4 });
     left.raw.appendColumn({ columnId: noteColumnId, header: "Note" });
-    left.rowsFiltered({ entry: "Left two" }).forEach((row) => row.delete());
+    for (const row of left.rowsFiltered({ entry: "Left two" })) row.delete();
     ss.batchUpdateGSheets();
     return report;
   },
 };
 
 function readLayout(ss: SpreadsheetNamed): string {
-  layoutTableNames.forEach((tableName) =>
-    ss.table(tableName).prepFetchColumnsFull("entry", "amount"),
-  );
+  for (const tableName of layoutTableNames) {
+    ss.table(tableName).prepFetchColumnsFull("entry", "amount");
+  }
   ss.fetchAllPrepped();
   const lines = layoutTableNames.map((tableName) => {
     const table = ss.table(tableName);

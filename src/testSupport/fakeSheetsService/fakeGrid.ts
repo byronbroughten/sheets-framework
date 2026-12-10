@@ -123,10 +123,10 @@ export const fakeGrid = {
       );
       sheet.rowCount += count;
     } else {
-      sheet.rows.forEach((row) => {
+      for (const row of sheet.rows) {
         let neighbour: FakeCell | undefined;
         if (isInheritingFromBefore) neighbour = row[startIndex - 1];
-        if (row.length <= startIndex && neighbour === undefined) return;
+        if (row.length <= startIndex && neighbour === undefined) continue;
         row.splice(
           startIndex,
           0,
@@ -134,16 +134,16 @@ export const fakeGrid = {
             fakeCells.inherited(neighbour),
           ),
         );
-      });
+      }
       sheet.columnCount += count;
     }
     const shift = insertShift(change, isInheritingFromBefore);
-    sheet.tables.forEach((table) => {
+    for (const table of sheet.tables) {
       const hasGrown = shiftTable(table, dimension, shift);
       if (hasGrown && dimension === "COLUMNS") {
         nameNewColumns(sheet, table, change);
       }
-    });
+    }
     shiftSheetRanges(sheet, dimension, shift);
   },
   remove(sheet: FakeSheetState, change: DimensionChange): void {
@@ -152,13 +152,13 @@ export const fakeGrid = {
       sheet.rows.splice(startIndex, count);
       sheet.rowCount -= count;
     } else {
-      sheet.rows.forEach((row) => row.splice(startIndex, count));
+      for (const row of sheet.rows) row.splice(startIndex, count);
       sheet.columnCount -= count;
     }
     const shift = removeShift(change);
-    sheet.tables.forEach((table) => {
+    for (const table of sheet.tables) {
       shiftTable(table, dimension, shift);
-    });
+    }
     shiftSheetRanges(sheet, dimension, shift);
   },
   // Measured live: only the band's cells move, and a Table it would split is refused (sheets-framework#53, #56, #59).
@@ -173,12 +173,12 @@ export const fakeGrid = {
       );
     });
     shiftBandRanges(sheet, { change, shift, kind: "insert" });
-    bandTables(sheet, change).forEach((table) => {
+    for (const table of bandTables(sheet, change)) {
       const hasGrown = shiftTable(table, change.dimension, shift);
       if (hasGrown && change.dimension === "COLUMNS") {
         nameNewColumns(sheet, table, change);
       }
-    });
+    }
     growGridToContent(sheet, change.dimension);
   },
   // Measured live: the grid keeps its size, and a Table may shrink to its header but never lose it.
@@ -190,21 +190,21 @@ export const fakeGrid = {
     });
     const shift = removeShift(change);
     shiftBandRanges(sheet, { change, shift, kind: "remove" });
-    bandTables(sheet, change).forEach((table) => {
+    for (const table of bandTables(sheet, change)) {
       shiftTable(table, change.dimension, shift);
-    });
+    }
   },
 };
 
 function validateBandTables(sheet: FakeSheetState, change: BandChange): void {
-  sheet.tables.forEach((table) => {
+  for (const table of sheet.tables) {
     const [, end] = tableSpan(table, change.dimension);
     const [crossStart, crossEnd] = tableSpan(table, crossDimension(change));
     const isReached = end > change.startIndex;
     if (isReached && bandOverlap(change, crossStart, crossEnd) === "part") {
       throw new FakeGoogleRefusal(partOfTableRefusal);
     }
-  });
+  }
 }
 
 function validateNoHeaderRemoved(
@@ -269,16 +269,16 @@ function moveBandCells(
   change: BandChange,
   edit: (line: FakeCell[]) => void,
 ): void {
-  indexes(change.crossStartIndex, change.crossEndIndex).forEach((cross) => {
+  for (const cross of indexes(change.crossStartIndex, change.crossEndIndex)) {
     const line = bandLine(sheet, change.dimension, cross);
     const lineLength = line.length;
     edit(line);
-    indexes(0, Math.max(lineLength, line.length)).forEach((along) => {
+    for (const along of indexes(0, Math.max(lineLength, line.length))) {
       const [rowIndex, colIndex] =
         change.dimension === "ROWS" ? [along, cross] : [cross, along];
       placeCell(sheet, rowIndex, colIndex, line[along] ?? null);
-    });
-  });
+    }
+  }
 }
 
 function indexes(start: number, end: number): number[] {
@@ -423,16 +423,17 @@ function nameNewColumns(
   table: FakeTableState,
   { startIndex, count }: DimensionChange,
 ): void {
-  Array.from({ length: count }, (_, offset) => startIndex + offset).forEach(
-    (colIndex) => {
-      fakeGrid.setCell(
-        sheet,
-        table.startRowIndex,
-        colIndex,
-        `Column ${colIndex - table.startColumnIndex + 1}`,
-      );
-    },
-  );
+  for (const colIndex of Array.from(
+    { length: count },
+    (_, offset) => startIndex + offset,
+  )) {
+    fakeGrid.setCell(
+      sheet,
+      table.startRowIndex,
+      colIndex,
+      `Column ${colIndex - table.startColumnIndex + 1}`,
+    );
+  }
 }
 
 function shiftSheetRanges(

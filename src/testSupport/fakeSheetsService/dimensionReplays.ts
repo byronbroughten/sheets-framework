@@ -35,16 +35,16 @@ export const dimensionReplays = {
         true,
       );
     }
-    rows.forEach((row, rowOffset) => {
+    for (const [rowOffset, row] of rows.entries()) {
       const rowIndex = startRowIndex + rowOffset;
       sheet.rowCount = Math.max(sheet.rowCount, rowIndex + 1);
-      (row.values ?? []).forEach((data, colOffset) => {
+      for (const [colOffset, data] of (row.values ?? []).entries()) {
         const colIndex = startColumnIndex + colOffset;
         fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
           fakeCells.withCellData(cell, data, fields),
         );
-      });
-    });
+      }
+    }
     return {};
   },
   // Measured live: rows or columns land past the grid's edge, so nothing on the sheet moves.
@@ -102,13 +102,13 @@ export const dimensionReplays = {
     const hidden = new Set(
       dimension === "ROWS" ? sheet.hiddenRowIndexes : sheet.hiddenColumnIndexes,
     );
-    changed.forEach((index) => {
+    for (const index of changed) {
       if (request.properties?.hiddenByUser === true) {
         hidden.add(index);
       } else {
         hidden.delete(index);
       }
-    });
+    }
     const sorted = [...hidden].sort((a, b) => a - b);
     if (dimension === "ROWS") {
       sheet.hiddenRowIndexes = sorted;
@@ -148,16 +148,16 @@ export const dimensionReplays = {
       }
       return 0;
     });
-    sorted.forEach((row, rowOffset) => {
-      row.forEach((cell, colOffset) => {
+    for (const [rowOffset, row] of sorted.entries()) {
+      for (const [colOffset, cell] of row.entries()) {
         fakeGrid.setCell(
           sheet,
           range.startRowIndex + rowOffset,
           range.startColumnIndex + colOffset,
           cell,
         );
-      });
-    });
+      }
+    }
     return {};
   },
 };

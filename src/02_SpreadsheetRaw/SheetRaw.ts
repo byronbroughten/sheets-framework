@@ -379,24 +379,26 @@ export class SheetRaw extends SheetBaseRaw {
   }
   // Row indexes only actually shift once the deletes have been sent, and a Table below the deleted rows shifts with them.
   markRowIndexesStale(): void {
-    this.tableIds.forEach((tableId) =>
-      this.table(tableId).markRowIndexesStale(),
-    );
+    for (const tableId of this.tableIds) {
+      this.table(tableId).markRowIndexesStale();
+    }
   }
   integrateSnapshot(sheet: SheetSnapshot): void {
     this._integrateSheetProperties(sheet);
-    this.tableIds.forEach((tableId) => {
+    for (const tableId of this.tableIds) {
       this.table(tableId).integrateGridBlocks(sheet.gridBlocks ?? []);
-    });
+    }
     if (sheet.conditionalFormats !== undefined) {
       this.integrateConditionalFormatRules(sheet.conditionalFormats);
     }
   }
   removeTablesAbsentFrom(tables: TableSnapshot[]): void {
     const liveTableIds = tables.map(({ tableId }) => tableId);
-    this.tableIds
-      .filter((tableId) => !liveTableIds.includes(tableId))
-      .forEach((tableId) => this._removeAbsentTable(tableId));
+    for (const tableId of this.tableIds.filter(
+      (tableId) => !liveTableIds.includes(tableId),
+    )) {
+      this._removeAbsentTable(tableId);
+    }
   }
   // A queued write must never vanish with its Table, so it stops the run instead.
   private _removeAbsentTable(tableId: string): void {
@@ -426,7 +428,7 @@ export class SheetRaw extends SheetBaseRaw {
   }
   // A grid fetch returns only the Tables its ranges overlap, so a Table it leaves out stays.
   private _integrateTables(tables: TableSnapshot[]): void {
-    tables.forEach((table) => {
+    for (const table of tables) {
       const tableState =
         this.tablesStateRaw.get(table.tableId) ??
         this._takeTableBeforePropertiesById(table.tableId) ??
@@ -444,7 +446,7 @@ export class SheetRaw extends SheetBaseRaw {
       };
       integrateColumnProperties(tableState, table);
       this.tablesStateRaw.set(table.tableId, tableState);
-    });
+    }
   }
   private _takeTableBeforePropertiesById(
     tableId: string,
@@ -456,11 +458,11 @@ export class SheetRaw extends SheetBaseRaw {
   }
   // Queued properties outlive a re-fetch until the flush sends them.
   private _integrateQueuedSheetProperties(): void {
-    this.writeOperations.renameSheet.forEach(({ sheetId, title }) => {
+    for (const { sheetId, title } of this.writeOperations.renameSheet) {
       if (sheetId === this.sheetGid) this.sheetState.working.title = title;
-    });
-    this.writeOperations.renameTable.forEach(({ tableId, name }) =>
-      this._updateWorkingTableName(tableId, name),
-    );
+    }
+    for (const { tableId, name } of this.writeOperations.renameTable) {
+      this._updateWorkingTableName(tableId, name);
+    }
   }
 }

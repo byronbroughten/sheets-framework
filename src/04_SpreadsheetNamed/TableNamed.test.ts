@@ -896,9 +896,9 @@ describe("Tables that share a sheet", () => {
   } {
     const { grid } = stubSheetsService({ sheets: [fixture] });
     const ss = SpreadsheetNamed.init();
-    managedLayoutTableNames.forEach((tableName) =>
-      ss.table(tableName).prepFetchColumnsFull("entry", "amount"),
-    );
+    for (const tableName of managedLayoutTableNames) {
+      ss.table(tableName).prepFetchColumnsFull("entry", "amount");
+    }
     ss.fetchAllPrepped();
     return { ss, grid };
   }

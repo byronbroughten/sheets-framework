@@ -245,7 +245,7 @@ describe("the dev package's generated files", () => {
   });
 
   it("give each configured Table the same name, tab and column IDs in the ID-name map", () => {
-    Object.entries(tableConfigs).forEach(([tableKey, tableConfig]) => {
+    for (const [tableKey, tableConfig] of Object.entries(tableConfigs)) {
       expect(idNameMap.tables[tableConfig.tableId]).toEqual({
         name: tableKey,
         sheetGid: tableConfig.sheetGid,
@@ -253,7 +253,7 @@ describe("the dev package's generated files", () => {
           columnConfigs[tableKey as keyof typeof columnConfigs],
         ),
       });
-    });
+    }
   });
 
   it("give columns in the ID-name map only to configured Tables", () => {
@@ -268,17 +268,17 @@ describe("the dev package's generated files", () => {
   });
 
   it("name each tab in the ID-name map by its title camelCased", () => {
-    Object.values(idNameMap.tabs).forEach((tab) => {
+    for (const tab of Object.values(idNameMap.tabs)) {
       expect(tab.name).toBe(Str.sentenceToCamelCase(tab.title));
-    });
+    }
   });
 
   it("place each Table in the ID-name map on a tab that lists it", () => {
-    Object.entries(idNameMap.tables).forEach(([tableId, table]) => {
+    for (const [tableId, table] of Object.entries(idNameMap.tables)) {
       expect(idNameMap.tabs[String(table.sheetGid)]?.tableIds).toContain(
         tableId,
       );
-    });
+    }
   });
 });
 

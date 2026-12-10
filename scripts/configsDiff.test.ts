@@ -232,12 +232,12 @@ describe("readConfigsDiff", () => {
       ["columnConfigs", "makeColumnConfigs", {}],
       ["valueConfigs", "makeValueConfigs", valueConfigs],
     ] as const;
-    files.forEach(([file, maker, configs]) => {
+    for (const [file, maker, configs] of files) {
       writeFileSync(
         join(generatedDir, `${file}.ts`),
         `export const ${file} = ${maker}(${JSON.stringify(configs, null, 2)});\n`,
       );
-    });
+    }
   }
 
   function git(cwd: string, ...args: string[]): void {

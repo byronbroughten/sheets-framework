@@ -130,7 +130,7 @@ function writtenAmounts({
   colIndex = amountCol,
 }: WrittenAmountsCase) {
   const dryRun = gateHolding(undefined);
-  flushes.forEach((requests) => dryRun.classify(requests));
+  for (const requests of flushes) dryRun.classify(requests);
   const send = gateHolding(dryRun.heldList);
   const landedCounts = flushes.map((requests) => {
     const landedEventCount = send.cellWrites.landedEventCount;

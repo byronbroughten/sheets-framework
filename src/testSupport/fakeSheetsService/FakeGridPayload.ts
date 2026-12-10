@@ -51,10 +51,10 @@ export class FakeGridPayload {
       currentBlockRows = [];
       currentBlockStart = null;
     }
-    rows.forEach((row, rowIndex) => {
+    for (const [rowIndex, row] of rows.entries()) {
       if (noGridBlockRows.has(rowIndex)) {
         flushCurrentBlock();
-        return;
+        continue;
       }
       if (noGridDataRows.has(rowIndex)) {
         flushCurrentBlock();
@@ -64,7 +64,7 @@ export class FakeGridPayload {
           startRow: rowIndex,
           columnMetadata: columnMetadata(),
         });
-        return;
+        continue;
       }
       currentBlockStart ??= rowIndex;
       currentBlockRows.push({
@@ -74,7 +74,7 @@ export class FakeGridPayload {
             this._cellData(row[colIndex] ?? null),
         ),
       });
-    });
+    }
     flushCurrentBlock();
     return blocks;
   }

@@ -35,9 +35,9 @@ export abstract class RowCommonRaw extends RowBaseRaw {
   }
   ensureFullWorkingDataCells(): void {
     this.ensureStateExists();
-    this.table.fullTableColIndexes.forEach((colIndex) => {
+    for (const colIndex of this.table.fullTableColIndexes) {
       this.cell(colIndex).ensureInWorking();
-    });
+    }
   }
   cell<VN extends CellValueName = CellValueName>(
     colIndex: number,

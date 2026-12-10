@@ -68,9 +68,9 @@ export class ColumnIdentified<
     });
   }
   prepFetchSpecific(rowIndexes: number[]): this {
-    rowIndexes.forEach((rowIndex) => {
+    for (const rowIndex of rowIndexes) {
       this.cell(rowIndex).prepFetch();
-    });
+    }
     return this;
   }
   prepFetchWorking(): this {
@@ -118,14 +118,14 @@ export class ColumnIdentified<
     return this.workingCellIndexes.map((rowIndex) => this.cell(rowIndex));
   }
   workingCellsToDefault(): void {
-    this.workingCells.forEach((cell) => {
+    for (const cell of this.workingCells) {
       cell.updateToDefault();
-    });
+    }
   }
   allCellsToDefault(): void {
-    this.cellsFull.forEach((cell) => {
+    for (const cell of this.cellsFull) {
       cell.updateToDefault();
-    });
+    }
   }
   updateAllCells(change: CellChange<VN>): this {
     this.raw.updateAllCells(this._rawChange(change));
@@ -217,11 +217,11 @@ export class ColumnIdentified<
     return { ...rest, value: toWireValue(value) };
   }
   emptyWorkingCellsToDefault(): this {
-    this.workingCells.forEach((cell) => {
+    for (const cell of this.workingCells) {
       if (cell.raw.isEmpty) {
         cell.updateToDefault();
       }
-    });
+    }
     return this;
   }
 }

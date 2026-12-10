@@ -152,14 +152,14 @@ describe("Api.isSuspectedApiCall", () => {
   });
   it("ignores a checkbox on the header row or a data row", () => {
     const { tableHeaderRowIndex, topDataRowIndex } = expectedSheetLayout;
-    [tableHeaderRowIndex, topDataRowIndex].forEach((rowIndexBase0) => {
+    for (const rowIndexBase0 of [tableHeaderRowIndex, topDataRowIndex]) {
       expect(
         Api.isSuspectedApiCall({
           ...actionRowEdit(twoWayColIndex, "TRUE"),
           rowIndexBase0,
         }),
       ).toBe(false);
-    });
+    }
   });
   it("suspects the header zone's action row in any column, since only a fetch knows where the Table sits", () => {
     const columnCount = getSheetColumnNames("runItem").length;

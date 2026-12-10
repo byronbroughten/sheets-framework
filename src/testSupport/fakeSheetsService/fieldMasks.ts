@@ -6,13 +6,13 @@ export const fieldMasks = {
     requestKind: string,
     fieldReplays: Record<string, () => void>,
   ): void {
-    (fieldMask ?? "").split(",").forEach((rawField) => {
+    for (const rawField of (fieldMask ?? "").split(",")) {
       const field = rawField.trim();
       const fieldReplay = fieldReplays[field];
       if (fieldReplay === undefined) {
         throw unreplayed(`${requestKind} field "${field}"`);
       }
       fieldReplay();
-    });
+    }
   },
 };

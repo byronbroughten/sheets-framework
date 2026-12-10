@@ -73,7 +73,7 @@ export class RequestJudge {
     return { kind: "value", value: read.value };
   }
   write(writes: CellWrite[]): this {
-    writes.forEach(({ cell, after }) => this._judge(cell, after));
+    for (const { cell, after } of writes) this._judge(cell, after);
     this.tracker.write(writes);
     return this;
   }

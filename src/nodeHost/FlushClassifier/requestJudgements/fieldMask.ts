@@ -13,16 +13,16 @@ function topLevelFields(fields: string): string[] {
   const paths: string[] = [];
   let depth = 0;
   let path = "";
-  [...fields].forEach((char) => {
+  for (const char of [...fields]) {
     if (char === "," && depth === 0) {
       paths.push(path);
       path = "";
-      return;
+      continue;
     }
     if (char === "(") depth += 1;
     if (char === ")") depth -= 1;
     path += char;
-  });
+  }
   paths.push(path);
   return paths;
 }

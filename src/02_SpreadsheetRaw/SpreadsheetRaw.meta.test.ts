@@ -202,10 +202,10 @@ describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
       [tableHeaderRowIndex]: ["ID", "Left", "Right"],
       [topDataRowIndex]: ["r:lse:1", "left", "right"],
     });
-    Object.entries(rightmostCells).forEach(([rowIndex, cell]) => {
+    for (const [rowIndex, cell] of Object.entries(rightmostCells)) {
       const row = Val.assert(rows[Number(rowIndex)], "fixture row");
       row[2] = cell;
-    });
+    }
     return stubSheetsService({
       sheets: [
         {

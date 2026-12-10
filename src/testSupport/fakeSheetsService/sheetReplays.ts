@@ -16,13 +16,13 @@ export const sheetReplays = {
       properties.sheetId ??
       Math.max(0, ...spreadsheet.sheets.map((sheet) => sheet.sheetId)) + 1;
     const title = properties.title ?? `Sheet${spreadsheet.sheets.length + 1}`;
-    spreadsheet.sheets.forEach((sheet) => {
+    for (const sheet of spreadsheet.sheets) {
       if (sheet.sheetId === sheetId || sheet.title === title) {
         throw new Error(
           `addSheet: a sheet with gid ${sheetId} or title "${title}" already exists.`,
         );
       }
-    });
+    }
     const rowCount =
       properties.gridProperties?.rowCount ?? defaultGrid.rowCount;
     const columnCount =

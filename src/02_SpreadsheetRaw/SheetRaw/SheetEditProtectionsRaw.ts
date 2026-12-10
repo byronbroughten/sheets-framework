@@ -100,11 +100,11 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
   removeEditProtectionsAt(range: ProtectionGridRange): void {
     this._assertProtectionWriteRowIndexesNotStale(range, []);
     this.assertEditProtectionsNotStale();
-    this.editProtections().forEach((protection) => {
-      if (protection.kind === "unmodelable") return;
-      if (!protectionRangeEqual(range, protection.range)) return;
+    for (const protection of this.editProtections()) {
+      if (protection.kind === "unmodelable") continue;
+      if (!protectionRangeEqual(range, protection.range)) continue;
       this._queueDeleteEditProtection(protection.id);
-    });
+    }
   }
   removeEditProtection(protection: EditProtection): void {
     this._removeProtectionsWhere((existing) =>
@@ -124,8 +124,8 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
     matches: (protection: EditProtection) => boolean,
   ): void {
     this.assertEditProtectionsNotStale();
-    this.editProtections().forEach((existing) => {
-      if (!matches(existing)) return;
+    for (const existing of this.editProtections()) {
+      if (!matches(existing)) continue;
       if (existing.kind !== "unmodelable") {
         this._assertProtectionWriteRowIndexesNotStale(
           existing.range,
@@ -133,7 +133,7 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
         );
       }
       this._queueDeleteEditProtection(existing.id);
-    });
+    }
   }
   private _queueDeleteEditProtection(protectionId: number): void {
     this.writeOperations.deleteProtectedRange.push({
@@ -146,9 +146,9 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
     range: ProtectionGridRange,
     unprotectedRanges: ProtectionGridRange[],
   ): void {
-    [range, ...unprotectedRanges].forEach((item) => {
+    for (const item of [range, ...unprotectedRanges]) {
       this._assertOneProtectionRangeRowIndexesNotStale(item);
-    });
+    }
   }
   private _assertOneProtectionRangeRowIndexesNotStale(
     range: ProtectionGridRange,

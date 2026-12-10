@@ -87,9 +87,9 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
     });
   }
   updateCellsToDefault(...columnNames: ColumnName<TN>[]): RowNamed<TN> {
-    columnNames.forEach((columnName) =>
-      this.cell(columnName).updateToDefault(),
-    );
+    for (const columnName of columnNames) {
+      this.cell(columnName).updateToDefault();
+    }
     return this;
   }
   updateValue<CN extends ColumnName<TN>>(
@@ -110,9 +110,9 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
     this.identified.delete();
   }
   updateValues(values: Partial<SheetDataValues<TN>>): RowNamed<TN> {
-    Obj.entries(values).forEach(([columnName, value]) => {
+    for (const [columnName, value] of Obj.entries(values)) {
       this.updateValue(columnName, value as ColumnValue<TN, typeof columnName>);
-    });
+    }
     return this;
   }
   prepFetchFull(): this {
@@ -126,13 +126,13 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
   ): SheetDataValues<TN, CN> {
     const values = {} as SheetDataValues<TN, CN>;
     const refused: CN[] = [];
-    columnNames.forEach((columnName) => {
+    for (const columnName of columnNames) {
       const value = this.valueOrEmpty(columnName);
       if (value === "" && refusesBlank(columnName)) {
         refused.push(columnName);
       }
       values[columnName] = value as SheetDataValues<TN, CN>[CN];
-    });
+    }
     if (refused.length > 0) {
       throw new Error(
         blankColumnsMessage({

@@ -21,7 +21,7 @@ export class ChoreIndex {
   }): ChoreIndex {
     const generic = choresIn(genericHome);
     const own: ChorePaths = new Map();
-    packageHomes.forEach((home) => {
+    for (const home of packageHomes) {
       for (const [name, path] of choresIn(home)) {
         if (generic.has(name)) {
           throw new Error(
@@ -36,7 +36,7 @@ export class ChoreIndex {
         }
         own.set(name, path);
       }
-    });
+    }
     return new ChoreIndex({ generic, own });
   }
   pathOf(name: string): string | undefined {

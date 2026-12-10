@@ -73,8 +73,8 @@ export const googleProtectedRange = {
   ): void {
     const replies = response.replies;
     if (replies === undefined) return;
-    requests.forEach((request, index) => {
-      if (request.addProtectedRange === undefined) return;
+    for (const [index, request] of requests.entries()) {
+      if (request.addProtectedRange === undefined) continue;
       const id =
         replies[index]?.addProtectedRange?.protectedRange?.protectedRangeId;
       if (id === undefined) {
@@ -82,7 +82,7 @@ export const googleProtectedRange = {
           "Add protected range reply did not include a protectedRangeId.",
         );
       }
-    });
+    }
   },
 };
 

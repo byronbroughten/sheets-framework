@@ -63,21 +63,19 @@ export const cellReplays = {
     const sheet = fakeSpreadsheet.sheet(spreadsheet, coordinate?.sheetId);
     const startRow = coordinate?.rowIndex ?? 0;
     const startColumn = coordinate?.columnIndex ?? 0;
-    parseDelimited(request.data ?? "", request.delimiter ?? ",").forEach(
-      (record, rowOffset) => {
-        record.forEach((field, colOffset) => {
-          const rowIndex = startRow + rowOffset;
-          const colIndex = startColumn + colOffset;
-          fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
-            fakeCells.withValue(
-              cell,
-              pastedValue(field),
-              field.startsWith("="),
-            ),
-          );
-        });
-      },
-    );
+    for (const [rowOffset, record] of parseDelimited(
+      request.data ?? "",
+      request.delimiter ?? ",",
+    ).entries()) {
+      for (const [colOffset, field] of record.entries()) {
+        const rowIndex = startRow + rowOffset;
+        const colIndex = startColumn + colOffset;
+        fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
+          fakeCells.withValue(cell, pastedValue(field), field.startsWith("=")),
+        );
+      }
+    }
+
     return {};
   },
   setDataValidation(
@@ -107,7 +105,7 @@ export const cellReplays = {
     const replacement = request.replacement ?? "";
     let occurrencesChanged = 0;
     let valuesChanged = 0;
-    findReplaceScopes(spreadsheet, request).forEach(({ sheet, range }) => {
+    for (const { sheet, range } of findReplaceScopes(spreadsheet, request)) {
       fakeGrid.forEachCell(range, (rowIndex, colIndex) => {
         const cell = fakeGrid.cell(sheet, rowIndex, colIndex);
         const value = fakeCells.value(cell);
@@ -128,7 +126,7 @@ export const cellReplays = {
           fakeCells.withValue(cell, replaced, isFormula),
         );
       });
-    });
+    }
     return { findReplace: { occurrencesChanged, valuesChanged } };
   },
 };

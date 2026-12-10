@@ -29,9 +29,9 @@ export class AppsScript {
   } {
     return {
       deleteAllTriggers(): void {
-        ScriptApp.getProjectTriggers().forEach((trigger) => {
+        for (const trigger of ScriptApp.getProjectTriggers()) {
           ScriptApp.deleteTrigger(trigger);
-        });
+        }
       },
       addOnEdit(fnName: string): void {
         ScriptApp.newTrigger(fnName)

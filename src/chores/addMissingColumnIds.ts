@@ -7,9 +7,9 @@ export const addMissingColumnIds: Chore = {
   action: (ss) => {
     const sheetNames = ss.schema.sheetNames;
     ss.fetchAllSheetProperties();
-    sheetNames.forEach((tableName) => {
+    for (const tableName of sheetNames) {
       ss.table(tableName).headRow("columnId").prepFetchFull();
-    });
+    }
     ss.fetchAllPrepped({ skipFetchingProperties: true });
     const addedBySheet = sheetNames.map((tableName): [TableName, number] => [
       tableName,

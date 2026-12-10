@@ -36,13 +36,13 @@ export class TableProfileRaw extends TableBaseRaw {
   }
   private _columnIdsByIdPrefix(): Map<string, string[]> {
     const columnIdsByPrefix = new Map<string, string[]>();
-    this.columnIds.forEach((columnId) => {
+    for (const columnId of this.columnIds) {
       const idPrefix = dimensionIds.colIdPrefixOrUndefined(columnId);
-      if (idPrefix === undefined) return;
+      if (idPrefix === undefined) continue;
       const columnIds = columnIdsByPrefix.get(idPrefix) ?? [];
       columnIds.push(columnId);
       columnIdsByPrefix.set(idPrefix, columnIds);
-    });
+    }
     return columnIdsByPrefix;
   }
 }

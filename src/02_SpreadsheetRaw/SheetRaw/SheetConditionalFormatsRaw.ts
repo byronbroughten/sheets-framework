@@ -41,9 +41,9 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
     const deletes = [...this.writeOperations.deleteConditionalFormatRule]
       .filter((operation) => operation.sheetId === this.sheetGid)
       .sort((left, right) => right.index - left.index);
-    deletes.forEach((operation) => {
+    for (const operation of deletes) {
       rules.splice(operation.index, 1);
-    });
+    }
     return rules;
   }
   updateConditionalFormatRule(
@@ -105,10 +105,10 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
   ): void {
     this.sheet.assertRowIndexesNotStale();
     this.assertConditionalFormatIndexesNotStale();
-    this.conditionalFormatRules().forEach((existing, index) => {
-      if (!matches(existing)) return;
+    for (const [index, existing] of this.conditionalFormatRules().entries()) {
+      if (!matches(existing)) continue;
       this._queueRuleDelete(index);
-    });
+    }
   }
   // Indexed as fetched: the flusher sends a sheet's deletes highest index first, so each is still right when sent.
   private _queueRuleDelete(index: number): void {

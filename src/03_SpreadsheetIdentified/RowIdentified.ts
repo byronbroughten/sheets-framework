@@ -40,7 +40,7 @@ export class RowIdentified extends RowCommonIdentified {
     });
   }
   updateToDefault(...columnIds: string[]): RowIdentified {
-    columnIds.forEach((columnId) => this.cell(columnId).updateToDefault());
+    for (const columnId of columnIds) this.cell(columnId).updateToDefault();
     return this;
   }
   get workingColumnIds(): string[] {
@@ -68,9 +68,9 @@ export class RowIdentified extends RowCommonIdentified {
   // A blank row needs no writes, but its reservation must lift either way.
   clearValues(): this {
     if (!this.isBlank) {
-      this.table.nonFormulaColumnIds.forEach((columnId) => {
+      for (const columnId of this.table.nonFormulaColumnIds) {
         this.updateValue(columnId, "");
-      });
+      }
     }
     this.raw.release();
     return this;

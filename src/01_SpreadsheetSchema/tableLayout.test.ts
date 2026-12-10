@@ -7,10 +7,10 @@ const headRowOffsets = Object.values(tableLayout.headRowOffsets);
 
 describe("tableLayout", () => {
   it("puts each head row a non-negative whole number of rows above the header", () => {
-    headRowOffsets.forEach((offset) => {
+    for (const offset of headRowOffsets) {
       expect(Number.isInteger(offset)).toBe(true);
       expect(offset).toBeGreaterThanOrEqual(0);
-    });
+    }
   });
 
   it("puts the header row itself at offset 0", () => {

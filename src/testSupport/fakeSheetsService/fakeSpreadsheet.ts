@@ -139,7 +139,7 @@ function placedTable(table: FakeTable, defaultId: () => string): PlacedTable {
 
 // A head-row cell `rows` already holds is a fixture typo, so it throws rather than picking one.
 function withHeadRows(rows: FakeCell[][], table: PlacedTable): FakeCell[][] {
-  Object.entries(table.headRows ?? {}).forEach(([offsetKey, cells]) => {
+  for (const [offsetKey, cells] of Object.entries(table.headRows ?? {})) {
     const offset = Number(offsetKey);
     const rowIndex = table.startRowIndex - offset;
     if (rowIndex < 0) {
@@ -149,7 +149,7 @@ function withHeadRows(rows: FakeCell[][], table: PlacedTable): FakeCell[][] {
     }
     while (rows.length <= rowIndex) rows.push([]);
     const row = rows[rowIndex] ?? [];
-    (cells ?? []).forEach((cell, colOffset) => {
+    for (const [colOffset, cell] of (cells ?? []).entries()) {
       const colIndex = table.startColumnIndex + colOffset;
       if ((row[colIndex] ?? null) !== null) {
         throw new Error(
@@ -158,8 +158,8 @@ function withHeadRows(rows: FakeCell[][], table: PlacedTable): FakeCell[][] {
       }
       while (row.length < colIndex) row.push(null);
       row[colIndex] = cell;
-    });
+    }
     rows[rowIndex] = row;
-  });
+  }
   return rows;
 }

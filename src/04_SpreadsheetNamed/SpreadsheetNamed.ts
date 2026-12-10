@@ -92,7 +92,7 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
     ...props: FetchPropsNamed<TN>[]
   ): NamedSheets<TN> {
     const standardizedProps = this._standardizeProps(props);
-    standardizedProps.forEach((props) => this._prepFetchStandardProps(props));
+    for (const props of standardizedProps) this._prepFetchStandardProps(props);
     this.fetchAllPrepped();
     const sheetNames = sheetNamesFromReqProps(standardizedProps);
     return this.tables(...sheetNames);
@@ -154,20 +154,20 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
   }: FetchPropsStandardNamed): void {
     const specifiers =
       typeof rowSpecifier === "string" ? [rowSpecifier] : rowSpecifier;
-    Obj.keys(sheetColumnNames).forEach((tableName) => {
+    for (const tableName of Obj.keys(sheetColumnNames)) {
       const columnNames = Val.assert(
         sheetColumnNames[tableName],
         `sheetColumnNames[${tableName}]`,
       );
       const table = this.table(tableName);
       const identifiedTable = table.identified;
-      columnNames.forEach((columnName) => {
+      for (const columnName of columnNames) {
         const columnId = table.schema.columnByName(columnName).columnId;
-        specifiers.forEach((specifier) => {
+        for (const specifier of specifiers) {
           prepFetchRowSpecifier(identifiedTable, specifier, columnId);
-        });
-      });
-    });
+        }
+      }
+    }
   }
   get sheetsOfSchema(): TableNamed<TableName>[] {
     return this.schema.sheetNames.map((tableName) => this.table(tableName));
@@ -254,9 +254,14 @@ function prepFetchRowSpecifier(
       column.cell(schema.tableHeaderRowIndex).prepFetch();
       break;
     case "all":
-      (["headers", "actions", "columnIds", "data"] as const).forEach(
-        (specifier) => prepFetchRowSpecifier(table, specifier, columnId),
-      );
+      for (const specifier of [
+        "headers",
+        "actions",
+        "columnIds",
+        "data",
+      ] as const) {
+        prepFetchRowSpecifier(table, specifier, columnId);
+      }
       break;
     default:
       throw new Error(

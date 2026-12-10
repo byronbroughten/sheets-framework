@@ -1320,9 +1320,9 @@ describe("GoogleSheetsAPI time zone read", () => {
 
     const masks = [getCalls[0]?.fields, ...getByDataFilterFields];
     expect(masks).toHaveLength(3);
-    masks.forEach((mask) => {
+    for (const mask of masks) {
       expect(mask?.startsWith(`${timeZoneMask},sheets(`)).toBe(true);
-    });
+    }
   });
 
   it("asks for each sheet's row and column counts and each Table column's type in the sheet-properties mask and both Apps Script grid masks", () => {
@@ -1334,14 +1334,14 @@ describe("GoogleSheetsAPI time zone read", () => {
 
     const masks = [getCalls[0]?.fields, ...getByDataFilterFields];
     expect(masks).toHaveLength(3);
-    masks.forEach((mask) => {
+    for (const mask of masks) {
       expect(mask).toContain(
         "properties(sheetId,title,hidden,tabColorStyle,gridProperties(rowCount,columnCount,frozenRowCount,frozenColumnCount))",
       );
       expect(mask).toMatch(
         /tables\(tableId,name,range,columnProperties\(columnIndex,[^)]*columnType/,
       );
-    });
+    }
   });
 
   it("maps the payload's time zone onto the snapshot", () => {

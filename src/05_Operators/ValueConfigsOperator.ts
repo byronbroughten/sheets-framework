@@ -40,11 +40,11 @@ export class ValueConfigsOperator extends SpreadsheetBaseOperator {
     this.columnConfigOperator.assertSyncedToSpreadsheet();
     this.valueConfigSync.valueSources =
       this.columnConfigOperator.valueSources();
-    this.valueSources
-      .filter((source) => !isLiveReference(source))
-      .forEach((source) => {
-        this._rawColumn(source).gatherFetchFull();
-      });
+    for (const source of this.valueSources.filter(
+      (source) => !isLiveReference(source),
+    )) {
+      this._rawColumn(source).gatherFetchFull();
+    }
     this.ss.fetchAllPrepped({ skipFetchingProperties: true });
   }
   newValueConfigs(): ValueConfigsBase {

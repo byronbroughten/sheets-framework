@@ -22,16 +22,16 @@ describe("idPrefixes.fromTitle", () => {
   });
 
   it("gives one prefix for sentence, title, snake and camel spellings", () => {
-    [
+    for (const spelling of [
       "add occ charge",
       "Add Occ Charge",
       "add_occ_charge",
       "addOccCharge",
-    ].forEach((spelling) => {
+    ]) {
       expect(
         idPrefixes.fromTitle({ title: spelling, prefixesInUse: new Set() }),
       ).toBe("aoc");
-    });
+    }
   });
 
   it("keeps a title shorter than 3 consonants", () => {
@@ -107,9 +107,9 @@ describe("idPrefixes.fromTitle", () => {
         prefixesInUse: new Set(["prd", "prdc", "prdct"]),
       }),
     ];
-    prefixes.forEach((prefix) => {
+    for (const prefix of prefixes) {
       expect(prefix).toMatch(/^[a-z0-9]+$/);
-    });
+    }
   });
 });
 

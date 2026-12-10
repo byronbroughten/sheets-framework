@@ -78,11 +78,12 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
   // A rule or protection fetch is queued on the sheet, but it still needs its Table's column IDs.
   private _ensureGatheringSheetsHaveTables(): void {
     const knownGids = this._knownTables().map((table) => table.sheetGid);
-    this.raw.activeSheetGids
+    for (const table of this.raw.activeSheetGids
       .filter((sheetGid) => this.raw.sheet(sheetGid).hasGatheredFetch)
       .filter((sheetGid) => !knownGids.includes(sheetGid))
-      .flatMap((sheetGid) => this.schema.tablesOnGid(sheetGid))
-      .forEach((table) => this.managedTable(table));
+      .flatMap((sheetGid) => this.schema.tablesOnGid(sheetGid))) {
+      this.managedTable(table);
+    }
   }
   fetchAllPrepped({
     includeProgrammaticFacts = false,
@@ -90,17 +91,17 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
   }: GatherDataPrerequisitesProps = {}): void {
     this._ensureGatheringSheetsHaveTables();
     const tablesPreppedForFetch = this.tablesPreppedForFetch;
-    tablesPreppedForFetch.forEach((table) => {
+    for (const table of tablesPreppedForFetch) {
       table.columnResolver.gatherDataPrerequisites(props);
-    });
+    }
     this.fetchAllGathered(includeProgrammaticFacts);
-    tablesPreppedForFetch.forEach((table) => {
+    for (const table of tablesPreppedForFetch) {
       table.gatherFetchDataPrepped();
-    });
+    }
     this.fetchAllGathered(includeProgrammaticFacts);
-    tablesPreppedForFetch.forEach((table) => {
+    for (const table of tablesPreppedForFetch) {
       table.clearFetchTargets();
-    });
+    }
   }
   private _knownTables(): TableIdentified[] {
     return [...this.tablesStateIdentified.keys()].map((tableId) =>
