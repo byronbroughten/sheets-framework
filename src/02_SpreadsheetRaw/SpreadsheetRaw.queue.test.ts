@@ -694,7 +694,7 @@ describe("SpreadsheetRaw.discardQueuedChanges", () => {
     raw.batchUpdateGSheets();
 
     expect(batchUpdateCount()).toBe(0);
-    expect(raw.table(tableId111).rowIndexesAreStale).toBe(false);
+    expect(raw.table(tableId111).hasStaleRowIndexes).toBe(false);
     expect(raw.table(tableId111).dataRowCount).toBe(7);
   });
 

@@ -42,7 +42,7 @@ export class SpreadsheetAddedSheetQueueRaw extends SpreadsheetBaseRaw {
     );
   }
   validateInAddedTable({ sheetId, rowIndex, colIndex }: AddedSheetCell): void {
-    const added = this._addedTableHolds(
+    const isInAddedTable = this._addedTableHolds(
       sheetId,
       (range) =>
         range.startRowIndex - headRows.countAboveHeader <= rowIndex &&
@@ -50,7 +50,7 @@ export class SpreadsheetAddedSheetQueueRaw extends SpreadsheetBaseRaw {
         range.startColumnIndex <= colIndex &&
         colIndex < range.endColumnIndex,
     );
-    if (added) return;
+    if (isInAddedTable) return;
     throw new Error(
       `Added-Table cell write refused: no addTable queued in this flush holds row ${rowIndex}, column ${colIndex} of GID ${sheetId}.`,
     );
@@ -63,7 +63,7 @@ export class SpreadsheetAddedSheetQueueRaw extends SpreadsheetBaseRaw {
       startColumnIndex,
       endColumnIndex,
     } = rangeProps;
-    const added = this._addedTableHolds(
+    const isInAddedTable = this._addedTableHolds(
       sheetId,
       (range) =>
         range.startRowIndex <= startRowIndex &&
@@ -74,7 +74,7 @@ export class SpreadsheetAddedSheetQueueRaw extends SpreadsheetBaseRaw {
         endColumnIndex !== undefined &&
         endColumnIndex <= range.endColumnIndex,
     );
-    if (added) return;
+    if (isInAddedTable) return;
     throw new Error(
       `Added-Table rule refused: no addTable queued in this flush holds the range ${JSON.stringify(rangeProps)}.`,
     );

@@ -29,7 +29,7 @@ export class RowIdentified extends RowCommonIdentified {
       this.table.columnResolver.columnIdAt(colIndex),
     );
   }
-  get inWorking(): boolean {
+  get isInWorking(): boolean {
     return this.raw.rowInWorking();
   }
   get isQueuedForDelete(): boolean {
@@ -37,7 +37,7 @@ export class RowIdentified extends RowCommonIdentified {
   }
   // Raw decides, since a checkbox column's blank reads as false and an unread row isn't empty.
   get isBlank(): boolean {
-    if (!this.inWorking) return false;
+    if (!this.isInWorking) return false;
     return this._workingBlankTestCells.every((cell) => cell.raw.isEmpty);
   }
   get isReusable(): boolean {
@@ -88,6 +88,6 @@ export class RowIdentified extends RowCommonIdentified {
   private get _workingBlankTestCells(): CellIdentified[] {
     return this.table.blankTestColumnIds
       .map((columnId) => this.cell(columnId))
-      .filter((cell) => cell.inWorking);
+      .filter((cell) => cell.isInWorking);
   }
 }

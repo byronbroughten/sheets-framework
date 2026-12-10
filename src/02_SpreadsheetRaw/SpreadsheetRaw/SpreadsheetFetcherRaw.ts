@@ -8,7 +8,10 @@ import type {
 } from "../../00_Source/RawSource/RawSource.ts";
 import { SpreadsheetBaseRaw } from "../ClassBases/SpreadsheetBaseRaw.ts";
 import { emptyStateRaw } from "../ClassTypes/emptyStateRaw.ts";
-import type { TableStateRaw } from "../ClassTypes/StateRaw.ts";
+import type {
+  SheetFetchQueueRaw,
+  TableStateRaw,
+} from "../ClassTypes/StateRaw.ts";
 import { SpreadsheetRaw } from "../SpreadsheetRaw.ts";
 
 export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
@@ -17,7 +20,7 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
   }
 
   ensureAllSheetPropertiesAreFetched(): void {
-    if (!this.spreadsheetStateRaw.allSheetPropertiesAreFetched) {
+    if (!this.spreadsheetStateRaw.hasFetchedAllSheetProperties) {
       this._fetchAndIntegrateAllSheetProperties();
     }
   }
@@ -33,14 +36,14 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
     this._fetchAndIntegrateAllSheetProperties(options);
     return { activeSheetGids: this.ss.activeSheetGids };
   }
-  fetchAllGathered(includeProgrammaticFacts = false): void {
+  fetchAllGathered(shouldIncludeProgrammaticFacts = false): void {
     this._fetchGatheredConditionalFormatRules();
     this._fetchGatheredEditProtections();
     this.spreadsheetStateRaw.usedTableIds = this._usedTableIds();
     // An empty dataFilters list would fetch the whole spreadsheet's grid data.
     if (this.fetcherGridRanges.length === 0) return;
     const data = this._withoutSheetsQueuedForDelete(
-      this._fetchByGridRanges(includeProgrammaticFacts),
+      this._fetchByGridRanges(shouldIncludeProgrammaticFacts),
     );
     // Before finalize, which clears the zone flags.
     this.spreadsheetStateRaw.fetchQueue.gridRanges = [];
@@ -76,7 +79,7 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
     );
     this._removeTablesAbsentFrom(data.sheets);
     this._addDataToState(data);
-    this.spreadsheetStateRaw.allSheetPropertiesAreFetched = true;
+    this.spreadsheetStateRaw.hasFetchedAllSheetProperties = true;
   }
   // A queued deleteSheet outlives a re-fetch, as every queued write does.
   private _withoutSheetsQueuedForDelete(
@@ -101,10 +104,10 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
       for (const tableState of state.tablesBeforePropertiesById.values()) {
         tableState.fetchQueue = emptyStateRaw.tableFetchQueue();
       }
-      if (state.fetchQueue.gatherHeaderZone) {
+      if (state.fetchQueue.shouldGatherHeaderZone) {
         state.working.hasFetchedHeaderZone = true;
       }
-      state.fetchQueue.gatherHeaderZone = false;
+      state.fetchQueue.shouldGatherHeaderZone = false;
     }
     for (const tableId of this.spreadsheetStateRaw.tables.keys()) {
       this.ss.table(tableId).finalizeFetches();
@@ -129,15 +132,17 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
   // (and, for dataValidationRule, an unbounded list of validation values)
   // wastefully on every ordinary read.
   private _fetchByGridRanges(
-    includeProgrammaticFacts: boolean,
+    shouldIncludeProgrammaticFacts: boolean,
     gridRanges: GridFetchRange[] = this.fetcherGridRanges,
   ): SpreadsheetSnapshot {
     return this.spreadsheetStateRaw.rawSource.fetchGrid(gridRanges, {
-      includeProgrammaticFacts,
+      shouldIncludeProgrammaticFacts,
     });
   }
   private _fetchGatheredConditionalFormatRules(): void {
-    const gatheringGids = this._gatheringGids("gatherConditionalFormats");
+    const gatheringGids = this._gatheringGids(
+      (fetchQueue) => fetchQueue.shouldGatherConditionalFormats,
+    );
     if (gatheringGids.length === 0) return;
     for (const { sheetGid, rules } of this.spreadsheetStateRaw.rawSource
       .fetchConditionalFormatRules()
@@ -146,7 +151,9 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
     }
   }
   private _fetchGatheredEditProtections(): void {
-    const gatheringGids = this._gatheringGids("gatherEditProtections");
+    const gatheringGids = this._gatheringGids(
+      (fetchQueue) => fetchQueue.shouldGatherEditProtections,
+    );
     if (gatheringGids.length === 0) return;
     for (const { sheetGid, protections } of this.spreadsheetStateRaw.rawSource
       .fetchEditProtections()
@@ -155,10 +162,10 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
     }
   }
   private _gatheringGids(
-    flag: "gatherConditionalFormats" | "gatherEditProtections",
+    isGathering: (fetchQueue: SheetFetchQueueRaw) => boolean,
   ): number[] {
     return Array.from(this.sheetsStateRaw.entries())
-      .filter(([, state]) => state.fetchQueue[flag])
+      .filter(([, state]) => isGathering(state.fetchQueue))
       .map(([sheetGid]) => sheetGid);
   }
   private _addDataToState(snapshot: SpreadsheetSnapshot): void {

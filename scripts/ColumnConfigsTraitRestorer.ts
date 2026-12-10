@@ -27,10 +27,10 @@ export class ColumnConfigsTraitRestorer {
     this.checked = { restorable: [], changed: [] };
     for (const trait of traits) {
       if (trait.trait !== "emptyValueAllowed") continue;
-      const now = this._valueNow(trait.columnId);
-      if (now === trait.after) {
+      const canBeEmptyNow = this._valueNow(trait.columnId);
+      if (canBeEmptyNow === trait.after) {
         this.checked.restorable.push(trait);
-      } else if (now !== trait.before) {
+      } else if (canBeEmptyNow !== trait.before) {
         this.checked.changed.push(trait);
       }
     }

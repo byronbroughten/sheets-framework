@@ -44,9 +44,9 @@ afterEach(() => {
 
 describe("SyncCoordinator.run Table deletion", () => {
   const deleteItem: PendingAlterations = {
-    tables: { item: { deleted: true } },
+    tables: { item: { isDeleted: true } },
   };
-  const itemSubject = { table: "item", path: "deleted" };
+  const itemSubject = { table: "item", path: "isDeleted" };
   const itemPrefix = getTableTraitByName("item", "idPrefix");
   const everyItemColIndex = Object.keys(itemColumns).map(
     (_, colIndex) => colIndex,
@@ -262,7 +262,7 @@ describe("SyncCoordinator.run Table deletion", () => {
 
     it("leaves out a referencing formula in a Table deleted in the same run", () => {
       const { result } = runDeleting({
-        tables: { item: { deleted: true }, log: { deleted: true } },
+        tables: { item: { isDeleted: true }, log: { isDeleted: true } },
       });
 
       expect(result.checks).toEqual([]);
@@ -284,7 +284,7 @@ describe("SyncCoordinator.run Table deletion", () => {
       isSending: true,
       intendedState: {
         alterations: {
-          tables: { deskNotes: { deleted: true } },
+          tables: { deskNotes: { isDeleted: true } },
         } as PendingAlterations,
       },
       previousIdNameMap: {
@@ -300,7 +300,9 @@ describe("SyncCoordinator.run Table deletion", () => {
 
     expect(result).toMatchObject({
       outcome: { kind: "refused" },
-      refusals: [{ kind: "noApiAccess", table: "deskNotes", path: "deleted" }],
+      refusals: [
+        { kind: "noApiAccess", table: "deskNotes", path: "isDeleted" },
+      ],
     });
   });
 

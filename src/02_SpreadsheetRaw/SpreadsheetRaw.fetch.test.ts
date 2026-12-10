@@ -714,7 +714,7 @@ describe("SpreadsheetRaw fetch integration routes each cell to its Table", () =>
     expect(raw.table("right").workingRowIndexesWithHead).toEqual(
       headAndBodyRowIndexes,
     );
-    expect(raw.table("left").row(0).cell(2).inWorking).toBe(false);
+    expect(raw.table("left").row(0).cell(2).isInWorking).toBe(false);
   });
 });
 

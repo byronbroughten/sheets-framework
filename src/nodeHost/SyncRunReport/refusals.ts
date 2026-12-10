@@ -85,10 +85,10 @@ const refusalWords: {
   noApiAccess(refusal) {
     const { table } = refusal;
     return tableRefusal(refusal, [
-      `${table} has no API access, so sync has nothing to compare it against: grant \`letApiAccess\` first.`,
+      `${table} has no API access, so sync has nothing to compare it against: grant \`hasApiAccess\` first.`,
       ...grantRunLines(
         table,
-        `take this entry out, put letApiAccess: true on ${table}`,
+        `take this entry out, put hasApiAccess: true on ${table}`,
       ),
     ]);
   },
@@ -98,7 +98,7 @@ const refusalWords: {
       `${table} has no API access yet, so sync has nothing to compare its columns against.`,
       ...grantRunLines(
         table,
-        `keep letApiAccess: true on ${table}, take this entry out`,
+        `keep hasApiAccess: true on ${table}, take this entry out`,
       ),
     ]);
   },
@@ -140,7 +140,7 @@ const refusalWords: {
     const { table } = refusal;
     return tableRefusal(refusal, [
       `${refusal.path} ${refusal.alteration} ${table}'s ID column, which row matching reads while ${table} has API access.`,
-      `Revoke ${table}'s API access in the same run, with letApiAccess: false on ${table}, to let this entry through; or take it out. Then rerun.`,
+      `Revoke ${table}'s API access in the same run, with hasApiAccess: false on ${table}, to let this entry through; or take it out. Then rerun.`,
     ]);
   },
   unpairableAnchor(refusal) {
@@ -232,7 +232,7 @@ const unpairableAnchorText: Record<
   (refusal: SyncUnpairableAnchor) => string
 > = {
   notInConfigs({ table, anchor }) {
-    return `${anchor} won't have API access after this run, so the Table configs that record ${table}'s pairing won't hold it: grant ${anchor} letApiAccess in this run or an earlier one.`;
+    return `${anchor} won't have API access after this run, so the Table configs that record ${table}'s pairing won't hold it: grant ${anchor} hasApiAccess in this run or an earlier one.`;
   },
   otherTab({ table, anchor }) {
     return `${anchor} sits on another tab than ${table}, and a companion Table sits on its anchor Table's tab.`;

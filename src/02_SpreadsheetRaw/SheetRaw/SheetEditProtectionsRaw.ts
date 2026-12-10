@@ -19,7 +19,7 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
   }
 
   gatherFetchEditProtections(): void {
-    this.sheetState.fetchQueue.gatherEditProtections = true;
+    this.sheetState.fetchQueue.shouldGatherEditProtections = true;
   }
   editProtections(): EditProtection[] {
     this.assertEditProtectionsNotStale();
@@ -96,7 +96,7 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
   }
   integrateEditProtections(protections: EditProtection[]): void {
     this.sheetState.working.editProtections.protections = protections;
-    this.sheetState.fetchQueue.gatherEditProtections = false;
+    this.sheetState.fetchQueue.shouldGatherEditProtections = false;
     this.sheetState.working.editProtections.isStale = false;
   }
 

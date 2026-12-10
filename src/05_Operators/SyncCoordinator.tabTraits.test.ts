@@ -242,7 +242,7 @@ describe("SyncCoordinator.run tab traits", () => {
       const service = seedFixture({ extraSheets: [testTabSheet] });
 
       const { result, files } = runTabs({
-        tabs: { test: { deleted: true } },
+        tabs: { test: { isDeleted: true } },
         newTabs: [{ ...newTabOf("Ledger"), before: "test" }],
       });
 

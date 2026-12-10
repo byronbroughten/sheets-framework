@@ -31,7 +31,7 @@ describe("alterationsFileSource", () => {
               count: { header: "Count", formula: undefined },
             },
           },
-          unit: { deleted: true },
+          unit: { isDeleted: true },
         },
       }),
     ).toBe(
@@ -48,7 +48,7 @@ describe("alterationsFileSource", () => {
         `        "count": { "header": "Count" }`,
         `      }`,
         `    },`,
-        `    "unit": { "deleted": true }`,
+        `    "unit": { "isDeleted": true }`,
         `  }`,
         `});`,
         ``,

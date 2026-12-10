@@ -194,7 +194,7 @@ describe("SyncCoordinator.run grants a companion API access with its pairing", (
     seedItemReadingNotes();
     // Wide, since the dev map's types don't hold Desk Notes.
     const grantAndPair: WideAlterations = {
-      tables: { deskNotes: { letApiAccess: true, anchorTable: "item" } },
+      tables: { deskNotes: { hasApiAccess: true, anchorTable: "item" } },
     };
 
     const { result, files } = SyncCoordinator.init().run({

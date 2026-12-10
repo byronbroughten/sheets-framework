@@ -47,7 +47,7 @@ export class ValueConfigsOperator extends SpreadsheetBaseOperator {
     )) {
       this._rawColumn(source).gatherFetchFull();
     }
-    this.ss.fetchAllPrepped({ skipFetchingProperties: true });
+    this.ss.fetchAllPrepped({ shouldSkipFetchingProperties: true });
   }
   newValueConfigs(): ValueConfigsBase {
     return this.valueSources.reduce<Record<string, ValueConfigBase>>(

@@ -34,8 +34,8 @@ export class CellIdentified<
       colIndex: this.column.colIndex,
     });
   }
-  get inWorking(): boolean {
-    return this.raw.inWorking;
+  get isInWorking(): boolean {
+    return this.raw.isInWorking;
   }
   // A head cell holds its head role's value, not the data column's.
   get isHeadCell(): boolean {

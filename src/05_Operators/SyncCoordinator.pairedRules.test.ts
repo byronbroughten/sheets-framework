@@ -148,12 +148,12 @@ describe("SyncCoordinator.run adds a rule comparing a row with its paired row", 
     runLayout(addingOn("layoutRight", "=${@amount}<>${layoutLeft[@amount]}"));
 
     const { result } = runLayout({
-      tables: { layoutRight: { deleted: true } },
+      tables: { layoutRight: { isDeleted: true } },
     } as PendingAlterations);
 
     expect(result.plan).toContainEqual(
       expect.objectContaining({
-        subject: { table: "layoutRight", path: "deleted" },
+        subject: { table: "layoutRight", path: "isDeleted" },
         effects: [
           {
             kind: "rulesRemoved",

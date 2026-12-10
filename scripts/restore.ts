@@ -49,7 +49,7 @@ export interface RestoreStandIn {
 interface RestoreRunnerProps {
   sheetsConfig: SheetsConfig;
   snapshotPath: string | undefined;
-  leavesChanged: boolean;
+  shouldLeaveChanged: boolean;
   transport: SheetsHttpTransport;
 }
 
@@ -62,25 +62,25 @@ export class RestoreRunner {
     return new RestoreRunner({
       sheetsConfig,
       snapshotPath: argv.find((arg) => !arg.startsWith("--")),
-      leavesChanged: argv.includes(leaveChangedFlag),
+      shouldLeaveChanged: argv.includes(leaveChangedFlag),
       transport: standIn?.transport ?? liveTransport(),
     });
   }
 
   readonly sheetsConfig: SheetsConfig;
   readonly snapshotPath: string | undefined;
-  readonly leavesChanged: boolean;
+  readonly shouldLeaveChanged: boolean;
   readonly transport: SheetsHttpTransport;
 
   constructor({
     sheetsConfig,
     snapshotPath,
-    leavesChanged,
+    shouldLeaveChanged,
     transport,
   }: RestoreRunnerProps) {
     this.sheetsConfig = sheetsConfig;
     this.snapshotPath = snapshotPath;
-    this.leavesChanged = leavesChanged;
+    this.shouldLeaveChanged = shouldLeaveChanged;
     this.transport = transport;
   }
 
@@ -109,7 +109,7 @@ export class RestoreRunner {
       transport: this.transport,
       snapshot: file.snapshot,
       dropdownStyleReset: await loadDropdownStyleReset(this.sheetsConfig),
-    }).restore(this.leavesChanged, configsRestorer.checked);
+    }).restore(this.shouldLeaveChanged, configsRestorer.checked);
     if (restore.kind === "restored") {
       configsRestorer.write();
       console.log(restoreLines(restore).join("\n"));

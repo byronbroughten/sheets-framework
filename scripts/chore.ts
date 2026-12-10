@@ -233,7 +233,7 @@ export class ChoreRunner {
         target: this.target,
         confirmedList: this.heldFile.confirmedList,
       },
-      fillsBlankRowIds: true,
+      shouldFillBlankRowIds: true,
       beforeFlush: (snapshot, summary) =>
         this._saveBeforeFlush(snapshot, summary),
       transport: standIn?.transport,

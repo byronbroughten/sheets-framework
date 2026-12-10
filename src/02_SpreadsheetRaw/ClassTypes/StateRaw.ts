@@ -38,7 +38,7 @@ import type { IdPrefixFromTitleProps } from "../../01_SpreadsheetSchema/idPrefix
 import type { TableOrigin } from "../../01_SpreadsheetSchema/TableOrigin.ts";
 
 export interface StateRaw {
-  allSheetPropertiesAreFetched: boolean;
+  hasFetchedAllSheetProperties: boolean;
   // The Tables the last grid fetch gathered for, kept past its queue reset for the placement check.
   usedTableIds: Set<string>;
   timeZone: string | undefined;
@@ -151,10 +151,10 @@ export interface EditProtectionsStateRaw {
 }
 
 export interface SheetFetchQueueRaw {
-  gatherConditionalFormats: boolean;
-  gatherEditProtections: boolean;
+  shouldGatherConditionalFormats: boolean;
+  shouldGatherEditProtections: boolean;
   // So the sheet's recorded Tables are judged on the fetch it rides.
-  gatherHeaderZone: boolean;
+  shouldGatherHeaderZone: boolean;
 }
 
 // Summed over every growth or column insert on the sheet, and sent as one appendDimension each.
@@ -182,12 +182,12 @@ export interface TablePropertiesRaw {
   startColumnIndex: SheetColIndex;
   endColumnIndex: SheetColIndex; // last column + 1
   columnProperties: TableColumnSnapshot[];
-  rowIndexesAreStale: boolean;
+  hasStaleRowIndexes: boolean;
 }
 
 export interface TableWorkingStateRaw {
   // A findReplace matches by content, so what it changed is unknowable locally.
-  cellStateIsStale: boolean;
+  isCellStateStale: boolean;
   hasFetchedColumnIds: boolean;
   isPrunedToSelection: boolean;
   rowStates: RowStatesRaw;
@@ -244,8 +244,8 @@ export interface SortParameters {
 }
 
 export interface RowWrites {
-  appendRow: boolean;
-  deleteRow: boolean;
+  shouldAppendRow: boolean;
+  shouldDeleteRow: boolean;
   // Values, not indexes, so a queued write never depends on fetched row state.
   fillCells: Map<ColIndex, CellFill>;
 }
@@ -290,7 +290,7 @@ export interface TableWrites {
   checkboxCells: TableCell[];
   conditionalFormatRules: TableConditionalFormatRule[];
   editProtections: TableEditProtection[];
-  deletesTable: boolean;
+  shouldDeleteTable: boolean;
 }
 // Table-relative until gathering; an absent bound stays open, and an absent start row is the sheet's top.
 export interface TableGridRange {

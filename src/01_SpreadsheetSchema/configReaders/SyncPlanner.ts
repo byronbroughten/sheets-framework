@@ -203,16 +203,16 @@ export const tabTraits = [
 
 // The sent traits the run refetches after sending, so the refetch can show whether each landed; a tab's other traits land in the working view.
 export const sheetTraits = {
-  table: new Set<string>(["name", "deleted"]),
+  table: new Set<string>(["name", "isDeleted"]),
   column: new Set<string>([
     "header",
     "columnType",
     "formula",
     "groupHeading1",
     "groupHeading2",
-    "deleted",
+    "isDeleted",
   ]),
-  tab: new Set<string>(["deleted"]),
+  tab: new Set<string>(["isDeleted"]),
 } as const;
 
 // A deletion's one value, `true`, says nothing a plan line could show.
@@ -755,9 +755,9 @@ export class SyncPlanner {
       ([table, entry]): IntendedTrait[] => [
         ...pickTraits(entry, [
           "name",
-          "letApiAccess",
+          "hasApiAccess",
           "anchorTable",
-          "deleted",
+          "isDeleted",
         ]).map((trait) => ({
           kind: "table" as const,
           table,
@@ -771,7 +771,7 @@ export class SyncPlanner {
             "emptyValueAllowed",
             "groupHeading1",
             "groupHeading2",
-            "deleted",
+            "isDeleted",
           ]).map((trait) => ({
             kind: "column" as const,
             table,
@@ -783,7 +783,7 @@ export class SyncPlanner {
     );
     const tabDeclarations = entriesOf(this.alterations.tabs).flatMap(
       ([tab, entry]): IntendedTrait[] =>
-        pickTraits(entry, [...tabTraits, "deleted"]).map((trait) => ({
+        pickTraits(entry, [...tabTraits, "isDeleted"]).map((trait) => ({
           kind: "tab",
           tab,
           ...trait,
@@ -922,17 +922,17 @@ function isOrderTrait(intended: IntendedTrait): boolean {
 }
 
 export function isColumnDeletion(address: TraitAddress): boolean {
-  return address.kind === "column" && address.trait === "deleted";
+  return address.kind === "column" && address.trait === "isDeleted";
 }
 
 export function isTableDeletion(address: TraitAddress): boolean {
-  return address.kind === "table" && address.trait === "deleted";
+  return address.kind === "table" && address.trait === "isDeleted";
 }
 
 export function isTabDeletion(
   address: TraitAddress,
-): address is TabTraitAddress & { trait: "deleted" } {
-  return address.kind === "tab" && address.trait === "deleted";
+): address is TabTraitAddress & { trait: "isDeleted" } {
+  return address.kind === "tab" && address.trait === "isDeleted";
 }
 
 // The forced trait naming what an entry sends; undefined where none does.
@@ -1050,12 +1050,12 @@ export function subjectOf(address: TraitAddress): SyncSubject {
 
 export function deletedTableOf(subject: SyncSubject): string | undefined {
   if (!("table" in subject) || subject.column !== undefined) return undefined;
-  if (subject.path !== "deleted") return undefined;
+  if (subject.path !== "isDeleted") return undefined;
   return subject.table;
 }
 
 export function deletedTabOf(subject: SyncSubject): string | undefined {
-  if (!("tab" in subject) || subject.path !== "deleted") return undefined;
+  if (!("tab" in subject) || subject.path !== "isDeleted") return undefined;
   return subject.tab;
 }
 

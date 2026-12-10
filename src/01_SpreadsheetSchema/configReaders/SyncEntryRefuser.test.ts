@@ -63,7 +63,7 @@ describe("SyncEntryRefuser, a Table or tab that no longer exists", () => {
       refusals({
         alterations: {
           tables: {
-            vendor: { deleted: true },
+            vendor: { isDeleted: true },
             item: { columns: { name: { emptyValueAllowed: false } } },
           },
           tabs: { gone: {} },
@@ -176,7 +176,7 @@ describe("SyncEntryRefuser, traits not sendable yet", () => {
     expect(
       refusals({
         alterations: {
-          tables: { item: { columns: { count: { deleted: true } } } },
+          tables: { item: { columns: { count: { isDeleted: true } } } },
         },
       }),
     ).toEqual([]);
@@ -189,7 +189,7 @@ describe("SyncEntryRefuser, traits not sendable yet", () => {
           tables: {
             item: {
               name: "thing",
-              deleted: true,
+              isDeleted: true,
               newColumns: [{ columns: [{ header: "New" }] }],
               conditionalFormats: { add: [], remove: [] },
             },
@@ -880,8 +880,8 @@ describe("SyncEntryRefuser, API access", () => {
       refusals({
         alterations: {
           tables: {
-            log: { letApiAccess: true },
-            item: { letApiAccess: false },
+            log: { hasApiAccess: true },
+            item: { hasApiAccess: false },
           },
         },
       }),
@@ -912,7 +912,7 @@ describe("SyncEntryRefuser, API access", () => {
         alterations: {
           tables: {
             log: {
-              letApiAccess: true,
+              hasApiAccess: true,
               columns: { x: { emptyValueAllowed: true } },
             },
             item: { columns: { name: { emptyValueAllowed: true } } },
@@ -949,13 +949,13 @@ describe("SyncEntryRefuser, an API-access Table's ID column", () => {
   it("refuses deleting it", () => {
     expect(
       idColumnRefusals({
-        tables: { item: { columns: { id: { deleted: true } } } },
+        tables: { item: { columns: { id: { isDeleted: true } } } },
       }),
     ).toEqual([
       {
         kind: "idColumnAltered",
         table: "item",
-        path: "id.deleted",
+        path: "id.isDeleted",
         alteration: "deletes",
       },
     ]);
@@ -1025,7 +1025,7 @@ describe("SyncEntryRefuser, an API-access Table's ID column", () => {
   });
 
   it("lets through the whole Table's deletion", () => {
-    expect(idColumnRefusals({ tables: { item: { deleted: true } } })).toEqual(
+    expect(idColumnRefusals({ tables: { item: { isDeleted: true } } })).toEqual(
       [],
     );
   });
@@ -1052,10 +1052,10 @@ describe("SyncEntryRefuser, an API-access Table's ID column", () => {
       idColumnRefusals({
         tables: {
           item: {
-            letApiAccess: false,
+            hasApiAccess: false,
             columns: {
               id: {
-                deleted: true,
+                isDeleted: true,
                 header: "Key",
                 columnType: { type: "DOUBLE", rule: null },
               },
@@ -1072,7 +1072,7 @@ describe("SyncEntryRefuser, an API-access Table's ID column", () => {
       idColumnRefusals({
         tables: {
           log: {
-            columns: { id: { deleted: true } },
+            columns: { id: { isDeleted: true } },
             moves: [{ columns: ["id"], before: "x" }],
           },
         },

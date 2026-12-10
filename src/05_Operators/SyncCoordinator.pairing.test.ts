@@ -160,8 +160,8 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
     });
 
     it.each([
-      ["revoking its API access", { letApiAccess: false }, "letApiAccess"],
-      ["deleting it", { deleted: true }, "deleted"],
+      ["revoking its API access", { hasApiAccess: false }, "hasApiAccess"],
+      ["deleting it", { isDeleted: true }, "isDeleted"],
     ])(
       "refuses %s before reading, naming it and its companion, and sends nothing",
       (_, entry, path) => {
@@ -192,8 +192,8 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
 
       const { result } = dryRunLayout({
         tables: {
-          layoutLeft: { letApiAccess: false },
-          layoutRight: { letApiAccess: false },
+          layoutLeft: { hasApiAccess: false },
+          layoutRight: { hasApiAccess: false },
         },
       } as PendingAlterations);
 
@@ -204,7 +204,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
           {
             kind: "anchorLeavesConfigs",
             table: "layoutLeft",
-            path: "letApiAccess",
+            path: "hasApiAccess",
             companion: "layoutRight",
           },
         ],
@@ -216,7 +216,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
 
       const { result } = dryRunLayout({
         tables: {
-          layoutRight: { letApiAccess: false, anchorTable: "layoutLeft" },
+          layoutRight: { hasApiAccess: false, anchorTable: "layoutLeft" },
         },
       } as PendingAlterations);
 
@@ -276,7 +276,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
     }
 
     const grantAndPair: WideAlterations = {
-      tables: { deskNotes: { letApiAccess: true, anchorTable: "item" } },
+      tables: { deskNotes: { hasApiAccess: true, anchorTable: "item" } },
     };
 
     it("grants a Table API access and pairs it in one send, writing its column IDs and its config entry with the pairing", () => {
@@ -358,7 +358,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
 
       const { result, files } = runNotes({
         tables: {
-          deskNotes: { letApiAccess: true },
+          deskNotes: { hasApiAccess: true },
           item: { anchorTable: "deskNotes" },
         },
       });
@@ -375,7 +375,7 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
       const { result } = runNotes({
         tables: {
           deskNotes: {
-            letApiAccess: true,
+            hasApiAccess: true,
             anchorTable: "item",
             columns: { note: { emptyValueAllowed: true } },
           },

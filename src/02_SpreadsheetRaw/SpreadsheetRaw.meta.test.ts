@@ -257,7 +257,7 @@ describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
       .appendColumn({ columnId: "c:lse:ddd", header: "New" });
     raw.batchUpdateGSheets();
 
-    expect(raw.table(tableId111).rowIndexesAreStale).toBe(false);
+    expect(raw.table(tableId111).hasStaleRowIndexes).toBe(false);
     expect(raw.table(tableId111).dataRowCount).toBe(7);
     expect(() =>
       raw.table(tableId111).row(1).cell(2).updateValue("kept"),

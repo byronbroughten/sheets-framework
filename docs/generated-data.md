@@ -6,7 +6,7 @@ Each package's `generatedDir` (the app's `src/generated/`, the framework's `dev/
 
 | When | File |
 | --- | --- |
-| `tableConfigs`, API access and `letApiAccess`, `hasIdColumn`, `hasNameColumn`, `idPrefix`, the `tabConfigs` tab list, `retiredIdPrefixes` | [`generated-data/table-configs.md`](./generated-data/table-configs.md) |
+| `tableConfigs`, API access and `hasApiAccess`, `hasIdColumn`, `hasNameColumn`, `idPrefix`, the `tabConfigs` tab list, `retiredIdPrefixes` | [`generated-data/table-configs.md`](./generated-data/table-configs.md) |
 | `columnConfigs`, `emptyValueAllowed`, `isFormula`, `valueName` resolution, the baseline traits, the untyped-columns summary | [`generated-data/column-configs.md`](./generated-data/column-configs.md) |
 | `valueConfigs` and its `const` type parameter | [`generated-data/value-configs.md`](./generated-data/value-configs.md) |
 | `conditionalFormatConfigs`, its `tables` and `tabs` groups, the rule handle | [`generated-data/conditional-format-configs.md`](./generated-data/conditional-format-configs.md) |

@@ -40,8 +40,8 @@ export class CellNamed<
   get raw(): CellRaw<VnToCvn<ColumnValueName<TN, CN>>> {
     return this.identified.raw;
   }
-  get inWorking(): boolean {
-    return this.identified.inWorking;
+  get isInWorking(): boolean {
+    return this.identified.isInWorking;
   }
 
   /** Throws on a row never fetched, so a decision branching on this cell queues its fetch in the same cycle, or says at the call site what an unfetched row means. */

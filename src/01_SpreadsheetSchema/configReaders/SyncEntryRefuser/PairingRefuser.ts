@@ -89,10 +89,10 @@ export class PairingRefuser {
         this.idNameMap.tables[tableId],
         `Map Table ${tableId}`,
       );
-      paths.set(name, "letApiAccess");
+      paths.set(name, "hasApiAccess");
     }
-    for (const [table, { deleted }] of this._entries) {
-      if (deleted === true) paths.set(table, "deleted");
+    for (const [table, { isDeleted }] of this._entries) {
+      if (isDeleted === true) paths.set(table, "isDeleted");
     }
     return paths;
   }

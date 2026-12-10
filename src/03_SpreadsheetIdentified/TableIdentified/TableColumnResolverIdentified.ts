@@ -2,8 +2,8 @@ import { TableColumnResolverRaw } from "../../02_SpreadsheetRaw/TableRaw/TableCo
 import { TableCommonIdentified } from "../ClassBases/TableCommonIdentified.ts";
 
 export interface GatherDataPrerequisitesProps {
-  skipFetchingProperties?: boolean;
-  includeProgrammaticFacts?: boolean;
+  shouldSkipFetchingProperties?: boolean;
+  shouldIncludeProgrammaticFacts?: boolean;
 }
 
 export class TableColumnResolverIdentified extends TableCommonIdentified {
@@ -25,10 +25,10 @@ export class TableColumnResolverIdentified extends TableCommonIdentified {
   }
   // The columnId row sits above the table, so its filter alone returns no table metadata.
   gatherDataPrerequisites({
-    skipFetchingProperties,
+    shouldSkipFetchingProperties,
   }: GatherDataPrerequisitesProps = {}): void {
     const table = this.raw.table;
-    if (!skipFetchingProperties && !table.hasFetchedProperties) {
+    if (!shouldSkipFetchingProperties && !table.hasFetchedProperties) {
       table.gatherFetchProperties();
     }
     // Skip if a prior full-row fetch on the columnId row already covers this row.

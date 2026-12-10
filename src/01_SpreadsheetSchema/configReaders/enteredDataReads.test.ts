@@ -44,10 +44,10 @@ describe("enteredDataReads", () => {
       enteredDataReads({
         alterations: {
           tables: {
-            item: { columns: { note: { deleted: true } } },
-            log: { deleted: true },
+            item: { columns: { note: { isDeleted: true } } },
+            log: { isDeleted: true },
           },
-          tabs: { logTab: { deleted: true } },
+          tabs: { logTab: { isDeleted: true } },
         },
         sentTraits: [],
         idNameMap,
@@ -85,8 +85,8 @@ describe("enteredDataReads", () => {
     expect(
       enteredDataReads({
         alterations: {
-          tables: { log: { columns: { body: { deleted: true } } } },
-          tabs: { goneTab: { deleted: true } },
+          tables: { log: { columns: { body: { isDeleted: true } } } },
+          tabs: { goneTab: { isDeleted: true } },
         },
         sentTraits: [],
         idNameMap,

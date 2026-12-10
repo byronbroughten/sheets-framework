@@ -228,7 +228,7 @@ interface RegenerationProps {
 // A flush that stopped the send, and whether the run still writes its files from a refetch.
 interface FlushStop {
   outcome: FlushStoppedOutcome;
-  writesFiles: boolean;
+  shouldWriteFiles: boolean;
 }
 
 interface FlushResult {
@@ -585,7 +585,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       );
       notices.push(...flushNotices);
       // No files: column IDs already recorded would reach the configs but not the sheet.
-      if (stopped !== undefined && !stopped.writesFiles) {
+      if (stopped !== undefined && !stopped.shouldWriteFiles) {
         return {
           result: resultBuilder.flushStopped({
             planned,
@@ -874,7 +874,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     };
   }
   private _readLive(): void {
-    this.ss.fetchAllSheetProperties({ includeConditionalFormats: true });
+    this.ss.fetchAllSheetProperties({ shouldIncludeConditionalFormats: true });
     this.tableConfigOperator.validateHeadRowsClear();
     this.tableConfigOperator.validateHeadersInZone();
     this.columnConfigOperator.fetchHeadRows();
@@ -964,10 +964,13 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   }
   private _flushStopOf(error: unknown): FlushStop {
     if (error instanceof HeldFlushRefusal) {
-      return { outcome: heldStoppedOutcome(error), writesFiles: false };
+      return { outcome: heldStoppedOutcome(error), shouldWriteFiles: false };
     }
     if (error instanceof SnapshotWriteFailure) {
-      return { outcome: snapshotStoppedOutcome(error), writesFiles: false };
+      return {
+        outcome: snapshotStoppedOutcome(error),
+        shouldWriteFiles: false,
+      };
     }
     if (
       error instanceof PartialTableRefusal ||
@@ -978,7 +981,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
           this.ss.raw.landedFlushCount,
           error.message,
         ),
-        writesFiles: error instanceof RuleFlushRefusal,
+        shouldWriteFiles: error instanceof RuleFlushRefusal,
       };
     }
     throw error;
@@ -1112,7 +1115,7 @@ function withoutColumnChangesOf(
     sentTraits: planned.sentTraits.filter(
       (intended) =>
         intended.kind !== "column" ||
-        intended.trait !== "deleted" ||
+        intended.trait !== "isDeleted" ||
         !held.has(intended.table),
     ),
     newColumns: planned.newColumns.filter(({ table }) => !held.has(table)),
@@ -1220,7 +1223,7 @@ function isDeletedColumn(subject: SyncSubject): boolean {
   return (
     "table" in subject &&
     subject.column !== undefined &&
-    subject.path === "deleted"
+    subject.path === "isDeleted"
   );
 }
 

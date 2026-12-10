@@ -92,7 +92,7 @@ export class ApiColumnIdentities {
       | "emptyValueAllowed"
       | "groupHeading1"
       | "groupHeading2"
-      | "deleted",
+      | "isDeleted",
   ): SentColumnTrait[] {
     const identities = this.namedColumnIdentities();
     return sent.flatMap((intended) => {

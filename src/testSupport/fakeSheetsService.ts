@@ -262,7 +262,7 @@ export function stubSheetsService(
       sheets: service,
       spreadsheetId: fakeSpreadsheetId,
       host: "appsScript",
-      refusesDropdownStyleReset: refusesDropdownStyleReset(
+      isDropdownStyleResetRefused: refusesDropdownStyleReset(
         options.dropdownStyleReset,
       ),
     }),

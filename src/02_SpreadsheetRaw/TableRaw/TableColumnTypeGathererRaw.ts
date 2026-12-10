@@ -61,7 +61,7 @@ export class TableColumnTypeGathererRaw extends TableBaseRaw {
   assertDropdownStyleResetAllowed(): void {
     const { columnTypes } = this.table.writes;
     if (columnTypes.size === 0) return;
-    if (!this.spreadsheetStateRaw.rawSource.refusesDropdownStyleReset) return;
+    if (!this.spreadsheetStateRaw.rawSource.isDropdownStyleResetRefused) return;
     const dropdowns = this._columnTypesColumnProperties(columnTypes).filter(
       ({ dataValidationRule }) => dataValidationRule !== undefined,
     );

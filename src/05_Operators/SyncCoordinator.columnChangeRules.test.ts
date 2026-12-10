@@ -121,7 +121,7 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
   }
 
   const deleteCount: PendingAlterations = {
-    tables: { item: { columns: { requiredCount: { deleted: true } } } },
+    tables: { item: { columns: { requiredCount: { isDeleted: true } } } },
   };
   const insertRef: PendingAlterations = {
     tables: {
@@ -156,7 +156,7 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
     });
     expect(result.plan).toEqual([
       {
-        subject: { table: "item", column: "requiredCount", path: "deleted" },
+        subject: { table: "item", column: "requiredCount", path: "isDeleted" },
         what: "delete the column",
         effects: [
           {
@@ -362,7 +362,7 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
         alterations: {
           tables: {
             item: {
-              columns: { requiredCount: { deleted: true } },
+              columns: { requiredCount: { isDeleted: true } },
               moves: [
                 {
                   columns: [nameBeforeId.column],

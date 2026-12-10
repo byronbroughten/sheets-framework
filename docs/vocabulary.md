@@ -53,14 +53,14 @@ One line per term. The elaboration is one file away. Open a reasoning file only 
 - **The queue layer says *write*, paired with *fetch*** (`fetchQueue` / `writeQueue`); *update* names no operation, key or field, because every queued operation is an update.
 - **A queue key equals its operation's `kind`, and a `kind` equals its type name without "Operation", in lower camel case**, except `raw` (`RawWriteOperation`).
 - **A per-kind gather method is `gather<Key>Operation`, the key it pushes to**, and the per-row and per-sheet queue entries are `RowWrites` and `TableWrites`.
-- **A field about one row or one column is singular (`appendRow`, `deleteRow`); a queue entry's field holding many is plural (`fillCells`, `fillColumns`); a `WriteOperations` key stays its kind.** A queue's flag is a directive to the flusher, like a config literal's, so it reads as a verb.
+- **A field about one row or one column is singular (`shouldAppendRow`, `shouldDeleteRow`); a queue entry's field holding many is plural (`fillCells`, `fillColumns`); a `WriteOperations` key stays its kind.** A queue's flag is a directive to the flusher, so it starts with `should`.
 - **`FillCellOperation` and `FillColumnOperation` stay separate** so the send order, column fills then cell writes, lives in the structure; a multi-column fill would be `FillRangeOperation`.
 
 ## Profile, working and head rows
 
 - **A Table's or column's profile is the descriptive facts config regeneration derives configs from, as the working state holds them**; it is Raw-only (`table.profile`, `column.profile`).
 - **Sampled facts are the column-wide facts read from a column's top data row** (formula, number format, top value), held in `ColumnStateRaw.sampledFacts`.
-- **Working means present in the working view, by fetch or queued write, with row indexes at their pre-flush positions** (`workingRows`, `cell.inWorking`). "Active" is retired.
+- **Working means present in the working view, by fetch or queued write, with row indexes at their pre-flush positions** (`workingRows`, `cell.isInWorking`). "Active" is retired.
 - **A head row is a row of the Table's head, the header row or one fixed above it, reached by its head role; two roles may share a row.**
 
 ## Values

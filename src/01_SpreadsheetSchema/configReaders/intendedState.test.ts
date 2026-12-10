@@ -31,7 +31,7 @@ type NewTabs = NonNullable<PendingAlterations["newTabs"]>;
 
 describe("makePendingAlterations", () => {
   it("hands back the alterations it was given", () => {
-    const alterations = { tables: { item: { letApiAccess: true } } };
+    const alterations = { tables: { item: { hasApiAccess: true } } };
     expect(makePendingAlterations(alterations)).toBe(alterations);
   });
 
@@ -40,7 +40,7 @@ describe("makePendingAlterations", () => {
       tables: {
         item: {
           name: "stockItem",
-          letApiAccess: true,
+          hasApiAccess: true,
           columns: {
             optionalNote: {
               header: "Note",
@@ -51,7 +51,7 @@ describe("makePendingAlterations", () => {
               emptyValueAllowed: true,
             },
             requiredCount: { formula: "=${log[amount]} * 2" },
-            id: { deleted: true },
+            id: { isDeleted: true },
           },
           newColumns: [
             {
@@ -80,7 +80,7 @@ describe("makePendingAlterations", () => {
             },
           },
         },
-        layoutRight: { deleted: true },
+        layoutRight: { isDeleted: true },
       },
       tabs: {
         valueTypes: {
@@ -92,7 +92,7 @@ describe("makePendingAlterations", () => {
           hidden: false,
           newTables: [{ name: "extra", columns: [{ header: "Note" }], gap: 1 }],
         },
-        log: { deleted: true },
+        log: { isDeleted: true },
       },
       newTabs: [
         {
@@ -237,24 +237,24 @@ describe("a rule's condition", () => {
   });
 });
 
-describe("deleted: true", () => {
+describe("isDeleted: true", () => {
   it("stands alone in a Table, column or tab entry", () => {
-    assertType<{ deleted: true } extends ItemEntry ? true : false>(true);
-    assertType<{ deleted: true } extends ItemNameEntry ? true : false>(true);
-    assertType<{ deleted: true } extends ItemTabEntry ? true : false>(true);
+    assertType<{ isDeleted: true } extends ItemEntry ? true : false>(true);
+    assertType<{ isDeleted: true } extends ItemNameEntry ? true : false>(true);
+    assertType<{ isDeleted: true } extends ItemTabEntry ? true : false>(true);
   });
 
   it("beside any other trait is a type error", () => {
     // @ts-expect-error a deleted Table takes no rename
-    const renamedTable: ItemEntry = { deleted: true, name: "x" };
+    const renamedTable: ItemEntry = { isDeleted: true, name: "x" };
     // @ts-expect-error nor a column entry
-    const tableColumns: ItemEntry = { deleted: true, columns: {} };
+    const tableColumns: ItemEntry = { isDeleted: true, columns: {} };
     // @ts-expect-error a deleted column takes no header
-    const column: ItemNameEntry = { deleted: true, header: "Name" };
+    const column: ItemNameEntry = { isDeleted: true, header: "Name" };
     // @ts-expect-error a deleted tab takes no title
-    const tab: ItemTabEntry = { deleted: true, title: "Items" };
+    const tab: ItemTabEntry = { isDeleted: true, title: "Items" };
     // @ts-expect-error nor a new Table
-    const tabTables: ItemTabEntry = { deleted: true, newTables: [] };
+    const tabTables: ItemTabEntry = { isDeleted: true, newTables: [] };
     expect([renamedTable, tableColumns, column, tab, tabTables]).toHaveLength(
       5,
     );

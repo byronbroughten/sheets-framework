@@ -16,7 +16,7 @@ export interface WideRuleFormat {
 }
 
 export interface WideColumnEntry {
-  deleted?: true;
+  isDeleted?: true;
   formula?: string;
   header?: string;
   columnType?: ColumnTypeBaseline;
@@ -40,9 +40,9 @@ export interface WideColumnGroupMove {
 }
 
 export interface WideTableEntry {
-  deleted?: true;
+  isDeleted?: true;
   name?: string;
-  letApiAccess?: boolean;
+  hasApiAccess?: boolean;
   anchorTable?: string;
   columns?: Record<string, WideColumnEntry | undefined>;
   newColumns?: WideNewColumnGroup[];
@@ -69,7 +69,7 @@ export interface WideNewTable {
 }
 
 export interface WideTabEntry {
-  deleted?: true;
+  isDeleted?: true;
   before?: string;
   title?: string;
   color?: string;

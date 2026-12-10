@@ -61,8 +61,8 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
     return table;
   }
   // Judges the Tables the fetch used once it has finalized them all.
-  fetchAllGathered(includeProgrammaticFacts = false): void {
-    this.raw.fetchAllGathered(includeProgrammaticFacts);
+  fetchAllGathered(shouldIncludeProgrammaticFacts = false): void {
+    this.raw.fetchAllGathered(shouldIncludeProgrammaticFacts);
     this.tableValidator.validateUsedTables();
   }
   batchUpdateGSheets(): void {
@@ -77,7 +77,7 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
     });
   }
   fetchAllPrepped({
-    includeProgrammaticFacts = false,
+    shouldIncludeProgrammaticFacts = false,
     ...props
   }: GatherDataPrerequisitesProps = {}): void {
     this._ensureGatheringSheetsHaveTables();
@@ -85,11 +85,11 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
     for (const table of tablesPreppedForFetch) {
       table.columnResolver.gatherDataPrerequisites(props);
     }
-    this.fetchAllGathered(includeProgrammaticFacts);
+    this.fetchAllGathered(shouldIncludeProgrammaticFacts);
     for (const table of tablesPreppedForFetch) {
       table.gatherFetchDataPrepped();
     }
-    this.fetchAllGathered(includeProgrammaticFacts);
+    this.fetchAllGathered(shouldIncludeProgrammaticFacts);
     for (const table of tablesPreppedForFetch) {
       table.clearFetchTargets();
     }

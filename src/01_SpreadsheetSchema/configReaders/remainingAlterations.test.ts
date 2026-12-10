@@ -94,17 +94,17 @@ describe("remainingAlterations", () => {
     });
   });
 
-  it("removes a landed letApiAccess, and the entry once it is empty", () => {
+  it("removes a landed hasApiAccess, and the entry once it is empty", () => {
     const alterations = remainingAlterations(
       {
         tables: {
-          item: { letApiAccess: true },
-          log: { letApiAccess: false, name: "journal" },
+          item: { hasApiAccess: true },
+          log: { hasApiAccess: false, name: "journal" },
         },
       },
       [
-        { table: "item", path: "letApiAccess" },
-        { table: "log", path: "letApiAccess" },
+        { table: "item", path: "hasApiAccess" },
+        { table: "log", path: "hasApiAccess" },
       ],
     );
     expect(alterations).toEqual({ tables: { log: { name: "journal" } } });

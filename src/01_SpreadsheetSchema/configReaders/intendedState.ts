@@ -29,8 +29,8 @@ type MappedTabName = {
 
 // Deleting an entry says everything about it, so a trait beside the deletion can't be meant.
 type Deletable<TR extends object> =
-  | (TR & { deleted?: never })
-  | ({ deleted: true } & { [K in keyof TR]?: never });
+  | (TR & { isDeleted?: never })
+  | ({ isDeleted: true } & { [K in keyof TR]?: never });
 
 interface ColumnTraits {
   header?: string;
@@ -110,7 +110,7 @@ type NewColumnName = UnmappedName;
 interface TableTraits<CN extends string, CE extends object> {
   // A Sheets Table's name is its codebase name, so a rename renames both.
   name?: string;
-  letApiAccess?: boolean;
+  hasApiAccess?: boolean;
   // Makes this Table the companion of the anchor Table named, on its tab; recorded in the configs, never read from where the two sit (ADR 0038).
   anchorTable?: MappedTableName;
   columns?: { [C in CN]?: CE };

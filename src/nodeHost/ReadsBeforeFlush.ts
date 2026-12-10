@@ -92,6 +92,6 @@ function sheetValueOf(
   value: ExtendedValue | undefined,
 ): SheetValue | undefined {
   if (value === undefined) return "";
-  const { formulaValue, stringValue, numberValue, boolValue } = value;
-  return formulaValue ?? stringValue ?? numberValue ?? boolValue;
+  const { formulaValue, stringValue, numberValue } = value;
+  return formulaValue ?? stringValue ?? numberValue ?? value.boolValue;
 }

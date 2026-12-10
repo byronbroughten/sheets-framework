@@ -140,7 +140,7 @@ describe("SyncCoordinator.run Fill Row IDs", () => {
       isSending: true,
       intendedState: {
         alterations: {
-          tables: { deskNotes: { letApiAccess: true } },
+          tables: { deskNotes: { hasApiAccess: true } },
         } as PendingAlterations,
       },
       previousIdNameMap,

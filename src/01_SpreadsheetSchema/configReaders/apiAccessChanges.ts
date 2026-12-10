@@ -21,7 +21,7 @@ export interface ApiAccessGrant {
   table: string;
 }
 
-// What this run's letApiAccess entries would change, by Table ID; an entry agreeing with the map changes nothing.
+// What this run's hasApiAccess entries would change, by Table ID; an entry agreeing with the map changes nothing.
 export interface ApiAccessChanges {
   grants: ApiAccessGrant[];
   revokedTableIds: string[];
@@ -48,13 +48,20 @@ export function apiAccessChanges({
   const changes = entriesOf(alterations.tables).reduce<
     Omit<ApiAccessChanges, "pairings">
   >(
-    (changes, [table, { letApiAccess }]) => {
+    (changes, [table, entry]) => {
       const tableId = tableIds.get(table);
-      if (tableId === undefined || letApiAccess === undefined) return changes;
+      const shouldHaveApiAccess = entry.hasApiAccess;
+      if (tableId === undefined || shouldHaveApiAccess === undefined) {
+        return changes;
+      }
       const mapTable = idNameMap.tables[tableId];
       const isGranted = mapTable !== undefined && hasApiAccess(mapTable);
-      if (letApiAccess && !isGranted) changes.grants.push({ tableId, table });
-      if (!letApiAccess && isGranted) changes.revokedTableIds.push(tableId);
+      if (shouldHaveApiAccess && !isGranted) {
+        changes.grants.push({ tableId, table });
+      }
+      if (!shouldHaveApiAccess && isGranted) {
+        changes.revokedTableIds.push(tableId);
+      }
       return changes;
     },
     { grants: [], revokedTableIds: [] },
@@ -96,7 +103,7 @@ function withApiAccess(
       };
       byName[mapTable.name] = {
         ...reading,
-        traits: { ...reading.traits, letApiAccess: hasApiAccess(mapTable) },
+        traits: { ...reading.traits, hasApiAccess: hasApiAccess(mapTable) },
       };
       return byName;
     },

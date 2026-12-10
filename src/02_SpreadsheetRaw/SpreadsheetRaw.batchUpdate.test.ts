@@ -162,7 +162,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
       ["later"],
     ]);
     expect(firstTableEndRowIndex(grid, 111)).toBe(11);
-    expect(raw.table(tableId111).rowIndexesAreStale).toBe(true);
+    expect(raw.table(tableId111).hasStaleRowIndexes).toBe(true);
   });
 
   describe("Table growth", () => {
@@ -1054,9 +1054,9 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
       it("flags no Table's row indexes stale after growth", () => {
         const { raw } = flushedGrowthOfTop();
 
-        expect(raw.table("top").rowIndexesAreStale).toBe(false);
-        expect(raw.table("lower").rowIndexesAreStale).toBe(false);
-        expect(raw.table("aside").rowIndexesAreStale).toBe(false);
+        expect(raw.table("top").hasStaleRowIndexes).toBe(false);
+        expect(raw.table("lower").hasStaleRowIndexes).toBe(false);
+        expect(raw.table("aside").hasStaleRowIndexes).toBe(false);
       });
 
       it("still flags the sheet's Tables stale after a flushed row delete that follows growth, naming each", () => {
@@ -1122,7 +1122,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   const staleRowIndexes =
     'Row indexes are stale for Table "" on "Records" (gid 111): a flush has moved its rows, so it needs a refetch';
 
-  function sheetAfterFlushedDataRowDelete(fetchKeptRow = false) {
+  function sheetAfterFlushedDataRowDelete(shouldFetchKeptRow = false) {
     stubSheetsService({
       sheets: [
         {
@@ -1145,7 +1145,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
     });
     const raw = SpreadsheetRaw.init();
     raw.fetchAllSheetProperties();
-    if (fetchKeptRow) {
+    if (shouldFetchKeptRow) {
       raw.table(tableId111).row(0).gatherFetchFull();
       raw.fetchAllGathered();
     }
@@ -1261,7 +1261,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
     const raw = sheetAfterFlushedDataRowDelete();
     raw.fetchAllSheetProperties();
 
-    expect(raw.table(tableId111).rowIndexesAreStale).toBe(true);
+    expect(raw.table(tableId111).hasStaleRowIndexes).toBe(true);
     expect(() => raw.table(tableId111).dataRowCount).toThrow(staleRowIndexes);
   });
 
@@ -1272,7 +1272,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
     raw.table(tableId111).clearRowIndexStale();
 
-    expect(raw.table(tableId111).rowIndexesAreStale).toBe(false);
+    expect(raw.table(tableId111).hasStaleRowIndexes).toBe(false);
     expect(raw.table(tableId111).dataRowCount).toBe(7);
     expect(() => cell.updateValue("painted")).not.toThrow();
   });
@@ -1287,7 +1287,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
     raw.table(tableId111).row(1).delete();
     raw.discardQueuedChanges();
 
-    expect(raw.table(tableId111).rowIndexesAreStale).toBe(false);
+    expect(raw.table(tableId111).hasStaleRowIndexes).toBe(false);
     expect(() =>
       raw.table(tableId111).row(0).cell(0).updateValue("ok"),
     ).not.toThrow();

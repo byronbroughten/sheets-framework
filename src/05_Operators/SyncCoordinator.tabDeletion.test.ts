@@ -61,7 +61,7 @@ function itemSheetWithLooseCell(): FakeSheetProperties {
 
 // What the item tab held, and whether the run had read it whole, as a flush began.
 interface ItemTabAtFlush {
-  readsWholeTab: boolean;
+  hasReadWholeTab: boolean;
   cells: unknown[];
 }
 
@@ -95,16 +95,16 @@ describe("SyncCoordinator.run tab deletion", () => {
       {
         row: "the tab's Table",
         alterations: {
-          tabs: { item: { deleted: true } },
-          tables: { item: { deleted: true } },
+          tabs: { item: { isDeleted: true } },
+          tables: { item: { isDeleted: true } },
         },
         touchedBy: "tables.item",
       },
       {
         row: "a column of the tab's Table",
         alterations: {
-          tabs: { item: { deleted: true } },
-          tables: { item: { columns: { optionalNote: { deleted: true } } } },
+          tabs: { item: { isDeleted: true } },
+          tables: { item: { columns: { optionalNote: { isDeleted: true } } } },
         },
         touchedBy: "tables.item.columns.optionalNote",
       },
@@ -136,7 +136,7 @@ describe("SyncCoordinator.run tab deletion", () => {
       const { result } = runItem({
         isSending: true,
         alterations: {
-          tabs: { item: { deleted: true } },
+          tabs: { item: { isDeleted: true } },
           tables: { item: { columns: { optionalNote: { header: "Memo" } } } },
         },
       });
@@ -213,9 +213,9 @@ describe("SyncCoordinator.run tab deletion", () => {
   });
 
   const deleteItemTab: PendingAlterations = {
-    tabs: { item: { deleted: true } },
+    tabs: { item: { isDeleted: true } },
   };
-  const tabSubject = { tab: "item", path: "deleted" };
+  const tabSubject = { tab: "item", path: "isDeleted" };
   const itemPrefix = getTableTraitByName("item", "idPrefix");
 
   it("plans the deletion on a dry run, sending nothing", () => {
@@ -400,7 +400,7 @@ describe("SyncCoordinator.run tab deletion", () => {
 
     it("leaves out a referencing formula in a Table deleted in the same run", () => {
       const { result } = dryRunBesideLog({
-        alterations: { ...deleteItemTab, tables: { log: { deleted: true } } },
+        alterations: { ...deleteItemTab, tables: { log: { isDeleted: true } } },
         logFormula: "='Item'!B2",
       });
 
@@ -430,7 +430,7 @@ describe("SyncCoordinator.run tab deletion", () => {
         isDryRun: !props.isSending,
         beforeEachBatchUpdate: () => {
           atFlush.push({
-            readsWholeTab: readsWholeItemTab(service),
+            hasReadWholeTab: readsWholeItemTab(service),
             cells: service.grid.sheet(itemGid).values().flat(),
           });
         },
@@ -448,7 +448,7 @@ describe("SyncCoordinator.run tab deletion", () => {
     it("reads the whole tab before the send's flush, a Table's body data and a cell outside any Table among it", () => {
       const first = Val.assert(atFirstFlush({ isSending: true }), "a flush");
 
-      expect(first.readsWholeTab).toBe(true);
+      expect(first.hasReadWholeTab).toBe(true);
       expect(first.cells).toEqual(expect.arrayContaining(["kept", looseCell]));
     });
 
@@ -458,7 +458,7 @@ describe("SyncCoordinator.run tab deletion", () => {
         "a flush",
       );
 
-      expect(first.readsWholeTab).toBe(true);
+      expect(first.hasReadWholeTab).toBe(true);
     });
   });
 });

@@ -382,7 +382,7 @@ describe("SyncPlanner.refusals", () => {
           alterations: {
             tables: {
               item: {
-                columns: { name: { deleted: true } },
+                columns: { name: { isDeleted: true } },
                 moves: [{ columns: ["id"], before: "name" }],
               },
             },
@@ -396,7 +396,7 @@ describe("SyncPlanner.refusals", () => {
           alterations: {
             tables: {
               item: {
-                columns: { name: { deleted: true } },
+                columns: { name: { isDeleted: true } },
                 newColumns: [{ columns: [{ header: "X" }], before: "name" }],
               },
             },
@@ -411,7 +411,7 @@ describe("SyncPlanner.refusals", () => {
             tables: {
               item: {
                 columns: {
-                  name: { deleted: true },
+                  name: { isDeleted: true },
                   optionalNote: { formula: "=${name}" },
                 },
               },
@@ -426,7 +426,7 @@ describe("SyncPlanner.refusals", () => {
           alterations: {
             tables: {
               item: {
-                columns: { name: { deleted: true } },
+                columns: { name: { isDeleted: true } },
                 conditionalFormats: {
                   add: [
                     {
@@ -454,7 +454,7 @@ describe("SyncPlanner.refusals", () => {
       deletionRefusals({
         alterations: {
           tables: {
-            item: { deleted: true },
+            item: { isDeleted: true },
             log: { columns: { amount: { formula: "=${item[name]}" } } },
           },
         },
@@ -473,7 +473,7 @@ describe("SyncPlanner.refusals", () => {
         tabsByTable: { item: "itemTab" },
         alterations: {
           tables: { item: { name: "stock" } },
-          tabs: { itemTab: { deleted: true } } as PendingAlterations["tabs"],
+          tabs: { itemTab: { isDeleted: true } } as PendingAlterations["tabs"],
         },
       }),
     ).toEqual([{ deleted: { tab: "itemTab" }, touchedBy: "tables.item" }]);
@@ -483,7 +483,7 @@ describe("SyncPlanner.refusals", () => {
     expect(
       deletionRefusals({
         alterations: {
-          tabs: { log: { deleted: true }, item: { before: "log" } },
+          tabs: { log: { isDeleted: true }, item: { before: "log" } },
         },
       }),
     ).toEqual([{ deleted: { tab: "log" }, touchedBy: "tabs.item.before" }]);
@@ -491,7 +491,7 @@ describe("SyncPlanner.refusals", () => {
 
   it("let a deletion stand alone", () => {
     expect(
-      planner({ alterations: { tables: { item: { deleted: true } } } })
+      planner({ alterations: { tables: { item: { isDeleted: true } } } })
         .refusals,
     ).toEqual([]);
   });

@@ -326,7 +326,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
         isSending,
         intendedState: {
           alterations: {
-            tables: { tenants: { letApiAccess: true } },
+            tables: { tenants: { hasApiAccess: true } },
           } as PendingAlterations,
         },
         previousIdNameMap: previousMapWithTenants(),
@@ -403,7 +403,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
         stops: [],
         plan: [
           {
-            subject: { table: "tenants", path: "letApiAccess" },
+            subject: { table: "tenants", path: "hasApiAccess" },
             what: "set to true",
           },
           {

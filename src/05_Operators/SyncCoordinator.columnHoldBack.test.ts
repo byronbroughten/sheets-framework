@@ -81,7 +81,7 @@ const insertOnRight: PendingAlterations = {
   },
 };
 const deleteOnRight: PendingAlterations = {
-  tables: { layoutRight: { columns: { entry: { deleted: true } } } },
+  tables: { layoutRight: { columns: { entry: { isDeleted: true } } } },
 };
 // Held, so never sent: moving a Table's last column to its front is unmeasured, and Right has two columns.
 const moveOnRight: PendingAlterations = {
@@ -145,7 +145,7 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
       outcome: { kind: "sent" },
       notSent: [
         {
-          subject: { table: "layoutRight", column: "entry", path: "deleted" },
+          subject: { table: "layoutRight", column: "entry", path: "isDeleted" },
           what: heldBackWhat,
         },
         heldBackRightIdInsert,

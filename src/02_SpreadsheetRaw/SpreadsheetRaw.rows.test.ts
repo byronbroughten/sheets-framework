@@ -552,7 +552,7 @@ describe("RowRaw.rowInWorking", () => {
     raw.batchUpdateGSheets();
 
     expect(raw.table(tableId111).row(1).rowInWorking()).toBe(false);
-    expect(raw.table(tableId111).rowIndexesAreStale).toBe(true);
+    expect(raw.table(tableId111).hasStaleRowIndexes).toBe(true);
     expect(() => raw.table(tableId111).dataRowCount).toThrow(
       /Row indexes are stale/,
     );

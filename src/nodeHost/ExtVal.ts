@@ -10,10 +10,10 @@ const comparedKinds = [
 export const ExtVal = {
   label(value: ExtendedValue | undefined): string {
     if (!value) return "(no value)";
-    const { stringValue, numberValue, boolValue, formulaValue } = value;
+    const { stringValue, numberValue, formulaValue } = value;
     if (stringValue !== undefined) return `"${stringValue}"`;
     if (numberValue !== undefined) return String(numberValue);
-    if (boolValue !== undefined) return String(boolValue);
+    if (value.boolValue !== undefined) return String(value.boolValue);
     if (formulaValue !== undefined) return formulaValue;
     return "(no value)";
   },

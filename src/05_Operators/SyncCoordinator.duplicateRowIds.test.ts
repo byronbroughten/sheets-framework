@@ -67,10 +67,10 @@ function duplicateNotices(result: SyncRunResult): unknown[] {
 const touchingAlterations: [string, PendingAlterations][] = [
   [
     "one of its columns",
-    { tables: { item: { columns: { optionalNote: { deleted: true } } } } },
+    { tables: { item: { columns: { optionalNote: { isDeleted: true } } } } },
   ],
-  ["the Table", { tables: { item: { deleted: true } } }],
-  ["its tab", { tabs: { item: { deleted: true } } }],
+  ["the Table", { tables: { item: { isDeleted: true } } }],
+  ["its tab", { tabs: { item: { isDeleted: true } } }],
 ];
 
 describe("SyncCoordinator.run duplicate row IDs on a Table it touches", () => {
@@ -113,7 +113,7 @@ describe("SyncCoordinator.run duplicate row IDs on a Table it touches", () => {
 
     const { result } = runItem({
       isSending: true,
-      alterations: { tables: { item: { deleted: true } } },
+      alterations: { tables: { item: { isDeleted: true } } },
     });
 
     expect(result.stops).toEqual([
@@ -190,7 +190,7 @@ describe("SyncCoordinator.run with no duplicate row IDs on an API-access Table",
     const { result } = runItem({
       isSending: true,
       alterations: {
-        tables: { item: { columns: { optionalNote: { deleted: true } } } },
+        tables: { item: { columns: { optionalNote: { isDeleted: true } } } },
       },
     });
 
@@ -221,7 +221,7 @@ describe("SyncCoordinator.run with no duplicate row IDs on an API-access Table",
       isSending: false,
       intendedState: {
         alterations: {
-          tables: { deskNotes: { letApiAccess: true } },
+          tables: { deskNotes: { hasApiAccess: true } },
         } as PendingAlterations,
       },
       previousIdNameMap,

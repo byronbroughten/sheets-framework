@@ -20,7 +20,7 @@ export interface ValueSource extends SourceColumn {
 // Lives on operator props, not each collaborator, so getter rebuilds share it.
 export interface ConfigSyncState {
   columnConfigSync: {
-    syncedToSpreadsheet: boolean;
+    isSyncedToSpreadsheet: boolean;
     untypedHeadersByTableName: UntypedHeadersByTableName;
     emptyValueAllowedByIds: EmptyValueAllowedByIds;
   };
@@ -51,7 +51,7 @@ export class SpreadsheetBaseOperator extends SpreadsheetBaseNamed {
   static initConfigSyncState(): ConfigSyncState {
     return {
       columnConfigSync: {
-        syncedToSpreadsheet: false,
+        isSyncedToSpreadsheet: false,
         untypedHeadersByTableName: new Map(),
         emptyValueAllowedByIds: new Map(),
       },

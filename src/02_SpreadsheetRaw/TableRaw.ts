@@ -124,8 +124,8 @@ export class TableRaw extends TableCommonRaw {
   get dataRowCountAfterFlush(): number {
     return this.dataRowCount - this._queuedRowDeleteCount();
   }
-  get cellStateIsStale(): boolean {
-    return this.tableState.working.cellStateIsStale;
+  get isCellStateStale(): boolean {
+    return this.tableState.working.isCellStateStale;
   }
   get columnInsertLabel(): string {
     return this.columnQueuer.columnInsertLabel;
@@ -186,7 +186,7 @@ export class TableRaw extends TableCommonRaw {
   }
   invalidateCellState(): void {
     this.rowStates.clear();
-    this.tableState.working.cellStateIsStale = true;
+    this.tableState.working.isCellStateStale = true;
   }
   // Reaches every body row like a whole-column fill, so it takes the same guards.
   findReplace(terms: FindReplaceTerms): this {
@@ -314,7 +314,7 @@ export class TableRaw extends TableCommonRaw {
   }
   // Each Table takes only the cells inside its own area, so a loose cell reaches no state.
   integrateGridBlocks(gridBlocks: GridBlockSnapshot[]): void {
-    this.tableState.working.cellStateIsStale = false;
+    this.tableState.working.isCellStateStale = false;
     const properties = Val.assert(
       this.tableProperties,
       `Table properties for ${this.sheetLabel}`,
@@ -481,7 +481,7 @@ export class TableRaw extends TableCommonRaw {
         protection,
       );
     }
-    if (writes.deletesTable) this._gatherDeleteTableOperation();
+    if (writes.shouldDeleteTable) this._gatherDeleteTableOperation();
   }
   gatherCheckboxValidationOperation({ rowIndex, colIndex }: TableCell): void {
     const range = this._boundedSheetGridRange(
@@ -589,7 +589,7 @@ export class TableRaw extends TableCommonRaw {
   private _queuedRowDeleteCount(): number {
     let count = 0;
     for (const writes of this.tableState.writeQueue.rows.values()) {
-      if (writes.deleteRow) count++;
+      if (writes.shouldDeleteRow) count++;
     }
     return count;
   }
@@ -624,7 +624,7 @@ export class TableRaw extends TableCommonRaw {
   // Gap-filling only, so a fact the payload described always wins.
   private _ensureSampledFacts(colIndex: number): void {
     if (this.columnStates.get(colIndex)?.sampledFacts !== undefined) return;
-    if (!this.column(colIndex).topCell.inWorking) return; // no top data row to sample
+    if (!this.column(colIndex).topCell.isInWorking) return; // no top data row to sample
     this._integrateSampledFacts(colIndex, undefined);
   }
   private _integrateSampledFacts(

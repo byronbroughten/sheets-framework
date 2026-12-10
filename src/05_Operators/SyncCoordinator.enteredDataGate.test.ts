@@ -149,7 +149,7 @@ describe("SyncCoordinator.run entered-data gate", () => {
 
   describe("a deleted column's cells", () => {
     const deleteOptionalNote: PendingAlterations = {
-      tables: { item: { columns: { optionalNote: { deleted: true } } } },
+      tables: { item: { columns: { optionalNote: { isDeleted: true } } } },
     };
     function noteAtFirstFlush(
       props: Pick<ItemAtFlushProps, "isSending" | "isHostWithholding">,

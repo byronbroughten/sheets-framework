@@ -140,7 +140,7 @@ function readWidget(
         endColumnIndex: SheetIndex.col(widgetColumnNames.length),
       },
     ],
-    { includeProgrammaticFacts: false },
+    { shouldIncludeProgrammaticFacts: false },
   );
 }
 

@@ -81,7 +81,7 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
   ): this {
     const { apiColumnIdentities } = this;
     const deletions = apiColumnIdentities
-      .sentColumnTraits(sent, "deleted")
+      .sentColumnTraits(sent, "isDeleted")
       .map(({ tableId, columnId }) => ({
         tableId,
         colIndex: apiColumnIdentities.colIndexOf(tableId, columnId),
@@ -106,7 +106,7 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
   }: ColumnMovesProps): PlannedColumnMove[] {
     const deleted = new Set(
       this.apiColumnIdentities
-        .sentColumnTraits(sent, "deleted")
+        .sentColumnTraits(sent, "isDeleted")
         .map(({ columnId }) => columnId),
     );
     // One order per Table, so each move is indexed in the layout the earlier ones leave.

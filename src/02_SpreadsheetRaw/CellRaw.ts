@@ -42,7 +42,7 @@ export class CellRaw<
     this.validateInWorking();
     return this.cellState.value === "";
   }
-  get inWorking(): boolean {
+  get isInWorking(): boolean {
     return this.row.rowInWorking() && this.rowState.has(this.colIndex);
   }
 
@@ -85,8 +85,8 @@ export class CellRaw<
     this.rowState.set(this.colIndex, { value });
   }
   validateInWorking(): void {
-    if (this.inWorking) return;
-    if (this.table.cellStateIsStale) {
+    if (this.isInWorking) return;
+    if (this.table.isCellStateStale) {
       throw new Error(
         `Cell values went stale when a findReplace was sent; re-fetch before reading ${this.rowLabel(this.rowIndex)}, column index ${this.colIndex}.`,
       );
@@ -97,7 +97,7 @@ export class CellRaw<
   }
   ensureInWorking(): void {
     if (!this.row.rowInWorking()) return;
-    if (!this.inWorking) {
+    if (!this.isInWorking) {
       this.setValueState("");
     }
   }

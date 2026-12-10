@@ -43,7 +43,7 @@ export function enteredDataReads({
   const tableEntries = entriesOf(alterations.tables);
   const deletedColumns = tableEntries.flatMap(([table, entry]) =>
     entriesOf(entry.columns).flatMap(([column, columnEntry]) => {
-      if (columnEntry.deleted !== true) return [];
+      if (columnEntry.isDeleted !== true) return [];
       const read = columnOf(table, column);
       return read === undefined ? [] : [read];
     }),
@@ -54,7 +54,7 @@ export function enteredDataReads({
     return read === undefined ? [] : [read];
   });
   const tableIds = tableEntries.flatMap(([table, entry]) => {
-    if (entry.deleted !== true) return [];
+    if (entry.isDeleted !== true) return [];
     const tableId = tableIdsOfNames.get(table);
     return tableId === undefined ? [] : [tableId];
   });
@@ -65,7 +65,7 @@ export function enteredDataReads({
     ]),
   );
   const tabGids = entriesOf(alterations.tabs).flatMap(([tab, entry]) => {
-    if (entry.deleted !== true) return [];
+    if (entry.isDeleted !== true) return [];
     const gid = tabGidsByName.get(tab);
     return gid === undefined ? [] : [gid];
   });

@@ -53,7 +53,7 @@ export class SpreadsheetBaseRaw {
   static initSpreadsheetRawProps(): SpreadsheetRawProps {
     return {
       spreadsheetStateRaw: {
-        allSheetPropertiesAreFetched: false,
+        hasFetchedAllSheetProperties: false,
         usedTableIds: new Set(),
         timeZone: undefined,
         landedFlushCount: 0,

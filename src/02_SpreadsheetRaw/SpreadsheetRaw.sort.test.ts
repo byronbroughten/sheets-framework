@@ -102,7 +102,7 @@ describe("TableRaw.queueSort", () => {
     expect(() => raw.table("ranked").row(0).cell(1).updateValue(5)).toThrow(
       /Row indexes are stale for Table "Ranked"/,
     );
-    expect(raw.table("beside").rowIndexesAreStale).toBe(false);
+    expect(raw.table("beside").hasStaleRowIndexes).toBe(false);
   });
 
   it("refuses at the flush a sort queued on a Table whose rows a flush has moved, naming it", () => {

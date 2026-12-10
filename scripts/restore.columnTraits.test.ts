@@ -64,7 +64,7 @@ const renameAndDelete: PendingAlterations = {
     item: {
       columns: {
         optionalNote: { header: "Mine" },
-        requiredCount: { deleted: true },
+        requiredCount: { isDeleted: true },
       },
     },
   },
@@ -449,14 +449,14 @@ function isNoteLine(line: string): boolean {
   );
 }
 
-function withNoteEmptyValueAllowed(text: string, value: boolean): string {
+function withNoteEmptyValueAllowed(text: string, canBeEmpty: boolean): string {
   return text
     .split("\n")
     .map((line) =>
       isNoteLine(line)
         ? line.replace(
             /"emptyValueAllowed": (true|false)/,
-            `"emptyValueAllowed": ${String(value)}`,
+            `"emptyValueAllowed": ${String(canBeEmpty)}`,
           )
         : line,
     )
@@ -758,7 +758,7 @@ describe("restore of a sync send's column type change", () => {
           item: {
             columns: {
               requiredCount: { columnType: countAfter },
-              [shiftingColumn]: { deleted: true },
+              [shiftingColumn]: { isDeleted: true },
             },
           },
         },

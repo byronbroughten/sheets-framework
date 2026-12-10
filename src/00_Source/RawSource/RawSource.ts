@@ -44,13 +44,13 @@ export function rangesShareCell(
   right: GridRangeProps,
 ): boolean {
   if (left.sheetId !== right.sheetId) return false;
-  const sharesRows =
+  const isSharingRows =
     left.startRowIndex < (right.endRowIndex ?? Infinity) &&
     right.startRowIndex < (left.endRowIndex ?? Infinity);
-  const sharesColumns =
+  const isSharingColumns =
     (left.startColumnIndex ?? 0) < (right.endColumnIndex ?? Infinity) &&
     (right.startColumnIndex ?? 0) < (left.endColumnIndex ?? Infinity);
-  return sharesRows && sharesColumns;
+  return isSharingRows && isSharingColumns;
 }
 
 export function rangeEqual(
@@ -84,11 +84,11 @@ export interface FindReplaceTerms {
 }
 
 export interface GridFetchOptions {
-  includeProgrammaticFacts: boolean;
+  shouldIncludeProgrammaticFacts: boolean;
 }
 
 export interface SheetPropertiesFetchOptions {
-  includeConditionalFormats: boolean;
+  shouldIncludeConditionalFormats: boolean;
 }
 
 export interface SpreadsheetSnapshot {
@@ -460,7 +460,7 @@ export interface RawWriteOperation {
 
 export interface RawSource {
   // True where no gate holds a send and the app's dropdownStyleReset is "ask".
-  readonly refusesDropdownStyleReset: boolean;
+  readonly isDropdownStyleResetRefused: boolean;
   fetchSheetProperties(
     options?: SheetPropertiesFetchOptions,
   ): SpreadsheetSnapshot;

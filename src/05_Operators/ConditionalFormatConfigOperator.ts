@@ -1037,7 +1037,7 @@ function reshapedSheetGids(
   { sentTraits }: PlannedColumnChanges,
 ): Set<number> {
   const gids = sentTraits.flatMap((intended) => {
-    if (intended.trait !== "deleted") return [];
+    if (intended.trait !== "isDeleted") return [];
     if (intended.kind === "tab") {
       return [...rulesByTable.values()].flatMap(({ tab, sheetGid }) =>
         tab.tabName === intended.tab ? [sheetGid] : [],
@@ -1309,10 +1309,10 @@ function addedFirstEffectsOf(
   if (rules === undefined) return [];
   const outranks = [...rules.indexes].flatMap(([handle, { index }]) => {
     const rule = Val.assert(rules.tab.rules[index], `rule ${handle}`);
-    const sharesCell = rule.ranges.some((range) =>
+    const isSharingCell = rule.ranges.some((range) =>
       addition.compiled.ranges.some((added) => rangesShareCell(range, added)),
     );
-    return sharesCell ? [handle] : [];
+    return isSharingCell ? [handle] : [];
   });
   if (outranks.length === 0) return [];
   return [{ kind: "addedFirst", outranks }];

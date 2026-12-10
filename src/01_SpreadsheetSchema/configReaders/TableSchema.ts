@@ -52,7 +52,7 @@ export class TableSchema<
   }
 
   // With another Table the configs record on its sheet.
-  get sharesSheet(): boolean {
+  get isSharingSheet(): boolean {
     return (tableKeysByGid().get(this.sheetGid)?.length ?? 0) > 1;
   }
   get tableId(): string {

@@ -32,11 +32,11 @@ export class TableRowAppenderRaw extends TableBaseRaw {
     };
     // The appendDimension sent first already grows a Table ending on the grid's last row; an insert would push that row out of it.
     // Less the rows the grid grew it by, which that appendDimension also sends.
-    const endsOnGridEdge =
+    const isEndingOnGridEdge =
       newRows.startRowIndex - table.writes.gridGrownRowCount ===
       table.sheet.rowCountBeforeFlush;
     table.sheet.queueGridRowsThrough(newRows.endRowIndex);
-    const insert: InsertRangeOperation[] = endsOnGridEdge
+    const insert: InsertRangeOperation[] = isEndingOnGridEdge
       ? []
       : [{ kind: "insertRange", range: newRows, shiftDimension: "ROWS" }];
     table.writeOperations.appendTableRows.push({
@@ -72,7 +72,7 @@ export class TableRowAppenderRaw extends TableBaseRaw {
   }
   // Matches Sheets, which grows a Table ending on the grid's last row with the grid; one with appends queued sets its own range as they gather.
   growWithGridEdge(addedRowCount: number): void {
-    if (!this._endsOnWorkingGridEdge) return;
+    if (!this._isEndingOnWorkingGridEdge) return;
     if (this._queuedRowAppendIndexes().length > 0) return;
     const { table } = this;
     const lastRowIndex = table.dataRowCount - 1;
@@ -95,7 +95,7 @@ export class TableRowAppenderRaw extends TableBaseRaw {
   // An appended row deleted this flush still grows, then goes with the deletes, so the rows after it keep their place.
   private _queuedRowAppendIndexes(): number[] {
     return Array.from(this.table.rowWrites).flatMap(([rowIndex, writes]) =>
-      writes.appendRow ? [rowIndex] : [],
+      writes.shouldAppendRow ? [rowIndex] : [],
     );
   }
   // A typed column's validation is the Table's own, so only Automatic columns get theirs copied.
@@ -118,9 +118,9 @@ export class TableRowAppenderRaw extends TableBaseRaw {
     );
   }
   // A Table whose rows have moved can't say where it ends, and every row read on it throws anyway.
-  private get _endsOnWorkingGridEdge(): boolean {
+  private get _isEndingOnWorkingGridEdge(): boolean {
     const properties = this.tableProperties;
-    if (properties === undefined || properties.rowIndexesAreStale) return false;
+    if (properties === undefined || properties.hasStaleRowIndexes) return false;
     return properties.endRowIndex === this.table.sheet.rowCount;
   }
   // As Sheets fills a grown row: each formula column's formula carried down, every other cell blank.

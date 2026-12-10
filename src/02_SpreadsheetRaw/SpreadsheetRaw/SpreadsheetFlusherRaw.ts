@@ -310,7 +310,7 @@ function gatherRowWrites(
   { rowIndex, writes }: QueuedRowWrites,
 ): void {
   const row = table.rowCommon(rowIndex);
-  if (writes.deleteRow) {
+  if (writes.shouldDeleteRow) {
     row.gatherDeleteTableRowsOperation();
   } else {
     for (const [colIndex, cellFill] of writes.fillCells) {

@@ -126,7 +126,7 @@ describe("TableNamed conditional format rules", () => {
     ]);
 
     sheet.sheet.prepFetchConditionalFormatRules();
-    ss.fetchAllPrepped({ skipFetchingProperties: true });
+    ss.fetchAllPrepped({ shouldSkipFetchingProperties: true });
     expect(sheet.sheet.conditionalFormatRules()[0]).toMatchObject({
       kind: "boolean",
       condition: { type: "NUMBER_EQ", value: 1 },
@@ -155,7 +155,7 @@ describe("TableNamed conditional format rules", () => {
     ]);
 
     sheet.sheet.prepFetchConditionalFormatRules();
-    ss.fetchAllPrepped({ skipFetchingProperties: true });
+    ss.fetchAllPrepped({ shouldSkipFetchingProperties: true });
     const rules = sheet.sheet.conditionalFormatRules();
     expect(rules).toHaveLength(2);
     expect(rules[0]).toMatchObject({
@@ -236,7 +236,7 @@ describe("TableNamed conditional format rules", () => {
     ).toThrowError(/Conditional format indexes are stale/);
 
     sheet.sheet.prepFetchConditionalFormatRules();
-    ss.fetchAllPrepped({ skipFetchingProperties: true });
+    ss.fetchAllPrepped({ shouldSkipFetchingProperties: true });
     sheet.column("id").addConditionalFormatRule({
       condition: { type: "NUMBER_NOT_EQ", value: 1 },
       format: { backgroundColor: green },
@@ -572,7 +572,7 @@ describe("TableNamed edit warnings and edit locks", () => {
     ).toThrowError(/Edit protections are stale/);
 
     sheet.sheet.prepFetchEditProtections();
-    ss.fetchAllPrepped({ skipFetchingProperties: true });
+    ss.fetchAllPrepped({ shouldSkipFetchingProperties: true });
     expect(sheet.sheet.editProtections()[0]).toMatchObject({
       kind: "warning",
       description: "id warning",

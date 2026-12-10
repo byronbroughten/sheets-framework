@@ -49,7 +49,7 @@ const insertOnLeft: PendingAlterations = {
   },
 };
 const deleteOnLeft: PendingAlterations = {
-  tables: { layoutLeft: { columns: { amount: { deleted: true } } } },
+  tables: { layoutLeft: { columns: { amount: { isDeleted: true } } } },
 };
 const heldBackWhat =
   "held back: layoutLeft's column change shifts layoutRight's columns this run, so it is sent next run";

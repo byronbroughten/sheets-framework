@@ -9,6 +9,6 @@ export function writtenValueOf({
   if (isValueUntold) return undefined;
   if (after.kind === "cleared") return "";
   if (after.kind !== "value") return undefined;
-  const { stringValue, numberValue, boolValue, formulaValue } = after.value;
-  return formulaValue ?? stringValue ?? numberValue ?? boolValue;
+  const { stringValue, numberValue, formulaValue } = after.value;
+  return formulaValue ?? stringValue ?? numberValue ?? after.value.boolValue;
 }

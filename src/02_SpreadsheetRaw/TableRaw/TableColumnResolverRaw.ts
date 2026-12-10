@@ -47,7 +47,7 @@ export class TableColumnResolverRaw extends TableBaseRaw {
   holdsOnlyColumnIdsOf(idPrefix: string): boolean {
     const columnIds = this.table.fullTableColIndexes
       .map((colIndex) => this.table.headRow("columnId").cell(colIndex))
-      .filter((cell) => cell.inWorking)
+      .filter((cell) => cell.isInWorking)
       .map((cell) => cell.valueOrEmpty())
       .filter((value) => value !== "");
     return (

@@ -105,8 +105,8 @@ export class SpreadsheetRaw extends SpreadsheetBaseRaw {
   } {
     return this.fetcher.fetchAllSheetProperties(options);
   }
-  fetchAllGathered(includeProgrammaticFacts = false): void {
-    this.fetcher.fetchAllGathered(includeProgrammaticFacts);
+  fetchAllGathered(shouldIncludeProgrammaticFacts = false): void {
+    this.fetcher.fetchAllGathered(shouldIncludeProgrammaticFacts);
   }
   fetchSheetUsedGrid(sheetGid: number): void {
     this.fetcher.fetchSheetUsedGrid(sheetGid);

@@ -135,7 +135,7 @@ describe("CellRaw.updateBackgroundColor", () => {
     const cell = raw.table(tableId111).row(1).cell(2);
     cell.updateBackgroundColor(lightGreen);
 
-    expect(cell.inWorking).toBe(false);
+    expect(cell.isInWorking).toBe(false);
     expect(() => cell.valueOrEmpty()).toThrowError(/No value is set/);
   });
 });

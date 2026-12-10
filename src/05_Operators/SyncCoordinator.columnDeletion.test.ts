@@ -29,12 +29,12 @@ afterEach(() => {
 
 describe("SyncCoordinator.run column deletion", () => {
   const deleteOptionalNote: PendingAlterations = {
-    tables: { item: { columns: { optionalNote: { deleted: true } } } },
+    tables: { item: { columns: { optionalNote: { isDeleted: true } } } },
   };
   const noteSubject = {
     table: "item",
     column: "optionalNote",
-    path: "deleted",
+    path: "isDeleted",
   };
   const noteHeader = itemColumns.optionalNote.header;
 

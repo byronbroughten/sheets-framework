@@ -194,7 +194,7 @@ export async function startNodeHost({
   configs,
   endpoints,
   enteredDataGate,
-  fillsBlankRowIds,
+  shouldFillBlankRowIds,
   beforeFlush,
   transport = liveTransport(),
 }: {
@@ -203,7 +203,7 @@ export async function startNodeHost({
   configs: Configs;
   endpoints?: Endpoints;
   enteredDataGate?: EnteredDataGateTerms;
-  fillsBlankRowIds?: boolean;
+  shouldFillBlankRowIds?: boolean;
   // Writes the send's snapshot file before each flush it covers.
   beforeFlush?: BeforeFlush;
   // A test's stand-in for Google; the live one otherwise.
@@ -218,7 +218,7 @@ export async function startNodeHost({
     isDryRun,
     log: (message) => console.log(`  log: ${message}`),
     enteredDataGate: await gateProps(sheetsConfig, enteredDataGate),
-    fillsBlankRowIds,
+    shouldFillBlankRowIds,
     beforeFlush,
   }).ensureGlobals();
 }

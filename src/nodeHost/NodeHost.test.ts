@@ -255,7 +255,7 @@ function readPayments(api: GoogleSheetsAPI): void {
         endColumnIndex: SheetIndex.col(payments.endCol),
       },
     ],
-    { includeProgrammaticFacts: false },
+    { shouldIncludeProgrammaticFacts: false },
   );
 }
 
@@ -469,7 +469,7 @@ describe("NodeHost filling blank row IDs before a chore's first flush", () => {
       transport,
       isDryRun: false,
       log: vi.fn(),
-      fillsBlankRowIds: true,
+      shouldFillBlankRowIds: true,
     }).ensureGlobals();
 
     const raw = SpreadsheetRaw.init();

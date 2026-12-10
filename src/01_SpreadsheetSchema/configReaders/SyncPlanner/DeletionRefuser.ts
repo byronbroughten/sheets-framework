@@ -69,7 +69,7 @@ export class DeletionRefuser {
   private get _deletions(): Deletion[] {
     const tableDeletions = entriesOf(this.alterations.tables).flatMap(
       ([table, entry]) => [
-        ...(entry.deleted === true
+        ...(entry.isDeleted === true
           ? [
               {
                 target: tableTarget(table),
@@ -79,7 +79,7 @@ export class DeletionRefuser {
             ]
           : []),
         ...entriesOf(entry.columns).flatMap(([column, columnEntry]) => {
-          if (columnEntry.deleted !== true) return [];
+          if (columnEntry.isDeleted !== true) return [];
           return [
             {
               target: columnTarget(table, column),
@@ -92,7 +92,7 @@ export class DeletionRefuser {
     );
     const tabDeletions = entriesOf(this.alterations.tabs).flatMap(
       ([tab, entry]) => {
-        if (entry.deleted !== true) return [];
+        if (entry.isDeleted !== true) return [];
         return [
           {
             target: tabTarget(tab),
@@ -110,7 +110,7 @@ export class DeletionRefuser {
     );
     const tabTouches = entriesOf(this.alterations.tabs).flatMap(
       ([tab, entry]) => {
-        if (entry.deleted === true) return [];
+        if (entry.isDeleted === true) return [];
         const at = `tabs.${tab}`;
         return [
           { targets: [tabTarget(tab)], touchedBy: at },
@@ -132,7 +132,7 @@ export class DeletionRefuser {
   }
   private _tableEntryTouches(table: string, entry: WideTableEntry): Touch[] {
     const at = `tables.${table}`;
-    if (entry.deleted === true) return this._takenTableTouches(table, at);
+    if (entry.isDeleted === true) return this._takenTableTouches(table, at);
     return [
       ...this._enclosingTableTouches({ table, entry, at }),
       ...entriesOf(entry.columns).flatMap(([column, columnEntry]) =>
@@ -177,7 +177,7 @@ export class DeletionRefuser {
     entry: WideColumnEntry,
   ): Touch[] {
     const at = `tables.${table}.columns.${column}`;
-    if (entry.deleted === true) return this._takenTableTouches(table, at);
+    if (entry.isDeleted === true) return this._takenTableTouches(table, at);
     return [
       { targets: this._columnTargets(table, column), touchedBy: at },
       ...this._formulaTouches(table, entry, at),

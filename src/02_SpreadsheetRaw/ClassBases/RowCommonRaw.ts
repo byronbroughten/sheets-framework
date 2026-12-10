@@ -21,7 +21,8 @@ export abstract class RowCommonRaw extends RowBaseRaw {
   abstract get workingValueArr(): CellValue[];
   get isQueuedForDelete(): boolean {
     return (
-      this.tableState.writeQueue.rows.get(this.rowIndex)?.deleteRow === true
+      this.tableState.writeQueue.rows.get(this.rowIndex)?.shouldDeleteRow ===
+      true
     );
   }
   get writes(): RowWrites {
@@ -77,10 +78,10 @@ export abstract class RowCommonRaw extends RowBaseRaw {
   }
   queueRowWrite(props: RowWriteProps): this {
     const writes = this.writes;
-    if (writes.deleteRow) return this;
+    if (writes.shouldDeleteRow) return this;
     const actions = {
-      appendRow: (_: RowWriteProps) => (writes.appendRow = true),
-      deleteRow: (_: RowWriteProps) => (writes.deleteRow = true),
+      appendRow: (_: RowWriteProps) => (writes.shouldAppendRow = true),
+      deleteRow: (_: RowWriteProps) => (writes.shouldDeleteRow = true),
       fillCell: (props: RowWriteProps) => {
         const { colIndex, ...rest } = props as RowWriteFillCellProps;
         const incoming = Obj.strictOmit(rest, "action");

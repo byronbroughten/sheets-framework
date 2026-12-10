@@ -303,11 +303,11 @@ function readValue(data: GoogleCellData): ExtendedValue | undefined {
   if (formulaValue !== undefined) return { formulaValue };
   const shown = data.effectiveValue ?? data.userEnteredValue;
   if (shown === undefined) return undefined;
-  const { stringValue, numberValue, boolValue, errorValue } = shown;
+  const { stringValue, numberValue, errorValue } = shown;
   if (
     stringValue === undefined &&
     numberValue === undefined &&
-    boolValue === undefined &&
+    shown.boolValue === undefined &&
     errorValue === undefined
   ) {
     return undefined;

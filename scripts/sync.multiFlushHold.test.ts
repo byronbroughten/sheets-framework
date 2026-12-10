@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 const heldCount = `r:itm:fixture  "1"  → deleted`;
-const countDeletion = { requiredCount: { deleted: true } } as const;
+const countDeletion = { requiredCount: { isDeleted: true } } as const;
 const noteRenameWithCountDeletion: PendingAlterations = {
   tables: {
     item: { columns: { optionalNote: { header: "Mine" }, ...countDeletion } },

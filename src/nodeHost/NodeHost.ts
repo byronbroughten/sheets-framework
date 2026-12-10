@@ -38,7 +38,7 @@ export interface NodeHostProps {
   // Sync and chores pass one; without it, every flush goes out unclassified.
   enteredDataGate?: EnteredDataGateProps;
   // A chore's send sets it; sync fills its own IDs, so leaves it out.
-  fillsBlankRowIds?: boolean;
+  shouldFillBlankRowIds?: boolean;
   // Saves the send's snapshot, every covered flush so far, before each covered flush goes out; a throw stops the send before that flush.
   beforeFlush?: BeforeFlush;
 }
@@ -64,7 +64,7 @@ export class NodeHost {
   private log: (message: string) => void;
   private sentRequests: GoogleRequest[];
   private sendSnapshotTaker: SendSnapshotTaker;
-  private fillsBlankRowIds: boolean;
+  private shouldFillBlankRowIds: boolean;
   private beforeFlush: BeforeFlush | undefined;
   private flushCount: number;
   // Set while the first flush's fill runs, so its own flush is caught here rather than sent.
@@ -83,7 +83,7 @@ export class NodeHost {
       spreadsheetId: props.spreadsheetId,
       transport: props.transport,
     });
-    this.fillsBlankRowIds = props.fillsBlankRowIds ?? false;
+    this.shouldFillBlankRowIds = props.shouldFillBlankRowIds ?? false;
     this.beforeFlush = props.beforeFlush;
     this.flushCount = 0;
     this.fillRequests = undefined;
@@ -167,7 +167,7 @@ export class NodeHost {
   }
   // Prepended, so its row positions are the ones read before the flush's own inserts shift them.
   private _firstFlushFill(requests: GoogleRequest[]): GoogleRequest[] {
-    if (!this.fillsBlankRowIds || this.flushCount > 0) return [];
+    if (!this.shouldFillBlankRowIds || this.flushCount > 0) return [];
     const fill: GoogleRequest[] = [];
     this.fillRequests = fill;
     let duplicates: DuplicateRowIds[];

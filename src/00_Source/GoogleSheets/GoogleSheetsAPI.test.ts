@@ -100,7 +100,7 @@ function recordingSheets(
       sheets,
       spreadsheetId,
       host: "appsScript",
-      refusesDropdownStyleReset: true,
+      isDropdownStyleResetRefused: true,
     }),
     batchUpdateCalls,
     getByDataFilterCalls,
@@ -1258,7 +1258,7 @@ describe("GoogleSheetsAPI.fetchSheetProperties conditional-format rules", () => 
     const { api, getCalls } = recordingSheets(payload);
 
     const { sheets } = api.fetchSheetProperties({
-      includeConditionalFormats: true,
+      shouldIncludeConditionalFormats: true,
     });
 
     expect(sheets.map((sheet) => sheet.conditionalFormats)).toEqual([
@@ -1300,7 +1300,7 @@ describe("GoogleSheetsAPI grid masks", () => {
   it("leaves each cell's formula out of the Apps Script host's plain grid read", () => {
     const { api, getByDataFilterFields } = recordingSheets();
 
-    api.fetchGrid([{ sheetId: 1 }], { includeProgrammaticFacts: false });
+    api.fetchGrid([{ sheetId: 1 }], { shouldIncludeProgrammaticFacts: false });
 
     expect(getByDataFilterFields[0]).toContain(
       "rowData(values(effectiveValue)))",
@@ -1315,8 +1315,8 @@ describe("GoogleSheetsAPI time zone read", () => {
     const { api, getCalls, getByDataFilterFields } = recordingSheets();
 
     api.fetchSheetProperties();
-    api.fetchGrid([{ sheetId: 1 }], { includeProgrammaticFacts: false });
-    api.fetchGrid([{ sheetId: 1 }], { includeProgrammaticFacts: true });
+    api.fetchGrid([{ sheetId: 1 }], { shouldIncludeProgrammaticFacts: false });
+    api.fetchGrid([{ sheetId: 1 }], { shouldIncludeProgrammaticFacts: true });
 
     const masks = [getCalls[0]?.fields, ...getByDataFilterFields];
     expect(masks).toHaveLength(3);
@@ -1329,8 +1329,8 @@ describe("GoogleSheetsAPI time zone read", () => {
     const { api, getCalls, getByDataFilterFields } = recordingSheets();
 
     api.fetchSheetProperties();
-    api.fetchGrid([{ sheetId: 1 }], { includeProgrammaticFacts: false });
-    api.fetchGrid([{ sheetId: 1 }], { includeProgrammaticFacts: true });
+    api.fetchGrid([{ sheetId: 1 }], { shouldIncludeProgrammaticFacts: false });
+    api.fetchGrid([{ sheetId: 1 }], { shouldIncludeProgrammaticFacts: true });
 
     const masks = [getCalls[0]?.fields, ...getByDataFilterFields];
     expect(masks).toHaveLength(3);
@@ -1915,7 +1915,7 @@ describe("GoogleSheetsAPI HTTP transport", () => {
     const gridRange = { sheetId: 111, startRowIndex: 0, endRowIndex: 4 };
 
     api.fetchSheetProperties();
-    api.fetchGrid([gridRange], { includeProgrammaticFacts: false });
+    api.fetchGrid([gridRange], { shouldIncludeProgrammaticFacts: false });
 
     expect(reads).toEqual([
       { gridRanges: [], spreadsheet: { spreadsheetId, sheets: [] } },
@@ -1945,7 +1945,7 @@ describe("GoogleSheetsAPI HTTP transport", () => {
     const gridRanges = [{ sheetId: 111, startRowIndex: 0 }];
 
     api.fetchGrid(gridRanges, {
-      includeProgrammaticFacts: false,
+      shouldIncludeProgrammaticFacts: false,
     });
 
     expect(transport.mock.calls[0]?.[0].method).toBe("POST");
@@ -1999,7 +1999,7 @@ describe("GoogleSheetsAPI HTTP transport", () => {
 
     api.fetchSheetProperties();
     api.fetchGrid([{ sheetId: 111, startRowIndex: SheetIndex.row(0) }], {
-      includeProgrammaticFacts: false,
+      shouldIncludeProgrammaticFacts: false,
     });
 
     // eslint-disable-next-line style/no-call-assertion -- the count is the contract: each read is a round trip to the rate-limited API.
@@ -2013,7 +2013,7 @@ describe("GoogleSheetsAPI spreadsheet binding", () => {
 
     api.fetchSheetProperties();
     api.fetchGrid([{ sheetId: 111, startRowIndex: SheetIndex.row(0) }], {
-      includeProgrammaticFacts: false,
+      shouldIncludeProgrammaticFacts: false,
     });
     api.flush([
       {

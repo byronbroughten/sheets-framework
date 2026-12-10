@@ -149,7 +149,7 @@ describe("SyncCoordinator.run column moves", () => {
       alterations: {
         tables: {
           item: {
-            columns: { optionalNote: { deleted: true } },
+            columns: { optionalNote: { isDeleted: true } },
             moves: [{ columns: [moved], before: target }],
           },
         },
@@ -213,7 +213,7 @@ describe("SyncCoordinator.run column moves", () => {
       alterations: {
         tables: {
           item: {
-            columns: { optionalNote: { deleted: true } },
+            columns: { optionalNote: { isDeleted: true } },
             moves: [{ columns: [moved], before: target }],
           },
         },
@@ -405,7 +405,7 @@ describe("SyncCoordinator.run column moves", () => {
         refusalsOf({
           tables: {
             item: {
-              columns: { [nameAt(1)]: { deleted: true } },
+              columns: { [nameAt(1)]: { isDeleted: true } },
               moves: [{ columns: [nameAt(3), nameAt(1)], before: nameAt(0) }],
             },
           },
@@ -421,7 +421,7 @@ describe("SyncCoordinator.run column moves", () => {
         refusalsOf({
           tables: {
             item: {
-              columns: { [nameAt(0)]: { deleted: true } },
+              columns: { [nameAt(0)]: { isDeleted: true } },
               moves: [{ columns: [nameAt(3)], before: nameAt(0) }],
             },
           },

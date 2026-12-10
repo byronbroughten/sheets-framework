@@ -315,7 +315,7 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
     });
 
     const { result, files } = runWith({
-      tables: { item: { columns: { optionalNote: { deleted: true } } } },
+      tables: { item: { columns: { optionalNote: { isDeleted: true } } } },
     });
 
     const headerRow =
@@ -324,7 +324,7 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
     expect(files?.columnConfigs).toContain(itemColumns.optionalNote.columnId);
     expect(result).toMatchObject({
       outcome: { kind: "stoppedBeforeSending" },
-      didntLand: [{ subject: { table: "item", path: "deleted" } }],
+      didntLand: [{ subject: { table: "item", path: "isDeleted" } }],
     });
   });
 

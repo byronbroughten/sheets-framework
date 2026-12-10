@@ -60,11 +60,15 @@ export const emptyStateRaw = {
       checkboxCells: [],
       conditionalFormatRules: [],
       editProtections: [],
-      deletesTable: false,
+      shouldDeleteTable: false,
     };
   },
   rowWrites(): RowWrites {
-    return { appendRow: false, deleteRow: false, fillCells: new Map() };
+    return {
+      shouldAppendRow: false,
+      shouldDeleteRow: false,
+      fillCells: new Map(),
+    };
   },
   tableWriteQueue(): TableWriteQueueRaw {
     return {
@@ -106,9 +110,9 @@ export const emptyStateRaw = {
         editProtections: { protections: undefined, isStale: false },
       },
       fetchQueue: {
-        gatherConditionalFormats: false,
-        gatherEditProtections: false,
-        gatherHeaderZone: false,
+        shouldGatherConditionalFormats: false,
+        shouldGatherEditProtections: false,
+        shouldGatherHeaderZone: false,
       },
       writeQueue: emptyStateRaw.sheetWriteQueue(),
       tablesBeforePropertiesById: new Map(),
@@ -118,7 +122,7 @@ export const emptyStateRaw = {
 
 function emptyTableWorkingState(): TableWorkingStateRaw {
   return {
-    cellStateIsStale: false,
+    isCellStateStale: false,
     hasFetchedColumnIds: false,
     isPrunedToSelection: false,
     rowStates: new Map(),

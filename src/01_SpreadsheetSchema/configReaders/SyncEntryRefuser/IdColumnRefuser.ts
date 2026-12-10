@@ -16,7 +16,7 @@ const { idColumnName, idColumnType, idHeader } = tableLayout;
 
 // A formula replaces the row IDs, a header stops naming the ID column and another column type can reformat or validate the IDs away, so each overwrites it.
 const idColumnTraits = [
-  { trait: "deleted", alteration: "deletes" },
+  { trait: "isDeleted", alteration: "deletes" },
   { trait: "formula", alteration: "overwrites" },
   { trait: "header", alteration: "overwrites" },
   { trait: "columnType", alteration: "overwrites" },

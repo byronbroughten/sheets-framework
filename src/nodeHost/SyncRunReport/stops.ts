@@ -180,7 +180,7 @@ function stopBlock<SK extends StopKind>(
 
 function headRowsBlock(stop: SyncHeadRowsStop, number: number): string[] {
   return [
-    stopHeading({ number, table: stop.table, path: "letApiAccess" }),
+    stopHeading({ number, table: stop.table, path: "hasApiAccess" }),
     ...indent(2, headRowsReason(stop)),
   ];
 }

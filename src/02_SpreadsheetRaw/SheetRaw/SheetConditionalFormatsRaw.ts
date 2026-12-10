@@ -16,7 +16,7 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
   }
 
   gatherFetchConditionalFormatRules(): void {
-    this.sheetState.fetchQueue.gatherConditionalFormats = true;
+    this.sheetState.fetchQueue.shouldGatherConditionalFormats = true;
   }
   conditionalFormatRules(): ConditionalFormatRule[] {
     const rules = this.sheetState.working.conditionalFormats.rules;
@@ -90,7 +90,7 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
   }
   integrateConditionalFormatRules(rules: ConditionalFormatRule[]): void {
     this.sheetState.working.conditionalFormats.rules = rules;
-    this.sheetState.fetchQueue.gatherConditionalFormats = false;
+    this.sheetState.fetchQueue.shouldGatherConditionalFormats = false;
     this.sheetState.working.conditionalFormats.isStale = false;
   }
 

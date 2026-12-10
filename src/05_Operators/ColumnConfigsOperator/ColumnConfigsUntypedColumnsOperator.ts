@@ -8,7 +8,7 @@ export class ColumnConfigsUntypedColumnsOperator extends ColumnConfigsBaseOperat
   }
 
   assertSyncedToSpreadsheet(): void {
-    if (!this.columnConfigSync.syncedToSpreadsheet) {
+    if (!this.columnConfigSync.isSyncedToSpreadsheet) {
       throw new Error(
         "ColumnConfigsOperator has not yet synced to the spreadsheet.",
       );
@@ -17,7 +17,7 @@ export class ColumnConfigsUntypedColumnsOperator extends ColumnConfigsBaseOperat
   recordUntypedColumns(): this {
     this._recordUntypedColumns();
     this._logUntypedColumns();
-    this.columnConfigSync.syncedToSpreadsheet = true;
+    this.columnConfigSync.isSyncedToSpreadsheet = true;
     return this;
   }
   // Undefined, not "", so a fully typed spreadsheet still reports "Succeeded".

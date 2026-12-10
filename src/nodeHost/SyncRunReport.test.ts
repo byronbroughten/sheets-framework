@@ -708,7 +708,7 @@ describe("SyncRunReport's refusals before the read", () => {
   it("names the Table and the trait it can't send yet", () => {
     expect(text).toContain("REFUSED 3 · Table item › newColumns[0].columnType");
     expect(text).toContain(
-      "  sync can't send newColumns[0].columnType yet: for now it sends only a Table's name, deleted, letApiAccess, anchorTable, newColumns, moves, conditionalFormats.remove, conditionalFormats.replace, conditionalFormats.add, a column's header, columnType, formula, groupHeading1, groupHeading2, deleted, emptyValueAllowed and a tab's title, color, before, frozenRows, frozenColumns, hidden, deleted, newTables.",
+      "  sync can't send newColumns[0].columnType yet: for now it sends only a Table's name, isDeleted, hasApiAccess, anchorTable, newColumns, moves, conditionalFormats.remove, conditionalFormats.replace, conditionalFormats.add, a column's header, columnType, formula, groupHeading1, groupHeading2, isDeleted, emptyValueAllowed and a tab's title, color, before, frozenRows, frozenColumns, hidden, isDeleted, newTables.",
     );
   });
 
@@ -838,7 +838,7 @@ describe("SyncRunReport, case F: two refusals, then a head-row stop", () => {
   it("says the grant takes its own run, which other Tables' entries may share", () => {
     expect(refusedText).toContain("REFUSED 1 · vendor › newColumns");
     expect(refusedText).toContain(
-      "  Granting access takes its own run: keep letApiAccess: true on vendor, take this entry out, and run sync.\n  Other Tables' entries may share that run.",
+      "  Granting access takes its own run: keep hasApiAccess: true on vendor, take this entry out, and run sync.\n  Other Tables' entries may share that run.",
     );
   });
 
@@ -849,7 +849,7 @@ describe("SyncRunReport, case F: two refusals, then a head-row stop", () => {
       refusals: [{ kind: "noApiAccess", table: "vendor", path: "name" }],
     }).join("\n");
     expect(text).toContain("REFUSED 1 · vendor › name");
-    expect(text).toContain("grant `letApiAccess` first.");
+    expect(text).toContain("grant `hasApiAccess` first.");
   });
 
   it("names a brace's Table columns", () => {
@@ -1085,7 +1085,7 @@ describe("SyncRunReport, case F: two refusals, then a head-row stop", () => {
     );
     expect(sections(stopped)).toEqual(["Stops", "Configs", "Next"]);
     expect(stoppedText).toContain(
-      "STOP 1 · vendor › letApiAccess\n  vendor's header row is on row 6 of its tab, Vendors.",
+      "STOP 1 · vendor › hasApiAccess\n  vendor's header row is on row 6 of its tab, Vendors.",
     );
     expect(stoppedText).toContain(
       "Resolve stop 1, then rerun npm run app:sync.",
@@ -1108,7 +1108,7 @@ describe("SyncRunReport's head-row overlap stop", () => {
       "STOPPED: 1 Table can't take head rows. Nothing was sent, and nothing will be until it is resolved.",
     );
     expect(stoppedText).toContain(
-      `STOP 1 · vendor › letApiAccess\n  vendor's head rows, the 3 rows above its header on its tab, Vendors, would sit on Table "Notes".\n  Move vendor or "Notes" so that vendor's head rows sit clear of it, then rerun.\n  The entry stays in alterations.ts.`,
+      `STOP 1 · vendor › hasApiAccess\n  vendor's head rows, the 3 rows above its header on its tab, Vendors, would sit on Table "Notes".\n  Move vendor or "Notes" so that vendor's head rows sit clear of it, then rerun.\n  The entry stays in alterations.ts.`,
     );
   });
 

@@ -183,7 +183,7 @@ export class TableIdentified extends TableCommonIdentified {
   }
   private _isTopRowReusable(): boolean {
     if (!this._isTopRowTheOnlyRow) return false;
-    if (!this.topRow.inWorking) {
+    if (!this.topRow.isInWorking) {
       throw new Error(
         `Cannot append to ${this.raw.tableLabel}: its one data row was never fetched, so whether the append may reuse it is unknown. Prefetch its top data row first.`,
       );

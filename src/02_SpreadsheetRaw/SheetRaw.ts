@@ -50,7 +50,8 @@ export class SheetRaw extends SheetBaseRaw {
   get hasGatheredFetch(): boolean {
     const { fetchQueue } = this.sheetState;
     return (
-      fetchQueue.gatherConditionalFormats || fetchQueue.gatherEditProtections
+      fetchQueue.shouldGatherConditionalFormats ||
+      fetchQueue.shouldGatherEditProtections
     );
   }
   // Kept past the fetch, so a check run after it can still read the zone's rows.
@@ -122,8 +123,8 @@ export class SheetRaw extends SheetBaseRaw {
   // Brings every Table on the sheet without counting any of them as used.
   gatherFetchHeaderZone(): this {
     const { fetchQueue } = this.sheetState;
-    if (fetchQueue.gatherHeaderZone) return this;
-    fetchQueue.gatherHeaderZone = true;
+    if (fetchQueue.shouldGatherHeaderZone) return this;
+    fetchQueue.shouldGatherHeaderZone = true;
     this.spreadsheetStateRaw.fetchQueue.gridRanges.push({
       sheetId: this.sheetGid,
       startRowIndex: SheetIndex.row(0),
@@ -200,7 +201,7 @@ export class SheetRaw extends SheetBaseRaw {
   // A range with row coordinates can cover any of the sheet's Tables, so none may have moved rows.
   assertRowIndexesNotStale(): void {
     const stale = this.tableStates.find(
-      (tableState) => tableState.properties?.rowIndexesAreStale === true,
+      (tableState) => tableState.properties?.hasStaleRowIndexes === true,
     );
     if (stale?.properties === undefined) return;
     throw new Error(
@@ -445,7 +446,7 @@ export class SheetRaw extends SheetBaseRaw {
         startColumnIndex: table.startColumnIndex,
         endColumnIndex: table.endColumnIndex,
         columnProperties: table.columnProperties,
-        rowIndexesAreStale: tableState.properties?.rowIndexesAreStale ?? false,
+        hasStaleRowIndexes: tableState.properties?.hasStaleRowIndexes ?? false,
       };
       integrateColumnProperties(tableState, table);
       this.tablesStateRaw.set(table.tableId, tableState);

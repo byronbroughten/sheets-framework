@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 const noteDeletion: PendingAlterations = {
-  tables: { item: { columns: { optionalNote: { deleted: true } } } },
+  tables: { item: { columns: { optionalNote: { isDeleted: true } } } },
 };
 const noteRename: PendingAlterations = {
   tables: { item: { columns: { optionalNote: { header: "Mine" } } } },
@@ -106,7 +106,9 @@ describe("a sync's confirmed send's snapshot file", () => {
     });
     expect(JSON.stringify(file.snapshot)).toContain("kept");
     const plan = `${file.plan}`;
-    expect(plan).toContain("item › optionalNote › deleted: delete the column");
+    expect(plan).toContain(
+      "item › optionalNote › isDeleted: delete the column",
+    );
     expect(output).toContain(plan);
     expect(
       output.indexOf(`undo: npm run app:restore -- ${name} (kept 30 days)`),
@@ -242,7 +244,7 @@ describe("a sync's forced send's snapshot file", () => {
         item: {
           columns: {
             optionalNote: { header: "Mine" },
-            requiredCount: { deleted: true },
+            requiredCount: { isDeleted: true },
           },
         },
       },
@@ -465,7 +467,7 @@ async function twoFlushSend(): Promise<{
       item: {
         columns: {
           optionalNote: { header: "Mine" },
-          requiredCount: { deleted: true },
+          requiredCount: { isDeleted: true },
         },
       },
     },

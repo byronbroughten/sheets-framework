@@ -112,7 +112,7 @@ function coversPartOf(
   [bandStart, bandEnd]: [number, number],
   [start, end]: [number, number],
 ): boolean {
-  const overlaps = bandStart < end && start < bandEnd;
-  const coversAll = bandStart <= start && end <= bandEnd;
-  return overlaps && !coversAll;
+  const isOverlapping = bandStart < end && start < bandEnd;
+  const isCoveringAll = bandStart <= start && end <= bandEnd;
+  return isOverlapping && !isCoveringAll;
 }

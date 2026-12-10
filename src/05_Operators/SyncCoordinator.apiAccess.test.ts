@@ -137,7 +137,7 @@ describe("SyncCoordinator.run API access", () => {
   }
 
   const grant: PendingAlterations = {
-    tables: { deskNotes: { letApiAccess: true } },
+    tables: { deskNotes: { hasApiAccess: true } },
   } as PendingAlterations;
 
   it("grants API access on a send, writing the Table's column IDs and taking it into the configs", () => {
@@ -164,7 +164,7 @@ describe("SyncCoordinator.run API access", () => {
       landed: expect.arrayContaining([
         {
           kind: "send",
-          subject: { table: "deskNotes", path: "letApiAccess" },
+          subject: { table: "deskNotes", path: "hasApiAccess" },
           what: "set to true",
         },
       ]),
@@ -178,7 +178,7 @@ describe("SyncCoordinator.run API access", () => {
       isSending: true,
       alterations: {
         tables: {
-          deskNotes: { letApiAccess: true },
+          deskNotes: { hasApiAccess: true },
           item: { columns: { optionalNote: { header: "Remark" } } },
         },
       } as PendingAlterations,
@@ -221,7 +221,7 @@ describe("SyncCoordinator.run API access", () => {
       outcome: { kind: "ready" },
       plan: [
         {
-          subject: { table: "deskNotes", path: "letApiAccess" },
+          subject: { table: "deskNotes", path: "hasApiAccess" },
           what: "set to true",
         },
         {
@@ -244,7 +244,7 @@ describe("SyncCoordinator.run API access", () => {
       alterations: {
         tables: {
           deskNotes: {
-            letApiAccess: true,
+            hasApiAccess: true,
             columns: { note: { emptyValueAllowed: true } },
           },
           ...optionalNoteAlteration.tables,
@@ -677,7 +677,7 @@ describe("SyncCoordinator.run API access", () => {
         outcome: { kind: "ready" },
         plan: [
           {
-            subject: { table: "deskNotes", path: "letApiAccess" },
+            subject: { table: "deskNotes", path: "hasApiAccess" },
             what: "set to true",
           },
           {
@@ -1076,7 +1076,7 @@ describe("SyncCoordinator.run API access", () => {
 
     const { result, files } = runItem({
       isSending: true,
-      alterations: { tables: { item: { letApiAccess: false } } },
+      alterations: { tables: { item: { hasApiAccess: false } } },
     });
 
     const emitted = Val.assert(files, "emitted files");
@@ -1094,7 +1094,7 @@ describe("SyncCoordinator.run API access", () => {
       landed: [
         {
           kind: "send",
-          subject: { table: "item", path: "letApiAccess" },
+          subject: { table: "item", path: "hasApiAccess" },
           what: "set to false",
         },
       ],

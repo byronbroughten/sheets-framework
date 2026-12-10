@@ -143,7 +143,7 @@ export interface GoogleSheetsAPIProps {
   sheets: SheetsAdvancedTransport;
   spreadsheetId: string;
   host: keyof typeof gridMasksByHost;
-  refusesDropdownStyleReset: boolean;
+  isDropdownStyleResetRefused: boolean;
 }
 
 export interface SheetsHttpRequest {
@@ -204,13 +204,13 @@ export class GoogleSheetsAPI implements RawSource {
   private sheets: SheetsAdvancedTransport;
   private spreadsheetId: string;
   private gridMasks: GridMasks;
-  readonly refusesDropdownStyleReset: boolean;
+  readonly isDropdownStyleResetRefused: boolean;
 
   constructor(props: GoogleSheetsAPIProps) {
     this.sheets = props.sheets;
     this.spreadsheetId = props.spreadsheetId;
     this.gridMasks = gridMasksByHost[props.host];
-    this.refusesDropdownStyleReset = props.refusesDropdownStyleReset;
+    this.isDropdownStyleResetRefused = props.isDropdownStyleResetRefused;
   }
 
   static forAppsScript(
@@ -221,7 +221,8 @@ export class GoogleSheetsAPI implements RawSource {
       sheets: Val.assert(Sheets, "Sheets (enable the Advanced Sheets Service)"),
       spreadsheetId,
       host: "appsScript",
-      refusesDropdownStyleReset: refusesDropdownStyleReset(dropdownStyleReset),
+      isDropdownStyleResetRefused:
+        refusesDropdownStyleReset(dropdownStyleReset),
     });
   }
   // The Node host's gate judges a dropdown reset against the setting, so nothing is refused here.
@@ -230,13 +231,13 @@ export class GoogleSheetsAPI implements RawSource {
       sheets: httpSheetsTransport(props),
       spreadsheetId: props.spreadsheetId,
       host: "nodeHost",
-      refusesDropdownStyleReset: false,
+      isDropdownStyleResetRefused: false,
     });
   }
   fetchSheetProperties(
     options?: SheetPropertiesFetchOptions,
   ): SpreadsheetSnapshot {
-    if (options?.includeConditionalFormats) {
+    if (options?.shouldIncludeConditionalFormats) {
       return googleGrid.toSpreadsheetSnapshotWithRules(
         this._getSpreadsheet(fieldMasks.sheetPropertiesWithConditionalFormats),
         googleConditionalFormatRule.toConditionalFormatRules,
@@ -313,7 +314,7 @@ export class GoogleSheetsAPI implements RawSource {
   }
 
   private _gridFields(options: GridFetchOptions): string {
-    return options.includeProgrammaticFacts
+    return options.shouldIncludeProgrammaticFacts
       ? this.gridMasks.withProgrammaticFacts
       : this.gridMasks.withoutProgrammaticFacts;
   }

@@ -86,8 +86,8 @@ export abstract class TableCommonRaw extends TableBaseRaw {
   get columnProperties(): TableColumnSnapshot[] {
     return this._workingTableProperties().columnProperties;
   }
-  get rowIndexesAreStale(): boolean {
-    return this.tableProperties?.rowIndexesAreStale === true;
+  get hasStaleRowIndexes(): boolean {
+    return this.tableProperties?.hasStaleRowIndexes === true;
   }
   get fullTableColIndexes(): number[] {
     return Arr.indexesFromUntil(0, this.columnCount);
@@ -191,10 +191,10 @@ export abstract class TableCommonRaw extends TableBaseRaw {
     );
   }
   markRowIndexesStale(): void {
-    this._knownTableProperties().rowIndexesAreStale = true;
+    this._knownTableProperties().hasStaleRowIndexes = true;
   }
   clearRowIndexStale(): void {
-    this._workingTableProperties().rowIndexesAreStale = false;
+    this._workingTableProperties().hasStaleRowIndexes = false;
   }
   // The sent list is now the Table's, and what was fetched no longer is.
   markColumnPropertiesStale(): void {
@@ -204,12 +204,12 @@ export abstract class TableCommonRaw extends TableBaseRaw {
     this._workingTableProperties();
   }
   assertRowIndexesNotStale(): void {
-    if (!this._workingTableProperties().rowIndexesAreStale) return;
+    if (!this._workingTableProperties().hasStaleRowIndexes) return;
     throw new Error(rowIndexesStaleMessage(this.tableLabel));
   }
   // Every gathered write converts its rows here; unlike the queue-time assert, it allows a header-only Table.
   originAtGathering(): TableOrigin {
-    if (this.rowIndexesAreStale) {
+    if (this.hasStaleRowIndexes) {
       throw new Error(rowIndexesStaleMessage(this.tableLabel));
     }
     // No position is recorded, so an unfetched Table has none to aim at.
@@ -326,7 +326,7 @@ export abstract class TableCommonRaw extends TableBaseRaw {
         writes.editProtections.push(Obj.strictOmit(props, "action"));
         return this;
       case "deleteTable":
-        writes.deletesTable = true;
+        writes.shouldDeleteTable = true;
         return this;
     }
     throw new Error(

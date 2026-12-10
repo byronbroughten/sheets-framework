@@ -40,7 +40,7 @@ type NoSuchBeforeTab = Extract<SyncRefusal, { kind: "noSuchBeforeTab" }>;
 export const sendableTraits = {
   table: new Set<string>([
     ...sheetTraits.table,
-    "letApiAccess",
+    "hasApiAccess",
     "anchorTable",
     "newColumns",
     "moves",
@@ -383,10 +383,10 @@ function noApiAccessRefusals(
   table: string,
   entry: WideTableEntry,
 ): SyncRefusal[] {
-  const isGrant = entry.letApiAccess === true;
+  const isGrant = entry.hasApiAccess === true;
   const kind = isGrant ? "besideGrant" : "noApiAccess";
   const allowed = new Set([
-    "letApiAccess",
+    "hasApiAccess",
     ...(isGrant ? ["anchorTable"] : []),
   ]);
   return traitPaths(entry)
