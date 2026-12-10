@@ -32,6 +32,7 @@ export class AppLinter {
           "@typescript-eslint/switch-exhaustiveness-check": "off",
           "@typescript-eslint/prefer-nullish-coalescing": "off",
           "@typescript-eslint/strict-boolean-expressions": "off",
+          "style/boolean-prefix": "off",
         },
       },
     ),
