@@ -76,6 +76,7 @@ describe("NodeHost.ensureGlobals", () => {
 
     SpreadsheetRaw.init().fetchAllSheetProperties();
 
+    // eslint-disable-next-line style/no-call-assertion -- the count is the contract: the read is one round trip to the rate-limited API, dry run or not.
     expect(transport).toHaveBeenCalledTimes(1);
     expect(transport.mock.calls[0]?.[0].method).toBe("GET");
   });

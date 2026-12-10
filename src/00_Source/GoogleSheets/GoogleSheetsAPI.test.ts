@@ -1930,6 +1930,7 @@ describe("GoogleSheetsAPI HTTP transport", () => {
 
     api.fetchSheetProperties();
 
+    // eslint-disable-next-line style/no-call-assertion -- the call is the contract: this file alone tests the request the adapter puts on the wire.
     expect(transport).toHaveBeenCalledWith({
       method: "GET",
       url:
@@ -1987,6 +1988,7 @@ describe("GoogleSheetsAPI HTTP transport", () => {
       },
     ]);
 
+    // eslint-disable-next-line style/no-call-assertion -- the count is the contract: a dry run puts nothing on the wire.
     expect(transport).not.toHaveBeenCalled();
     expect(reported).toHaveLength(1);
     expect(reported[0]?.updateCells).toBeDefined();
@@ -2000,6 +2002,7 @@ describe("GoogleSheetsAPI HTTP transport", () => {
       includeProgrammaticFacts: false,
     });
 
+    // eslint-disable-next-line style/no-call-assertion -- the count is the contract: each read is a round trip to the rate-limited API.
     expect(transport).toHaveBeenCalledTimes(2);
   });
 });
