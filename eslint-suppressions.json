@@ -4,6 +4,11 @@
       "count": 1
     }
   },
+  "dev/devEndpoints.ts": {
+    "style/record-property-casing": {
+      "count": 1
+    }
+  },
   "scripts/AppLinter.ts": {
     "style/no-comment-run": {
       "count": 1
@@ -56,12 +61,35 @@
       "count": 1
     }
   },
+  "scripts/configsDiff/configFiles.ts": {
+    "style/generic-constraint": {
+      "count": 2
+    }
+  },
+  "scripts/configsDiff/snapshotDiff.ts": {
+    "style/generic-constraint": {
+      "count": 1
+    }
+  },
+  "scripts/nodeHost.test.ts": {
+    "style/record-property-casing": {
+      "count": 6
+    }
+  },
   "scripts/nodeHost.ts": {
     "style/class-file-name": {
       "count": 1
     },
     "style/no-null": {
       "count": 1
+    },
+    "style/record-property-casing": {
+      "count": 11
+    }
+  },
+  "scripts/packageLoader.ts": {
+    "style/generic-constraint": {
+      "count": 2
     }
   },
   "scripts/restore.columnTraits.test.ts": {
@@ -133,12 +161,20 @@
       "count": 4
     }
   },
+  "src/00_Source/CellValues/cellValues.ts": {
+    "style/generic-constraint": {
+      "count": 1
+    }
+  },
   "src/00_Source/CellValues/frameworkValueSchemas.ts": {
     "style/no-null": {
       "count": 5
     }
   },
   "src/00_Source/CellValues/valueSchema.ts": {
+    "style/generic-constraint": {
+      "count": 4
+    },
     "style/no-null": {
       "count": 1
     }
@@ -154,6 +190,9 @@
     }
   },
   "src/00_Source/GoogleSheets/GoogleSheetsAPI/SpreadsheetWire.ts": {
+    "style/generic-constraint": {
+      "count": 1
+    },
     "style/private-member-underscore": {
       "count": 2
     }
@@ -204,6 +243,9 @@
   "src/01_SpreadsheetSchema/configReaders/RuleRecords.ts": {
     "no-param-reassign": {
       "count": 3
+    },
+    "style/generic-constraint": {
+      "count": 4
     }
   },
   "src/01_SpreadsheetSchema/configReaders/SpreadsheetSchema.test.ts": {
@@ -284,6 +326,9 @@
     }
   },
   "src/01_SpreadsheetSchema/configReaders/SyncPlanner.ts": {
+    "style/generic-constraint": {
+      "count": 2
+    },
     "style/no-null": {
       "count": 2
     },
@@ -294,6 +339,11 @@
   "src/01_SpreadsheetSchema/configReaders/SyncPlanner/DeletionRefuser.ts": {
     "style/private-member-underscore": {
       "count": 2
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncPlanner/wideAlterations.ts": {
+    "style/generic-constraint": {
+      "count": 1
     }
   },
   "src/01_SpreadsheetSchema/configReaders/TableSchema.ts": {
@@ -315,6 +365,9 @@
     }
   },
   "src/01_SpreadsheetSchema/configReaders/configRegister.ts": {
+    "style/generic-constraint": {
+      "count": 2
+    },
     "style/no-comment-run": {
       "count": 1
     }
@@ -325,6 +378,9 @@
     }
   },
   "src/01_SpreadsheetSchema/configReaders/makeConfigs.ts": {
+    "style/generic-constraint": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 5
     }
@@ -419,6 +475,9 @@
     },
     "style/private-member-underscore": {
       "count": 2
+    },
+    "style/record-property-casing": {
+      "count": 21
     }
   },
   "src/02_SpreadsheetRaw/ColumnRaw.ts": {
@@ -526,6 +585,9 @@
     "import-x/no-cycle": {
       "count": 1
     },
+    "style/generic-constraint": {
+      "count": 1
+    },
     "style/no-comment-run": {
       "count": 1
     },
@@ -570,6 +632,9 @@
   "src/02_SpreadsheetRaw/TableRaw/TableColumnQueuerRaw.ts": {
     "import-x/no-cycle": {
       "count": 1
+    },
+    "style/generic-constraint": {
+      "count": 4
     }
   },
   "src/02_SpreadsheetRaw/TableRaw/TableColumnResolverRaw.ts": {
@@ -587,6 +652,9 @@
   },
   "src/02_SpreadsheetRaw/TableRaw/TableConditionalFormatAndProtectionQueuerRaw.ts": {
     "import-x/no-cycle": {
+      "count": 1
+    },
+    "style/generic-constraint": {
       "count": 1
     }
   },
@@ -775,6 +843,9 @@
   "src/05_Operators/SyncCoordinator.apiAccess.test.ts": {
     "style/no-null": {
       "count": 1
+    },
+    "style/record-property-casing": {
+      "count": 38
     }
   },
   "src/05_Operators/SyncCoordinator.columnTypes.test.ts": {
@@ -782,9 +853,22 @@
       "count": 8
     }
   },
+  "src/05_Operators/SyncCoordinator.dropdownRules.test.ts": {
+    "style/record-property-casing": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/SyncCoordinator.duplicateRowIds.test.ts": {
+    "style/record-property-casing": {
+      "count": 2
+    }
+  },
   "src/05_Operators/SyncCoordinator.fillRowIds.test.ts": {
     "style/no-null": {
       "count": 1
+    },
+    "style/record-property-casing": {
+      "count": 2
     }
   },
   "src/05_Operators/SyncCoordinator.groupHeadings.test.ts": {
@@ -792,9 +876,24 @@
       "count": 1
     }
   },
+  "src/05_Operators/SyncCoordinator.pairedFormulas.test.ts": {
+    "style/record-property-casing": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/SyncCoordinator.pairing.test.ts": {
+    "style/record-property-casing": {
+      "count": 1
+    }
+  },
   "src/05_Operators/SyncCoordinator.ruleAdd.test.ts": {
     "no-param-reassign": {
       "count": 1
+    }
+  },
+  "src/05_Operators/SyncCoordinator.sendHeadRowOverlap.test.ts": {
+    "style/record-property-casing": {
+      "count": 4
     }
   },
   "src/05_Operators/SyncCoordinator.sendValueSources.test.ts": {
@@ -869,6 +968,9 @@
     "no-param-reassign": {
       "count": 1
     },
+    "style/generic-constraint": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 1
     }
@@ -876,16 +978,30 @@
   "src/05_Operators/syncCoordinatorTestSupport.ts": {
     "style/no-null": {
       "count": 1
+    },
+    "style/record-property-casing": {
+      "count": 1
     }
   },
   "src/06_API/Api.test.ts": {
     "style/no-null": {
       "count": 13
+    },
+    "style/record-property-casing": {
+      "count": 6
     }
   },
   "src/06_API/EndpointRun.test.ts": {
     "style/no-null": {
       "count": 12
+    },
+    "style/record-property-casing": {
+      "count": 3
+    }
+  },
+  "src/06_API/feedbackColumnIds.test.ts": {
+    "style/record-property-casing": {
+      "count": 1
     }
   },
   "src/06_API/frameworkEndpoints.ts": {
@@ -904,6 +1020,9 @@
   "src/appsScriptHost/AppsScriptApi.test.ts": {
     "style/no-null": {
       "count": 1
+    },
+    "style/record-property-casing": {
+      "count": 2
     }
   },
   "src/nodeHost/ColumnFormatTabs.ts": {
@@ -947,6 +1066,11 @@
       "count": 1
     }
   },
+  "src/nodeHost/FlushClassifier/Grid.ts": {
+    "style/record-property-casing": {
+      "count": 2
+    }
+  },
   "src/nodeHost/FlushClassifier/RequestJudge.ts": {
     "style/private-member-underscore": {
       "count": 7
@@ -967,8 +1091,16 @@
       "count": 6
     }
   },
+  "src/nodeHost/NodeHost.sendSnapshot.test.ts": {
+    "style/record-property-casing": {
+      "count": 13
+    }
+  },
   "src/nodeHost/NodeHost.test.ts": {
     "style/no-null": {
+      "count": 4
+    },
+    "style/record-property-casing": {
       "count": 4
     }
   },
@@ -1086,6 +1218,11 @@
       "count": 3
     }
   },
+  "src/testSupport/fakeSheetsHttpTransport/valuesBatchGet.ts": {
+    "style/generic-constraint": {
+      "count": 2
+    }
+  },
   "src/testSupport/fakeSheetsService.test.ts": {
     "style/no-null": {
       "count": 132
@@ -1107,6 +1244,9 @@
   "src/testSupport/fakeSheetsService/fakeGrid.ts": {
     "no-param-reassign": {
       "count": 23
+    },
+    "style/generic-constraint": {
+      "count": 1
     }
   },
   "src/testSupport/fakeSheetsService/fakeSpreadsheet.ts": {
@@ -1116,6 +1256,9 @@
   },
   "src/testSupport/fakeSheetsService/rangeReplays.ts": {
     "no-param-reassign": {
+      "count": 3
+    },
+    "style/generic-constraint": {
       "count": 3
     }
   },
@@ -1127,6 +1270,11 @@
   "src/testSupport/fakeSheetsService/tableReplays.ts": {
     "no-param-reassign": {
       "count": 3
+    }
+  },
+  "src/testSupport/typeAssertions.ts": {
+    "style/generic-constraint": {
+      "count": 4
     }
   },
   "valueKinds/appConfigs.ts": {

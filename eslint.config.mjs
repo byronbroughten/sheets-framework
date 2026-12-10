@@ -103,7 +103,7 @@ export default defineConfig(
     "src/TypeDeclarations/**",
   ]),
   ...layerImportBlocks,
-  // These face the Sheets JSON, whose absent values are null.
+  // These face the Sheets JSON, whose absent values are null and whose keys keep Google's spelling.
   {
     files: [
       "src/00_Source/GoogleSheets/**",
@@ -113,7 +113,10 @@ export default defineConfig(
       "dev/generated/**",
       "scripts/sheetsProbe.ts",
     ],
-    rules: { "style/no-null": "off" },
+    rules: {
+      "style/no-null": "off",
+      "style/record-property-casing": "off",
+    },
   },
   {
     files: Object.keys(processTests),
