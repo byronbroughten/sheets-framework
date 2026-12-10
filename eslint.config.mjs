@@ -122,6 +122,11 @@ export default defineConfig(
     files: Object.keys(processTests),
     rules: { "style/no-child-process-in-tests": "off" },
   },
+  // The makers the generated config files call, and so the one home of makeStructuredConfig.
+  {
+    files: ["src/01_SpreadsheetSchema/configReaders/makeConfigs.ts"],
+    rules: { "framework/no-make-structured-config": "off" },
+  },
   // The typescript-eslint twin, so the tier blocks' no-restricted-imports can't replace it.
   {
     files: ["src/**/*.ts", "scripts/**/*.ts"],

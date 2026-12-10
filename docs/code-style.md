@@ -54,11 +54,12 @@ Each rule is one top-level list item that opens with its tier in backticks, then
 - `Normative` **Verify a type-level claim with `IsExactly` / `assertType` / `assertNotType` from `src/testSupport/typeAssertions.ts`, never an assignment.**
 - `Guidance` **Measure a mapped type over the config unions before adopting it.**
 - `Normative` `[integrity]` **`as` casts narrow data that's already runtime-safe; they never substitute for validation.** The two accepted cast idioms are in the reasoning file.
-- `Normative` **A registry keyed by a finite name union takes a plain `: Type` annotation, not `makeStructuredConfig`**, which stays for the generated config files.
+- `Lint-backed` **A registry keyed by a finite name union takes a plain `: Type` annotation, not `makeStructuredConfig`**, which stays for the generated config files.
 
 ## Tests
 
 - `Lint-backed` **A test imports only from its own tier and below.**
-- `Normative` **Test an endpoint through `EndpointRun`, never by calling its action**, and reach for no private helper.
+- `Lint-backed` **Test an endpoint through `EndpointRun`, never by calling its action.**
+- `Normative` **An endpoint test reaches for no private helper.**
 - `Normative` **A type-level test names an exemplar column whose value name can't churn under `sync`.**
 - `Guidance` **A test whose subject resolves identifiers through the schema uses committed schema data over invented literals** ([why](./code-style/tests.md#real-schema-data-over-invented-literals)).

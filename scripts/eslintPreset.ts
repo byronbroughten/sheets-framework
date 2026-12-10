@@ -1,5 +1,26 @@
-import { styleSyntax, variableNaming } from "@byronbroughten/code-style/eslint";
-import type { Linter } from "eslint";
+import {
+  styleSyntax,
+  syntaxRuleOf,
+  variableNaming,
+} from "@byronbroughten/code-style/eslint";
+import type { ESLint, Linter } from "eslint";
+
+// The framework's own checks, for the framework and its apps alike.
+const frameworkPlugin: ESLint.Plugin = {
+  rules: {
+    "no-make-structured-config": syntaxRuleOf({
+      selector: "CallExpression[callee.name='makeStructuredConfig']",
+      message:
+        "A registry keyed by a finite name union takes a plain `: Type` annotation, not makeStructuredConfig, which stays for the generated config files (the framework's docs/code-style.md, Types).",
+    }),
+    "endpoint-test-through-run": syntaxRuleOf({
+      selector:
+        "CallExpression > MemberExpression.callee:matches([property.name='action'], [property.value='action'])",
+      message:
+        "Test an endpoint through EndpointRun, never by calling its action (the framework's docs/code-style.md, Tests).",
+    }),
+  },
+};
 
 const requestRecordingMessage =
   "Assert the grid a write leaves through stubSheetsService()'s grid, not requests a hand-rolled batchUpdate records; only GoogleSheetsAPI.test.ts tests the request mapping (docs/code-style/tests.md, Grid state over requests).";
@@ -24,12 +45,19 @@ export const platformImportPattern: ImportPattern = {
 // One copy for the framework and its apps, so the platform boundary can't drift between them.
 export function sheetsSrcBlocks(platformIgnores: string[]): Linter.Config[] {
   return [
+    { plugins: { framework: frameworkPlugin } },
     // Tests keep bare T, K and V, like the domain-free utilities each package names itself.
     {
       files: ["**/*.test.ts"],
       rules: {
         "@typescript-eslint/naming-convention": ["error", variableNaming],
+        "framework/endpoint-test-through-run": "error",
       },
+    },
+    {
+      files: ["**/*.{ts,mts,js,mjs}"],
+      ignores: ["**/generated/**"],
+      rules: { "framework/no-make-structured-config": "error" },
     },
     {
       files: ["**/*.test.ts"],

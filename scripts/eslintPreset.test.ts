@@ -15,9 +15,73 @@ async function restrictedImports(
   });
 }
 
-describe("appEslintPreset's generated/ boundary", () => {
-  afterAll(() => appLinter.removeAppDir());
+afterAll(() => appLinter.removeAppDir());
 
+describe("appEslintPreset's makeStructuredConfig rule", () => {
+  const ruleId = "framework/no-make-structured-config";
+  const code =
+    'import { makeStructuredConfig } from "./make.ts";\n\nexport const endpoints = makeStructuredConfig({}, { a: 1 });\n';
+
+  it("reports makeStructuredConfig outside the generated config files", async () => {
+    expect(
+      await appLinter.ruleMessages({
+        ruleId,
+        filePath: "src/endpoints.ts",
+        code,
+      }),
+    ).toEqual([expect.stringContaining("plain `: Type` annotation")]);
+  });
+
+  it("allows it in a generated config file, and a plain annotation anywhere", async () => {
+    expect(
+      await appLinter.ruleMessages({
+        ruleId,
+        filePath: "src/generated/columnConfigs.ts",
+        code,
+      }),
+    ).toEqual([]);
+    expect(
+      await appLinter.ruleMessages({
+        ruleId,
+        filePath: "src/endpoints.ts",
+        code: 'import type { Endpoints } from "./types.ts";\n\nexport const endpoints: Endpoints = { a: 1 };\n',
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("appEslintPreset's endpoint-test rule", () => {
+  const ruleId = "framework/endpoint-test-through-run";
+
+  it("reports a test calling an endpoint's action", async () => {
+    const code =
+      'import { updateTerms } from "./updateTerms.ts";\n\nupdateTerms.action(ss, { rows: [] });\nupdateTerms["action"](ss, { rows: [] });\n';
+    expect(
+      await appLinter.ruleMessages({
+        ruleId,
+        filePath: "src/updateTerms.test.ts",
+        code,
+      }),
+    ).toEqual([
+      expect.stringContaining("through EndpointRun"),
+      expect.stringContaining("through EndpointRun"),
+    ]);
+  });
+
+  it("allows a test running the endpoint through EndpointRun", async () => {
+    const code =
+      'import { updateTerms } from "./updateTerms.ts";\n\nnew EndpointRun({ endpoint: updateTerms }).run(true);\n';
+    expect(
+      await appLinter.ruleMessages({
+        ruleId,
+        filePath: "src/updateTerms.test.ts",
+        code,
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("appEslintPreset's generated/ boundary", () => {
   it("reports a config file imported from outside generated/", async () => {
     expect(
       await restrictedImports(

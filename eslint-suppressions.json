@@ -179,6 +179,11 @@
       "count": 1
     }
   },
+  "src/00_Source/GoogleSheets/GoogleSheetsAPI.test.ts": {
+    "style/no-call-assertion": {
+      "count": 3
+    }
+  },
   "src/00_Source/GoogleSheets/GoogleSheetsAPI.ts": {
     "style/private-member-underscore": {
       "count": 3
@@ -537,6 +542,9 @@
   "src/02_SpreadsheetRaw/SpreadsheetRaw.fetch.test.ts": {
     "no-param-reassign": {
       "count": 1
+    },
+    "style/no-call-assertion": {
+      "count": 2
     },
     "style/no-null": {
       "count": 12
@@ -900,6 +908,9 @@
     "no-param-reassign": {
       "count": 1
     },
+    "style/no-call-assertion": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 7
     }
@@ -984,6 +995,9 @@
     }
   },
   "src/06_API/Api.test.ts": {
+    "style/no-call-assertion": {
+      "count": 3
+    },
     "style/no-null": {
       "count": 13
     },
@@ -992,6 +1006,9 @@
     }
   },
   "src/06_API/EndpointRun.test.ts": {
+    "style/no-call-assertion": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 12
     },
@@ -1097,6 +1114,9 @@
     }
   },
   "src/nodeHost/NodeHost.test.ts": {
+    "style/no-call-assertion": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 4
     },
