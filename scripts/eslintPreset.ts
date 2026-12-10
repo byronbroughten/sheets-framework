@@ -52,8 +52,11 @@ export function sheetsSrcBlocks(platformIgnores: string[]): Linter.Config[] {
       files: ["**/*.test.ts"],
       rules: {
         "@typescript-eslint/naming-convention": ["error", variableNaming],
-        "framework/endpoint-test-through-run": "error",
       },
+    },
+    {
+      files: ["**/*.test.ts"],
+      rules: { "framework/endpoint-test-through-run": "error" },
     },
     {
       files: ["**/*.{ts,mts,js,mjs}"],
