@@ -95,6 +95,18 @@ export default defineConfig(
     "src/TypeDeclarations/**",
   ]),
   ...layerImportBlocks,
+  // These face the Sheets JSON, whose absent values are null.
+  {
+    files: [
+      "src/00_Source/GoogleSheets/**",
+      "src/testSupport/fakeSheetsService.ts",
+      "src/testSupport/fakeSheetsService/**",
+      "src/testSupport/fakeSheetsHttpTransport*.ts",
+      "dev/generated/**",
+      "scripts/sheetsProbe.ts",
+    ],
+    rules: { "style/no-null": "off" },
+  },
   // The typescript-eslint twin, so the tier blocks' no-restricted-imports can't replace it.
   {
     files: ["src/**/*.ts", "scripts/**/*.ts"],
