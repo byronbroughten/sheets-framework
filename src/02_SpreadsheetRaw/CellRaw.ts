@@ -100,7 +100,7 @@ export class CellRaw<
       this.setValueState("");
     }
   }
-  // An untouched cell holds nothing; Raw reports that rather than judging it.
+  /** An untouched cell holds nothing; Raw reports that rather than judging it. Throws on a row never fetched, so a decision branching on this cell queues its fetch in the same cycle, or says at the call site what an unfetched row means. */
   valueOrEmpty(): CellValue<VN> | "" {
     this.validateInWorking();
     return this.cellState.value as CellValue<VN> | "";

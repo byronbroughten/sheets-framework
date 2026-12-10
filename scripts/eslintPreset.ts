@@ -2,7 +2,7 @@ import { styleSyntax, variableNaming } from "@byronbroughten/code-style/eslint";
 import type { Linter } from "eslint";
 
 const requestRecordingMessage =
-  "Assert the grid a write leaves through stubSheetsService()'s grid, not requests a hand-rolled batchUpdate records; only GoogleSheetsAPI.test.ts tests the request mapping (docs/code-style.md, Tests).";
+  "Assert the grid a write leaves through stubSheetsService()'s grid, not requests a hand-rolled batchUpdate records; only GoogleSheetsAPI.test.ts tests the request mapping (docs/code-style/tests.md, Grid state over requests).";
 const requestRecordingSyntax = [
   "ObjectExpression > Property[key.name='batchUpdate']",
   "ObjectExpression > Property[key.value='batchUpdate']",

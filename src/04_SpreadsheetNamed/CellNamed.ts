@@ -43,6 +43,7 @@ export class CellNamed<
   get inWorking(): boolean {
     return this.identified.inWorking;
   }
+  /** Throws on a row never fetched, so a decision branching on this cell queues its fetch in the same cycle, or says at the call site what an unfetched row means. */
   valueOrEmpty(): ColumnValue<TN, CN> {
     return this.identified.valueOrEmpty();
   }
@@ -61,6 +62,7 @@ export class CellNamed<
       return value as NotEmpty<ColumnValue<TN, CN>>;
     }
   }
+  /** Throws on a row never fetched, so a decision branching on this cell queues its fetch in the same cycle, or says at the call site what an unfetched row means. */
   value(): ColumnValueDeclared<TN, CN> {
     if (this.schema.emptyValueAllowed) {
       return this.valueOrEmpty() as ColumnValueDeclared<TN, CN>;

@@ -32,6 +32,7 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
   cell<CN extends ColumnName<TN>>(columnName: CN): CellNamed<TN, CN> {
     return this.table.column(columnName).cell(this.rowIndex);
   }
+  /** Throws on a row never fetched, so a decision branching on this cell queues its fetch in the same cycle, or says at the call site what an unfetched row means. */
   valueOrEmpty<CN extends ColumnName<TN>>(columnName: CN): ColumnValue<TN, CN> {
     return this.cell(columnName).valueOrEmpty();
   }
@@ -40,6 +41,7 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
   ): NotEmpty<ColumnValue<TN, CN>> {
     return this.cell(columnName).valueNotEmpty();
   }
+  /** Throws on a row never fetched, so a decision branching on this cell queues its fetch in the same cycle, or says at the call site what an unfetched row means. */
   value<CN extends ColumnName<TN>>(
     columnName: CN,
   ): ColumnValueDeclared<TN, CN> {

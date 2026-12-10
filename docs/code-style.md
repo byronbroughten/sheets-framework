@@ -1,84 +1,63 @@
 # Framework style
 
-The framework's own code-shape rules, layered on the general style doc that ships with `@byronbroughten/code-style` ([`docs/code-style.md`](https://github.com/byronbroughten/code-style/blob/master/docs/code-style.md) in that package). Read that first: everything there applies here too. Where things live is [`src/AGENTS.md`](../src/AGENTS.md) and [`vocabulary.md`](./vocabulary.md).
+The framework's own code-shape rules, layered on the general style doc that ships with `@byronbroughten/code-style` ([`docs/code-style.md`](https://github.com/byronbroughten/code-style/blob/master/docs/code-style.md) in that package). Read that first: everything there applies here too, and this file holds only the rules that name Sheets, a tier or a framework path. Where things live is [`src/AGENTS.md`](../src/AGENTS.md) and [`vocabulary.md`](./vocabulary.md).
 
 One line per rule. The reasoning and worked examples are one file away. Open a reasoning file only when you're changing the rule, or the rule's line doesn't decide your case.
+
+## Rule tiers
+
+Each rule is one top-level list item that opens with its tier in backticks, then `` `[integrity]` `` where it has the tag, then the bolded rule: `` - `Normative` `[integrity]` **Rule.** ``. The reasoning files hold no rule lines.
+
+| Mark | Meaning |
+| --- | --- |
+| `Lint-backed` | Lint fails code that breaks the rule. |
+| `Normative` | A reviewer fixes any code that breaks it; no lint checks it yet, or none can. |
+| `Guidance` | The default the author follows; a break is raised only where it costs a reader. |
+| `[integrity]` | The one tag, on a rule whose break can leave a wrong value or wrong data, not only harder code. |
 
 ## Reasoning files
 
 | When | File |
 | --- | --- |
-| Writing a coordinator or an Operator, placing a member or a class | [`docs/code-style/class-shape.md`](./code-style/class-shape.md) |
-| Naming a column, sheet, row or collaborator, a live read, or a method verb | [`docs/code-style/naming.md`](./code-style/naming.md) |
-| A type-level assertion, a cast, a registry literal, a utility type | [`docs/code-style/type-modeling.md`](./code-style/type-modeling.md) |
-| A guard, a blank-tolerant read, a `catch` | [`docs/code-style/error-handling.md`](./code-style/error-handling.md) |
+| Writing a coordinator or a collaborator, placing a member | [`docs/code-style/class-shape.md`](./code-style/class-shape.md) |
+| Naming a sheet, row or Google API name, a multi-row delete, or a method verb | [`docs/code-style/naming.md`](./code-style/naming.md) |
+| A type-level assertion, a cast, a registry literal, a generic abbreviation | [`docs/code-style/type-modeling.md`](./code-style/type-modeling.md) |
+| A blank-tolerant read | [`docs/code-style/error-handling.md`](./code-style/error-handling.md) |
 | Writing or changing a test | [`docs/code-style/tests.md`](./code-style/tests.md) |
-| A file-level navigation block | [`docs/code-style/comments.md`](./code-style/comments.md) |
-| A barrel | [`docs/code-style/file-organization.md`](./code-style/file-organization.md) |
+| The files allowed a navigation block | [`docs/code-style/comments.md`](./code-style/comments.md) |
+| The framework's public entries | [`docs/code-style/file-organization.md`](./code-style/file-organization.md) |
 
 ## Class shape
 
-- **Code that coordinates other stateful objects is a coordinator class extending the tier's Base class**, which callers build with `init`; endpoints are exempt until a body turns unwieldy.
-  - **A coordinator builds its collaborators with `new` from props on `this`, as lazy getters.**
-- **An Operator extends its subject's `*BaseNamed` and reaches the subject through a getter**, never by extending the concrete class or taking one as a constructor argument.
-- **What an Operator holds as props is its identity; a per-run value is an argument to the method that needs it.**
-- **A coordinator splits by the general style doc's rule.**
-  - **Collaborators get no tests of their own.**
-  - **A collaborator reaches back to the coordinator's shared state through a getter named for it, `ss` or `sheet`.**
-  - **A base class stays in `ClassBases/`**, never in one coordinator's subfolder.
-- **A query taking a parameter its only caller already holds as its own state belongs on that caller's instance.**
-- **A member that samples the top data row for a column-wide fact belongs on the column profile**; `topCell`/`topRow` stay on the column and Table.
+- `Normative` **Code that coordinates other stateful objects is a coordinator class, built by callers with `init` and extending nothing**; an endpoint is exempt until its body turns unwieldy ([why](./code-style/class-shape.md#coordinator-classes)).
+- `Normative` **Collaborators get no tests of their own.**
+- `Normative` **A collaborator reads `state` directly; no getter is only a path into the data.**
+- `Guidance` **A tier keeps the state and shape types its classes consume in `Types/`.**
 
-## Naming
+## Getters
 
-- **A live read with a same-named schema/config counterpart takes the bare name on the profile, never an `active` prefix.** A helper with a committed counterpart that moves down onto the column drops its `_actual` prefix there.
-- **`column` abbreviates to `col` by default, and is spelled out beside an already-short suffix**, one form per scope.
-- **A sheet takes the unmarked name and a row is marked with a spelled-out `Row` suffix.**
-- **Google's API names stay at the wire; framework names follow the glossary.**
-- **A method that deletes more than one row takes a `SHOUTING_SNAKE_CASE` name**, and keeps it once a guard makes the operation safe.
-- **A collaborator's role is the agent noun of its verb, and its name ends on the tier word**, never "Handler" or "Manager".
-- **A verb on the controlled verb list in the reasoning file means only its listed meaning, and a listed meaning takes only its listed verb**; any other plain verb is free in its everyday sense.
+- `Normative` **A coordinator builds its collaborators with `new` from `{ state }`, as lazy getters.**
 
-## Comments
+## Casing
 
-- **The framework's file-level navigation blocks are the five listed in the reasoning file**; a new one is the exception.
+- `Guidance` **A sheet takes the unmarked name and a row is marked with a spelled-out `Row` suffix.**
+- `Normative` **Google's API names stay at the wire; framework names follow the glossary.**
+- `Normative` `[integrity]` **A method that deletes more than one row takes a `SHOUTING_SNAKE_CASE` name**, and keeps it once a guard makes the operation safe.
+- `Normative` **A verb on the controlled verb list in the reasoning file means only its listed meaning, and a listed meaning takes only its listed verb**; any other plain verb is free in its everyday sense.
 
-## Error handling & validation
+## Errors
 
-- **`Val.assert(value, "label")` for "this shouldn't be missing" guards**, never a bare `!`; lint rejects `!`.
-- **Read and validate in one step; reach for a marked read (`valueOrEmpty`, `valueNotEmpty`) only where the call site's requirement differs from its column's** `emptyValueAllowed` declaration.
-- **`try`/`catch` has no established convention yet**; don't generalize from its one use.
-- **`value`/`valueOrEmpty` throw on a row never fetched**, so a decision that branches on a cell queues its fetch in the same cycle, or says at the call site what an unfetched row means.
+- `Normative` `[integrity]` **Read and validate in one step; reach for a marked read (`valueOrEmpty`, `valueNotEmpty`) only where the call site's requirement differs from its column's** `emptyValueAllowed` declaration.
 
-## Type modeling
+## Types
 
-- **Generic params use the framework's abbreviations** (`TN`, `VN`, `CN`, `HR`, `IF`).
-- **Verify a type-level claim with `IsExactly` / `assertType` / `assertNotType` from `src/testSupport/typeAssertions.ts`, never an assignment.** Measure a mapped type over the config unions before adopting it.
-- **`as` casts narrow data that's already runtime-safe; they never substitute for validation.** External values go through `Val.validate.*`/`Val.is.*`. The two accepted cast idioms are in the reasoning file.
-- **A registry keyed by a finite name union takes a plain `: Type` annotation, not `makeStructuredConfig`**, which stays for the generated config files.
-- **A custom generic utility type goes in `@byronbroughten/utils`**, whose `AGENTS.md` places it, unless it transforms a framework concept, as `NotEmpty` does.
-
-## Where for…in appears
-
-- **`for…in` appears only in `@byronbroughten/utils`**, where the structural utilities live.
-
-## Caller-less public members
-
-- **The caller-less public member exception applies from `03_SpreadsheetIdentified` up, and in `chores/`**: in `00_Source`, `01_SpreadsheetSchema` and `02_SpreadsheetRaw` a public member with no callers is flagged as usual.
+- `Normative` **Verify a type-level claim with `IsExactly` / `assertType` / `assertNotType` from `src/testSupport/typeAssertions.ts`, never an assignment.**
+- `Guidance` **Measure a mapped type over the config unions before adopting it.**
+- `Normative` `[integrity]` **`as` casts narrow data that's already runtime-safe; they never substitute for validation.** The two accepted cast idioms are in the reasoning file.
+- `Normative` **A registry keyed by a finite name union takes a plain `: Type` annotation, not `makeStructuredConfig`**, which stays for the generated config files.
 
 ## Tests
 
-- **A test imports only from its own tier and below.**
-- **Test an endpoint through `EndpointRun`, never by calling its action.** No test reaches for a private helper.
-- **Assert the grid a write leaves, not the Google requests that carry it**, except in a test of the request mapping itself, a round-trip count, or the dry-run wire. Lint backs it.
-- **A type-level test names an exemplar column whose value name can't churn under `sync`.**
-- **A fixture holding a temp directory or other state makes one per test file, never one per module**: test files share a worker and its modules ([testing](./testing.md#three-test-programs-three-config-sets)).
-
-## Tooling
-
-- **The framework's `scripts/` follow the general style and this file too**, all but the tier class-shape rules (coordinators, Operators, collaborators, profiles) and the Sheets verb list, and may use `Val`.
-
-## Imports & file organization
-
-- **The framework's two public entries, `src/framework.ts` and `src/frameworkTesting.ts`, are its only barrels**; `src/index.ts` is the Apps Script entry point, not a barrel.
-- **A tier keeps its base and Common classes, with their prop interfaces, in `ClassBases/`**, and the state and shape types its classes consume in `Types/` or `ClassTypes/`.
+- `Lint-backed` **A test imports only from its own tier and below.**
+- `Normative` **Test an endpoint through `EndpointRun`, never by calling its action**, and reach for no private helper.
+- `Normative` **A type-level test names an exemplar column whose value name can't churn under `sync`.**

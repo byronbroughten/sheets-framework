@@ -1,6 +1,6 @@
 # Type modeling: reasoning and examples
 
-Disclosed from [`docs/code-style.md`](../code-style.md), "Type modeling". The rules are there, one line each; this file holds the why.
+Disclosed from [`docs/code-style.md`](../code-style.md), "Types". The rules are there, one line each; this file holds the why.
 
 ## Identity checks, never assignment
 
@@ -11,7 +11,7 @@ Disclosed from [`docs/code-style.md`](../code-style.md), "Type modeling". The ru
 
 ## The framework's generic abbreviations
 
-The abbreviations are `TN` (TableName), `VN` (ValueName), `CN` (ColumnName), `HR` (HeadRole) and `IF` (IsFormula); `SN` (SheetName) was retired with Sheet Config. The domain-free utilities in `@byronbroughten/utils` keep bare `T`/`K`/`V`/`O`. Why two letters: `@byronbroughten/code-style`'s `docs/code-style/type-modeling.md`.
+The general rule's two-letter abbreviations, in the framework: `TN` (TableName), `VN` (ValueName), `CN` (ColumnName), `HR` (HeadRole) and `IF` (IsFormula); `SN` (SheetName) was retired with Sheet Config. The domain-free utilities in `@byronbroughten/utils` keep bare `T`/`K`/`V`/`O`. Why two letters: `@byronbroughten/code-style`'s `docs/code-style/type-modeling.md`.
 
 ## The two accepted `as` idioms
 
@@ -26,10 +26,4 @@ Test files are separately mid-migration off `as` via the `migrate-to-shoehorn` s
 
 ## Registries take a plain annotation
 
-`makeStructuredConfig` infers the literal into a type parameter. That inference accepts an unknown key without error whenever at least one _valid_ key sits beside it in the same literal. A bogus key on its own does error, which is exactly what makes the hole easy to miss. That's how `occupancy_buildLedgerRunTimeLastRan` (no such column) reached the real-estate app's endpoint map and still passed `npm run tsc`. `export const businessEndpoints: Endpoints = { ... }` restores excess-property checking and reports the typo with a "did you mean". Keep `makeStructuredConfig` for the generated config files, where the generator supplies the keys instead of a hand-typed literal.
-
-## Where utility types live
-
-A custom generic utility type lives in `@byronbroughten/utils`, and that package's `AGENTS.md` says which bundle file takes it.
-
-`NotEmpty<V>` is the one deliberate exception: it sits in `00_Source/CellValues/cellValues.ts` beside the wire value types, because the blank it removes is the cell blank those types define, not a general structural transform (#12).
+`makeStructuredConfig` infers the literal into a type parameter. That inference accepts an unknown key without error whenever at least one _valid_ key sits beside it in the same literal. A bogus key on its own does error, which is exactly what makes the hole easy to miss. That's how a misspelled column key (no such column) reached an app's endpoint map and still passed `npm run tsc`. `export const endpoints: Endpoints = { ... }` restores excess-property checking and reports the typo with a "did you mean". Keep `makeStructuredConfig` for the generated config files, where the generator supplies the keys instead of a hand-typed literal.

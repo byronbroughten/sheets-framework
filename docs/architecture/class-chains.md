@@ -18,7 +18,7 @@ There is no base class for the concrete column alone: a class that wants to sit 
 
 ## Row and cell base classes
 
-**Rows and cells have base classes too, and an operator may hang off either.** The Named tier's `ClassBases/` holds `SpreadsheetBaseNamed`, `TableBaseNamed` (adds `tableName`), `RowBaseNamed` (adds `rowIndex`) and `CellBaseNamed` beside the column chain's classes. The chains above show Tables and columns because those two needed explaining, not because they are the set an operator may extend. The house style's class-shape reasoning covers choosing between them.
+**Rows and cells have base classes too, and an operator may hang off either.** The Named tier's `ClassBases/` holds `SpreadsheetBaseNamed`, `TableBaseNamed` (adds `tableName`), `RowBaseNamed` (adds `rowIndex`) and `CellBaseNamed` beside the column chain's classes. The chains above show Tables and columns because those two needed explaining, not because they are the set an operator may extend.
 
 ## The Raw tier's two Table-level classes
 

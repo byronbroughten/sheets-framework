@@ -13,6 +13,7 @@ export class RowRaw extends RowCommonRaw {
     super(props);
     this.validateIsDataRow();
   }
+  /** Throws on a row never fetched, so a decision branching on this cell queues its fetch in the same cycle, or says at the call site what an unfetched row means. */
   valueOrEmpty<VN extends CellValueName = CellValueName>(
     colIndex: number,
   ): CellValue<VN> | "" {

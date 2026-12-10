@@ -1,10 +1,10 @@
 # Comments: reasoning and examples
 
-Disclosed from [`docs/code-style.md`](../code-style.md), "Comments". The general comment reasoning is in `@byronbroughten/code-style`'s `docs/code-style/comments.md`.
+Disclosed from [`docs/code-style.md`](../code-style.md). The comment rules, the navigation block's included, are in `@byronbroughten/code-style`'s `docs/code-style.md`, "Comments", with their reasoning in its `docs/code-style/comments.md`.
 
 ## The framework's navigation blocks
 
-The shape of a navigation block is in the general reasoning file. Five framework files have one:
+A navigation block is at most 10 lines, and most files have none. These five framework files are the only ones allowed one:
 
 - `src/02_SpreadsheetRaw/SpreadsheetRaw.ts`
 - `src/02_SpreadsheetRaw/TableRaw.ts`
