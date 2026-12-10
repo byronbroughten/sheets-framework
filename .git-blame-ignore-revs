@@ -1,0 +1,7 @@
+# Bulk reformatting commits, skipped by `git blame`.
+# Enabled locally with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub honours this file automatically.
+
+# Apply ESLint's fixes for unicorn/no-array-for-each, curly across framework
+c9179ca1130a62fe7849ab86929a668495e8dcc5
