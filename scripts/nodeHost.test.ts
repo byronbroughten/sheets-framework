@@ -29,6 +29,14 @@ describe("claspCredential", () => {
     expect(claspCredential({}, home).refresh_token).toBe("developer-refresh");
   });
 
+  it("reads the developer's login when clasp_config_auth is set but empty", () => {
+    const home = mkdtempSync(join(tmpdir(), "clasp-home-"));
+    credentialFile(home, ".clasprc.json", "desktop-clasp-run", "developer");
+    expect(claspCredential({ clasp_config_auth: "" }, home).refresh_token).toBe(
+      "developer-refresh",
+    );
+  });
+
   it("reads the file clasp_config_auth names instead when it is set", () => {
     const home = mkdtempSync(join(tmpdir(), "clasp-home-"));
     credentialFile(home, ".clasprc.json", "desktop-clasp-run", "developer");

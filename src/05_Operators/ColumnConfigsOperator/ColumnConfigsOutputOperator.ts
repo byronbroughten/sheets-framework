@@ -44,10 +44,7 @@ export class ColumnConfigsOutputOperator extends ColumnConfigsBaseOperator {
         "API-access Table key",
       );
       const columnName = columnNameOfHeader(header);
-      if (!columnConfigs[tableKey]) {
-        columnConfigs[tableKey] = {};
-      }
-      const tableColumnConfigs = columnConfigs[tableKey];
+      const tableColumnConfigs = (columnConfigs[tableKey] ??= {});
       if (tableColumnConfigs[columnName]) {
         throw new Error(
           `generateColumnConfigFileSource: duplicate column name "${columnName}" ` +

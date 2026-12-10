@@ -119,9 +119,11 @@ export function claspCredential(
   env: NodeJS.ProcessEnv = process.env,
   homeDir: string = homedir(),
 ): ClaspCredential {
-  const agentFile = env[claspAuth.fileEnvVar];
-  const claspRc = agentFile || join(homeDir, ".clasprc.json");
-  const user = agentFile ? claspAuth.agentUser : claspAuth.user;
+  const namedFile = env[claspAuth.fileEnvVar];
+  // An empty `clasp_config_auth` counts as unset.
+  const agentFile = namedFile === "" ? undefined : namedFile;
+  const claspRc = agentFile ?? join(homeDir, ".clasprc.json");
+  const user = agentFile === undefined ? claspAuth.user : claspAuth.agentUser;
   let tokens;
   try {
     ({ tokens } = JSON.parse(readFileSync(claspRc, "utf8")));

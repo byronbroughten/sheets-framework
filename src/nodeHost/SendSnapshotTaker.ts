@@ -161,9 +161,7 @@ export class SendSnapshotTaker {
   ): this {
     this.hasStarted = true;
     this.versionHistoryItems.push(...versionHistoryItems);
-    if (this.formulaRowsByTrait === undefined) {
-      this.formulaRowsByTrait = this._formulaRowsByTrait(reads, flushRequests);
-    }
+    this.formulaRowsByTrait ??= this._formulaRowsByTrait(reads, flushRequests);
     this.columnFormats.fetchBefore(flushRequests);
     const freshColumns = columns.filter(
       ({ column }) => !this._isCaptured(column, reads.columnIdAt(column)),
