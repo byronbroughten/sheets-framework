@@ -15,7 +15,7 @@ Map fragments, one file per heading. Open the file the task needs.
 | Growth: `appendTableRows`, its model row, growing from a blank row | [table-growth.md](./architecture/table-growth.md) |
 | Column inserts, `updateColumnType` limits | [table-columns.md](./architecture/table-columns.md) |
 | Stacked Tables shifting in one batch, split and partial-Table refusals | [stacked-tables.md](./architecture/stacked-tables.md) |
-| Per-cell writes, column fills, formula writes, which queued write wins | [cell-writes.md](./architecture/cell-writes.md) |
+| Per-cell writes, column fills, formula writes, a cell's same-row brace between an anchor and its companion, which queued write wins | [cell-writes.md](./architecture/cell-writes.md) |
 | `findReplace`: fields, scope, the reads it invalidates | [find-replace.md](./architecture/find-replace.md) |
 | Working vs fetched, the working view, writes without a fetch, reads that need one, what Google omits from a reply | [working-view.md](./architecture/working-view.md) |
 | A missing Table, or one outside the header zone | [table-placement.md](./architecture/table-placement.md) |
@@ -25,6 +25,6 @@ Map fragments, one file per heading. Open the file the task needs.
 | Endpoint entry, `EndpointRun`, run report, selector behavior | [endpoint-dispatch.md](./architecture/endpoint-dispatch.md) |
 | Sheets round trips | [round-trips.md](./architecture/round-trips.md) |
 | Instantiation budget, the template-literal cliff | [type-check-cost.md](./architecture/type-check-cost.md) |
-| Relative `<TN, CN>` vs `ColumnFullName`; a cell's same-row brace between an anchor and its companion | [column-addressing.md](./architecture/column-addressing.md) |
+| Relative `<TN, CN>` vs `ColumnFullName` | [column-addressing.md](./architecture/column-addressing.md) |
 | `SpreadsheetBaseSchema` / `SpreadsheetSchema` / `TableSchema` / `ColumnSchema` | [schema-classes.md](./architecture/schema-classes.md) |
 | Table and column class chains, `TableCommonRaw`, the Sheet container | [class-chains.md](./architecture/class-chains.md) |
