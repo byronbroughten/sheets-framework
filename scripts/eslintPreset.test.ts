@@ -1,4 +1,7 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { AppLinter } from "./AppLinter.ts";
 
@@ -75,6 +78,52 @@ describe("appEslintPreset's endpoint-test rule", () => {
       await appLinter.ruleMessages({
         ruleId,
         filePath: "src/updateTerms.test.ts",
+        code,
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("appEslintPreset's collaborator-test rule", () => {
+  const ruleId = "framework/no-collaborator-test";
+  const code = "export const tested = 1;\n";
+
+  // The rule reads the coordinator's file beside its subfolder, so the fixture is on disk.
+  beforeAll(() => {
+    mkdirSync(join(appLinter.appDir, "src/Importer"), { recursive: true });
+    mkdirSync(join(appLinter.appDir, "src/Obj"), { recursive: true });
+    writeFileSync(
+      join(appLinter.appDir, "src/Importer.ts"),
+      "export class Importer {}\n",
+    );
+    writeFileSync(
+      join(appLinter.appDir, "src/Obj.ts"),
+      "export const Obj = {};\n",
+    );
+  });
+
+  it("reports a test inside a class's collaborator subfolder", async () => {
+    expect(
+      await appLinter.ruleMessages({
+        ruleId,
+        filePath: "src/Importer/ImporterRowReader.test.ts",
+        code,
+      }),
+    ).toEqual([expect.stringContaining("Collaborators get no tests")]);
+  });
+
+  it("allows the coordinator's own test, and a test in a bundle's subfolder", async () => {
+    expect(
+      await appLinter.ruleMessages({
+        ruleId,
+        filePath: "src/Importer.test.ts",
+        code,
+      }),
+    ).toEqual([]);
+    expect(
+      await appLinter.ruleMessages({
+        ruleId,
+        filePath: "src/Obj/merge.test.ts",
         code,
       }),
     ).toEqual([]);

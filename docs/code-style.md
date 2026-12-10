@@ -30,7 +30,7 @@ Each rule is one top-level list item that opens with its tier in backticks, then
 ## Class shape
 
 - `Normative` **Code that coordinates other stateful objects is a coordinator class, built by callers with `init` and extending nothing**; an endpoint is exempt until its body turns unwieldy ([why](./code-style/class-shape.md#coordinator-classes)).
-- `Normative` **Collaborators get no tests of their own.**
+- `Lint-backed` **Collaborators get no tests of their own.**
 - `Normative` **A collaborator reads `state` directly; no getter is only a path into the data.**
 - `Guidance` **A tier keeps the state and shape types its classes consume in `Types/`.**
 

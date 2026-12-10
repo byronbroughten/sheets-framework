@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+
 import { styleSyntax, variableNaming } from "@byronbroughten/code-style/eslint";
 import type { ESLint, Linter, Rule } from "eslint";
 
@@ -20,6 +23,7 @@ const frameworkPlugin: ESLint.Plugin = {
       message:
         "Test an endpoint through EndpointRun, never by calling its action (the framework's docs/code-style.md, Tests).",
     }),
+    "no-collaborator-test": noCollaboratorTest(),
   },
 };
 
@@ -54,9 +58,13 @@ export function sheetsSrcBlocks(platformIgnores: string[]): Linter.Config[] {
         "@typescript-eslint/naming-convention": ["error", variableNaming],
       },
     },
+    // The collaborator rule has no fix, so existing violations wait in the suppressions file.
     {
       files: ["**/*.test.ts"],
-      rules: { "framework/endpoint-test-through-run": "error" },
+      rules: {
+        "framework/endpoint-test-through-run": "error",
+        "framework/no-collaborator-test": "error",
+      },
     },
     {
       files: ["**/*.{ts,mts,js,mjs}"],
@@ -170,6 +178,43 @@ export function appEslintPreset({
     ];
   });
   return [...sheetsSrcBlocks([]), ...appImportBlocks];
+}
+
+// A collaborator sits in a subfolder named after its coordinator class, so a test there is a test of a collaborator.
+function noCollaboratorTest(): Rule.RuleModule {
+  return {
+    meta: {
+      type: "suggestion",
+      messages: {
+        collaborator:
+          "Collaborators get no tests of their own: test {{coordinator}} through its public methods, in {{coordinator}}.test.ts beside it (the framework's docs/code-style.md, Class shape).",
+      },
+    },
+    create(context) {
+      return {
+        Program() {
+          const coordinator = coordinatorOf(context.filename);
+          if (coordinator === undefined) return;
+          context.report({
+            loc: { line: 1, column: 0 },
+            messageId: "collaborator",
+            data: { coordinator },
+          });
+        },
+      };
+    },
+  };
+}
+
+// The class whose same-named subfolder holds the file, when its file beside that folder declares it.
+function coordinatorOf(filename: string): string | undefined {
+  const folder = dirname(filename);
+  const name = basename(folder);
+  if (!/^[A-Z]/.test(name)) return undefined;
+  const classFile = join(dirname(folder), `${name}.ts`);
+  if (!existsSync(classFile)) return undefined;
+  const declaresClass = new RegExp(`\\bclass\\s+${name}\\b`);
+  return declaresClass.test(readFileSync(classFile, "utf8")) ? name : undefined;
 }
 
 function syntaxRuleOf({ selector, message }: SyntaxCheck): Rule.RuleModule {

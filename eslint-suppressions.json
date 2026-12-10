@@ -22,6 +22,11 @@
       "count": 1
     }
   },
+  "scripts/GeneratedDir.test.ts": {
+    "style/test-module-isolation": {
+      "count": 2
+    }
+  },
   "scripts/HeldFile.ts": {
     "style/no-null": {
       "count": 1
@@ -68,6 +73,11 @@
   },
   "scripts/configsDiff/snapshotDiff.ts": {
     "style/generic-constraint": {
+      "count": 1
+    }
+  },
+  "scripts/devBundle.test.ts": {
+    "style/test-beside-subject": {
       "count": 1
     }
   },
@@ -138,6 +148,9 @@
   "scripts/sheets-framework.test.ts": {
     "style/camel-case-file-name": {
       "count": 1
+    },
+    "style/test-module-isolation": {
+      "count": 1
     }
   },
   "scripts/sheets-framework.ts": {
@@ -148,6 +161,9 @@
   "scripts/sync.test.ts": {
     "style/no-null": {
       "count": 1
+    },
+    "style/test-module-isolation": {
+      "count": 2
     }
   },
   "scripts/sync.ts": {
@@ -361,6 +377,9 @@
   },
   "src/01_SpreadsheetSchema/configReaders/configRegister.test.ts": {
     "style/no-null": {
+      "count": 1
+    },
+    "style/test-module-isolation": {
       "count": 1
     }
   },
@@ -720,6 +739,11 @@
       "count": 1
     }
   },
+  "src/03_SpreadsheetIdentified/feedbackColumnRegister.test.ts": {
+    "style/test-module-isolation": {
+      "count": 1
+    }
+  },
   "src/04_SpreadsheetNamed/CellNamed.ts": {
     "import-x/no-cycle": {
       "count": 1
@@ -998,6 +1022,9 @@
     },
     "style/record-property-casing": {
       "count": 6
+    },
+    "style/test-module-isolation": {
+      "count": 2
     }
   },
   "src/06_API/EndpointRun.test.ts": {
@@ -1013,6 +1040,9 @@
   },
   "src/06_API/feedbackColumnIds.test.ts": {
     "style/record-property-casing": {
+      "count": 1
+    },
+    "style/test-module-isolation": {
       "count": 1
     }
   },
@@ -1035,6 +1065,9 @@
     },
     "style/record-property-casing": {
       "count": 2
+    },
+    "style/test-module-isolation": {
+      "count": 1
     }
   },
   "src/nodeHost/ColumnFormatTabs.ts": {
@@ -1114,6 +1147,9 @@
     },
     "style/record-property-casing": {
       "count": 4
+    },
+    "style/test-module-isolation": {
+      "count": 1
     }
   },
   "src/nodeHost/NodeHost.ts": {
@@ -1292,6 +1328,16 @@
   "valueKinds/appConfigs.ts": {
     "style/no-null": {
       "count": 3
+    }
+  },
+  "valueKinds/valueKinds.test.ts": {
+    "style/test-beside-subject": {
+      "count": 1
+    }
+  },
+  "vitest.config.test.ts": {
+    "style/test-module-isolation": {
+      "count": 1
     }
   }
 }
