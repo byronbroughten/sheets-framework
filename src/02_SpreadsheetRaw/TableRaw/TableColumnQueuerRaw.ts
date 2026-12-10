@@ -33,6 +33,10 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
   get table(): TableRaw {
     return new TableRaw(this.tableRawProps);
   }
+  get columnInsertLabel(): string {
+    return `Inserting a column at the end of ${this._namedTableOnSheet}`;
+  }
+
   // Past the inserts already queued, since each lands at the Table end as it stands then.
   appendColumn(headCells: NewColumnHeadCells): number {
     const { table } = this;
@@ -109,9 +113,6 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     });
     return this;
   }
-  get columnInsertLabel(): string {
-    return `Inserting a column at the end of ${this._namedTableOnSheet}`;
-  }
   columnInsertSplitting(neighbourName: string): string {
     return splittingPhrase(this.columnInsertLabel, neighbourName);
   }
@@ -177,6 +178,7 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
       operations,
     });
   }
+
   private _assertColumnChangesAlone(): void {
     const { table } = this;
     const otherWrites = {

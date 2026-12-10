@@ -58,6 +58,26 @@ export class ColumnIdentified<
   get cellsFull(): CellIdentified<VN>[] {
     return this.cellIndexesFull.map((rowIndex) => this.cell(rowIndex));
   }
+  // Through the cells, not straight to Raw, so the value name's blank is read here too.
+  get valueArrOrEmpty(): Value<VN>[] {
+    return this.table.workingRowIndexes.map((rowIndex) =>
+      this.valueOrEmpty(rowIndex),
+    );
+  }
+  get valueArrFilterEmpty(): NotEmpty<Value<VN>>[] {
+    return this.valueArrOrEmpty.filter(
+      (value): value is NotEmpty<Value<VN>> => value !== "",
+    );
+  }
+  get valueArrNotEmpty(): NotEmpty<Value<VN>>[] {
+    return this.table.workingRowIndexes.map((rowIndex) =>
+      this.cell(rowIndex).valueNotEmpty(),
+    );
+  }
+  get workingCells(): CellIdentified<VN>[] {
+    return this.workingCellIndexes.map((rowIndex) => this.cell(rowIndex));
+  }
+
   headCell<HR extends HeadRole>(
     headRole: HR,
   ): CellIdentified<HeadRowValueName<HR>> {
@@ -83,22 +103,6 @@ export class ColumnIdentified<
     });
     return this;
   }
-  // Through the cells, not straight to Raw, so the value name's blank is read here too.
-  get valueArrOrEmpty(): Value<VN>[] {
-    return this.table.workingRowIndexes.map((rowIndex) =>
-      this.valueOrEmpty(rowIndex),
-    );
-  }
-  get valueArrFilterEmpty(): NotEmpty<Value<VN>>[] {
-    return this.valueArrOrEmpty.filter(
-      (value): value is NotEmpty<Value<VN>> => value !== "",
-    );
-  }
-  get valueArrNotEmpty(): NotEmpty<Value<VN>>[] {
-    return this.table.workingRowIndexes.map((rowIndex) =>
-      this.cell(rowIndex).valueNotEmpty(),
-    );
-  }
   hasValue(value: Value<VN>): boolean {
     return this.valueArrOrEmpty.includes(value);
   }
@@ -113,9 +117,6 @@ export class ColumnIdentified<
       ...this.columnIdentifiedProps,
       rowIndex,
     });
-  }
-  get workingCells(): CellIdentified<VN>[] {
-    return this.workingCellIndexes.map((rowIndex) => this.cell(rowIndex));
   }
   workingCellsToDefault(): void {
     for (const cell of this.workingCells) {
@@ -207,6 +208,15 @@ export class ColumnIdentified<
   anchoredA1(colIndex = this.colIndex): string {
     return this.table.anchoredA1(colIndex);
   }
+  emptyWorkingCellsToDefault(): this {
+    for (const cell of this.workingCells) {
+      if (cell.raw.isEmpty) {
+        cell.updateToDefault();
+      }
+    }
+    return this;
+  }
+
   // A colour-only write is legitimate on a formula column; a value is not.
   private _rawChange({
     value,
@@ -215,13 +225,5 @@ export class ColumnIdentified<
     if (value === undefined) return rest;
     this.schema.validateDataNotFormula();
     return { ...rest, value: toWireValue(value) };
-  }
-  emptyWorkingCellsToDefault(): this {
-    for (const cell of this.workingCells) {
-      if (cell.raw.isEmpty) {
-        cell.updateToDefault();
-      }
-    }
-    return this;
   }
 }

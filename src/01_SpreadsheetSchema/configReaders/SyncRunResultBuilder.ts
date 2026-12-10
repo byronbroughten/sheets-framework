@@ -80,15 +80,18 @@ interface SyncRunCommonProps {
 
 // Builds one run's SyncRunResult from its mode and frame.
 export class SyncRunResultBuilder {
+  static init(props: SyncRunResultBuilderProps): SyncRunResultBuilder {
+    return new SyncRunResultBuilder(props);
+  }
+
   readonly isSending: boolean;
   readonly frame: SyncRunFrame;
+
   constructor({ isSending, frame }: SyncRunResultBuilderProps) {
     this.isSending = isSending;
     this.frame = frame;
   }
-  static init(props: SyncRunResultBuilderProps): SyncRunResultBuilder {
-    return new SyncRunResultBuilder(props);
-  }
+
   refused(refusals: SyncRefusal[]): SyncRunResult {
     const common = this._common({ refusals, notes: [], typedTraitChanges: [] });
     return this._unsent(common, { kind: "refused" });
@@ -177,6 +180,7 @@ export class SyncRunResultBuilder {
     });
     return sendResult(common, outcome);
   }
+
   private _common({
     refusals,
     planned,

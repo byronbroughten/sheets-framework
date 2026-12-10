@@ -29,6 +29,15 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
   get raw(): RowRaw {
     return this.identified.raw;
   }
+  get workingCellNames(): ColumnName<TN>[] {
+    return this.identified.workingColumnIds.map((columnId) =>
+      this.schema.colNameByColumnId(columnId),
+    );
+  }
+  get isBlank(): boolean {
+    return this.identified.isBlank;
+  }
+
   cell<CN extends ColumnName<TN>>(columnName: CN): CellNamed<TN, CN> {
     return this.table.column(columnName).cell(this.rowIndex);
   }
@@ -74,11 +83,6 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
       (name) => !this.cell(name).schema.emptyValueAllowed,
     ) as SheetDataValuesDeclared<TN, CN>;
   }
-  get workingCellNames(): ColumnName<TN>[] {
-    return this.identified.workingColumnIds.map((columnId) =>
-      this.schema.colNameByColumnId(columnId),
-    );
-  }
   // The column's own Empty value allowed tick is the only record of mandatoriness.
   blankRequiredColumnNames(): ColumnName<TN>[] {
     return this.workingCellNames.filter((columnName) => {
@@ -99,9 +103,6 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
     this.cell(columnName).updateValue(value);
     return this;
   }
-  get isBlank(): boolean {
-    return this.identified.isBlank;
-  }
   clearValues(): RowNamed<TN> {
     this.identified.clearValues();
     return this;
@@ -119,6 +120,7 @@ export class RowNamed<TN extends TableName> extends RowBaseNamed<TN> {
     this.identified.prepFetchFull();
     return this;
   }
+
   // One throw naming every refused blank, so the operator fixes the row in one pass.
   private _valuesRefusingBlanks<CN extends ColumnName<TN>>(
     columnNames: CN[],

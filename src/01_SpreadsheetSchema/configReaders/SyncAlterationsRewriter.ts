@@ -76,6 +76,7 @@ export class SyncAlterationsRewriter {
   private readonly headers: Map<string, string>;
   private readonly renames: FormulaRenames;
   private readonly sentKeys: Set<string>;
+
   constructor({
     names,
     headers,
@@ -87,6 +88,7 @@ export class SyncAlterationsRewriter {
     this.renames = renames;
     this.sentKeys = sentKeys;
   }
+
   rewritten(alterations: WideAlterations): WideAlterations {
     const { tables, tabs, newTabs, ...others } = alterations;
     return {
@@ -108,6 +110,7 @@ export class SyncAlterationsRewriter {
           }),
     };
   }
+
   private _tables(
     tables: NonNullable<WideAlterations["tables"]>,
   ): Record<string, WideTableEntry> {

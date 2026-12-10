@@ -82,6 +82,13 @@ export class ColumnRaw<
       ...this._wholeColumnTableGridRange,
     };
   }
+  get workingCellIndexes(): number[] {
+    return this.table.workingRowIndexes;
+  }
+  get cellIndexesFull(): number[] {
+    return this.table.rowIndexesFull;
+  }
+
   gridRangeFromRow(startRowIndex: number): GridRangeProps {
     const origin = this.tableOrigin();
     return {
@@ -90,12 +97,6 @@ export class ColumnRaw<
       startColumnIndex: origin.sheetColIndex(this.colIndex),
       endColumnIndex: origin.sheetColIndex(this.colIndex + 1),
     };
-  }
-  get workingCellIndexes(): number[] {
-    return this.table.workingRowIndexes;
-  }
-  get cellIndexesFull(): number[] {
-    return this.table.rowIndexesFull;
   }
   cell(rowIndex: number): CellRaw<VN> {
     return new CellRaw<VN>({
@@ -209,19 +210,6 @@ export class ColumnRaw<
   updateColumnTypeAndRule(columnType: ColumnTypeBaseline): this {
     return this._queueColumnType(columnType);
   }
-  private _queueColumnType(columnType: QueuedColumnType): this {
-    this.table.assertTableIsKnown();
-    this.table.queueTableWrite({
-      action: "updateColumnType",
-      colIndex: this.colIndex,
-      columnType,
-    });
-    queuedColumnType.applyTo(
-      this._ensureColumnState(this.colIndex),
-      columnType,
-    );
-    return this;
-  }
   addConditionalFormatRule(declaration: ConditionalFormatDeclaration): this {
     this.table.addConditionalFormatRuleAt(this.dataTableGridRange, declaration);
     return this;
@@ -289,6 +277,20 @@ export class ColumnRaw<
       this.table.row(rowIndex).ensureStateExists();
       this.cell(rowIndex).ensureInWorking();
     }
+  }
+
+  private _queueColumnType(columnType: QueuedColumnType): this {
+    this.table.assertTableIsKnown();
+    this.table.queueTableWrite({
+      action: "updateColumnType",
+      colIndex: this.colIndex,
+      columnType,
+    });
+    queuedColumnType.applyTo(
+      this._ensureColumnState(this.colIndex),
+      columnType,
+    );
+    return this;
   }
   private _queueFillColumn(
     { startIndex, endIndex }: IndexRange,

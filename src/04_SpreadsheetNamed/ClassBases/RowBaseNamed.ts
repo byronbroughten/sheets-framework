@@ -10,10 +10,12 @@ export interface RowNamedProps<
 
 export class RowBaseNamed<TN extends TableName> extends TableBaseNamed<TN> {
   declare readonly rowIndex: number;
+
   constructor({ rowIndex, ...props }: RowNamedProps<TN>) {
     super(props);
     this.rowIndex = rowIndex;
   }
+
   get schema(): TableSchema<TN> {
     return TableSchema.fromSheetName(this.tableName);
   }

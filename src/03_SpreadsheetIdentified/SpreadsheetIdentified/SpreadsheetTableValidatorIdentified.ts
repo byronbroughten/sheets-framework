@@ -18,6 +18,7 @@ export class SpreadsheetTableValidatorIdentified extends SpreadsheetBaseIdentifi
   get schema(): SpreadsheetSchema {
     return new SpreadsheetSchema();
   }
+
   // One per recorded Table the last fetch gathered for; a broken one the run doesn't use stays silent.
   validateUsedTables(): void {
     if (this.spreadsheetStateIdentified.isRegeneratingConfigs) return;
@@ -46,6 +47,7 @@ export class SpreadsheetTableValidatorIdentified extends SpreadsheetBaseIdentifi
       );
     }
   }
+
   private _placementFix(tables: TableSchema[]): string | undefined {
     const headerOnlyFix = this._headerOnlyFix(tables);
     if (headerOnlyFix !== undefined) return headerOnlyFix;

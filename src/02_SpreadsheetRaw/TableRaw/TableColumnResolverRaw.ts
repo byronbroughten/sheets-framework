@@ -11,6 +11,12 @@ export class TableColumnResolverRaw extends TableBaseRaw {
   get hasFetchedColumnIds(): boolean {
     return this.tableState.working.hasFetchedColumnIds;
   }
+  get colIndexesWithoutColumnId(): number[] {
+    return this.table.fullTableColIndexes.filter(
+      (colIndex) => this._columnIdInTable(colIndex) === "",
+    );
+  }
+
   colIndexOfHeader(header: string): number {
     return this.table.headRow("header").colIndexOfValue(header);
   }
@@ -23,11 +29,6 @@ export class TableColumnResolverRaw extends TableBaseRaw {
     }
     const value = this.table.headRow("columnId").valueOrEmpty(colIndex);
     return typeof value === "string" ? value : "";
-  }
-  get colIndexesWithoutColumnId(): number[] {
-    return this.table.fullTableColIndexes.filter(
-      (colIndex) => this._columnIdInTable(colIndex) === "",
-    );
   }
   hasColumnId(columnId: string): boolean {
     return this._tableColumnIds().includes(columnId);
@@ -70,6 +71,7 @@ export class TableColumnResolverRaw extends TableBaseRaw {
     this.tableState.fetchQueue.toFinalize.rows.add(colIdRowIndex);
     return this;
   }
+
   private _columnIdInTable(colIndex: number): string {
     const value = this.table.headRow("columnId").valueOrEmpty(colIndex);
     if (value !== "" && typeof value !== "string") {

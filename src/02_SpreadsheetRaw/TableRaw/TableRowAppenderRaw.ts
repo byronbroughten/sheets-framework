@@ -14,9 +14,7 @@ export class TableRowAppenderRaw extends TableBaseRaw {
   get table(): TableRaw {
     return new TableRaw(this.tableRawProps);
   }
-  private get columnTypeGatherer(): TableColumnTypeGathererRaw {
-    return new TableColumnTypeGathererRaw(this.tableRawProps);
-  }
+
   // Before the Table-end column inserts are counted, since growth is sent ahead of them.
   gatherAppendTableRowsOperation(): void {
     const { table } = this;
@@ -72,6 +70,28 @@ export class TableRowAppenderRaw extends TableBaseRaw {
       ],
     });
   }
+  // Matches Sheets, which grows a Table ending on the grid's last row with the grid; one with appends queued sets its own range as they gather.
+  growWithGridEdge(addedRowCount: number): void {
+    if (!this._endsOnWorkingGridEdge) return;
+    if (this._queuedRowAppendIndexes().length > 0) return;
+    const { table } = this;
+    const lastRowIndex = table.dataRowCount - 1;
+    const lastRowState =
+      lastRowIndex < 0 ? undefined : this.rowStates.get(lastRowIndex);
+    for (let offset = 1; offset <= addedRowCount; offset++) {
+      table.growDataRowCount();
+      if (lastRowState === undefined) continue;
+      this.rowStates.set(
+        lastRowIndex + offset,
+        this._carriedDownRowState(lastRowState),
+      );
+    }
+    table.writes.gridGrownRowCount += addedRowCount;
+  }
+
+  private get columnTypeGatherer(): TableColumnTypeGathererRaw {
+    return new TableColumnTypeGathererRaw(this.tableRawProps);
+  }
   // An appended row deleted this flush still grows, then goes with the deletes, so the rows after it keep their place.
   private _queuedRowAppendIndexes(): number[] {
     return Array.from(this.table.rowWrites).flatMap(([rowIndex, writes]) =>
@@ -96,24 +116,6 @@ export class TableRowAppenderRaw extends TableBaseRaw {
         appendedFormulaColIndexes.has(colIndex),
       ),
     );
-  }
-  // Matches Sheets, which grows a Table ending on the grid's last row with the grid; one with appends queued sets its own range as they gather.
-  growWithGridEdge(addedRowCount: number): void {
-    if (!this._endsOnWorkingGridEdge) return;
-    if (this._queuedRowAppendIndexes().length > 0) return;
-    const { table } = this;
-    const lastRowIndex = table.dataRowCount - 1;
-    const lastRowState =
-      lastRowIndex < 0 ? undefined : this.rowStates.get(lastRowIndex);
-    for (let offset = 1; offset <= addedRowCount; offset++) {
-      table.growDataRowCount();
-      if (lastRowState === undefined) continue;
-      this.rowStates.set(
-        lastRowIndex + offset,
-        this._carriedDownRowState(lastRowState),
-      );
-    }
-    table.writes.gridGrownRowCount += addedRowCount;
   }
   // A Table whose rows have moved can't say where it ends, and every row read on it throws anyway.
   private get _endsOnWorkingGridEdge(): boolean {

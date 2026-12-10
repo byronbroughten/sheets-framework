@@ -76,6 +76,7 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
   get tableConfigOperator(): TableConfigsOperator {
     return new TableConfigsOperator(this.operatorProps);
   }
+
   // Not a claim (#286): a cell holding anything is left alone.
   checkboxPlan(): SyncPlanItem[] {
     return this._columnsLackingCheckbox().map(({ tableKey }) =>
@@ -124,13 +125,6 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     this.ss.identified.fetchAllGathered(true);
     return this;
   }
-  // Read during the live read, since a granted Table's head rows are otherwise fetched only on a send.
-  private _fetchGrantedHeaders(grants: ApiAccessGrant[]): void {
-    for (const { tableId } of this._activeGrants(grants)) {
-      this.ss.raw.table(tableId).headRow("header").gatherFetchFull();
-    }
-    this.ss.identified.fetchAllGathered(true);
-  }
   // Each API-access Table with rows sharing a row ID, one granted this run included; a blank ID is the fill's, never shared.
   duplicateRowIds(grants: ApiAccessGrant[]): DuplicateRowIds[] {
     return this._idColumnsWithGrants(grants).flatMap(tableDuplicateRowIds);
@@ -154,37 +148,6 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
         table,
         effects: this._dropdownResetEffects(tableId, dropdownStyleReset),
       }));
-  }
-  private _dropdownResetEffects(
-    tableId: string,
-    setting: DropdownStyleReset,
-  ): SyncPlanEffect[] {
-    const table = this.ss.raw.table(tableId);
-    const columns = table.columnProperties
-      .filter(({ columnType }) => columnType === "DROPDOWN")
-      .map(({ columnIndex }) =>
-        columnNameOfHeader(table.column(columnIndex).profile.header),
-      );
-    if (columns.length === 0) return [];
-    return [{ kind: "dropdownReset", columns, setting }];
-  }
-  // Read before the access changes are recorded, so these are the previous configs' Tables; the live read fetched their head rows.
-  private _keptApiAccessTables(revokedTableIds: string[]): IdColumnTable[] {
-    const revoked = new Set(revokedTableIds);
-    const configsByTableId = tableConfigsByTableId();
-    return this.tableConfigOperator
-      .tableIdsApiAccesses()
-      .flatMap((tableId): IdColumnTable[] => {
-        if (revoked.has(tableId)) return [];
-        const { tableKey } = Val.assert(
-          configsByTableId.get(tableId),
-          `the configs' Table ${tableId}`,
-        );
-        return [{ tableId, table: tableKey }];
-      });
-  }
-  private _activeGrants(grants: ApiAccessGrant[]): ApiAccessGrant[] {
-    return grants.filter(({ tableId }) => this.ss.raw.tableIdIsActive(tableId));
   }
   idColumnPlan(inserts: IdColumnInsert[]): SyncPlanItem[] {
     return inserts.flatMap(({ tableId, table, effects }) =>
@@ -273,6 +236,45 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       }
     }
     return notices;
+  }
+
+  // Read during the live read, since a granted Table's head rows are otherwise fetched only on a send.
+  private _fetchGrantedHeaders(grants: ApiAccessGrant[]): void {
+    for (const { tableId } of this._activeGrants(grants)) {
+      this.ss.raw.table(tableId).headRow("header").gatherFetchFull();
+    }
+    this.ss.identified.fetchAllGathered(true);
+  }
+  private _dropdownResetEffects(
+    tableId: string,
+    setting: DropdownStyleReset,
+  ): SyncPlanEffect[] {
+    const table = this.ss.raw.table(tableId);
+    const columns = table.columnProperties
+      .filter(({ columnType }) => columnType === "DROPDOWN")
+      .map(({ columnIndex }) =>
+        columnNameOfHeader(table.column(columnIndex).profile.header),
+      );
+    if (columns.length === 0) return [];
+    return [{ kind: "dropdownReset", columns, setting }];
+  }
+  // Read before the access changes are recorded, so these are the previous configs' Tables; the live read fetched their head rows.
+  private _keptApiAccessTables(revokedTableIds: string[]): IdColumnTable[] {
+    const revoked = new Set(revokedTableIds);
+    const configsByTableId = tableConfigsByTableId();
+    return this.tableConfigOperator
+      .tableIdsApiAccesses()
+      .flatMap((tableId): IdColumnTable[] => {
+        if (revoked.has(tableId)) return [];
+        const { tableKey } = Val.assert(
+          configsByTableId.get(tableId),
+          `the configs' Table ${tableId}`,
+        );
+        return [{ tableId, table: tableKey }];
+      });
+  }
+  private _activeGrants(grants: ApiAccessGrant[]): ApiAccessGrant[] {
+    return grants.filter(({ tableId }) => this.ss.raw.tableIdIsActive(tableId));
   }
   // From fetchIdColumns' read.
   private _blankIdColumns(): BlankIdColumn[] {

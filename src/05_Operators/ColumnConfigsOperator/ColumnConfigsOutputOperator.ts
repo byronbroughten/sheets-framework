@@ -30,6 +30,7 @@ export class ColumnConfigsOutputOperator extends ColumnConfigsBaseOperator {
   get valueSourcesOperator(): ColumnConfigsValueSourcesOperator {
     return new ColumnConfigsValueSourcesOperator(this.operatorProps);
   }
+
   newColumnConfigs(): ColumnConfigsGeneric {
     const tableKeysByTableId = this.tableConfigOperator.tableKeysByTableId();
     const { apiColumnIdentities, valueSourcesOperator } = this;

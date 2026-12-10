@@ -26,20 +26,6 @@ const probeFlags = new Map<string, ProbeOption>([
 ]);
 
 class SheetsProbe {
-  readonly sheetsConfig: SheetsConfig;
-  readonly fields: string | undefined;
-  readonly filter: string | undefined;
-  readonly path: string | undefined;
-  readonly output: string;
-  readonly outputShown: string;
-  constructor({ sheetsConfig, fields, filter, path }: SheetsProbeProps) {
-    this.sheetsConfig = sheetsConfig;
-    this.fields = fields;
-    this.filter = filter;
-    this.path = path;
-    this.output = join(sheetsConfig.dir, outputName);
-    this.outputShown = outputShownOf(sheetsConfig);
-  }
   static init(sheetsConfig: SheetsConfig, argv: string[]): SheetsProbe {
     const options: SheetsProbeProps = { sheetsConfig };
     for (let i = 0; i < argv.length; i += 2) {
@@ -55,6 +41,23 @@ class SheetsProbe {
     }
     return new SheetsProbe(options);
   }
+
+  readonly sheetsConfig: SheetsConfig;
+  readonly fields: string | undefined;
+  readonly filter: string | undefined;
+  readonly path: string | undefined;
+  readonly output: string;
+  readonly outputShown: string;
+
+  constructor({ sheetsConfig, fields, filter, path }: SheetsProbeProps) {
+    this.sheetsConfig = sheetsConfig;
+    this.fields = fields;
+    this.filter = filter;
+    this.path = path;
+    this.output = join(sheetsConfig.dir, outputName);
+    this.outputShown = outputShownOf(sheetsConfig);
+  }
+
   run(): void {
     const isRequest = this.fields !== undefined || this.filter !== undefined;
     if (!isRequest && this.path === undefined) {
@@ -66,6 +69,7 @@ class SheetsProbe {
     console.log(`\n${this.path ? `at ${this.path}` : "response"}:`);
     console.log(printed(value, this.outputShown));
   }
+
   private _fetch(): unknown {
     const request = this._request();
     console.log(`probe: ${request.method} ${request.url}`);

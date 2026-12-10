@@ -14,10 +14,12 @@ export class CellBaseNamed<
   CN extends ColumnName<TN>,
 > extends ColumnBaseNamed<TN, CN> {
   declare readonly rowIndex: number;
+
   constructor({ rowIndex, ...props }: CellNamedProps<TN, CN>) {
     super(props);
     this.rowIndex = rowIndex;
   }
+
   get cellNamedProps(): CellNamedProps<TN, CN> {
     return {
       ...this.columnNamedProps,

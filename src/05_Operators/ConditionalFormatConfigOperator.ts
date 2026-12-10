@@ -311,6 +311,7 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       SpreadsheetBaseOperator.initOperatorProps(),
     );
   }
+
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
   }
@@ -320,6 +321,7 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
   get tableConfigOperator(): TableConfigsOperator {
     return new TableConfigsOperator(this.operatorProps);
   }
+
   newConditionalFormatConfigs(): ConditionalFormatConfigsBase {
     const apiTableColumnsByTableId =
       this.columnConfigOperator.apiTableColumnsByTableId();
@@ -328,41 +330,6 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       this._ruleRecordsTab(raw.sheet(sheetGid), apiTableColumnsByTableId),
     );
     return RuleRecords.build(tabs);
-  }
-  private _ruleRecordsTab(
-    sheet: SheetRaw,
-    apiTableColumnsByTableId: Map<string, ApiTableColumns>,
-  ): RuleRecordsTab {
-    const tables = sheet.tableIds.flatMap((tableId) => {
-      const apiTableColumns = apiTableColumnsByTableId.get(tableId);
-      if (apiTableColumns === undefined) return [];
-      return [this._ruleRecordsTable(tableId, apiTableColumns)];
-    });
-    return {
-      tabName: this.schema.titleToName(sheet.title),
-      sheetGid: sheet.sheetGid,
-      tables: this._withPairedLayouts(tables),
-      rules: sheet.conditionalFormatRules(),
-    };
-  }
-  // Paired as the regen's table configs record it, so a brace read back names a pairing the configs hold.
-  private _withPairedLayouts(tables: RuleRecordsTable[]): RuleRecordsTable[] {
-    const { pairings } = this.configSyncState.apiAccessSync;
-    return tables.map((table) => {
-      const anchorTableId = anchorTableIdOf(table.tableId, pairings);
-      const paired = tables.filter(
-        (other) =>
-          other.tableId === anchorTableId ||
-          anchorTableIdOf(other.tableId, pairings) === table.tableId,
-      );
-      if (paired.length === 0) return table;
-      return {
-        ...table,
-        pairedLayouts: new Map(
-          paired.map((other) => [other.tableKey, other.layout]),
-        ),
-      };
-    });
   }
   // Named from the previous configs: apiTableColumnsByTableId holds only after the regen, which no longer has the Table.
   deletionEffects({
@@ -382,53 +349,6 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
         pairedLayouts: this._previousPairedLayouts(tableKey, sheet.sheetGid),
       },
     });
-  }
-  // Paired and keyed as the previous configs record it, as the deleted Table's own rule records were; the paired Table's columns are the regen's, since it stays live and may have gained one since.
-  private _previousPairedLayouts(
-    tableKey: string,
-    sheetGid: number,
-  ): Map<string, RuleLayout> {
-    const apiTableColumnsByTableId =
-      this.columnConfigOperator.identifiedApiTableColumnsByTableId();
-    return new Map(
-      pairedTableKeysOf(tableKey).flatMap(
-        (pairedKey): [string, RuleLayout][] => {
-          const tableId = tableConfigsByName()[pairedKey]?.tableId;
-          if (tableId === undefined) return [];
-          if (!this.ss.raw.tableIdIsActive(tableId)) return [];
-          if (this.ss.raw.table(tableId).sheetGid !== sheetGid) return [];
-          const apiTableColumns = apiTableColumnsByTableId.get(tableId);
-          if (apiTableColumns === undefined) return [];
-          const { layout } = this._ruleRecordsTable(tableId, {
-            tableKey: pairedKey,
-            columnConfigs: apiTableColumns.columnConfigs,
-          });
-          return [[pairedKey, layout]];
-        },
-      ),
-    );
-  }
-  private _ruleRecordsTable(
-    tableId: string,
-    { tableKey, columnConfigs }: ApiTableColumns,
-  ): RuleRecordsTable {
-    const table = this.ss.raw.table(tableId);
-    const columnNamesById = columnNamesByColumnId(columnConfigs);
-    const columnNamesLeftToRight = table.fullTableColIndexes.map((colIndex) =>
-      columnNameAt({ table, colIndex, columnNamesById }),
-    );
-    return {
-      tableKey,
-      tableId,
-      layout: {
-        headerTopLeft: {
-          rowIndex: table.startRowIndex,
-          colIndex: table.startColumnIndex,
-        },
-        endRowIndex: table.endRowIndex,
-        columnNamesLeftToRight,
-      },
-    };
   }
   // A handle a person changed since the last sync names no rule now; deleting by a guess could take the wrong one.
   noSuchRuleStops(
@@ -545,42 +465,6 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       moves: [],
     });
   }
-  private _indexedUpdates<RE extends PlannedRuleRemoval>({
-    entries,
-    ruleOf,
-    sends,
-    moves,
-  }: IndexedUpdatesProps<RE>): (RE & IndexedRuleUpdate)[] {
-    const rulesByTable = this._tableRulesByTable([
-      ...entries,
-      ...sends.additions,
-    ]);
-    return entries.map((entry) => {
-      const rules = Val.assert(
-        rulesByTable.get(entry.table),
-        `rules of ${entry.table}`,
-      );
-      const { tableId, sheetGid, indexes } = rules;
-      const { index } = Val.assert(
-        indexes.get(entry.handle),
-        `rule ${entry.handle} on ${entry.table}`,
-      );
-      const { compiled } = compiledOnPlan({
-        tableKey: entry.table,
-        rules,
-        rule: ruleOf(entry),
-        columnChanges: sends.columnChanges,
-        moves,
-      });
-      return {
-        ...entry,
-        tableId,
-        sheetGid,
-        index: this._sentIndex({ index, sheetGid, sends, rulesByTable }),
-        compiled,
-      };
-    });
-  }
   // Every rule over a Table ending short of its last body row, as rows typed below the Table leave it; one a pending replace or remove names is left to it, one a column insert, append, delete or move rewrites is stretched by its rewrite, and one on a Table a neighbour's change shifts waits for the next run, as a held-back add does.
   compiledRuleRespans({
     replacements,
@@ -692,39 +576,6 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       if (reshape === undefined) return false;
       return after !== "move" || reshape !== "append";
     });
-  }
-  // By the previous configs' name, the one a plan subject and tableIdOf take; _tableRulesByTable skips a Table no longer live, but needs the regen to identify one for its rule layout.
-  private _identifiedTables(): Pick<PlannedRuleRemoval, "table">[] {
-    const apiTableColumnsByTableId =
-      this.columnConfigOperator.identifiedApiTableColumnsByTableId();
-    return Object.entries(tableConfigsByName()).flatMap(
-      ([table, { tableId }]) => {
-        if (!apiTableColumnsByTableId.has(tableId)) return [];
-        return [{ table }];
-      },
-    );
-  }
-  // The pre-send read's index once the removals' flush lands.
-  private _sentIndex({
-    index,
-    sheetGid,
-    sends: { removals, additions, dropped },
-    rulesByTable,
-  }: SentIndexProps): number {
-    const removedAbove = removals.filter(
-      (removal) =>
-        removal.index < index &&
-        this.ss.raw.table(removal.tableId).sheetGid === sheetGid,
-    ).length;
-    // Sheets drops these with their columns, ahead of the updates in the same batch.
-    const droppedAbove = dropped.filter(
-      (rule) => rule.index < index && rule.sheetGid === sheetGid,
-    ).length;
-    // The flusher sends a batch's adds before its updates, and each add goes in at index 0.
-    const addedAbove = additions.filter(
-      (addition) => rulesByTable.get(addition.table)?.sheetGid === sheetGid,
-    ).length;
-    return index - removedAbove - droppedAbove + addedAbove;
   }
   // Compiled before any send, so a bad colour or brace throws with nothing sent.
   compiledRuleAdditions({
@@ -889,6 +740,169 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       return [{ subject, what: `${what}; Sheets kept it` }];
     });
   }
+  toFileSource(): string {
+    return [
+      makeImportLine(["makeConditionalFormatConfigs"]),
+      ``,
+      `export const conditionalFormatConfigs = makeConditionalFormatConfigs(${tablesAndTabsFileSource(
+        this.newConditionalFormatConfigs(),
+        oneLinePerLeafFileSource,
+      )});`,
+      ``,
+    ].join("\n");
+  }
+
+  private _ruleRecordsTab(
+    sheet: SheetRaw,
+    apiTableColumnsByTableId: Map<string, ApiTableColumns>,
+  ): RuleRecordsTab {
+    const tables = sheet.tableIds.flatMap((tableId) => {
+      const apiTableColumns = apiTableColumnsByTableId.get(tableId);
+      if (apiTableColumns === undefined) return [];
+      return [this._ruleRecordsTable(tableId, apiTableColumns)];
+    });
+    return {
+      tabName: this.schema.titleToName(sheet.title),
+      sheetGid: sheet.sheetGid,
+      tables: this._withPairedLayouts(tables),
+      rules: sheet.conditionalFormatRules(),
+    };
+  }
+  // Paired as the regen's table configs record it, so a brace read back names a pairing the configs hold.
+  private _withPairedLayouts(tables: RuleRecordsTable[]): RuleRecordsTable[] {
+    const { pairings } = this.configSyncState.apiAccessSync;
+    return tables.map((table) => {
+      const anchorTableId = anchorTableIdOf(table.tableId, pairings);
+      const paired = tables.filter(
+        (other) =>
+          other.tableId === anchorTableId ||
+          anchorTableIdOf(other.tableId, pairings) === table.tableId,
+      );
+      if (paired.length === 0) return table;
+      return {
+        ...table,
+        pairedLayouts: new Map(
+          paired.map((other) => [other.tableKey, other.layout]),
+        ),
+      };
+    });
+  }
+  // Paired and keyed as the previous configs record it, as the deleted Table's own rule records were; the paired Table's columns are the regen's, since it stays live and may have gained one since.
+  private _previousPairedLayouts(
+    tableKey: string,
+    sheetGid: number,
+  ): Map<string, RuleLayout> {
+    const apiTableColumnsByTableId =
+      this.columnConfigOperator.identifiedApiTableColumnsByTableId();
+    return new Map(
+      pairedTableKeysOf(tableKey).flatMap(
+        (pairedKey): [string, RuleLayout][] => {
+          const tableId = tableConfigsByName()[pairedKey]?.tableId;
+          if (tableId === undefined) return [];
+          if (!this.ss.raw.tableIdIsActive(tableId)) return [];
+          if (this.ss.raw.table(tableId).sheetGid !== sheetGid) return [];
+          const apiTableColumns = apiTableColumnsByTableId.get(tableId);
+          if (apiTableColumns === undefined) return [];
+          const { layout } = this._ruleRecordsTable(tableId, {
+            tableKey: pairedKey,
+            columnConfigs: apiTableColumns.columnConfigs,
+          });
+          return [[pairedKey, layout]];
+        },
+      ),
+    );
+  }
+  private _ruleRecordsTable(
+    tableId: string,
+    { tableKey, columnConfigs }: ApiTableColumns,
+  ): RuleRecordsTable {
+    const table = this.ss.raw.table(tableId);
+    const columnNamesById = columnNamesByColumnId(columnConfigs);
+    const columnNamesLeftToRight = table.fullTableColIndexes.map((colIndex) =>
+      columnNameAt({ table, colIndex, columnNamesById }),
+    );
+    return {
+      tableKey,
+      tableId,
+      layout: {
+        headerTopLeft: {
+          rowIndex: table.startRowIndex,
+          colIndex: table.startColumnIndex,
+        },
+        endRowIndex: table.endRowIndex,
+        columnNamesLeftToRight,
+      },
+    };
+  }
+  private _indexedUpdates<RE extends PlannedRuleRemoval>({
+    entries,
+    ruleOf,
+    sends,
+    moves,
+  }: IndexedUpdatesProps<RE>): (RE & IndexedRuleUpdate)[] {
+    const rulesByTable = this._tableRulesByTable([
+      ...entries,
+      ...sends.additions,
+    ]);
+    return entries.map((entry) => {
+      const rules = Val.assert(
+        rulesByTable.get(entry.table),
+        `rules of ${entry.table}`,
+      );
+      const { tableId, sheetGid, indexes } = rules;
+      const { index } = Val.assert(
+        indexes.get(entry.handle),
+        `rule ${entry.handle} on ${entry.table}`,
+      );
+      const { compiled } = compiledOnPlan({
+        tableKey: entry.table,
+        rules,
+        rule: ruleOf(entry),
+        columnChanges: sends.columnChanges,
+        moves,
+      });
+      return {
+        ...entry,
+        tableId,
+        sheetGid,
+        index: this._sentIndex({ index, sheetGid, sends, rulesByTable }),
+        compiled,
+      };
+    });
+  }
+  // By the previous configs' name, the one a plan subject and tableIdOf take; _tableRulesByTable skips a Table no longer live, but needs the regen to identify one for its rule layout.
+  private _identifiedTables(): Pick<PlannedRuleRemoval, "table">[] {
+    const apiTableColumnsByTableId =
+      this.columnConfigOperator.identifiedApiTableColumnsByTableId();
+    return Object.entries(tableConfigsByName()).flatMap(
+      ([table, { tableId }]) => {
+        if (!apiTableColumnsByTableId.has(tableId)) return [];
+        return [{ table }];
+      },
+    );
+  }
+  // The pre-send read's index once the removals' flush lands.
+  private _sentIndex({
+    index,
+    sheetGid,
+    sends: { removals, additions, dropped },
+    rulesByTable,
+  }: SentIndexProps): number {
+    const removedAbove = removals.filter(
+      (removal) =>
+        removal.index < index &&
+        this.ss.raw.table(removal.tableId).sheetGid === sheetGid,
+    ).length;
+    // Sheets drops these with their columns, ahead of the updates in the same batch.
+    const droppedAbove = dropped.filter(
+      (rule) => rule.index < index && rule.sheetGid === sheetGid,
+    ).length;
+    // The flusher sends a batch's adds before its updates, and each add goes in at index 0.
+    const addedAbove = additions.filter(
+      (addition) => rulesByTable.get(addition.table)?.sheetGid === sheetGid,
+    ).length;
+    return index - removedAbove - droppedAbove + addedAbove;
+  }
   // Named as the regen names them, so a handle matches the one the configs record; one tab walk per Table.
   private _tableRulesByTable(
     entries: Pick<PlannedRuleRemoval, "table">[],
@@ -916,17 +930,6 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       });
     }
     return rulesByTable;
-  }
-  toFileSource(): string {
-    return [
-      makeImportLine(["makeConditionalFormatConfigs"]),
-      ``,
-      `export const conditionalFormatConfigs = makeConditionalFormatConfigs(${tablesAndTabsFileSource(
-        this.newConditionalFormatConfigs(),
-        oneLinePerLeafFileSource,
-      )});`,
-      ``,
-    ].join("\n");
   }
 }
 

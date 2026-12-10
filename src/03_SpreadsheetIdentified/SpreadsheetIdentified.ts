@@ -19,6 +19,15 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
       this.spreadsheetIdentifiedProps,
     );
   }
+  get activeSheets(): TableIdentified[] {
+    return this.raw.activeSheetGids.map((sheetGid) =>
+      this.tableOnSheet(sheetGid),
+    );
+  }
+  get tablesPreppedForFetch(): TableIdentified[] {
+    return this._knownTables().filter((table) => table.isPreppedToFetch);
+  }
+
   // The one managed Table the configs record on that sheet.
   tableOnSheet(sheetGid: number): TableIdentified {
     const table = this.schema.loneTableOnGid(sheetGid);
@@ -67,24 +76,6 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
       sheetGid: table.sheetGid,
     });
   }
-  get activeSheets(): TableIdentified[] {
-    return this.raw.activeSheetGids.map((sheetGid) =>
-      this.tableOnSheet(sheetGid),
-    );
-  }
-  get tablesPreppedForFetch(): TableIdentified[] {
-    return this._knownTables().filter((table) => table.isPreppedToFetch);
-  }
-  // A rule or protection fetch is queued on the sheet, but it still needs its Table's column IDs.
-  private _ensureGatheringSheetsHaveTables(): void {
-    const knownGids = this._knownTables().map((table) => table.sheetGid);
-    for (const table of this.raw.activeSheetGids
-      .filter((sheetGid) => this.raw.sheet(sheetGid).hasGatheredFetch)
-      .filter((sheetGid) => !knownGids.includes(sheetGid))
-      .flatMap((sheetGid) => this.schema.tablesOnGid(sheetGid))) {
-      this.managedTable(table);
-    }
-  }
   fetchAllPrepped({
     includeProgrammaticFacts = false,
     ...props
@@ -101,6 +92,17 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
     this.fetchAllGathered(includeProgrammaticFacts);
     for (const table of tablesPreppedForFetch) {
       table.clearFetchTargets();
+    }
+  }
+
+  // A rule or protection fetch is queued on the sheet, but it still needs its Table's column IDs.
+  private _ensureGatheringSheetsHaveTables(): void {
+    const knownGids = this._knownTables().map((table) => table.sheetGid);
+    for (const table of this.raw.activeSheetGids
+      .filter((sheetGid) => this.raw.sheet(sheetGid).hasGatheredFetch)
+      .filter((sheetGid) => !knownGids.includes(sheetGid))
+      .flatMap((sheetGid) => this.schema.tablesOnGid(sheetGid))) {
+      this.managedTable(table);
     }
   }
   private _knownTables(): TableIdentified[] {

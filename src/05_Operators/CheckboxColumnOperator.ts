@@ -38,6 +38,7 @@ export class CheckboxColumnOperator<
       (rowIndex) => this.column.value(rowIndex) === true,
     );
   }
+
   // The working-cells fill, so an uncheck is safe on a sheet pruned to a selection.
   uncheckWorkingCells(): this {
     this.identified.updateWorkingCells({ value: false });

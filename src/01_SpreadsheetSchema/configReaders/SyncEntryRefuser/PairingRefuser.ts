@@ -25,13 +25,16 @@ type UnpairableAnchor = Extract<SyncRefusal, { kind: "unpairableAnchor" }>;
 export class PairingRefuser {
   private alterations: WideAlterations;
   private idNameMap: IdNameMapGeneric;
+
   constructor(props: PairingRefuserProps) {
     this.alterations = props.alterations;
     this.idNameMap = props.idNameMap;
   }
+
   get refusals(): SyncRefusal[] {
     return [...this._unpairableRefusals, ...this._anchorLeavingRefusals];
   }
+
   private get _unpairableRefusals(): SyncRefusal[] {
     const inConfigs = this._inConfigsAfterRun;
     const leaving = this._leavingPaths;

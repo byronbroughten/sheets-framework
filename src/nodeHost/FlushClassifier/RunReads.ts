@@ -37,10 +37,12 @@ export type ReadCell = { kind: "outsideTables" } | ReadValue;
 export class RunReads {
   private latestFirst: FlushRead[];
   private sheetTables: Map<number, SheetTables>;
+
   constructor(reads: FlushRead[]) {
     this.latestFirst = [...reads].reverse();
     this.sheetTables = tablesBySheet(reads);
   }
+
   get gridSizes(): Map<number, GridSize> {
     return [...this.sheetTables].reduce((sizes, [sheetGid, { gridSize }]) => {
       if (gridSize !== undefined) sizes.set(sheetGid, gridSize);
@@ -53,6 +55,7 @@ export class RunReads {
       return [[tableId, name]];
     });
   }
+
   table(tableId: string): GoogleTable | undefined {
     return this._allTables.find((table) => table.tableId === tableId);
   }
@@ -130,6 +133,7 @@ export class RunReads {
       idColIndex: this._colIndexNamed(table, tableLayout.idHeader),
     };
   }
+
   private get _allTables(): GoogleTable[] {
     return [...this.sheetTables.values()].flatMap(({ tables }) => tables);
   }

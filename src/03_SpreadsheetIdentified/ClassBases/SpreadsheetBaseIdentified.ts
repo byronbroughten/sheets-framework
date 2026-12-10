@@ -16,6 +16,7 @@ export interface SpreadsheetIdentifiedProps extends SpreadsheetRawProps {
 export class SpreadsheetBaseIdentified extends SpreadsheetBaseRaw {
   declare protected spreadsheetStateIdentified: StateIdentified;
   declare readonly feedbackColumnIds: FeedbackColumnIds;
+
   constructor({
     spreadsheetStateIdentified,
     feedbackColumnIds,
@@ -25,6 +26,7 @@ export class SpreadsheetBaseIdentified extends SpreadsheetBaseRaw {
     this.spreadsheetStateIdentified = spreadsheetStateIdentified;
     this.feedbackColumnIds = feedbackColumnIds;
   }
+
   get spreadsheetIdentifiedProps(): SpreadsheetIdentifiedProps {
     return {
       ...this.spreadsheetRawProps,
@@ -32,6 +34,10 @@ export class SpreadsheetBaseIdentified extends SpreadsheetBaseRaw {
       feedbackColumnIds: this.feedbackColumnIds,
     };
   }
+  protected get tablesStateIdentified(): StateIdentified["tables"] {
+    return this.spreadsheetStateIdentified.tables;
+  }
+
   static initSpreadsheetIdentifiedProps(
     feedbackColumnIds: FeedbackColumnIds = installedFeedbackColumnIds(),
   ): SpreadsheetIdentifiedProps {
@@ -43,8 +49,5 @@ export class SpreadsheetBaseIdentified extends SpreadsheetBaseRaw {
       },
       feedbackColumnIds,
     };
-  }
-  protected get tablesStateIdentified(): StateIdentified["tables"] {
-    return this.spreadsheetStateIdentified.tables;
   }
 }

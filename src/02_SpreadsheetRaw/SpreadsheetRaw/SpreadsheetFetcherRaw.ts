@@ -15,6 +15,7 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
   get ss(): SpreadsheetRaw {
     return new SpreadsheetRaw(this.spreadsheetRawProps);
   }
+
   ensureAllSheetPropertiesAreFetched(): void {
     if (!this.spreadsheetStateRaw.allSheetPropertiesAreFetched) {
       this._fetchAndIntegrateAllSheetProperties();
@@ -56,6 +57,7 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
     this._removeTablesAbsentFrom(sheets);
     this._addDataToState({ ...data, sheets });
   }
+
   private _fetchTimeZone(): void {
     const timeZone = this.spreadsheetStateRaw.rawSource.fetchTimeZone();
     if (timeZone === null) {

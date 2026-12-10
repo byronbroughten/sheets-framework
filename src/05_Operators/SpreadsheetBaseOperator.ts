@@ -35,16 +35,19 @@ export interface OperatorProps extends SpreadsheetNamedProps {
 
 export class SpreadsheetBaseOperator extends SpreadsheetBaseNamed {
   declare protected configSyncState: ConfigSyncState;
+
   constructor({ configSyncState, ...rest }: OperatorProps) {
     super(rest);
     this.configSyncState = configSyncState;
   }
+
   get operatorProps(): OperatorProps {
     return {
       ...this.spreadsheetNamedProps,
       configSyncState: this.configSyncState,
     };
   }
+
   static initConfigSyncState(): ConfigSyncState {
     return {
       columnConfigSync: {

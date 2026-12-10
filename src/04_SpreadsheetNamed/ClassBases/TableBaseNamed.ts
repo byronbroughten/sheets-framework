@@ -12,10 +12,12 @@ export interface TableNamedProps<
 
 export class TableBaseNamed<TN extends TableName> extends SpreadsheetBaseNamed {
   declare readonly tableName: TN;
+
   constructor({ tableName, ...props }: TableNamedProps<TN>) {
     super(props);
     this.tableName = tableName;
   }
+
   get sheetNamedProps(): TableNamedProps<TN> {
     return {
       tableName: this.tableName,

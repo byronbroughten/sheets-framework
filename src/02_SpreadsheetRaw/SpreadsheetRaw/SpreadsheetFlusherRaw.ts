@@ -29,9 +29,7 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
   get ss(): SpreadsheetRaw {
     return new SpreadsheetRaw(this.spreadsheetRawProps);
   }
-  private get refusalRewriter(): SpreadsheetRefusalRewriterRaw {
-    return new SpreadsheetRefusalRewriterRaw(this.spreadsheetRawProps);
-  }
+
   flush(): void {
     // Before the gather, which empties the Table queues it reads.
     const tableIdsWithColumnTypeUpdates = this._tableIdsWhere(
@@ -68,6 +66,10 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
       this.ss.sheet(sheetGid).markEditProtectionsStale();
     }
     if (hasFindReplace) this._invalidateFetchedCellState();
+  }
+
+  private get refusalRewriter(): SpreadsheetRefusalRewriterRaw {
+    return new SpreadsheetRefusalRewriterRaw(this.spreadsheetRawProps);
   }
   private _tableIdsWhere(
     isPicked: (state: TableStateRaw) => boolean,

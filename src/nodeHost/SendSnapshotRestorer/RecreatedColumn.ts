@@ -24,10 +24,15 @@ interface ColumnBand {
 
 // One deleted column back at its saved position, as the framework inserts one: from the column ID row to the Table's last row.
 export class RecreatedColumn {
+  static init(props: RecreatedColumnProps): RecreatedColumn {
+    return new RecreatedColumn(props);
+  }
+
   private sheetGid: number;
   private table: TabTable;
   private band: ColumnBand;
   private headValues: SheetValue[];
+
   constructor({ column, table }: RecreatedColumnProps) {
     this.sheetGid = column.sheetGid;
     this.table = table;
@@ -38,12 +43,11 @@ export class RecreatedColumn {
     };
     this.headValues = column.headValues;
   }
-  static init(props: RecreatedColumnProps): RecreatedColumn {
-    return new RecreatedColumn(props);
-  }
+
   get requests(): GoogleRequest[] {
     return [...this._insertRequests, this._headRowWrite];
   }
+
   // The tab as the insert and head-row write leave it.
   tabAfter(tab: CurrentTab): CurrentTab {
     return {
@@ -51,6 +55,7 @@ export class RecreatedColumn {
       columns: this._columnsAfter(tab.columns),
     };
   }
+
   // An insert at a Table's edge isn't counted on to widen it, so the widen is sent too, as the framework's end-column insert sends one.
   private get _insertRequests(): GoogleRequest[] {
     const { startRowIndex, endRowIndex, colIndex } = this.band;

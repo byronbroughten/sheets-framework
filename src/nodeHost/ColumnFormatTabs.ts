@@ -36,13 +36,16 @@ export interface ColumnFormatRow {
 
 // The tabs of some columns, read for those columns' number formats.
 export class ColumnFormatTabs {
-  private tabsByGid: Map<number, TabFormatCells>;
-  constructor({ tabs }: ColumnFormatTabsProps) {
-    this.tabsByGid = new Map(tabs.map((tab) => [tab.sheetGid, tab]));
-  }
   static init(props: ColumnFormatTabsProps): ColumnFormatTabs {
     return new ColumnFormatTabs(props);
   }
+
+  private tabsByGid: Map<number, TabFormatCells>;
+
+  constructor({ tabs }: ColumnFormatTabsProps) {
+    this.tabsByGid = new Map(tabs.map((tab) => [tab.sheetGid, tab]));
+  }
+
   // One read, and none for no column.
   static fetch({
     spreadsheet,

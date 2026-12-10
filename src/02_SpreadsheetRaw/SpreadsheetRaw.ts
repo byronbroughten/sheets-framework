@@ -45,38 +45,12 @@ export class SpreadsheetRaw extends SpreadsheetBaseRaw {
   static init(): SpreadsheetRaw {
     return new SpreadsheetRaw(SpreadsheetBaseRaw.initSpreadsheetRawProps());
   }
-  private get fetcher(): SpreadsheetFetcherRaw {
-    return new SpreadsheetFetcherRaw(this.spreadsheetRawProps);
-  }
-  private get flusher(): SpreadsheetFlusherRaw {
-    return new SpreadsheetFlusherRaw(this.spreadsheetRawProps);
-  }
-  private get tableValidator(): SpreadsheetTableValidatorRaw {
-    return new SpreadsheetTableValidatorRaw(this.spreadsheetRawProps);
-  }
-  private get addedSheetQueue(): SpreadsheetAddedSheetQueueRaw {
-    return new SpreadsheetAddedSheetQueueRaw(this.spreadsheetRawProps);
-  }
-  private get tableCreator(): SpreadsheetTableCreatorRaw {
-    return new SpreadsheetTableCreatorRaw(this.spreadsheetRawProps);
-  }
+
   get timeZone(): string {
     return this.fetcher.ensureTimeZoneIsFetched();
   }
-  gidIsActive(sheetGid: number): boolean {
-    return this.activeSheetGids.includes(sheetGid);
-  }
   get activeSheetGids(): number[] {
     return Array.from(this.spreadsheetStateRaw.sheets.keys());
-  }
-  tableIdIsActive(tableId: string): boolean {
-    return this.activeTableIds.includes(tableId);
-  }
-  validateHeadRowsClear(managedTableIds: string[]): void {
-    this.tableValidator.validateHeadRowsClear(managedTableIds);
-  }
-  validateHeadersInZone(managedTableIds: string[]): void {
-    this.tableValidator.validateHeadersInZone(managedTableIds);
   }
   get tablesWithQueuedColumnInsert(): TableRaw[] {
     return this.activeTableIds
@@ -89,6 +63,26 @@ export class SpreadsheetRaw extends SpreadsheetBaseRaw {
       .filter(([, tableState]) => tableState.properties !== undefined)
       .map(([tableId]) => tableId);
   }
+  // The Tables the last grid fetch gathered for, so a caller above can judge only those.
+  get usedTableIds(): string[] {
+    return Array.from(this.spreadsheetStateRaw.usedTableIds);
+  }
+  get landedFlushCount(): number {
+    return this.spreadsheetStateRaw.landedFlushCount;
+  }
+
+  gidIsActive(sheetGid: number): boolean {
+    return this.activeSheetGids.includes(sheetGid);
+  }
+  tableIdIsActive(tableId: string): boolean {
+    return this.activeTableIds.includes(tableId);
+  }
+  validateHeadRowsClear(managedTableIds: string[]): void {
+    this.tableValidator.validateHeadRowsClear(managedTableIds);
+  }
+  validateHeadersInZone(managedTableIds: string[]): void {
+    this.tableValidator.validateHeadersInZone(managedTableIds);
+  }
   // A Table whose properties have not arrived is reached first through its sheet, `sheet(gid).table(tableId)`.
   table(tableId: string): TableRaw {
     return new TableRaw({
@@ -96,22 +90,6 @@ export class SpreadsheetRaw extends SpreadsheetBaseRaw {
       tableId,
       sheetGid: this._sheetGidOf(tableId),
     });
-  }
-  private _sheetGidOf(tableId: string): number {
-    const liveSheetGid = this.tablesStateRaw.get(tableId)?.sheetGid;
-    if (liveSheetGid !== undefined) return liveSheetGid;
-    // So the tab's deletion guard refuses it by name, rather than a missing GID.
-    const deletedSheetGid = this.writeOperations.deleteSheet.find(
-      ({ tableIds }) => tableIds.includes(tableId),
-    )?.sheetId;
-    if (deletedSheetGid !== undefined) return deletedSheetGid;
-    const placedSheetGid = Array.from(this.sheetsStateRaw.keys()).find(
-      (sheetGid) =>
-        this.sheetsStateRaw
-          .get(sheetGid)
-          ?.tablesBeforePropertiesById.has(tableId),
-    );
-    return Val.assert(placedSheetGid, `sheetGid for tableId ${tableId}`);
   }
   sheet(sheetGid: number): SheetRaw {
     return new SheetRaw({
@@ -133,15 +111,8 @@ export class SpreadsheetRaw extends SpreadsheetBaseRaw {
   fetchSheetUsedGrid(sheetGid: number): void {
     this.fetcher.fetchSheetUsedGrid(sheetGid);
   }
-  // The Tables the last grid fetch gathered for, so a caller above can judge only those.
-  get usedTableIds(): string[] {
-    return Array.from(this.spreadsheetStateRaw.usedTableIds);
-  }
   batchUpdateGSheets(): void {
     this.flusher.flush();
-  }
-  get landedFlushCount(): number {
-    return this.spreadsheetStateRaw.landedFlushCount;
   }
   // Not queued: a toast is no write, so it shows the moment it's called.
   toast(message: string): void {
@@ -246,6 +217,38 @@ export class SpreadsheetRaw extends SpreadsheetBaseRaw {
       }
     }
     return this;
+  }
+
+  private get fetcher(): SpreadsheetFetcherRaw {
+    return new SpreadsheetFetcherRaw(this.spreadsheetRawProps);
+  }
+  private get flusher(): SpreadsheetFlusherRaw {
+    return new SpreadsheetFlusherRaw(this.spreadsheetRawProps);
+  }
+  private get tableValidator(): SpreadsheetTableValidatorRaw {
+    return new SpreadsheetTableValidatorRaw(this.spreadsheetRawProps);
+  }
+  private get addedSheetQueue(): SpreadsheetAddedSheetQueueRaw {
+    return new SpreadsheetAddedSheetQueueRaw(this.spreadsheetRawProps);
+  }
+  private get tableCreator(): SpreadsheetTableCreatorRaw {
+    return new SpreadsheetTableCreatorRaw(this.spreadsheetRawProps);
+  }
+  private _sheetGidOf(tableId: string): number {
+    const liveSheetGid = this.tablesStateRaw.get(tableId)?.sheetGid;
+    if (liveSheetGid !== undefined) return liveSheetGid;
+    // So the tab's deletion guard refuses it by name, rather than a missing GID.
+    const deletedSheetGid = this.writeOperations.deleteSheet.find(
+      ({ tableIds }) => tableIds.includes(tableId),
+    )?.sheetId;
+    if (deletedSheetGid !== undefined) return deletedSheetGid;
+    const placedSheetGid = Array.from(this.sheetsStateRaw.keys()).find(
+      (sheetGid) =>
+        this.sheetsStateRaw
+          .get(sheetGid)
+          ?.tablesBeforePropertiesById.has(tableId),
+    );
+    return Val.assert(placedSheetGid, `sheetGid for tableId ${tableId}`);
   }
   private _gatherAddedFillCellOperation(props: AddedSheetCell): this {
     if ("formula" in props) validateFormulaString(props.formula);

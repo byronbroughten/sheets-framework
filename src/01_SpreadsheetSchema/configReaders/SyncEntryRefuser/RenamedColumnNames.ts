@@ -10,6 +10,7 @@ import type { ColumnNamedAt } from "./namedColumnRefusals.ts";
 // The names a Table entry's renames give its columns, each to the column's old name.
 export class RenamedColumnNames {
   private oldNamesByNewName: Map<string, string>;
+
   constructor({ columns }: WideTableEntry) {
     this.oldNamesByNewName = entriesOf(columns).reduce(
       (byNewName, [oldName, { header }]) => {
@@ -21,6 +22,7 @@ export class RenamedColumnNames {
       new Map<string, string>(),
     );
   }
+
   static byTable({ tables }: WideAlterations): Map<string, RenamedColumnNames> {
     return new Map(
       entriesOf(tables).map(([table, entry]) => [

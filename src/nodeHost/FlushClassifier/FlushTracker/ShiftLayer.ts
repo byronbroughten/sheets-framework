@@ -11,9 +11,11 @@ import { Grid } from "../Grid.ts";
 // An insert or delete of rows or columns, whole or within a band.
 export class ShiftLayer implements TrackerLayer {
   private shift: DimensionShift;
+
   constructor(shift: DimensionShift) {
     this.shift = shift;
   }
+
   back(cell: GridCell): CellBack {
     const { shift } = this;
     if (cell.sheetGid !== shift.sheetGid) return cell;
@@ -38,6 +40,7 @@ export class ShiftLayer implements TrackerLayer {
     }
     return Grid.withSpanAlong(range, shift.dimension, this._shiftedSpan(along));
   }
+
   // An insert at a span's first index moves the whole span; a delete takes the part it covers.
   private _shiftedSpan(span: IndexSpan): IndexSpan {
     const { startIndex, count } = this.shift;

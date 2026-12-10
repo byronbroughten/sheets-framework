@@ -20,6 +20,7 @@ export class ColumnConfigsTraitRestorer {
   readonly path: string;
   private readonly lines: string[];
   readonly checked: CheckedFileTraits;
+
   constructor({ path, traits }: ColumnConfigsTraitRestorerProps) {
     this.path = path;
     this.lines = existsSync(path) ? readFileSync(path, "utf8").split("\n") : [];
@@ -34,6 +35,7 @@ export class ColumnConfigsTraitRestorer {
       }
     }
   }
+
   static read(
     props: ColumnConfigsTraitRestorerProps,
   ): ColumnConfigsTraitRestorer {
@@ -53,6 +55,7 @@ export class ColumnConfigsTraitRestorer {
     }
     writeFileSync(this.path, lines.join("\n"));
   }
+
   // Undefined where the file, its column's line or the value on it is gone, which no send left.
   private _valueNow(columnId: string): boolean | undefined {
     const line = this.lines[columnLineIndex(this.lines, columnId)];

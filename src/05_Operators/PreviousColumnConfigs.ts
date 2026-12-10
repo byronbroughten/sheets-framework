@@ -7,6 +7,7 @@ export class PreviousColumnConfigs {
   readonly tableKey: string | undefined;
   readonly columnConfigs: ColumnConfigStored[];
   private readonly columnConfigsByName: Record<string, ColumnConfigStored>;
+
   constructor(tableId: string) {
     this.tableKey = tableConfigsByTableId().get(tableId)?.tableKey;
     if (this.tableKey === undefined) {
@@ -16,9 +17,11 @@ export class PreviousColumnConfigs {
     }
     this.columnConfigs = Object.values(this.columnConfigsByName);
   }
+
   get columnIds(): string[] {
     return this.columnConfigs.map(({ columnId }) => columnId);
   }
+
   // Through the ID, so a renamed header keeps its previous name (ADR 0035).
   columnName(columnId: string): string | undefined {
     return Object.entries(this.columnConfigsByName).find(

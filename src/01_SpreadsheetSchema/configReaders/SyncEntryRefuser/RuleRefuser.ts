@@ -60,6 +60,7 @@ export class RuleRefuser {
   private columnNamesByTable: Map<string, string[]>;
   private pairedTables: Set<string>;
   private braceRefuser: BraceRefuser;
+
   private constructor({
     table,
     refusedAs,
@@ -91,6 +92,39 @@ export class RuleRefuser {
       renamedColumnsByTable,
     });
   }
+
+  get refusals(): SyncRefusal[] {
+    const { refusedAs: table, tableKey, pathPrefix } = this;
+    const ruleRefusals = rulesOf(this.entry).flatMap(
+      ({ path: rulePath, rule }) => {
+        const path = `${pathPrefix}${rulePath}`;
+        return [
+          ...ruleColumnNames(rule).flatMap((column) =>
+            this._columnRefusals({ table, path: `${path}.columns`, column }),
+          ),
+          ...ruleFormulas(rule).flatMap((formula, index) => {
+            const at = {
+              table,
+              tableKey,
+              path: `${path}.condition.values[${index}]`,
+              formula,
+            };
+            return [
+              ...this.braceRefuser.formulaRefusals(at),
+              ...this._unpairedBraceRefusals(at),
+            ];
+          }),
+          ...numberRefusals({
+            table,
+            path: `${path}.condition.values[0]`,
+            rule,
+          }),
+        ];
+      },
+    );
+    return [...this._removedAndReplacedRefusals, ...ruleRefusals];
+  }
+
   static ofTableEntry(props: RuleRefuserProps): RuleRefuser {
     return new RuleRefuser({
       ...props,
@@ -124,37 +158,7 @@ export class RuleRefuser {
       pairedTables: [],
     });
   }
-  get refusals(): SyncRefusal[] {
-    const { refusedAs: table, tableKey, pathPrefix } = this;
-    const ruleRefusals = rulesOf(this.entry).flatMap(
-      ({ path: rulePath, rule }) => {
-        const path = `${pathPrefix}${rulePath}`;
-        return [
-          ...ruleColumnNames(rule).flatMap((column) =>
-            this._columnRefusals({ table, path: `${path}.columns`, column }),
-          ),
-          ...ruleFormulas(rule).flatMap((formula, index) => {
-            const at = {
-              table,
-              tableKey,
-              path: `${path}.condition.values[${index}]`,
-              formula,
-            };
-            return [
-              ...this.braceRefuser.formulaRefusals(at),
-              ...this._unpairedBraceRefusals(at),
-            ];
-          }),
-          ...numberRefusals({
-            table,
-            path: `${path}.condition.values[0]`,
-            rule,
-          }),
-        ];
-      },
-    );
-    return [...this._removedAndReplacedRefusals, ...ruleRefusals];
-  }
+
   private _columnRefusals(at: ColumnNamedAt): SyncRefusal[] {
     return namedColumnRefusals(
       at,

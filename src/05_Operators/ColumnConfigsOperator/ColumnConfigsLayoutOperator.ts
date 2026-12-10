@@ -65,17 +65,6 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
       return { ...newColumn, tableId, columnId: dimensionIds.col(idPrefix) };
     });
   }
-  // A guard only: beforeFirstColumnStops stops the run first. Before anything is queued, so the throw sends nothing.
-  private _validateInsertable(
-    tableId: string,
-    { table, header, before }: PlannedNewColumn,
-  ): void {
-    if (before === undefined) return;
-    const { apiColumnIdentities } = this;
-    const columnId = apiColumnIdentities.columnIdOf(table, before);
-    if (!apiColumnIdentities.isFirstColumn({ tableId, columnId })) return;
-    throw new Error(beforeFirstColumnText({ table, header, before }));
-  }
   // At the end, a new column shifts none of the plan's other writes, so it joins their flush.
   appendColumns(minted: MintedNewColumn[]): this {
     for (const { tableId, columnId, header, before } of minted) {
@@ -109,6 +98,65 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
     }
     return this;
   }
+  // Before any queue, so a throw sends nothing; each move is indexed in the layout the run's deletions, inserts and earlier moves leave.
+  planColumnMoves({
+    sent,
+    minted,
+    groupMoves,
+  }: ColumnMovesProps): PlannedColumnMove[] {
+    const deleted = new Set(
+      this.apiColumnIdentities
+        .sentColumnTraits(sent, "deleted")
+        .map(({ columnId }) => columnId),
+    );
+    // One order per Table, so each move is indexed in the layout the earlier ones leave.
+    const orders = new Map<string, TableColumnOrder>();
+    const columnGroupMoves = groupMoves.map(({ table, columns, before }) => ({
+      tableId: this.tableConfigOperator.tableIdOf(table),
+      tableKey: table,
+      columns,
+      before,
+    }));
+    return columnGroupMoves.flatMap((ordered) => {
+      const { tableId, tableKey } = ordered;
+      const order =
+        orders.get(tableId) ??
+        this._columnOrderAfterChanges({ tableId, tableKey, deleted, minted });
+      orders.set(tableId, order);
+      return this._plannedMoves(order, ordered);
+    });
+  }
+  // Queued once the run's deletions and inserts have flushed, since their indexes are the layout those leave.
+  moveColumns(moves: PlannedColumnMove[]): this {
+    for (const { tableId, colIndex, count, beforeColIndex } of moves) {
+      this.ss.raw
+        .table(tableId)
+        .moveColumns({ colIndex, count, beforeColIndex });
+    }
+    return this;
+  }
+  // Public for ColumnConfigsOperator's traitReadings, which reads each column's `before` from it.
+  _columnOrder(tableId: string, tableKey: string): TableColumnOrder {
+    const table = this.ss.raw.table(tableId);
+    return new TableColumnOrder(
+      tableKey,
+      table.fullTableColIndexes.map((colIndex) =>
+        table.columnResolver.columnIdAt(colIndex),
+      ),
+    );
+  }
+
+  // A guard only: beforeFirstColumnStops stops the run first. Before anything is queued, so the throw sends nothing.
+  private _validateInsertable(
+    tableId: string,
+    { table, header, before }: PlannedNewColumn,
+  ): void {
+    if (before === undefined) return;
+    const { apiColumnIdentities } = this;
+    const columnId = apiColumnIdentities.columnIdOf(table, before);
+    if (!apiColumnIdentities.isFirstColumn({ tableId, columnId })) return;
+    throw new Error(beforeFirstColumnText({ table, header, before }));
+  }
   // Rightmost first, and two before one column in reverse entry order, so the entries land in the order written.
   private _inserts(
     minted: MintedNewColumn[],
@@ -139,34 +187,6 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
       .reverse()
       .sort((first, second) => second.colIndex - first.colIndex);
   }
-  // Before any queue, so a throw sends nothing; each move is indexed in the layout the run's deletions, inserts and earlier moves leave.
-  planColumnMoves({
-    sent,
-    minted,
-    groupMoves,
-  }: ColumnMovesProps): PlannedColumnMove[] {
-    const deleted = new Set(
-      this.apiColumnIdentities
-        .sentColumnTraits(sent, "deleted")
-        .map(({ columnId }) => columnId),
-    );
-    // One order per Table, so each move is indexed in the layout the earlier ones leave.
-    const orders = new Map<string, TableColumnOrder>();
-    const columnGroupMoves = groupMoves.map(({ table, columns, before }) => ({
-      tableId: this.tableConfigOperator.tableIdOf(table),
-      tableKey: table,
-      columns,
-      before,
-    }));
-    return columnGroupMoves.flatMap((ordered) => {
-      const { tableId, tableKey } = ordered;
-      const order =
-        orders.get(tableId) ??
-        this._columnOrderAfterChanges({ tableId, tableKey, deleted, minted });
-      orders.set(tableId, order);
-      return this._plannedMoves(order, ordered);
-    });
-  }
   // Last column first, each before the one after it in the group, so the group ends in its order before its target.
   private _plannedMoves(
     order: TableColumnOrder,
@@ -192,15 +212,6 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
         return [{ tableId, table: tableKey, ...span }];
       });
   }
-  // Queued once the run's deletions and inserts have flushed, since their indexes are the layout those leave.
-  moveColumns(moves: PlannedColumnMove[]): this {
-    for (const { tableId, colIndex, count, beforeColIndex } of moves) {
-      this.ss.raw
-        .table(tableId)
-        .moveColumns({ colIndex, count, beforeColIndex });
-    }
-    return this;
-  }
   // As updateDeletionsAndInserts and appendColumns leave the Table: each insert before its column in entry order, each append at the end.
   private _columnOrderAfterChanges({
     tableId,
@@ -223,15 +234,5 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
       order.insert(columnId, beforeColumnId);
     }
     return order;
-  }
-  // Public for ColumnConfigsOperator's traitReadings, which reads each column's `before` from it.
-  _columnOrder(tableId: string, tableKey: string): TableColumnOrder {
-    const table = this.ss.raw.table(tableId);
-    return new TableColumnOrder(
-      tableKey,
-      table.fullTableColIndexes.map((colIndex) =>
-        table.columnResolver.columnIdAt(colIndex),
-      ),
-    );
   }
 }

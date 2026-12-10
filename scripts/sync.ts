@@ -53,6 +53,26 @@ interface KeptSyncRun extends SyncRun {
 }
 
 export class SyncRunner {
+  static init(
+    sheetsConfig: SheetsConfig,
+    argv: string[],
+    standIn?: SyncStandIn,
+  ): SyncRunner {
+    return new SyncRunner({
+      sheetsConfig,
+      isSending: argv.includes("--send"),
+      forcedTraits: parseForcedTraits(argv),
+      confirmToken: parseConfirmToken(argv),
+      snapshotFolder: SnapshotFolder.fromArgv({
+        packageDir: sheetsConfig.dir,
+        argv,
+        now: standIn?.now ?? (() => new Date()),
+        writeFile: standIn?.writeSnapshotFile,
+      }),
+      standIn,
+    });
+  }
+
   readonly sheetsConfig: SheetsConfig;
   readonly isSending: boolean;
   readonly forcedTraits: ForcedTrait[];
@@ -60,6 +80,7 @@ export class SyncRunner {
   readonly generatedDir: GeneratedDir;
   readonly snapshotFolder: SnapshotFolder;
   readonly standIn: SyncStandIn | undefined;
+
   constructor({
     sheetsConfig,
     isSending,
@@ -81,28 +102,11 @@ export class SyncRunner {
     this.snapshotFolder = snapshotFolder;
     this.standIn = standIn;
   }
-  static init(
-    sheetsConfig: SheetsConfig,
-    argv: string[],
-    standIn?: SyncStandIn,
-  ): SyncRunner {
-    return new SyncRunner({
-      sheetsConfig,
-      isSending: argv.includes("--send"),
-      forcedTraits: parseForcedTraits(argv),
-      confirmToken: parseConfirmToken(argv),
-      snapshotFolder: SnapshotFolder.fromArgv({
-        packageDir: sheetsConfig.dir,
-        argv,
-        now: standIn?.now ?? (() => new Date()),
-        writeFile: standIn?.writeSnapshotFile,
-      }),
-      standIn,
-    });
-  }
+
   get target(): string {
     return snapshotTarget(this.sheetsConfig);
   }
+
   async run(): Promise<void> {
     const synced = await this._sync();
     const { result, files, snapshotNotice } = synced;
@@ -194,17 +198,6 @@ export class SyncRunner {
     });
     return { ...run, result, snapshotNotice };
   }
-  // A package with no generated files yet borrows the framework's.
-  private async _loadConfigs(): Promise<Configs> {
-    const configLoader = PackageConfigLoader.fromSheetsConfig(
-      this.sheetsConfig,
-    );
-    if (configLoader.hasConfigs()) {
-      return configLoader.loadConfigs();
-    }
-    return loadFrameworkConfigs();
-  }
-
   // A dry run prints the held list and its token, and writes every held item with its value to the held file; a send prints its landed flushes' held items and writes no file.
   async _withHeld(
     result: SyncRunResult,
@@ -262,6 +255,17 @@ export class SyncRunner {
       stdio: "inherit",
     });
     return status === 0;
+  }
+
+  // A package with no generated files yet borrows the framework's.
+  private async _loadConfigs(): Promise<Configs> {
+    const configLoader = PackageConfigLoader.fromSheetsConfig(
+      this.sheetsConfig,
+    );
+    if (configLoader.hasConfigs()) {
+      return configLoader.loadConfigs();
+    }
+    return loadFrameworkConfigs();
   }
 }
 

@@ -52,19 +52,22 @@ interface RowTarget {
 
 // One saved column put back where it stands now: each saved cell onto the row holding its row ID.
 export class SnapshotColumnRestorer {
+  static init(props: SnapshotColumnRestorerProps): SnapshotColumnRestorer {
+    return new SnapshotColumnRestorer(props);
+  }
+
   private column: SnapshotColumn;
   private colIndex: number;
   private columnNow: SheetValue[] | undefined;
   private rowIndexesNow: Map<string, number[]>;
+
   constructor(props: SnapshotColumnRestorerProps) {
     this.column = props.column;
     this.colIndex = props.colIndex;
     this.columnNow = props.columnNow;
     this.rowIndexesNow = props.rowIndexesNow;
   }
-  static init(props: SnapshotColumnRestorerProps): SnapshotColumnRestorer {
-    return new SnapshotColumnRestorer(props);
-  }
+
   // A homeless cell is named by its row ID, or by its sheet row where its row had no ID.
   restore(): ColumnRestoreResult {
     const targets: RowTarget[] = [];
@@ -100,6 +103,7 @@ export class SnapshotColumnRestorer {
       requests: this._cellWrites(targets),
     };
   }
+
   // A blank the send wrote is a written value, so the lookup checks the key, not the value.
   private _hasChanged(rowId: string, rowIndex: number): boolean {
     if (this.columnNow === undefined) return false;

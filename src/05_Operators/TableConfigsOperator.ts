@@ -82,12 +82,14 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
       SpreadsheetBaseOperator.initOperatorProps(),
     );
   }
+
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
   }
   get traitUpdater(): TableConfigsTraitUpdaterOperator {
     return new TableConfigsTraitUpdaterOperator(this.operatorProps);
   }
+
   // The previous configs' order, then this run's grants, so a quiet run leaves the generated files unchanged.
   tableIdsApiAccesses(): string[] {
     const { grants, revokedTableIds } = this.configSyncState.apiAccessSync;
@@ -189,30 +191,6 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
     });
     return [...perTable, ...this._tabTitleRepeatedStops(newTables)];
   }
-  // Since #331 a new tab's Tables are placed by its title, so a repeated title would quietly merge two entries into one tab, and a case-only difference would make two tabs with one codebase name.
-  private _tabTitleRepeatedStops(
-    newTables: PlannedNewTable[],
-  ): SyncTabTitleRepeatedStop[] {
-    const pathsByName = new Map<string, { title: string; paths: string[] }>();
-    for (const { placement } of newTables) {
-      if (placement.kind !== "newTab") continue;
-      const name = this.schema.titleToName(placement.title);
-      const entry = pathsByName.get(name) ?? {
-        title: placement.title,
-        paths: [],
-      };
-      if (!entry.paths.includes(placement.path)) {
-        entry.paths.push(placement.path);
-      }
-      pathsByName.set(name, entry);
-    }
-    return [...pathsByName.values()].flatMap(
-      ({ title, paths }): SyncTabTitleRepeatedStop[] => {
-        if (paths.length < 2) return [];
-        return [{ kind: "tabTitleRepeated", title, paths }];
-      },
-    );
-  }
   // Minted before any queue, so a dry run's withheld flush and the report carry the same IDs; compiled then too, so a bad brace throws before any flush.
   mintNewTables(
     newTables: PlannedNewTable[],
@@ -259,34 +237,6 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
       compiledRules(mintedTable, provisionalRange(mintedTable));
       return mintedTable;
     });
-  }
-  private _createdPlacement({
-    placement,
-    sheetGidsInUse,
-    newTabGidsByTitle,
-  }: CreatedPlacementProps): CreatedTablePlacement {
-    if (placement.kind === "newTab") {
-      const newTabGid = newTabGidsByTitle.get(placement.title);
-      if (newTabGid !== undefined) {
-        return { kind: "besideTables", sheetGid: newTabGid };
-      }
-      return {
-        kind: "newTab",
-        sheetGid: randomSheetGid(sheetGidsInUse),
-        title: placement.title,
-      };
-    }
-    const tab = Val.assert(
-      this._liveTabByName(placement.tab),
-      `live tab ${placement.tab}`,
-    );
-    return { kind: "besideTables", sheetGid: tab.sheetGid, gap: placement.gap };
-  }
-  private _liveTabByName(tab: string): SheetRaw | undefined {
-    const { raw } = this.ss;
-    return raw.activeSheetGids
-      .map((sheetGid) => raw.sheet(sheetGid))
-      .find((live) => this.schema.titleToName(live.title) === tab);
   }
   // Each through the shared creation path; the run flushes them after every column write, which a beside placement can't follow.
   createTables(minted: MintedNewTable[]): this {
@@ -359,14 +309,6 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
       table: name,
     }));
   }
-  // A Table gone since the last run retires its prefix before this run mints any.
-  private _retiredOrGoneIdPrefixes(): Set<string> {
-    return idPrefixes.retiredOrGone({
-      previouslyRetired: configRetiredIdPrefixes(),
-      previousByTableId: previousIdPrefixesByTableId(),
-      liveTableIds: new Set(this.tableIdsApiAccesses()),
-    });
-  }
   retiredIdPrefixes(): string[] {
     return idPrefixes.retiredAfter({
       previouslyRetired: configRetiredIdPrefixes(),
@@ -430,11 +372,6 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
       !this.ss.raw.table(tableId).columnResolver.hasColumnId(columnId)
     );
   }
-  private _apiAccessTables(): TableRaw[] {
-    return this.tableIdsApiAccesses().map((tableId) =>
-      this.ss.raw.table(tableId),
-    );
-  }
   parseColumnReference(reference: string): ColumnReference {
     const match = reference.match(/^(.+)\[(.+)\]$/);
     if (match === null) {
@@ -452,15 +389,6 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
       );
     }
     return { tableId: table.tableId, columnId };
-  }
-  private _managedTable(tableName: string, reference: string): TableRaw {
-    for (const tableId of this.tableIdsApiAccesses()) {
-      const table = this.ss.raw.table(tableId);
-      if (table.name === tableName) return table;
-    }
-    throw new Error(
-      `${columnReferenceLabel(reference)} names no managed Table "${tableName}".`,
-    );
   }
   updateTableNames(sent: IntendedTrait[]): this {
     this.traitUpdater.updateTableNames(sent);
@@ -500,6 +428,81 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
       )});`,
       ``,
     ].join("\n");
+  }
+
+  // Since #331 a new tab's Tables are placed by its title, so a repeated title would quietly merge two entries into one tab, and a case-only difference would make two tabs with one codebase name.
+  private _tabTitleRepeatedStops(
+    newTables: PlannedNewTable[],
+  ): SyncTabTitleRepeatedStop[] {
+    const pathsByName = new Map<string, { title: string; paths: string[] }>();
+    for (const { placement } of newTables) {
+      if (placement.kind !== "newTab") continue;
+      const name = this.schema.titleToName(placement.title);
+      const entry = pathsByName.get(name) ?? {
+        title: placement.title,
+        paths: [],
+      };
+      if (!entry.paths.includes(placement.path)) {
+        entry.paths.push(placement.path);
+      }
+      pathsByName.set(name, entry);
+    }
+    return [...pathsByName.values()].flatMap(
+      ({ title, paths }): SyncTabTitleRepeatedStop[] => {
+        if (paths.length < 2) return [];
+        return [{ kind: "tabTitleRepeated", title, paths }];
+      },
+    );
+  }
+  private _createdPlacement({
+    placement,
+    sheetGidsInUse,
+    newTabGidsByTitle,
+  }: CreatedPlacementProps): CreatedTablePlacement {
+    if (placement.kind === "newTab") {
+      const newTabGid = newTabGidsByTitle.get(placement.title);
+      if (newTabGid !== undefined) {
+        return { kind: "besideTables", sheetGid: newTabGid };
+      }
+      return {
+        kind: "newTab",
+        sheetGid: randomSheetGid(sheetGidsInUse),
+        title: placement.title,
+      };
+    }
+    const tab = Val.assert(
+      this._liveTabByName(placement.tab),
+      `live tab ${placement.tab}`,
+    );
+    return { kind: "besideTables", sheetGid: tab.sheetGid, gap: placement.gap };
+  }
+  private _liveTabByName(tab: string): SheetRaw | undefined {
+    const { raw } = this.ss;
+    return raw.activeSheetGids
+      .map((sheetGid) => raw.sheet(sheetGid))
+      .find((live) => this.schema.titleToName(live.title) === tab);
+  }
+  // A Table gone since the last run retires its prefix before this run mints any.
+  private _retiredOrGoneIdPrefixes(): Set<string> {
+    return idPrefixes.retiredOrGone({
+      previouslyRetired: configRetiredIdPrefixes(),
+      previousByTableId: previousIdPrefixesByTableId(),
+      liveTableIds: new Set(this.tableIdsApiAccesses()),
+    });
+  }
+  private _apiAccessTables(): TableRaw[] {
+    return this.tableIdsApiAccesses().map((tableId) =>
+      this.ss.raw.table(tableId),
+    );
+  }
+  private _managedTable(tableName: string, reference: string): TableRaw {
+    for (const tableId of this.tableIdsApiAccesses()) {
+      const table = this.ss.raw.table(tableId);
+      if (table.name === tableName) return table;
+    }
+    throw new Error(
+      `${columnReferenceLabel(reference)} names no managed Table "${tableName}".`,
+    );
   }
 }
 

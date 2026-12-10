@@ -18,6 +18,17 @@ export abstract class RowCommonRaw extends RowBaseRaw {
   get table(): TableRaw {
     return new TableRaw(this.tableRawProps);
   }
+  abstract get workingValueArr(): CellValue[];
+  get isQueuedForDelete(): boolean {
+    return (
+      this.tableState.writeQueue.rows.get(this.rowIndex)?.deleteRow === true
+    );
+  }
+  get writes(): RowWrites {
+    this._ensureWritesExist();
+    return this.tableState.writeQueue.rows.get(this.rowIndex) as RowWrites;
+  }
+
   // A data row past the table's last row doesn't exist yet — append it instead.
   validateIsWritable(): void {
     super.validateIsWritable();
@@ -48,7 +59,6 @@ export abstract class RowCommonRaw extends RowBaseRaw {
       colIndex: colIndex,
     });
   }
-  abstract get workingValueArr(): CellValue[];
   hasValue(value: unknown): boolean {
     return this.workingValueArr.includes(value as CellValue);
   }
@@ -64,21 +74,6 @@ export abstract class RowCommonRaw extends RowBaseRaw {
     this.table.gatherFetchRange(this.table.fullRowFetchRange(this.rowIndex));
     this.tableState.fetchQueue.toFinalize.rows.add(this.rowIndex);
     return this;
-  }
-  get isQueuedForDelete(): boolean {
-    return (
-      this.tableState.writeQueue.rows.get(this.rowIndex)?.deleteRow === true
-    );
-  }
-  get writes(): RowWrites {
-    this._ensureWritesExist();
-    return this.tableState.writeQueue.rows.get(this.rowIndex) as RowWrites;
-  }
-  private _ensureWritesExist(): void {
-    const rowWrites = this.tableState.writeQueue.rows;
-    if (!rowWrites.has(this.rowIndex)) {
-      rowWrites.set(this.rowIndex, emptyStateRaw.rowWrites());
-    }
   }
   queueRowWrite(props: RowWriteProps): this {
     const writes = this.writes;
@@ -106,5 +101,12 @@ export abstract class RowCommonRaw extends RowBaseRaw {
       kind: "deleteTableRows",
       range: this.table.dataRowGridRange(this.rowIndex),
     });
+  }
+
+  private _ensureWritesExist(): void {
+    const rowWrites = this.tableState.writeQueue.rows;
+    if (!rowWrites.has(this.rowIndex)) {
+      rowWrites.set(this.rowIndex, emptyStateRaw.rowWrites());
+    }
   }
 }

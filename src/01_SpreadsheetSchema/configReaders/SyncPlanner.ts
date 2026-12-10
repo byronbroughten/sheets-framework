@@ -443,25 +443,22 @@ const schema = new SpreadsheetBaseSchema();
 
 // Pure: the three-way comparison of intended state against the previous configs and the live sheet.
 export class SyncPlanner {
+  static init(props: SyncPlannerProps): SyncPlanner {
+    return new SyncPlanner(props);
+  }
+
   private alterations: WideAlterations;
   private tabsByTable: TabsByTable;
   private forcedTraits: ForcedTrait[];
   private dropdownStyleReset: DropdownStyleReset;
+
   constructor(props: SyncPlannerProps) {
     this.alterations = props.alterations;
     this.tabsByTable = props.tabsByTable;
     this.forcedTraits = props.forcedTraits;
     this.dropdownStyleReset = props.dropdownStyleReset;
   }
-  static init(props: SyncPlannerProps): SyncPlanner {
-    return new SyncPlanner(props);
-  }
-  private get _deletionRefuser(): DeletionRefuser {
-    return new DeletionRefuser({
-      alterations: this.alterations,
-      tabsByTable: this.tabsByTable,
-    });
-  }
+
   // Takes only intended state, so the run can refuse before reading anything.
   get refusals(): SyncRefusal[] {
     return this._deletionRefuser.refusals;
@@ -551,6 +548,7 @@ export class SyncPlanner {
       })),
     );
   }
+
   plan({ previous, live, sheetStops = [] }: PlanProps): SyncPlannerResult {
     const stops: SyncConflict[] = [];
     const sends: SyncPlanItem[] = [];
@@ -689,6 +687,13 @@ export class SyncPlanner {
       ruleReplacements: isStopped ? [] : ruleReplacements,
       ruleAdditions: isStopped ? [] : ruleAdditions,
     };
+  }
+
+  private get _deletionRefuser(): DeletionRefuser {
+    return new DeletionRefuser({
+      alterations: this.alterations,
+      tabsByTable: this.tabsByTable,
+    });
   }
   // Sent with no three-way comparison: a tab the run creates has no previous or live reading.
   private get _newTabTraits(): PlannedNewTabTrait[] {

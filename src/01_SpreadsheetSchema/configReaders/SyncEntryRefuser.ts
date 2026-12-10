@@ -77,15 +77,18 @@ interface TraitPath {
 
 // Pure: refuses what can't be planned from intended state and the previous ID-name map alone, so before any read.
 export class SyncEntryRefuser {
+  static init(props: SyncEntryRefuserProps): SyncEntryRefuser {
+    return new SyncEntryRefuser(props);
+  }
+
   private alterations: WideAlterations;
   private idNameMap: IdNameMapGeneric;
+
   constructor(props: SyncEntryRefuserProps) {
     this.alterations = props.alterations;
     this.idNameMap = props.idNameMap;
   }
-  static init(props: SyncEntryRefuserProps): SyncEntryRefuser {
-    return new SyncEntryRefuser(props);
-  }
+
   get refusals(): SyncRefusal[] {
     return withoutRepeats([
       ...this._tableRefusals,
@@ -97,6 +100,7 @@ export class SyncEntryRefuser {
       }).refusals,
     ]);
   }
+
   // Checked against the map, not the Table configs: those hold only Tables with API access.
   private get _tableRefusals(): SyncRefusal[] {
     const mapTables = Object.values(this.idNameMap.tables);

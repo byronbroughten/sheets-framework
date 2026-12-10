@@ -12,6 +12,7 @@ export class SpreadsheetBaseNamed extends SpreadsheetBaseIdentified {
       ...this.spreadsheetIdentifiedProps,
     };
   }
+
   static initSpreadsheetNamedProps(
     feedbackColumnIds?: FeedbackColumnIds,
   ): SpreadsheetNamedProps {

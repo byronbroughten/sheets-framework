@@ -24,6 +24,7 @@ export class ValueConfigsOperator extends SpreadsheetBaseOperator {
       SpreadsheetBaseOperator.initOperatorProps(),
     );
   }
+
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
   }
@@ -36,6 +37,7 @@ export class ValueConfigsOperator extends SpreadsheetBaseOperator {
   get valueSources(): ValueSource[] {
     return this.valueConfigSync.valueSources;
   }
+
   fetchAfterColumnConfigSynced(): void {
     this.columnConfigOperator.assertSyncedToSpreadsheet();
     this.valueConfigSync.valueSources =
@@ -70,6 +72,7 @@ export class ValueConfigsOperator extends SpreadsheetBaseOperator {
       ``,
     ].join("\n");
   }
+
   private _rawColumn({ tableId, header }: SourceColumn): ColumnRaw {
     return this.ss.raw.table(tableId).columnByHeader(header);
   }

@@ -35,9 +35,6 @@ export class ColumnConfigsValueSourcesOperator extends ColumnConfigsBaseOperator
     }
     return [...sourcesByValueName.values()];
   }
-  private _sourceLabel({ tableId, header }: SourceColumn): string {
-    return sourceLabel({ tableName: this.ss.raw.table(tableId).name, header });
-  }
   _valueSource(
     describedColumn: ColumnProfileRaw,
     tableKeysByTableId: Map<string, string>,
@@ -68,6 +65,10 @@ export class ColumnConfigsValueSourcesOperator extends ColumnConfigsBaseOperator
       return undefined;
     }
     return { tableId, header: reference.header };
+  }
+
+  private _sourceLabel({ tableId, header }: SourceColumn): string {
+    return sourceLabel({ tableName: this.ss.raw.table(tableId).name, header });
   }
 }
 

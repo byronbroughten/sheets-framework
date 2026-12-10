@@ -6,26 +6,29 @@ export type RowRawProps = TableRawProps & { rowIndex: number };
 
 export class RowBaseRaw extends TableBaseRaw {
   declare readonly rowIndex: number;
+
   constructor({ rowIndex, ...rest }: RowRawProps) {
     super(rest);
     this.rowIndex = rowIndex;
   }
-  ensureStateExists(): void {
-    if (!this.rowInWorking()) {
-      this.rowStates.set(this.rowIndex, new Map());
-    }
-  }
+
   get isDataRow(): boolean {
     return this.rowIndex >= 0;
   }
   get rowState(): RowStateRaw {
     return this.getRowState(this.rowIndex);
   }
-  rowInWorking(): boolean {
-    return this.rowStates.has(this.rowIndex);
-  }
   get isReserved(): boolean {
     return this.tableState.writeQueue.reservedRowIndexes.has(this.rowIndex);
+  }
+
+  ensureStateExists(): void {
+    if (!this.rowInWorking()) {
+      this.rowStates.set(this.rowIndex, new Map());
+    }
+  }
+  rowInWorking(): boolean {
+    return this.rowStates.has(this.rowIndex);
   }
   reserve(): void {
     this.tableState.writeQueue.reservedRowIndexes.add(this.rowIndex);

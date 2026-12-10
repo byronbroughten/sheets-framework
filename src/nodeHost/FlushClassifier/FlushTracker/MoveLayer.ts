@@ -9,9 +9,11 @@ import { Grid } from "../Grid.ts";
 // A move of whole rows or columns to another index.
 export class MoveLayer implements TrackerLayer {
   private move: DimensionMove;
+
   constructor(move: DimensionMove) {
     this.move = move;
   }
+
   back(cell: GridCell): GridCell {
     const { move } = this;
     if (cell.sheetGid !== move.sheetGid) return cell;
@@ -61,6 +63,7 @@ export class MoveLayer implements TrackerLayer {
     if (endIndex - startIndex !== indexes.length) return undefined;
     return Grid.withSpanAlong(range, move.dimension, { startIndex, endIndex });
   }
+
   // The inverse of back along the move's dimension.
   private _movedOnIndex(index: number): number {
     const { startIndex, endIndex, destinationIndex } = this.move;

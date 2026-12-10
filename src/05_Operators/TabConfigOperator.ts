@@ -26,9 +26,11 @@ export class TabConfigOperator extends SpreadsheetBaseOperator {
   static init(): TabConfigOperator {
     return new TabConfigOperator(SpreadsheetBaseOperator.initOperatorProps());
   }
+
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
   }
+
   newTabConfigs(): TabConfigsBase {
     const { raw } = this.ss;
     return raw.activeSheetGids.reduce<TabConfigsBase>(
@@ -104,29 +106,6 @@ export class TabConfigOperator extends SpreadsheetBaseOperator {
       return liveSheetOf(sheets, tabName);
     });
   }
-  private _updateTabTraits(
-    sent: IntendedTrait[],
-    sheetNamed: (tabName: string) => SheetRaw,
-  ): this {
-    // A deleted tab's other traits would be lost with it, and a retitle would hide it from deleteTabs.
-    const deletedTabs = deletedTabsOf(sent);
-    for (const intended of sent) {
-      if (intended.kind !== "tab" || deletedTabs.has(intended.tab)) continue;
-      const sheet = sheetNamed(intended.tab);
-      const { trait, value } = intended;
-      if (trait === "title") {
-        sheet.updateTitle(String(value));
-      } else if (trait === "before") {
-        sheet.moveBefore(sheetNamed(String(value)));
-      } else {
-        // The planner picks only SheetTabProperties keys besides title and before.
-        sheet.updateTabProperties({
-          [trait]: value,
-        } as Partial<SheetTabProperties>);
-      }
-    }
-    return this;
-  }
   // By the names before any retitle, which updateTabTraits leaves a deleted tab without.
   deleteTabs(sent: IntendedTrait[]): this {
     const sheets = this._sheetsByTabName();
@@ -152,6 +131,30 @@ export class TabConfigOperator extends SpreadsheetBaseOperator {
       )});`,
       ``,
     ].join("\n");
+  }
+
+  private _updateTabTraits(
+    sent: IntendedTrait[],
+    sheetNamed: (tabName: string) => SheetRaw,
+  ): this {
+    // A deleted tab's other traits would be lost with it, and a retitle would hide it from deleteTabs.
+    const deletedTabs = deletedTabsOf(sent);
+    for (const intended of sent) {
+      if (intended.kind !== "tab" || deletedTabs.has(intended.tab)) continue;
+      const sheet = sheetNamed(intended.tab);
+      const { trait, value } = intended;
+      if (trait === "title") {
+        sheet.updateTitle(String(value));
+      } else if (trait === "before") {
+        sheet.moveBefore(sheetNamed(String(value)));
+      } else {
+        // The planner picks only SheetTabProperties keys besides title and before.
+        sheet.updateTabProperties({
+          [trait]: value,
+        } as Partial<SheetTabProperties>);
+      }
+    }
+    return this;
   }
   private _sheetsByTabName(): Map<string, SheetRaw> {
     const { raw } = this.ss;

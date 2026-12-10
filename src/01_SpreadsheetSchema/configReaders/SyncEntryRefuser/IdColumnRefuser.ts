@@ -26,10 +26,16 @@ const idColumnTraits = [
 export class IdColumnRefuser {
   private table: string;
   private entry: WideTableEntry;
+
   constructor(table: string, entry: WideTableEntry) {
     this.table = table;
     this.entry = entry;
   }
+
+  get refusals(): IdColumnAltered[] {
+    return [...this._traitRefusals, ...this._moveRefusals];
+  }
+
   // A new Table's ID column, which it declares by its header; one declaring no type is created as text.
   static newTableRefusals(
     newTable: WideNewTable,
@@ -44,9 +50,7 @@ export class IdColumnRefuser {
       },
     );
   }
-  get refusals(): IdColumnAltered[] {
-    return [...this._traitRefusals, ...this._moveRefusals];
-  }
+
   private get _traitRefusals(): IdColumnAltered[] {
     const idColumn = this.entry.columns?.[idColumnName];
     if (idColumn === undefined) return [];

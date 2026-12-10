@@ -84,13 +84,16 @@ const formatFields =
   "sheets(properties(sheetId),tables(tableId,range),data(startRow,startColumn,rowData(values(effectiveValue,userEnteredFormat(numberFormat)))))";
 
 export class HttpSpreadsheet {
-  private wire: SpreadsheetWire;
-  constructor(props: HttpSpreadsheetProps) {
-    this.wire = SpreadsheetWire.init(props);
-  }
   static init(props: HttpSpreadsheetProps): HttpSpreadsheet {
     return new HttpSpreadsheet(props);
   }
+
+  private wire: SpreadsheetWire;
+
+  constructor(props: HttpSpreadsheetProps) {
+    this.wire = SpreadsheetWire.init(props);
+  }
+
   // One values:batchGet, each range's column from its first row; Google trims a column's trailing blanks.
   columnValues(a1Ranges: string[]): SheetValue[][] {
     return this.rangeColumns(a1Ranges).map((columns) => columns[0] ?? []);

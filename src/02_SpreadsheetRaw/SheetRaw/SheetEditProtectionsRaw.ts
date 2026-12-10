@@ -17,6 +17,7 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
   get sheet(): SheetRaw {
     return new SheetRaw(this.sheetRawProps);
   }
+
   gatherFetchEditProtections(): void {
     this.sheetState.fetchQueue.gatherEditProtections = true;
   }
@@ -61,6 +62,44 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
       (pending) => editProtectionContentSatisfies(pending, protection),
     );
   }
+  removeEditProtectionsAt(range: ProtectionGridRange): void {
+    this._assertProtectionWriteRowIndexesNotStale(range, []);
+    this.assertEditProtectionsNotStale();
+    for (const protection of this.editProtections()) {
+      if (protection.kind === "unmodelable") continue;
+      if (!protectionRangeEqual(range, protection.range)) continue;
+      this._queueDeleteEditProtection(protection.id);
+    }
+  }
+  removeEditProtection(protection: EditProtection): void {
+    this._removeProtectionsWhere((existing) =>
+      editProtectionsEqual(existing, protection),
+    );
+  }
+  removeEditProtectionByDescription(description: string): void {
+    this._removeProtectionsWhere(
+      (existing) =>
+        existing.kind !== "unmodelable" && existing.description === description,
+    );
+  }
+  removeEditProtectionById(protectionId: number): void {
+    this._removeProtectionsWhere((existing) => existing.id === protectionId);
+  }
+  markEditProtectionsStale(): void {
+    this.sheetState.working.editProtections.isStale = true;
+  }
+  assertEditProtectionsNotStale(): void {
+    if (!this.sheetState.working.editProtections.isStale) return;
+    throw new Error(
+      `Edit protections are stale for sheetGid ${this.sheetGid}. Re-fetch the sheet's protections before reading or mutating them again.`,
+    );
+  }
+  integrateEditProtections(protections: EditProtection[]): void {
+    this.sheetState.working.editProtections.protections = protections;
+    this.sheetState.fetchQueue.gatherEditProtections = false;
+    this.sheetState.working.editProtections.isStale = false;
+  }
+
   private _queueProtection(protection: EditProtectionContent): void {
     this._assertProtectionWriteRowIndexesNotStale(
       protection.range,
@@ -96,29 +135,6 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
       ),
       ...queued,
     ];
-  }
-  removeEditProtectionsAt(range: ProtectionGridRange): void {
-    this._assertProtectionWriteRowIndexesNotStale(range, []);
-    this.assertEditProtectionsNotStale();
-    for (const protection of this.editProtections()) {
-      if (protection.kind === "unmodelable") continue;
-      if (!protectionRangeEqual(range, protection.range)) continue;
-      this._queueDeleteEditProtection(protection.id);
-    }
-  }
-  removeEditProtection(protection: EditProtection): void {
-    this._removeProtectionsWhere((existing) =>
-      editProtectionsEqual(existing, protection),
-    );
-  }
-  removeEditProtectionByDescription(description: string): void {
-    this._removeProtectionsWhere(
-      (existing) =>
-        existing.kind !== "unmodelable" && existing.description === description,
-    );
-  }
-  removeEditProtectionById(protectionId: number): void {
-    this._removeProtectionsWhere((existing) => existing.id === protectionId);
   }
   private _removeProtectionsWhere(
     matches: (protection: EditProtection) => boolean,
@@ -156,19 +172,5 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
     if (isWholeColumnGridRange(range)) return;
     if (!protectionRangeHasRowCoordinates(range)) return;
     this.sheet.assertRowIndexesNotStale();
-  }
-  markEditProtectionsStale(): void {
-    this.sheetState.working.editProtections.isStale = true;
-  }
-  assertEditProtectionsNotStale(): void {
-    if (!this.sheetState.working.editProtections.isStale) return;
-    throw new Error(
-      `Edit protections are stale for sheetGid ${this.sheetGid}. Re-fetch the sheet's protections before reading or mutating them again.`,
-    );
-  }
-  integrateEditProtections(protections: EditProtection[]): void {
-    this.sheetState.working.editProtections.protections = protections;
-    this.sheetState.fetchQueue.gatherEditProtections = false;
-    this.sheetState.working.editProtections.isStale = false;
   }
 }

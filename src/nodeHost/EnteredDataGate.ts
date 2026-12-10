@@ -47,6 +47,10 @@ export interface EnteredDataGateProps {
 
 // ADR 0034: holds each flush with an item restore can't undo until a hash-bound token covers those items; the host withholds a dry run's flushes.
 export class EnteredDataGate {
+  static init(props: EnteredDataGateProps): EnteredDataGate {
+    return new EnteredDataGate(props);
+  }
+
   private target: string;
   private confirmedList: ConfirmedList | undefined;
   private dropdownStyleReset: DropdownStyleReset;
@@ -58,6 +62,7 @@ export class EnteredDataGate {
   private unrestorableFlushes: HeldItem[][];
   private landedFlushes: number;
   private latestSnapshotPlan: FlushSnapshotPlan;
+
   constructor(props: EnteredDataGateProps) {
     this.target = props.target;
     this.confirmedList = props.confirmedList;
@@ -77,9 +82,7 @@ export class EnteredDataGate {
       landedEventCount: 0,
     };
   }
-  static init(props: EnteredDataGateProps): EnteredDataGate {
-    return new EnteredDataGate(props);
-  }
+
   get heldList(): HeldList {
     return {
       token: this._tokenFor(this.unrestorableFlushes),
@@ -106,6 +109,7 @@ export class EnteredDataGate {
   get landedFlushCount(): number {
     return this.landedFlushes;
   }
+
   integrateRead(read: SheetsHttpRead): void {
     this.reads.push(read);
   }
@@ -153,6 +157,7 @@ export class EnteredDataGate {
     this.sendCellWrites.landFlush();
     return response;
   }
+
   private _validateCovered(): void {
     const flushIndex = this.unrestorableFlushes.length - 1;
     const items = this.unrestorableFlushes[flushIndex] ?? [];

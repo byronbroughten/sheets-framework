@@ -11,6 +11,7 @@ export class TableConfigsTraitUpdaterOperator extends SpreadsheetBaseOperator {
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
   }
+
   // A renamed Table is addressed by its previous key, which the refuser guarantees the previous configs hold.
   updateTableNames(sent: IntendedTrait[]): this {
     for (const intended of sent) {
@@ -28,6 +29,7 @@ export class TableConfigsTraitUpdaterOperator extends SpreadsheetBaseOperator {
     }
     return this;
   }
+
   private _previousTable(tableKey: string): TableRaw {
     return this.ss.raw.table(previousTableIdOf(tableKey));
   }

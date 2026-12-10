@@ -24,11 +24,13 @@ export class HeadRowIdentified<
 > extends RowCommonIdentified {
   declare readonly headRole: HR;
   declare readonly roles: HeadRowRoles<HR>[];
+
   constructor({ headRole, ...rest }: HeadRowIdentifiedProps<HR>) {
     super({ ...rest, rowIndex: headRows.index(headRole) });
     this.headRole = headRole;
     this.roles = headRows.rolesSharing(headRole);
   }
+
   get table(): TableIdentified {
     return new TableIdentified(this.tableIdentifiedProps);
   }
@@ -41,6 +43,7 @@ export class HeadRowIdentified<
   get workingValueArr(): (HeadRowValue<HR> | "")[] {
     return this.raw.workingValueArr;
   }
+
   valueOrEmpty(columnId: string): CellValue<HeadRowValueName<HR>> | "" {
     return this.raw.valueOrEmpty(this.table.column(columnId).colIndex);
   }

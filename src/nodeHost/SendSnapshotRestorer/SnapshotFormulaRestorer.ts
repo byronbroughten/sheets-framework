@@ -24,12 +24,17 @@ export interface FormulaRestoreResult {
 
 // A send's formula fill undone row by row: each recorded row gets its own earlier cell, and a row added since gets the earlier top formula.
 export class SnapshotFormulaRestorer {
+  static init(props: SnapshotFormulaRestorerProps): SnapshotFormulaRestorer {
+    return new SnapshotFormulaRestorer(props);
+  }
+
   private trait: SnapshotFormulaTrait;
   private colIndex: number;
   private columnNow: SheetValue[];
   private rowIdsNow: SheetValue[];
   private bodyEndRowIndex: number;
   private savedRowIds: Set<string>;
+
   constructor(props: SnapshotFormulaRestorerProps) {
     this.trait = props.trait;
     this.colIndex = props.colIndex;
@@ -38,9 +43,7 @@ export class SnapshotFormulaRestorer {
     this.bodyEndRowIndex = props.bodyEndRowIndex;
     this.savedRowIds = props.savedRowIds;
   }
-  static init(props: SnapshotFormulaRestorerProps): SnapshotFormulaRestorer {
-    return new SnapshotFormulaRestorer(props);
-  }
+
   restore(): FormulaRestoreResult {
     const requests: GoogleRequest[] = [];
     const changedRowIds: string[] = [];
@@ -65,6 +68,7 @@ export class SnapshotFormulaRestorer {
     }
     return { requests, changedRowIds };
   }
+
   // Undefined for a row without an ID, or one added since the send.
   private _recorded(rowId: string): SheetValue | undefined {
     const { formulasByRowId } = this.trait;

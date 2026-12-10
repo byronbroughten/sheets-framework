@@ -67,6 +67,7 @@ export class TableNamed<
   get topRow(): RowNamed<TN> {
     return this.row(0);
   }
+
   row(rowIndex: number): RowNamed<TN> {
     return new RowNamed({
       ...this.sheetNamedProps,
@@ -110,14 +111,6 @@ export class TableNamed<
     return this._columnsPrepped(columnNames, (column) =>
       column.prepFetchSpecific(rowIndexes),
     );
-  }
-  private _columnsPrepped<CS extends readonly ColumnName<TN>[]>(
-    columnNames: CS,
-    prep: (column: ColumnNamed<TN, CS[number]>) => void,
-  ): { [K in CS[number]]: ColumnNamed<TN, K> } {
-    const columns = this.columns(...columnNames);
-    for (const column of Obj.values(columns)) prep(column);
-    return columns;
   }
   prepFetchColumnsWorking<CS extends readonly ColumnName<TN>[]>(
     ...columnNames: CS
@@ -215,6 +208,15 @@ export class TableNamed<
       return { found: "many", rowCount: rowIndexes.length };
     }
     return { found: "one", rowId: this._rowId(rowIndex), rowIndex };
+  }
+
+  private _columnsPrepped<CS extends readonly ColumnName<TN>[]>(
+    columnNames: CS,
+    prep: (column: ColumnNamed<TN, CS[number]>) => void,
+  ): { [K in CS[number]]: ColumnNamed<TN, K> } {
+    const columns = this.columns(...columnNames);
+    for (const column of Obj.values(columns)) prep(column);
+    return columns;
   }
   // A blank name would match every unnamed row, which is never what a caller meant.
   private _validateNameNotBlank(name: string): void {

@@ -13,6 +13,7 @@ export class SpreadsheetRefusalRewriterRaw extends SpreadsheetBaseRaw {
   get ss(): SpreadsheetRaw {
     return new SpreadsheetRaw(this.spreadsheetRawProps);
   }
+
   // Google names neither Table, so the Table refused is the one the operation was gathered for.
   rewordedRefusal(refusal: PartialTableRefusal): PartialTableRefusal {
     const { operation } = refusal;
@@ -37,6 +38,7 @@ export class SpreadsheetRefusalRewriterRaw extends SpreadsheetBaseRaw {
       operation,
     );
   }
+
   // Refused whole, so the live layout is from before this batch's growth, which a column insert is measured after.
   private _fetchTableSplitBy(
     insert: InsertRangeOperation,

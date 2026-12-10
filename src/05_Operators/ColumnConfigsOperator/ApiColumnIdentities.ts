@@ -31,14 +31,17 @@ interface ApiColumnIdentitiesProps {
 export class ApiColumnIdentities {
   private readonly ss: SpreadsheetNamed;
   private readonly tableConfigOperator: TableConfigsOperator;
+
   constructor({ ss, tableConfigOperator }: ApiColumnIdentitiesProps) {
     this.ss = ss;
     this.tableConfigOperator = tableConfigOperator;
   }
+
   // Derived fresh each call, not cached: a stored field goes stale across the coordinator's getter rebuilds.
   get tableIdsApiAccesses(): Set<string> {
     return new Set(this.tableConfigOperator.tableIdsApiAccesses());
   }
+
   // Per Table, the previous configs' order first, so a quiet run leaves the generated files unchanged.
   columnIdentities(): ColumnIdentity[] {
     return [...this.tableIdsApiAccesses].flatMap((tableId) => {

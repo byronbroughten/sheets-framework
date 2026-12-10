@@ -11,9 +11,11 @@ import { Grid } from "../Grid.ts";
 // A cut of a range pasted at a destination cell.
 export class CutLayer implements TrackerLayer {
   private cut: RangeCut;
+
   constructor(cut: RangeCut) {
     this.cut = cut;
   }
+
   back(cell: GridCell): CellBack {
     const { source, destination } = this.cut;
     const rowOffset = cell.rowIndex - destination.rowIndex;

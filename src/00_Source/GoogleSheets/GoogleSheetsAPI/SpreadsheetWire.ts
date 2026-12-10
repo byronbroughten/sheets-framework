@@ -18,15 +18,18 @@ export interface SpreadsheetUrlProps {
 
 // One spreadsheet's wire: its URLs, and the requests sent to the transport.
 export class SpreadsheetWire {
+  static init(props: SpreadsheetWireProps): SpreadsheetWire {
+    return new SpreadsheetWire(props);
+  }
+
   private spreadsheetId: string;
   private transport: SheetsHttpTransport;
+
   constructor({ spreadsheetId, transport }: SpreadsheetWireProps) {
     this.spreadsheetId = spreadsheetId;
     this.transport = transport;
   }
-  static init(props: SpreadsheetWireProps): SpreadsheetWire {
-    return new SpreadsheetWire(props);
-  }
+
   url({ suffix = "", fields }: SpreadsheetUrlProps = {}): string {
     const query = fields ? `?fields=${encodeURIComponent(fields)}` : "";
     return `${sheetsApiBase}/${this.spreadsheetId}${suffix}${query}`;

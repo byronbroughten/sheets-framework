@@ -14,6 +14,7 @@ export class RowIdentified extends RowCommonIdentified {
     super(props);
     void this.raw;
   }
+
   get table(): TableIdentified {
     return new TableIdentified(this.tableIdentifiedProps);
   }
@@ -22,26 +23,6 @@ export class RowIdentified extends RowCommonIdentified {
   }
   get workingValueArr(): CellValue[] {
     return this.raw.workingValueArr;
-  }
-  valueOrEmpty(columnId: string): Value {
-    return this.cell(columnId).valueOrEmpty();
-  }
-  valueNotEmpty(columnId: string): NotEmpty<Value> {
-    return this.cell(columnId).valueNotEmpty();
-  }
-  updateValue(columnId: string, value: Value): this {
-    this.cell(columnId).updateValue(value);
-    return this;
-  }
-  cell(columnId: string): CellIdentified {
-    return new CellIdentified({
-      ...this.rowIdentifiedProps,
-      columnId,
-    });
-  }
-  updateToDefault(...columnIds: string[]): RowIdentified {
-    for (const columnId of columnIds) this.cell(columnId).updateToDefault();
-    return this;
   }
   get workingColumnIds(): string[] {
     return [...this.raw.rowState.keys()].map((colIndex) =>
@@ -61,6 +42,27 @@ export class RowIdentified extends RowCommonIdentified {
   }
   get isReusable(): boolean {
     return this.isBlank && !this.raw.isReserved;
+  }
+
+  valueOrEmpty(columnId: string): Value {
+    return this.cell(columnId).valueOrEmpty();
+  }
+  valueNotEmpty(columnId: string): NotEmpty<Value> {
+    return this.cell(columnId).valueNotEmpty();
+  }
+  updateValue(columnId: string, value: Value): this {
+    this.cell(columnId).updateValue(value);
+    return this;
+  }
+  cell(columnId: string): CellIdentified {
+    return new CellIdentified({
+      ...this.rowIdentifiedProps,
+      columnId,
+    });
+  }
+  updateToDefault(...columnIds: string[]): RowIdentified {
+    for (const columnId of columnIds) this.cell(columnId).updateToDefault();
+    return this;
   }
   reserve(): void {
     this.raw.reserve();
@@ -82,6 +84,7 @@ export class RowIdentified extends RowCommonIdentified {
       this.raw.delete();
     }
   }
+
   private get _workingBlankTestCells(): CellIdentified[] {
     return this.table.blankTestColumnIds
       .map((columnId) => this.cell(columnId))

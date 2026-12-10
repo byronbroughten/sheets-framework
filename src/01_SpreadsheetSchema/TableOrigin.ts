@@ -14,10 +14,16 @@ export interface TableOriginProps {
 export class TableOrigin {
   readonly headerRowIndex: SheetRowIndex;
   readonly startColIndex: SheetColIndex;
+
   constructor({ headerRowIndex, startColIndex }: TableOriginProps) {
     this.headerRowIndex = headerRowIndex;
     this.startColIndex = startColIndex;
   }
+
+  get topHeadSheetRowIndex(): SheetRowIndex {
+    return this.sheetRowIndex(headRows.topIndex);
+  }
+
   // Where the framework creates a Table; a managed one is found by fetching it.
   static expected(): TableOrigin {
     return new TableOrigin({
@@ -30,9 +36,6 @@ export class TableOrigin {
   }
   headSheetRowIndex(role: HeadRole): SheetRowIndex {
     return this.sheetRowIndex(headRows.index(role));
-  }
-  get topHeadSheetRowIndex(): SheetRowIndex {
-    return this.sheetRowIndex(headRows.topIndex);
   }
   sheetColIndex(colIndex: number): SheetColIndex {
     return SheetIndex.col(this.startColIndex + colIndex);

@@ -79,12 +79,17 @@ interface WrittenSnapshotFile {
 }
 
 export class SnapshotFolder {
+  static init(props: SnapshotFolderProps): SnapshotFolder {
+    return new SnapshotFolder(props);
+  }
+
   readonly dir: string;
   readonly restoreScript: string;
   readonly now: () => Date;
   private writeFile: SnapshotFileWriter;
   private written: WrittenSnapshotFile | undefined;
   private hasPruned: boolean;
+
   constructor({ dir, restoreScript, now, writeFile }: SnapshotFolderProps) {
     this.dir = dir;
     this.restoreScript = restoreScript;
@@ -93,9 +98,7 @@ export class SnapshotFolder {
     this.written = undefined;
     this.hasPruned = false;
   }
-  static init(props: SnapshotFolderProps): SnapshotFolder {
-    return new SnapshotFolder(props);
-  }
+
   // The folder and restore script a caller names in argv; a send naming none keeps its snapshot beside the held file.
   static fromArgv({
     packageDir,
@@ -154,6 +157,7 @@ export class SnapshotFolder {
     const lines = await this._undoLines(path, unmarked);
     return lines.join("\n");
   }
+
   // Pruned before the send's first write, so a clock seeded far from the file times never prunes the send's own file.
   private _pruneOnce(): void {
     if (this.hasPruned) return;

@@ -8,10 +8,12 @@ export type RowIdentifiedProps = TableIdentifiedProps & { rowIndex: number };
 
 export class RowBaseIdentified extends TableBaseIdentified {
   declare readonly rowIndex: number;
+
   constructor({ rowIndex, ...rest }: RowIdentifiedProps) {
     super(rest);
     this.rowIndex = rowIndex;
   }
+
   get schema(): TableSchema {
     return this.tableSchema;
   }

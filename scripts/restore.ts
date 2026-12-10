@@ -54,21 +54,6 @@ interface RestoreRunnerProps {
 }
 
 export class RestoreRunner {
-  readonly sheetsConfig: SheetsConfig;
-  readonly snapshotPath: string | undefined;
-  readonly leavesChanged: boolean;
-  readonly transport: SheetsHttpTransport;
-  constructor({
-    sheetsConfig,
-    snapshotPath,
-    leavesChanged,
-    transport,
-  }: RestoreRunnerProps) {
-    this.sheetsConfig = sheetsConfig;
-    this.snapshotPath = snapshotPath;
-    this.leavesChanged = leavesChanged;
-    this.transport = transport;
-  }
   static init(
     sheetsConfig: SheetsConfig,
     argv: string[],
@@ -81,9 +66,28 @@ export class RestoreRunner {
       transport: standIn?.transport ?? liveTransport(),
     });
   }
+
+  readonly sheetsConfig: SheetsConfig;
+  readonly snapshotPath: string | undefined;
+  readonly leavesChanged: boolean;
+  readonly transport: SheetsHttpTransport;
+
+  constructor({
+    sheetsConfig,
+    snapshotPath,
+    leavesChanged,
+    transport,
+  }: RestoreRunnerProps) {
+    this.sheetsConfig = sheetsConfig;
+    this.snapshotPath = snapshotPath;
+    this.leavesChanged = leavesChanged;
+    this.transport = transport;
+  }
+
   get target(): string {
     return snapshotTarget(this.sheetsConfig);
   }
+
   async run(): Promise<void> {
     if (this.snapshotPath === undefined) {
       console.log(usage);

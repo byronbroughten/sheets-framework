@@ -15,9 +15,11 @@ export interface SpreadsheetRawProps {
 
 export class SpreadsheetBaseRaw {
   protected spreadsheetStateRaw: StateRaw;
+
   constructor(props: SpreadsheetRawProps) {
     this.spreadsheetStateRaw = props.spreadsheetStateRaw;
   }
+
   protected get sheetsStateRaw(): SheetsStateRaw {
     return this.spreadsheetStateRaw.sheets;
   }
@@ -33,15 +35,16 @@ export class SpreadsheetBaseRaw {
   get writeOperations(): WriteOperations {
     return this.spreadsheetStateRaw.writeQueue.operations;
   }
-  protected sheetIsQueuedForDelete(sheetGid: number): boolean {
-    return this.writeOperations.deleteSheet.some(
-      ({ sheetId }) => sheetId === sheetGid,
-    );
-  }
   get spreadsheetRawProps(): SpreadsheetRawProps {
     return {
       spreadsheetStateRaw: this.spreadsheetStateRaw,
     };
+  }
+
+  protected sheetIsQueuedForDelete(sheetGid: number): boolean {
+    return this.writeOperations.deleteSheet.some(
+      ({ sheetId }) => sheetId === sheetGid,
+    );
   }
   protected _updateWorkingTableName(tableId: string, name: string): void {
     const properties = this.tablesStateRaw.get(tableId)?.properties;

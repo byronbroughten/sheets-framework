@@ -37,13 +37,16 @@ export interface SyncRunReportProps {
 
 // Plain text for an agent, in the shape sheets-framework#216 tested: one result line, then sections in a fixed order.
 export class SyncRunReport {
-  private result: SyncRunResult;
-  constructor({ result }: SyncRunReportProps) {
-    this.result = result;
-  }
   static init(result: SyncRunResult): SyncRunReport {
     return new SyncRunReport({ result });
   }
+
+  private result: SyncRunResult;
+
+  constructor({ result }: SyncRunReportProps) {
+    this.result = result;
+  }
+
   get text(): string {
     return this.lines.join("\n");
   }
@@ -70,6 +73,7 @@ export class SyncRunReport {
       ...section("Next", [outcomeText.next]),
     ];
   }
+
   private get _outcomeText(): OutcomeText {
     const { result } = this;
     if (result.mode === "dry run") {

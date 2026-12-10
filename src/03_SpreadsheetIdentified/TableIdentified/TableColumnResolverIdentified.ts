@@ -10,6 +10,7 @@ export class TableColumnResolverIdentified extends TableCommonIdentified {
   get raw(): TableColumnResolverRaw {
     return new TableColumnResolverRaw(this.tableIdentifiedProps);
   }
+
   hasColumnId(columnId: string): boolean {
     return this.raw.hasColumnId(columnId);
   }

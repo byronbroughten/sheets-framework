@@ -29,21 +29,24 @@ interface FormatRestore {
 
 // A column type and rule a send changed, judged with its cells' number formats where its column stands now; the type's request is one per Table, built once every trait is judged, so the requests here are the formats' alone.
 export class SnapshotColumnTypeRestorer {
+  static init(
+    props: SnapshotColumnTypeRestorerProps,
+  ): SnapshotColumnTypeRestorer {
+    return new SnapshotColumnTypeRestorer(props);
+  }
+
   private trait: SnapshotColumnTypeTrait;
   private colIndex: number;
   private table: TabTable;
   private formatRowsNow: ColumnFormatRow[];
+
   constructor(props: SnapshotColumnTypeRestorerProps) {
     this.trait = props.trait;
     this.colIndex = props.colIndex;
     this.table = props.table;
     this.formatRowsNow = props.formatRowsNow;
   }
-  static init(
-    props: SnapshotColumnTypeRestorerProps,
-  ): SnapshotColumnTypeRestorer {
-    return new SnapshotColumnTypeRestorer(props);
-  }
+
   restore(): TraitRestoreResult {
     const { before, after } = this.trait;
     const now = liveColumnType(this.table, this.colIndex);
@@ -59,6 +62,7 @@ export class SnapshotColumnTypeRestorer {
     if (isTypeBack && requests.length === 0) return { kind: "alreadyBack" };
     return { kind: "restored", requests };
   }
+
   // A row the snapshot holds no earlier format for, such as one added since the send, is left as it is.
   private _formatRestore(): FormatRestore {
     const { numberFormats, sheetGid } = this.trait;

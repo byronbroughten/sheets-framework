@@ -15,10 +15,12 @@ export class ColumnBaseNamed<
   CN extends ColumnName<TN>,
 > extends TableBaseNamed<TN> {
   declare readonly columnName: CN;
+
   constructor(props: ColumnNamedProps<TN, CN>) {
     super(props);
     this.columnName = props.columnName;
   }
+
   get schema(): ColumnSchema<TN, CN> {
     return ColumnSchema.fromColumnName(this.tableName, this.columnName);
   }

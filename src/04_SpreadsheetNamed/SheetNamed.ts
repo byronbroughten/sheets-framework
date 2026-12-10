@@ -18,10 +18,12 @@ export interface SheetNamedProps extends SpreadsheetNamedProps {
 
 export class SheetNamed extends SpreadsheetBaseNamed {
   declare readonly sheetGid: number;
+
   constructor({ sheetGid, ...props }: SheetNamedProps) {
     super(props);
     this.sheetGid = sheetGid;
   }
+
   get schema(): SpreadsheetSchema {
     return new SpreadsheetSchema();
   }
@@ -34,14 +36,15 @@ export class SheetNamed extends SpreadsheetBaseNamed {
   get title(): string {
     return this.raw.title;
   }
-  updateTitle(title: string): this {
-    this.raw.updateTitle(title);
-    return this;
-  }
   get tableNames(): TableName[] {
     return this.schema
       .tablesOnGid(this.sheetGid)
       .map((table) => table.tableName);
+  }
+
+  updateTitle(title: string): this {
+    this.raw.updateTitle(title);
+    return this;
   }
   prepFetchConditionalFormatRules(): this {
     this.raw.gatherFetchConditionalFormatRules();

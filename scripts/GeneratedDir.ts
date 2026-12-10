@@ -43,6 +43,7 @@ declare module "@byronbroughten/sheets-framework" {
     ConfigFile | "appConfigs" | "idNameMap" | "alterations",
     string
   >;
+
   constructor(dir: string) {
     this.dir = dir;
     const configLoader = new PackageConfigLoader(dir);

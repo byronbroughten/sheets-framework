@@ -30,9 +30,6 @@ export class CellRaw<
   get row(): RowCommonRaw {
     return this.table.rowCommon(this.rowIndex);
   }
-  gridRange(): BoundedGridRange {
-    return this._boundedSheetGridRange(this.tableGridRange, this.tableOrigin());
-  }
   get tableGridRange(): BoundedTableGridRange {
     return {
       startRowIndex: this.rowIndex,
@@ -40,6 +37,17 @@ export class CellRaw<
       startColIndex: this.colIndex,
       endColIndex: this.colIndex + 1,
     };
+  }
+  get isEmpty(): boolean {
+    this.validateInWorking();
+    return this.cellState.value === "";
+  }
+  get inWorking(): boolean {
+    return this.row.rowInWorking() && this.rowState.has(this.colIndex);
+  }
+
+  gridRange(): BoundedGridRange {
+    return this._boundedSheetGridRange(this.tableGridRange, this.tableOrigin());
   }
   gatherFetchRange(): this {
     this.table.gatherFetchRange(this.gridRange());
@@ -76,10 +84,6 @@ export class CellRaw<
     }
     this.rowState.set(this.colIndex, { value });
   }
-  get isEmpty(): boolean {
-    this.validateInWorking();
-    return this.cellState.value === "";
-  }
   validateInWorking(): void {
     if (this.inWorking) return;
     if (this.table.cellStateIsStale) {
@@ -90,9 +94,6 @@ export class CellRaw<
     throw new Error(
       `No value is set in ${this.rowLabel(this.rowIndex)} for column index ${this.colIndex}.`,
     );
-  }
-  get inWorking(): boolean {
-    return this.row.rowInWorking() && this.rowState.has(this.colIndex);
   }
   ensureInWorking(): void {
     if (!this.row.rowInWorking()) return;
@@ -181,6 +182,7 @@ export class CellRaw<
     if (!this.row.rowInWorking()) return;
     this.setValueState(this._queuedValue() ?? cell?.value ?? "");
   }
+
   // A fill erases the cell writes queued before it, so a cell's own value is the latest.
   private _queuedValue(): CellValue | "" | undefined {
     const rowWrites = this.tableState.writeQueue.rows.get(this.rowIndex);

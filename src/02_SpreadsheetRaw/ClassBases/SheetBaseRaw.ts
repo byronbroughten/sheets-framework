@@ -13,11 +13,13 @@ export interface SheetRawProps extends SpreadsheetRawProps {
 
 export class SheetBaseRaw extends SpreadsheetBaseRaw {
   declare readonly sheetGid: number;
+
   constructor({ sheetGid, ...props }: SheetRawProps) {
     super(props);
     this.sheetGid = sheetGid;
     this._assertSheetNotQueuedForDelete();
   }
+
   get sheetRawProps(): SheetRawProps {
     return { ...this.spreadsheetRawProps, sheetGid: this.sheetGid };
   }
@@ -27,15 +29,17 @@ export class SheetBaseRaw extends SpreadsheetBaseRaw {
       `sheetState for sheetGid ${this.sheetGid}`,
     );
   }
+
+  protected _ensureSheetState(): void {
+    if (this.sheetsStateRaw.has(this.sheetGid)) return;
+    this.sheetsStateRaw.set(this.sheetGid, emptyStateRaw.sheetState());
+  }
+
   // A write reaching the tab would be sent before its deleteSheet, then lost with it.
   private _assertSheetNotQueuedForDelete(): void {
     if (!this.sheetIsQueuedForDelete(this.sheetGid)) return;
     throw new Error(
       `Sheet GID ${this.sheetGid} is queued for deletion in this flush; nothing more may be queued on it or its Tables.`,
     );
-  }
-  protected _ensureSheetState(): void {
-    if (this.sheetsStateRaw.has(this.sheetGid)) return;
-    this.sheetsStateRaw.set(this.sheetGid, emptyStateRaw.sheetState());
   }
 }

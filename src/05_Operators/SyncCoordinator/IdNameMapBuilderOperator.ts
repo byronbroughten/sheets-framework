@@ -11,9 +11,11 @@ export class IdNameMapBuilderOperator extends SpreadsheetBaseOperator {
   get columnConfigOperator(): ColumnConfigsOperator {
     return new ColumnConfigsOperator(this.operatorProps);
   }
+
   idNameMap(): IdNameMapGeneric {
     return { tables: this._tables(), tabs: this._tabs() };
   }
+
   private _tables(): IdNameMapGeneric["tables"] {
     const { raw } = this.ss;
     const apiTableColumnsByTableId =

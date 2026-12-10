@@ -47,18 +47,21 @@ export interface HeldFileProps {
 
 // The dry run's held list on disk, which a send with --confirm reads back.
 export class HeldFile {
+  static init(props: HeldFileProps): HeldFile {
+    return new HeldFile(props);
+  }
+
   readonly path: string;
   readonly isSending: boolean;
   readonly confirmToken: string | undefined;
+
   constructor({ packageDir, command, isSending, confirmToken }: HeldFileProps) {
     // In the package's .probe/, beside the probe's output, since it holds live cell values and is never committed.
     this.path = join(packageDir, ".probe", heldFileNames[command]);
     this.isSending = isSending;
     this.confirmToken = confirmToken;
   }
-  static init(props: HeldFileProps): HeldFile {
-    return new HeldFile(props);
-  }
+
   // Undefined when the file is missing or isn't a held list; the gate compares each entry with the flush it judges.
   get unrestorableFlushes(): unknown[][] | undefined {
     if (!existsSync(this.path)) return undefined;
@@ -87,6 +90,7 @@ export class HeldFile {
       unrestorableFlushes: this.unrestorableFlushes,
     };
   }
+
   // Writes a dry run's held items with their values to the held file, only when some flush held one; undefined when nothing is held or forced.
   async dryRunHeld({
     heldList,

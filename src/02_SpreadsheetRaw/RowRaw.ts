@@ -13,21 +13,16 @@ export class RowRaw extends RowCommonRaw {
     super(props);
     this.validateIsDataRow();
   }
+
+  get workingValueArr(): CellValue[] {
+    return [...this.rowState.values()].map((cellState) => cellState.value);
+  }
+
   /** Throws on a row never fetched, so a decision branching on this cell queues its fetch in the same cycle, or says at the call site what an unfetched row means. */
   valueOrEmpty<VN extends CellValueName = CellValueName>(
     colIndex: number,
   ): CellValue<VN> | "" {
     return this.cell<VN>(colIndex).valueOrEmpty();
-  }
-  get workingValueArr(): CellValue[] {
-    return [...this.rowState.values()].map((cellState) => cellState.value);
-  }
-  private validateIsDataRow(): void {
-    if (!this.isDataRow) {
-      throw new Error(
-        `Cannot perform this operation: ${this.rowLabel(this.rowIndex)} is not a data row.`,
-      );
-    }
   }
   delete(): void {
     this.table.assertRowIndexesNotStale();
@@ -46,6 +41,14 @@ export class RowRaw extends RowCommonRaw {
     this.queueRowWrite({ action: "appendRow" });
     this.table.growDataRowCount();
     return this;
+  }
+
+  private validateIsDataRow(): void {
+    if (!this.isDataRow) {
+      throw new Error(
+        `Cannot perform this operation: ${this.rowLabel(this.rowIndex)} is not a data row.`,
+      );
+    }
   }
   // Growth pastes a new row's formulas from the body row above it (the model row), so one must survive.
   private validateTableKeepsADataRow(): void {

@@ -70,11 +70,6 @@ export abstract class TableCommonRaw extends TableBaseRaw {
   get headerOnlyFix(): string {
     return `${this.tableLabel} has only its header: add a row below it holding its formulas.`;
   }
-  headRowsOverlapFix(other: TableCommonRaw): string {
-    const { origin } = this;
-    const rows = `${origin.rowNumber(headRows.topIndex)}–${origin.rowNumber(headRows.lastAboveHeaderIndex)}`;
-    return `Table "${this.name}" on sheet "${this.sheetTitle}" has head rows in rows ${rows} that sit on Table "${other.name}". Move "${this.name}" so that ${headRows.aboveHeaderLabel} sit clear of "${other.name}".`;
-  }
   get dataRowCount(): number {
     this.assertRowIndexesNotStale();
     const { startRowIndex, endRowIndex } = this._workingTableProperties();
@@ -91,9 +86,6 @@ export abstract class TableCommonRaw extends TableBaseRaw {
   get columnProperties(): TableColumnSnapshot[] {
     return this._workingTableProperties().columnProperties;
   }
-  _setWorkingColumnProperties(columnProperties: TableColumnSnapshot[]): void {
-    this._workingTableProperties().columnProperties = columnProperties;
-  }
   get rowIndexesAreStale(): boolean {
     return this.tableProperties?.rowIndexesAreStale === true;
   }
@@ -105,6 +97,15 @@ export abstract class TableCommonRaw extends TableBaseRaw {
   }
   get rowWrites(): TableWriteQueueRaw["rows"] {
     return this.tableState.writeQueue.rows;
+  }
+
+  headRowsOverlapFix(other: TableCommonRaw): string {
+    const { origin } = this;
+    const rows = `${origin.rowNumber(headRows.topIndex)}–${origin.rowNumber(headRows.lastAboveHeaderIndex)}`;
+    return `Table "${this.name}" on sheet "${this.sheetTitle}" has head rows in rows ${rows} that sit on Table "${other.name}". Move "${this.name}" so that ${headRows.aboveHeaderLabel} sit clear of "${other.name}".`;
+  }
+  _setWorkingColumnProperties(columnProperties: TableColumnSnapshot[]): void {
+    this._workingTableProperties().columnProperties = columnProperties;
   }
   growDataRowCount(): void {
     this.assertRowIndexesNotStale();
@@ -334,6 +335,12 @@ export abstract class TableCommonRaw extends TableBaseRaw {
     }
     return this;
   }
+  // The flusher's step once it has gathered this Table's queue into operations.
+  _clearWriteQueue(): void {
+    this.tableState.writeQueue.table = emptyStateRaw.tableWrites();
+    this.tableState.writeQueue.rows = new Map();
+  }
+
   // Column fills are sent before cell writes, so a later column fill wins by erasing what it covers.
   private _eraseCellFieldsUnder(fill: ColumnFill): void {
     for (const [rowIndex, rowWrites] of this.tableState.writeQueue.rows) {
@@ -349,11 +356,6 @@ export abstract class TableCommonRaw extends TableBaseRaw {
         rowWrites.fillCells.set(fill.colIndex, fieldsLeft);
       }
     }
-  }
-  // The flusher's step once it has gathered this Table's queue into operations.
-  _clearWriteQueue(): void {
-    this.tableState.writeQueue.table = emptyStateRaw.tableWrites();
-    this.tableState.writeQueue.rows = new Map();
   }
   private get _tableRange(): BoundedGridRange | undefined {
     const properties = this.tableProperties;

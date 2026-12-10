@@ -72,6 +72,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
       SpreadsheetBaseOperator.initOperatorProps(),
     );
   }
+
   get valueSourcesOperator(): ColumnConfigsValueSourcesOperator {
     return new ColumnConfigsValueSourcesOperator(this.operatorProps);
   }
@@ -84,6 +85,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
   get layoutOperator(): ColumnConfigsLayoutOperator {
     return new ColumnConfigsLayoutOperator(this.operatorProps);
   }
+
   valueSources(): ValueSource[] {
     return this.valueSourcesOperator.valueSources();
   }
@@ -202,26 +204,6 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
         return [{ tableKey, cell, formula }];
       });
   }
-  // In brace form against the configs its callers pass, live configs for a live formula.
-  private _bracedTopFormula(
-    configs: BraceConfigs,
-    identity: NamedColumnIdentity,
-  ): string | undefined {
-    const { topFormula } = this.apiColumnIdentities.describedColumn(identity);
-    return (
-      bracedFormula({
-        configs,
-        tableKey: identity.tableKey,
-        formula: topFormula,
-      }) ?? undefined
-    );
-  }
-  private _liveBraceConfigs(): BraceConfigs {
-    return this.installedBraceConfigs.liveNamed(
-      this.ss.raw,
-      this.apiColumnIdentities.tableIdsApiAccesses,
-    );
-  }
   // Queues each sent column header, addressed by the previous names the readings use.
   updateHeaders(sent: IntendedTrait[]): this {
     for (const {
@@ -304,21 +286,6 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
         };
       });
     return [...headers, ...formulas, ...emptyValuesAllowed, ...columnTypes];
-  }
-  private _snapshotColumnPlace(
-    identity: NamedColumnIdentity,
-  ): SnapshotColumnPlace {
-    const { tableId, columnId } = identity;
-    const table = this.ss.raw.table(tableId);
-    return {
-      sheetGid: table.sheetGid,
-      tabTitle: this.ss.raw.sheet(table.sheetGid).title,
-      table: table.name,
-      tableId,
-      columnId,
-      header: this.apiColumnIdentities.describedColumn(identity).header,
-      columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
-    };
   }
   // Fills every body row with one formula; a Table copies a uniform column formula into the rows it grows by.
   updateFormulas(sent: IntendedTrait[]): this {
@@ -512,6 +479,42 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
   }
   toFileSource(): string {
     return this.outputOperator.toFileSource();
+  }
+
+  // In brace form against the configs its callers pass, live configs for a live formula.
+  private _bracedTopFormula(
+    configs: BraceConfigs,
+    identity: NamedColumnIdentity,
+  ): string | undefined {
+    const { topFormula } = this.apiColumnIdentities.describedColumn(identity);
+    return (
+      bracedFormula({
+        configs,
+        tableKey: identity.tableKey,
+        formula: topFormula,
+      }) ?? undefined
+    );
+  }
+  private _liveBraceConfigs(): BraceConfigs {
+    return this.installedBraceConfigs.liveNamed(
+      this.ss.raw,
+      this.apiColumnIdentities.tableIdsApiAccesses,
+    );
+  }
+  private _snapshotColumnPlace(
+    identity: NamedColumnIdentity,
+  ): SnapshotColumnPlace {
+    const { tableId, columnId } = identity;
+    const table = this.ss.raw.table(tableId);
+    return {
+      sheetGid: table.sheetGid,
+      tabTitle: this.ss.raw.sheet(table.sheetGid).title,
+      table: table.name,
+      tableId,
+      columnId,
+      header: this.apiColumnIdentities.describedColumn(identity).header,
+      columnIdRowIndex: table.origin.headSheetRowIndex("columnId"),
+    };
   }
 }
 

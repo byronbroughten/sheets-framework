@@ -5,15 +5,13 @@ import { TableRaw } from "./TableRaw.ts";
 
 // Reads only, so it extends the base rather than TableCommonRaw and its queued writes.
 export class TableProfileRaw extends TableBaseRaw {
-  private get table(): TableRaw {
-    return new TableRaw(this.tableRawProps);
-  }
   get columnIds(): string[] {
     const { table } = this;
     return table.fullTableColIndexes
       .map((colIndex) => table.columnResolver.columnIdAt(colIndex))
       .filter((columnId) => columnId !== "");
   }
+
   hasHeader(header: string): boolean {
     const { table } = this;
     return table.fullTableColIndexes.some(
@@ -33,6 +31,10 @@ export class TableProfileRaw extends TableBaseRaw {
   columnById(columnId: string): ColumnProfileRaw {
     const { table } = this;
     return table.column(table.columnResolver.colIndexOf(columnId)).profile;
+  }
+
+  private get table(): TableRaw {
+    return new TableRaw(this.tableRawProps);
   }
   private _columnIdsByIdPrefix(): Map<string, string[]> {
     const columnIdsByPrefix = new Map<string, string[]>();

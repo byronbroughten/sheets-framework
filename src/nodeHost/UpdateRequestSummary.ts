@@ -35,13 +35,16 @@ export interface UpdateRequestSummaryProps {
 
 // One line per request, so the preview is read rather than waved through.
 export class UpdateRequestSummary {
-  private requests: GoogleUpdateRequest[];
-  constructor({ requests }: UpdateRequestSummaryProps) {
-    this.requests = requests;
-  }
   static init(requests: GoogleUpdateRequest[]): UpdateRequestSummary {
     return new UpdateRequestSummary({ requests });
   }
+
+  private requests: GoogleUpdateRequest[];
+
+  constructor({ requests }: UpdateRequestSummaryProps) {
+    this.requests = requests;
+  }
+
   get isEmpty(): boolean {
     return this.requests.length === 0;
   }

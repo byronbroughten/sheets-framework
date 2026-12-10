@@ -21,17 +21,20 @@ export type TraitRestoreResult =
 
 // A header a send changed, put back where its column stands now.
 export class SnapshotHeaderRestorer {
+  static init(props: SnapshotHeaderRestorerProps): SnapshotHeaderRestorer {
+    return new SnapshotHeaderRestorer(props);
+  }
+
   private trait: SnapshotHeaderTrait;
   private colIndex: number;
   private tab: CurrentTab;
+
   constructor(props: SnapshotHeaderRestorerProps) {
     this.trait = props.trait;
     this.colIndex = props.colIndex;
     this.tab = props.tab;
   }
-  static init(props: SnapshotHeaderRestorerProps): SnapshotHeaderRestorer {
-    return new SnapshotHeaderRestorer(props);
-  }
+
   restore(): TraitRestoreResult {
     const { before, after, sheetGid } = this.trait;
     const rowIndex = headerRowIndexOf(this.trait);

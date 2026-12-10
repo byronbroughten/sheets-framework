@@ -74,15 +74,6 @@ export class TableRaw extends TableCommonRaw {
   get columnResolver(): TableColumnResolverRaw {
     return new TableColumnResolverRaw(this.tableRawProps);
   }
-  private get columnQueuer(): TableColumnQueuerRaw {
-    return new TableColumnQueuerRaw(this.tableRawProps);
-  }
-  private get columnTypeGatherer(): TableColumnTypeGathererRaw {
-    return new TableColumnTypeGathererRaw(this.tableRawProps);
-  }
-  private get rowAppender(): TableRowAppenderRaw {
-    return new TableRowAppenderRaw(this.tableRawProps);
-  }
   get conditionalFormatAndProtectionQueuer(): TableConditionalFormatAndProtectionQueuerRaw {
     return new TableConditionalFormatAndProtectionQueuerRaw(this.tableRawProps);
   }
@@ -96,40 +87,6 @@ export class TableRaw extends TableCommonRaw {
       startColIndex: 0,
       endColIndex: this.columnCount,
     };
-  }
-  // The live Table's columns only, so a range built on it never reaches a neighbour.
-  dataRowGridRange(rowIndex: number): BoundedGridRange {
-    return this._boundedSheetGridRange(
-      {
-        startRowIndex: rowIndex,
-        endRowIndex: rowIndex + 1,
-        startColIndex: 0,
-        endColIndex: this.columnCount,
-      },
-      this.originAtGathering(),
-    );
-  }
-  updateTableName(name: string): this {
-    const tableId = this.tableId;
-    this.writeOperations.renameTable.push({
-      kind: "renameTable",
-      tableId,
-      name,
-    });
-    this._updateWorkingTableName(tableId, name);
-    return this;
-  }
-  // The head rows' range is gathered, so it takes the stale guard of any write placed by row.
-  queueDelete(): this {
-    this.assertRowIndexesNotStale();
-    return this.queueTableWrite({ action: "deleteTable" });
-  }
-  updateHeader(columnId: string, header: string): this {
-    this.headRow("header").updateValue(
-      this.columnResolver.colIndexOf(columnId),
-      header,
-    );
-    return this;
   }
   get workingRowIndexesWithHead(): number[] {
     const indexes = Array.from(this.rowStates.keys());
@@ -167,15 +124,65 @@ export class TableRaw extends TableCommonRaw {
   get dataRowCountAfterFlush(): number {
     return this.dataRowCount - this._queuedRowDeleteCount();
   }
-  private _queuedRowDeleteCount(): number {
-    let count = 0;
-    for (const writes of this.tableState.writeQueue.rows.values()) {
-      if (writes.deleteRow) count++;
-    }
-    return count;
-  }
   get cellStateIsStale(): boolean {
     return this.tableState.working.cellStateIsStale;
+  }
+  get columnInsertLabel(): string {
+    return this.columnQueuer.columnInsertLabel;
+  }
+  get hasQueuedColumnInsert(): boolean {
+    return this.writes.insertTableEndColumnCount > 0;
+  }
+  get hasQueuedColumnWrites(): boolean {
+    return this.hasQueuedColumnInsert || this.writes.columnChanges.length > 0;
+  }
+  // A head row's range spans every Table on the sheet.
+  get tablesOnSheet(): TableRaw[] {
+    return this.tableIds().map((tableId) => this.ss.table(tableId));
+  }
+  get neighbourTables(): TableRaw[] {
+    return this.tableIds()
+      .filter((tableId) => tableId !== this.tableId)
+      .map((tableId) => this.ss.table(tableId));
+  }
+  // By geometry alone: the column ID row may give way to metadata on the header row.
+  get neighboursUnderHeadRows(): TableRaw[] {
+    return this.neighbourTables.filter((other) => this.headRowsSitOn(other));
+  }
+
+  // The live Table's columns only, so a range built on it never reaches a neighbour.
+  dataRowGridRange(rowIndex: number): BoundedGridRange {
+    return this._boundedSheetGridRange(
+      {
+        startRowIndex: rowIndex,
+        endRowIndex: rowIndex + 1,
+        startColIndex: 0,
+        endColIndex: this.columnCount,
+      },
+      this.originAtGathering(),
+    );
+  }
+  updateTableName(name: string): this {
+    const tableId = this.tableId;
+    this.writeOperations.renameTable.push({
+      kind: "renameTable",
+      tableId,
+      name,
+    });
+    this._updateWorkingTableName(tableId, name);
+    return this;
+  }
+  // The head rows' range is gathered, so it takes the stale guard of any write placed by row.
+  queueDelete(): this {
+    this.assertRowIndexesNotStale();
+    return this.queueTableWrite({ action: "deleteTable" });
+  }
+  updateHeader(columnId: string, header: string): this {
+    this.headRow("header").updateValue(
+      this.columnResolver.colIndexOf(columnId),
+      header,
+    );
+    return this;
   }
   invalidateCellState(): void {
     this.rowStates.clear();
@@ -274,11 +281,6 @@ export class TableRaw extends TableCommonRaw {
     this.tableState.fetchQueue.toFinalize.rows.add(this.schema.colIdRowIndex);
     this.finalizeFetches();
   }
-  private _prepFetchHeadRowBackfills(): void {
-    for (const rowIndex of headRows.indexes()) {
-      this.headRowByIndex(rowIndex).cell(0).prepFetchBackfill();
-    }
-  }
   holdsActionCellAt(
     sheetRowIndex: SheetRowIndex,
     sheetColIndex: SheetColIndex,
@@ -310,47 +312,6 @@ export class TableRaw extends TableCommonRaw {
     this._ensureFetchedSampledFacts();
     toFinalize.rows.clear();
     toFinalize.columns.clear();
-  }
-  private _finalizeFetchedCells(): void {
-    for (const [rowIndex, colIndexes] of this.tableState.fetchQueue.toFinalize
-      .cells) {
-      const row = this.rowCommon(rowIndex);
-      row.ensureStateExists();
-      for (const colIndex of colIndexes) row.cell(colIndex).ensureInWorking();
-    }
-    this.tableState.fetchQueue.toFinalize.cells.clear();
-  }
-  // After the backfills above, so a blank fact is sampled rather than built.
-  private _ensureFetchedSampledFacts(): void {
-    const { toFinalize } = this.tableState.fetchQueue;
-    // Only table columns: a fact is always reached through a column ID.
-    if (toFinalize.rows.has(0)) {
-      for (const colIndex of this.fullTableColIndexes) {
-        this._ensureSampledFacts(colIndex);
-      }
-    }
-    for (const colIndex of toFinalize.columns) {
-      if (!this.isTableColIndex(colIndex)) continue;
-      this._ensureSampledFacts(colIndex);
-    }
-  }
-  // Gap-filling only, so a fact the payload described always wins.
-  private _ensureSampledFacts(colIndex: number): void {
-    if (this.columnStates.get(colIndex)?.sampledFacts !== undefined) return;
-    if (!this.column(colIndex).topCell.inWorking) return; // no top data row to sample
-    this._integrateSampledFacts(colIndex, undefined);
-  }
-  private _integrateSampledFacts(
-    colIndex: number,
-    cell: GridCellSnapshot | undefined,
-  ): void {
-    this._ensureColumnState(colIndex).sampledFacts = {
-      isFormula: cell?.isFormula ?? false,
-      numberFormatType: cell?.numberFormatType,
-      dataValidationConditionType: cell?.dataValidationConditionType,
-      topValue: cell?.value ?? "", // from the payload, so a deleted top data row still describes the column
-      topFormula: cell?.formula,
-    };
   }
   // Each Table takes only the cells inside its own area, so a loose cell reaches no state.
   integrateGridBlocks(gridBlocks: GridBlockSnapshot[]): void {
@@ -523,22 +484,6 @@ export class TableRaw extends TableCommonRaw {
     }
     if (writes.deletesTable) this._gatherDeleteTableOperation();
   }
-  // Before the row deletes, which are sent after it, so the head rows are where it measures them.
-  private _gatherDeleteTableOperation(): void {
-    this.writeOperations.deleteTable.push({
-      kind: "deleteTable",
-      tableId: this.tableId,
-      headRows: this._boundedSheetGridRange(
-        {
-          startRowIndex: headRows.topIndex,
-          endRowIndex: headRows.index("header"),
-          startColIndex: 0,
-          endColIndex: this.columnCount,
-        },
-        this.originAtGathering(),
-      ),
-    });
-  }
   gatherCheckboxValidationOperation({ rowIndex, colIndex }: TableCell): void {
     const range = this._boundedSheetGridRange(
       {
@@ -581,15 +526,6 @@ export class TableRaw extends TableCommonRaw {
       neighbourName,
     );
   }
-  get columnInsertLabel(): string {
-    return this.columnQueuer.columnInsertLabel;
-  }
-  get hasQueuedColumnInsert(): boolean {
-    return this.writes.insertTableEndColumnCount > 0;
-  }
-  get hasQueuedColumnWrites(): boolean {
-    return this.hasQueuedColumnInsert || this.writes.columnChanges.length > 0;
-  }
   gatherInsertTableEndColumnsOperation(): void {
     this.columnQueuer.gatherInsertTableEndColumnsOperation();
   }
@@ -625,30 +561,6 @@ export class TableRaw extends TableCommonRaw {
       sortOrder,
     });
   }
-  private _bodyGridRangeAtGathering(dataRowCount: number): BoundedGridRange {
-    return this._boundedSheetGridRange(
-      {
-        startRowIndex: 0,
-        endRowIndex: dataRowCount,
-        startColIndex: 0,
-        endColIndex: this.columnCount,
-      },
-      this.originAtGathering(),
-    );
-  }
-  // A head row's range spans every Table on the sheet.
-  get tablesOnSheet(): TableRaw[] {
-    return this.tableIds().map((tableId) => this.ss.table(tableId));
-  }
-  get neighbourTables(): TableRaw[] {
-    return this.tableIds()
-      .filter((tableId) => tableId !== this.tableId)
-      .map((tableId) => this.ss.table(tableId));
-  }
-  // By geometry alone: the column ID row may give way to metadata on the header row.
-  get neighboursUnderHeadRows(): TableRaw[] {
-    return this.neighbourTables.filter((other) => this.headRowsSitOn(other));
-  }
   // Growth copies the named formula columns from the model row; Raw can't tell which they are.
   appendDataRow(formulaColIndexes: readonly number[] = []): RowRaw {
     const row = this.row(this.dataRowCount).append();
@@ -664,5 +576,95 @@ export class TableRaw extends TableCommonRaw {
       row.updateValue(colIndex, value);
     }
     return row;
+  }
+
+  private get columnQueuer(): TableColumnQueuerRaw {
+    return new TableColumnQueuerRaw(this.tableRawProps);
+  }
+  private get columnTypeGatherer(): TableColumnTypeGathererRaw {
+    return new TableColumnTypeGathererRaw(this.tableRawProps);
+  }
+  private get rowAppender(): TableRowAppenderRaw {
+    return new TableRowAppenderRaw(this.tableRawProps);
+  }
+  private _queuedRowDeleteCount(): number {
+    let count = 0;
+    for (const writes of this.tableState.writeQueue.rows.values()) {
+      if (writes.deleteRow) count++;
+    }
+    return count;
+  }
+  private _prepFetchHeadRowBackfills(): void {
+    for (const rowIndex of headRows.indexes()) {
+      this.headRowByIndex(rowIndex).cell(0).prepFetchBackfill();
+    }
+  }
+  private _finalizeFetchedCells(): void {
+    for (const [rowIndex, colIndexes] of this.tableState.fetchQueue.toFinalize
+      .cells) {
+      const row = this.rowCommon(rowIndex);
+      row.ensureStateExists();
+      for (const colIndex of colIndexes) row.cell(colIndex).ensureInWorking();
+    }
+    this.tableState.fetchQueue.toFinalize.cells.clear();
+  }
+  // After the backfills above, so a blank fact is sampled rather than built.
+  private _ensureFetchedSampledFacts(): void {
+    const { toFinalize } = this.tableState.fetchQueue;
+    // Only table columns: a fact is always reached through a column ID.
+    if (toFinalize.rows.has(0)) {
+      for (const colIndex of this.fullTableColIndexes) {
+        this._ensureSampledFacts(colIndex);
+      }
+    }
+    for (const colIndex of toFinalize.columns) {
+      if (!this.isTableColIndex(colIndex)) continue;
+      this._ensureSampledFacts(colIndex);
+    }
+  }
+  // Gap-filling only, so a fact the payload described always wins.
+  private _ensureSampledFacts(colIndex: number): void {
+    if (this.columnStates.get(colIndex)?.sampledFacts !== undefined) return;
+    if (!this.column(colIndex).topCell.inWorking) return; // no top data row to sample
+    this._integrateSampledFacts(colIndex, undefined);
+  }
+  private _integrateSampledFacts(
+    colIndex: number,
+    cell: GridCellSnapshot | undefined,
+  ): void {
+    this._ensureColumnState(colIndex).sampledFacts = {
+      isFormula: cell?.isFormula ?? false,
+      numberFormatType: cell?.numberFormatType,
+      dataValidationConditionType: cell?.dataValidationConditionType,
+      topValue: cell?.value ?? "", // from the payload, so a deleted top data row still describes the column
+      topFormula: cell?.formula,
+    };
+  }
+  // Before the row deletes, which are sent after it, so the head rows are where it measures them.
+  private _gatherDeleteTableOperation(): void {
+    this.writeOperations.deleteTable.push({
+      kind: "deleteTable",
+      tableId: this.tableId,
+      headRows: this._boundedSheetGridRange(
+        {
+          startRowIndex: headRows.topIndex,
+          endRowIndex: headRows.index("header"),
+          startColIndex: 0,
+          endColIndex: this.columnCount,
+        },
+        this.originAtGathering(),
+      ),
+    });
+  }
+  private _bodyGridRangeAtGathering(dataRowCount: number): BoundedGridRange {
+    return this._boundedSheetGridRange(
+      {
+        startRowIndex: 0,
+        endRowIndex: dataRowCount,
+        startColIndex: 0,
+        endColIndex: this.columnCount,
+      },
+      this.originAtGathering(),
+    );
   }
 }

@@ -13,12 +13,14 @@ type GoogleSheetData = GoogleAppsScript.Sheets.Schema.Sheet["data"];
 export class FakeGridPayload {
   private isFormulaOnlyMask: boolean;
   private masksEnteredNumberFormat: boolean;
+
   constructor(fields: string | undefined) {
     this.isFormulaOnlyMask =
       fields?.includes("userEnteredValue(formulaValue)") ?? false;
     this.masksEnteredNumberFormat =
       fields?.includes("userEnteredFormat(numberFormat)") ?? false;
   }
+
   sheetData({
     rows,
     rowsWithNoGridData = [],
@@ -78,6 +80,7 @@ export class FakeGridPayload {
     flushCurrentBlock();
     return blocks;
   }
+
   // Like Google: under userEnteredValue(formulaValue), a non-formula value comes back as {}; observed: docs/sheets-behaviour.md#reading-formula-text-beside-effective-values.
   private _cellData(cell: FakeCell): GoogleCellData {
     if (cell === null) {

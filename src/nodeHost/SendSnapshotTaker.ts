@@ -111,6 +111,10 @@ export type SendSnapshotTakerProps = HttpSpreadsheetProps;
 
 // One snapshot per send: each column is saved, with its Table's ID column, as it stood before the first flush that changes it, from the gate's reads where they cover it.
 export class SendSnapshotTaker {
+  static init(props: SendSnapshotTakerProps): SendSnapshotTaker {
+    return new SendSnapshotTaker(props);
+  }
+
   private spreadsheet: HttpSpreadsheet;
   private captured: CapturedSnapshotColumn[];
   private capturedColumnKeys: Set<string>;
@@ -120,6 +124,7 @@ export class SendSnapshotTaker {
   // Undefined until the first flush after the traits are planned reads their rows.
   private formulaRowsByTrait: Map<PlannedFormulaTrait, FormulaRows> | undefined;
   private columnFormats: ColumnFormatsTaker;
+
   constructor(props: SendSnapshotTakerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
     this.captured = [];
@@ -133,9 +138,7 @@ export class SendSnapshotTaker {
       traits: [],
     });
   }
-  static init(props: SendSnapshotTakerProps): SendSnapshotTaker {
-    return new SendSnapshotTaker(props);
-  }
+
   // Called before the first flush, so every snapshot the send saves holds them; that flush carries each formula fill.
   planTraits(traits: PlannedTrait[]): this {
     this.plannedTraits = traits;
@@ -206,6 +209,7 @@ export class SendSnapshotTaker {
       versionHistoryItems: this.versionHistoryItems,
     };
   }
+
   // A column with no ID column, or one the reads can't place, keeps no rows, so restore treats each as added since.
   private _formulaRowsByTrait(
     reads: ReadsBeforeFlush,

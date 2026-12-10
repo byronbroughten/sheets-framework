@@ -21,6 +21,7 @@ interface NewTableHeadersProps {
 // The columns a Table entry's `newColumns` or a new Table's columns create, each by the name the regen will give its header.
 export class NewColumnNames {
   private pathsByColumn: Map<string, string[]>;
+
   constructor(headers: NewHeader[]) {
     this.pathsByColumn = headers.reduce((byColumn, { header, path }) => {
       if (header === undefined) return byColumn;
@@ -29,6 +30,11 @@ export class NewColumnNames {
       return byColumn;
     }, new Map<string, string[]>());
   }
+
+  get names(): string[] {
+    return [...this.pathsByColumn.keys()];
+  }
+
   static ofTableEntry(entry: WideTableEntry): NewColumnNames {
     return new NewColumnNames(
       newColumnsOf(entry).map(({ newColumn: { header }, path }) => ({
@@ -44,9 +50,6 @@ export class NewColumnNames {
         path: `${at}.columns[${index}].header`,
       })),
     );
-  }
-  get names(): string[] {
-    return [...this.pathsByColumn.keys()];
   }
   // The refetch names each column by its header, so two headers giving one name can't both be found.
   repeatRefusals(table: string): SyncRefusal[] {

@@ -7,10 +7,12 @@ export type CellRawProps = ColumnRawProps & { rowIndex: number };
 
 export class CellBaseRaw extends ColumnBaseRaw {
   declare readonly rowIndex: number;
+
   constructor({ rowIndex, ...rest }: CellRawProps) {
     super(rest);
     this.rowIndex = rowIndex;
   }
+
   get rowState(): RowStateRaw {
     return this.getRowState(this.rowIndex);
   }

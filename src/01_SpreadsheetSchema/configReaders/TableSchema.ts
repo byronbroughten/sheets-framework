@@ -44,11 +44,40 @@ export class TableSchema<
 > extends SpreadsheetBaseSchema {
   declare readonly sheetGid: number;
   declare readonly tableName: TN;
+
   constructor({ sheetGid, tableName }: TableSchemaProps<TN>) {
     super();
     this.sheetGid = sheetGid;
     this.tableName = tableName;
   }
+
+  // With another Table the configs record on its sheet.
+  get sharesSheet(): boolean {
+    return (tableKeysByGid().get(this.sheetGid)?.length ?? 0) > 1;
+  }
+  get tableId(): string {
+    return this.trait("tableId");
+  }
+  get idPrefix(): string {
+    return this.trait("idPrefix");
+  }
+  get columnIds(): MapIterator<string> {
+    return getTableColumnIds(this.tableName);
+  }
+  get columnNames(): ColumnName<TN>[] {
+    return getSheetColumnNames(this.tableName);
+  }
+  get nonFormulaColumnIds(): string[] {
+    return [...this.columnIds].filter(
+      (columnId) => !this._isFormulaColumn(columnId),
+    );
+  }
+  get formulaColumnIds(): string[] {
+    return [...this.columnIds].filter((columnId) =>
+      this._isFormulaColumn(columnId),
+    );
+  }
+
   static fromSheetName<TN extends TableName>(tableName: TN): TableSchema<TN> {
     return new TableSchema({
       tableName,
@@ -69,37 +98,11 @@ export class TableSchema<
     );
     return TableSchema.fromSheetName(tableKey as TableName);
   }
-  // With another Table the configs record on its sheet.
-  get sharesSheet(): boolean {
-    return (tableKeysByGid().get(this.sheetGid)?.length ?? 0) > 1;
-  }
   trait<TK extends keyof TableConfig>(key: TK): TableConfig[TK] {
     return getTableTraitByName(this.tableName, key);
   }
-  get tableId(): string {
-    return this.trait("tableId");
-  }
-  get idPrefix(): string {
-    return this.trait("idPrefix");
-  }
   makeRowId(): string {
     return dimensionIds.row(this.idPrefix);
-  }
-  get columnIds(): MapIterator<string> {
-    return getTableColumnIds(this.tableName);
-  }
-  get columnNames(): ColumnName<TN>[] {
-    return getSheetColumnNames(this.tableName);
-  }
-  get nonFormulaColumnIds(): string[] {
-    return [...this.columnIds].filter(
-      (columnId) => !this._isFormulaColumn(columnId),
-    );
-  }
-  get formulaColumnIds(): string[] {
-    return [...this.columnIds].filter((columnId) =>
-      this._isFormulaColumn(columnId),
-    );
   }
   // Goes by the columnId index, since by name would scan the Table.
   colNameByColumnId(columnId: string): ColumnName<TN> {
@@ -145,6 +148,7 @@ export class TableSchema<
       return [columnSpecifier];
     }
   }
+
   private get sheetSchemaProps(): TableSchemaProps<TN> {
     return { sheetGid: this.sheetGid, tableName: this.tableName };
   }

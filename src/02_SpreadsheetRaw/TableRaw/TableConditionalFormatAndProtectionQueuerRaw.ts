@@ -22,6 +22,7 @@ export class TableConditionalFormatAndProtectionQueuerRaw extends TableBaseRaw {
   get table(): TableRaw {
     return new TableRaw(this.tableRawProps);
   }
+
   // Checked against what the sheet holds now; converted again at gathering, after this batch's shifts.
   addConditionalFormatRuleAt(
     range: TableGridRange,
@@ -44,12 +45,6 @@ export class TableConditionalFormatAndProtectionQueuerRaw extends TableBaseRaw {
       ...declaration,
     });
     return this;
-  }
-  private _queuedSheetConditionalFormatRules(): ModelableConditionalFormatRule[] {
-    const origin = this.tableOrigin();
-    return this.table.writes.conditionalFormatRules.map((rule) =>
-      this._sheetConditionalFormatRule(rule, origin),
-    );
   }
   removeConditionalFormatRulesAt(range: TableGridRange): this {
     this.table.sheet.removeConditionalFormatRulesAt(
@@ -102,6 +97,13 @@ export class TableConditionalFormatAndProtectionQueuerRaw extends TableBaseRaw {
       kind: "addProtectedRange",
       protection: this._sheetEditProtection(protection, origin),
     });
+  }
+
+  private _queuedSheetConditionalFormatRules(): ModelableConditionalFormatRule[] {
+    const origin = this.tableOrigin();
+    return this.table.writes.conditionalFormatRules.map((rule) =>
+      this._sheetConditionalFormatRule(rule, origin),
+    );
   }
   private _queuedOnSheet<VL>(
     queuedOf: (queuer: TableConditionalFormatAndProtectionQueuerRaw) => VL[],

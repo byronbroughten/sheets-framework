@@ -23,13 +23,14 @@ export type ConfigFile =
   | "retiredIdPrefixes";
 
 export class PackageConfigLoader {
-  static fromSheetsConfig({ generatedDir }: SheetsConfig): PackageConfigLoader {
-    return new PackageConfigLoader(generatedDir);
-  }
-
   private readonly generatedDir: string;
+
   constructor(generatedDir: string) {
     this.generatedDir = generatedDir;
+  }
+
+  static fromSheetsConfig({ generatedDir }: SheetsConfig): PackageConfigLoader {
+    return new PackageConfigLoader(generatedDir);
   }
 
   filePath(base: ConfigFile): string {

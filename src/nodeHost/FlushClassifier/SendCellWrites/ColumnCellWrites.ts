@@ -35,6 +35,7 @@ export class ColumnCellWrites {
   private head: GridCell | undefined;
   // Cells may have moved unseen since the capture, so no later write can be keyed.
   private isLost: boolean;
+
   constructor(column: CapturedColumn) {
     this.column = column;
     this.isCaptured = false;
@@ -43,6 +44,7 @@ export class ColumnCellWrites {
     this.head = headOf(column);
     this.isLost = false;
   }
+
   get byRowIndex(): Map<number, SheetValue> {
     const { sheetGid, colIndex } = this.column;
     return new Map(
@@ -54,6 +56,7 @@ export class ColumnCellWrites {
         .map(({ cell, value }) => [cell.rowIndex, value]),
     );
   }
+
   replay(events: SendGridEvent[]): this {
     const { landedEventCount } = this.column;
     const beforeCapture = events.slice(0, landedEventCount);
@@ -67,6 +70,7 @@ export class ColumnCellWrites {
     }
     return this;
   }
+
   private _replayEvent(event: SendGridEvent, isHeadLift: boolean): void {
     switch (event.kind) {
       case "write":

@@ -12,11 +12,12 @@ import {
 import { TableSchema } from "./TableSchema.ts";
 
 export class SpreadsheetSchema extends SpreadsheetBaseSchema {
-  isInSheetGids(sheetGid: number): boolean {
-    return tableKeysByGid().has(sheetGid);
-  }
   get sheetNames(): TableName[] {
     return configTableNames();
+  }
+
+  isInSheetGids(sheetGid: number): boolean {
+    return tableKeysByGid().has(sheetGid);
   }
   sheetByName<TN extends TableName>(tableName: TN): TableSchema<TN> {
     return TableSchema.fromSheetName(tableName);

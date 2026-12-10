@@ -25,10 +25,15 @@ interface GapRows {
 
 // One column's cells just before the flush, from the tab's first row: what the reads cover, and the runs of cells to read fresh.
 export class ColumnBeforeFlush {
+  static init(props: ColumnBeforeFlushProps): ColumnBeforeFlush {
+    return new ColumnBeforeFlush(props);
+  }
+
   private tabTitle: string;
   private colIndex: number;
   private cells: (SheetValue | undefined)[];
   readonly gaps: CellGap[];
+
   constructor({ column, colIndex, reads }: ColumnBeforeFlushProps) {
     this.tabTitle = column.tabTitle;
     this.colIndex = colIndex;
@@ -36,19 +41,19 @@ export class ColumnBeforeFlush {
     this.cells = [...(cells ?? [])];
     this.gaps = this._gapsFrom(column.columnIdRowIndex, cells);
   }
-  static init(props: ColumnBeforeFlushProps): ColumnBeforeFlush {
-    return new ColumnBeforeFlush(props);
-  }
+
   // Blank where neither the reads nor a fresh read gave a value; Google trims trailing blanks.
   get values(): SheetValue[] {
     return Array.from(this.cells, (value) => value ?? "");
   }
+
   fill({ startRowIndex }: CellGap, values: SheetValue[]): this {
     for (const [offset, value] of values.entries()) {
       this.cells[startRowIndex + offset] = value;
     }
     return this;
   }
+
   // Each run of uncovered cells from the column-ID row down; the whole column down where the reads gave no tab size.
   private _gapsFrom(
     columnIdRowIndex: number,

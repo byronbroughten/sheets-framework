@@ -36,6 +36,7 @@ export class RequestJudge {
   private dropdownStyleReset: DropdownStyleReset;
   private tableNames: ReadonlyMap<string, string>;
   private held: HeldItem[];
+
   constructor(props: RequestJudgeProps) {
     this.reads = props.reads;
     this.tracker = props.tracker;
@@ -45,9 +46,11 @@ export class RequestJudge {
     this.tableNames = props.tableNames;
     this.held = [];
   }
+
   get heldItems(): HeldItem[] {
     return [...this.held];
   }
+
   // Undefined, and held as unmeasured, when an open bound meets a tab no read sized.
   bounded(range: GoogleGridRange): BoundedRange | undefined {
     const bounded = this.tracker.bounded(range);
@@ -132,6 +135,29 @@ export class RequestJudge {
     });
     return this;
   }
+  holdFindReplace(find: string, replacement: string): this {
+    this.tracker.recordFindReplace();
+    this.held.push({
+      kind: "findReplace",
+      requestIndex: this.requestIndex,
+      find,
+      replacement,
+    });
+    return this;
+  }
+  holdUnmeasured(detail: string): this {
+    this.tracker.recordUnmeasured();
+    this._holdUnmeasured(detail);
+    return this;
+  }
+  // A resize changes a tab only at its end, so every other cell keeps its place and value.
+  holdSheetResize(): this {
+    this._holdUnmeasured(
+      "a tab's grid properties, which can drop rows or columns",
+    );
+    return this;
+  }
+
   // Each read dropdown's column index within its Table where earlier requests left it; undefined when the tracker can't follow the Table or one of its dropdowns.
   private _readDropdownsNow(
     read: GoogleTable | undefined,
@@ -174,28 +200,6 @@ export class RequestJudge {
       };
     }
     return { kind: "followed", read, now };
-  }
-  holdFindReplace(find: string, replacement: string): this {
-    this.tracker.recordFindReplace();
-    this.held.push({
-      kind: "findReplace",
-      requestIndex: this.requestIndex,
-      find,
-      replacement,
-    });
-    return this;
-  }
-  holdUnmeasured(detail: string): this {
-    this.tracker.recordUnmeasured();
-    this._holdUnmeasured(detail);
-    return this;
-  }
-  // A resize changes a tab only at its end, so every other cell keeps its place and value.
-  holdSheetResize(): this {
-    this._holdUnmeasured(
-      "a tab's grid properties, which can drop rows or columns",
-    );
-    return this;
   }
   private _holdUnmeasured(detail: string): void {
     this.held.push({

@@ -15,21 +15,24 @@ type FormatsByTrait = Map<SnapshotColumnTypeTrait, NumberFormatsByRowId>;
 
 // The planned column types' number formats before and after the send; a trait whose Table, column or ID column is missing gets none.
 export class ColumnFormatsTaker {
+  static init(props: ColumnFormatsTakerProps): ColumnFormatsTaker {
+    return new ColumnFormatsTaker(props);
+  }
+
   private spreadsheet: HttpSpreadsheet;
   private traits: SnapshotColumnTypeTrait[];
   // Undefined until the first flush, so a dry run, which captures none, makes no format read.
   private before: FormatsByTrait | undefined;
   // Undefined until the send has ended.
   private after: FormatsByTrait | undefined;
+
   constructor(props: ColumnFormatsTakerProps) {
     this.spreadsheet = props.spreadsheet;
     this.traits = props.traits;
     this.before = undefined;
     this.after = undefined;
   }
-  static init(props: ColumnFormatsTakerProps): ColumnFormatsTaker {
-    return new ColumnFormatsTaker(props);
-  }
+
   // Only the first flush's call reads, as a later flush follows the send's own changes.
   fetchBefore(flushRequests: GoogleRequest[]): this {
     this.before ??= this._fetch(this.traits, flushRequests);
@@ -50,6 +53,7 @@ export class ColumnFormatsTaker {
       numberFormats: { before, ...(after !== undefined ? { after } : {}) },
     };
   }
+
   private _fetch(
     traits: SnapshotColumnTypeTrait[],
     flushRequests: GoogleRequest[],

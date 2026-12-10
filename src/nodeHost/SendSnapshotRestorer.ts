@@ -84,18 +84,21 @@ export type RestoreRefusal =
 
 // Puts a send's snapshot back: each saved column by its column ID, a deleted one recreated first, each saved row onto the row that holds its row ID now.
 export class SendSnapshotRestorer {
+  static init(props: SendSnapshotRestorerProps): SendSnapshotRestorer {
+    return new SendSnapshotRestorer(props);
+  }
+
   private spreadsheet: HttpSpreadsheet;
   private snapshot: SendSnapshot;
   private dropdownStyleReset: DropdownStyleReset;
+
   constructor(props: SendSnapshotRestorerProps) {
     this.spreadsheet = HttpSpreadsheet.init(props);
     this.snapshot = props.snapshot;
     this.dropdownStyleReset =
       props.dropdownStyleReset ?? defaultDropdownStyleReset;
   }
-  static init(props: SendSnapshotRestorerProps): SendSnapshotRestorer {
-    return new SendSnapshotRestorer(props);
-  }
+
   // Refuses, writing nothing, where rows it would write share a row ID, or, unless it leaves changed parts as they are, where a cell or trait it would write changed since the send.
   // The host writes fileTraits' restorable ones only once this returns restored, so a refusal writes neither the sheet nor the file.
   restore(
@@ -190,6 +193,7 @@ export class SendSnapshotRestorer {
       dropdownResets,
     };
   }
+
   // Under "ask", each restored type and rule of a Table whose column-properties write would carry a dropdown, which the snapshot can't give back its style.
   private _dropdownResets(
     tabs: SnapshotCurrentTabs,

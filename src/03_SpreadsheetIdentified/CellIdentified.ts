@@ -37,6 +37,11 @@ export class CellIdentified<
   get inWorking(): boolean {
     return this.raw.inWorking;
   }
+  // A head cell holds its head role's value, not the data column's.
+  get isHeadCell(): boolean {
+    return headRows.isIndex(this.rowIndex);
+  }
+
   prepFetch(): this {
     this.fetchTargets.push({
       kind: "singleCell",
@@ -44,10 +49,6 @@ export class CellIdentified<
       column: this.columnId,
     });
     return this;
-  }
-  // A head cell holds its head role's value, not the data column's.
-  get isHeadCell(): boolean {
-    return headRows.isIndex(this.rowIndex);
   }
   // Identified is the lowest tier that knows the value name, so the blank is read here.
   valueOrEmpty(): Value<VN> {

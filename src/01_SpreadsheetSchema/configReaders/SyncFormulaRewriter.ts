@@ -41,12 +41,14 @@ export class SyncFormulaRewriter {
   private readonly tableKey: string | undefined;
   private readonly table: TableNow | undefined;
   private readonly renamed: (rename: Rename) => string;
+
   constructor({ renames, tableKey, table, renamed }: SyncFormulaRewriterProps) {
     this.renames = renames;
     this.tableKey = tableKey;
     this.table = table;
     this.renamed = renamed;
   }
+
   formulaTexts(entry: FormulaTexts, at: string): FormulaTexts {
     const { formula, columnType } = entry;
     return {
@@ -90,6 +92,7 @@ export class SyncFormulaRewriter {
   addedRules(add: WideRule[], at: string): WideRule[] {
     return add.map((rule, index) => this._rule(rule, `${at}[${index}]`));
   }
+
   private _columnType(
     columnType: ColumnTypeBaseline,
     at: string,

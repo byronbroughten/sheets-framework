@@ -12,15 +12,18 @@ import { columnIdCell, type KeyableColumn } from "./flushSnapshotPlan.ts";
 
 // The reads a flush was judged against, and the grid the flushes judged against them before it left, so a cell standing there just before the flush maps back to the cell the run read.
 export class ReadsBeforeFlush {
+  static init({ reads, tracker }: JudgedReads): ReadsBeforeFlush {
+    return new ReadsBeforeFlush(reads, tracker.copy());
+  }
+
   private reads: RunReads;
   private trackerBeforeFlush: FlushTracker;
+
   constructor(reads: RunReads, trackerBeforeFlush: FlushTracker) {
     this.reads = reads;
     this.trackerBeforeFlush = trackerBeforeFlush;
   }
-  static init({ reads, tracker }: JudgedReads): ReadsBeforeFlush {
-    return new ReadsBeforeFlush(reads, tracker.copy());
-  }
+
   // A held cell names its column as the run read it, so an earlier flush's shift is followed to where the column stands now; undefined once an earlier flush split it from its column-ID cell.
   keyableColumnAtFlush(cell: NamedColumnCell): KeyableColumn | undefined {
     const column = this.reads.heldColumn(cell);
@@ -55,6 +58,7 @@ export class ReadsBeforeFlush {
       return this._valueAt({ sheetGid, rowIndex: index, colIndex });
     });
   }
+
   private _cellAtFlush(cell: GridCell): GridCell | undefined {
     const now = this.trackerBeforeFlush.follow({
       sheetGid: cell.sheetGid,

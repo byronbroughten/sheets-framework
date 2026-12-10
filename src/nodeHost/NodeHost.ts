@@ -51,6 +51,10 @@ export type BeforeFlush = (
 
 // The framework's second host — Sheets only, in Node. See docs/how-it-runs/node-host.md.
 export class NodeHost {
+  static init(props: NodeHostProps): NodeHost {
+    return new NodeHost(props);
+  }
+
   readonly configs: Configs;
   private endpoints: Endpoints;
   readonly spreadsheetId: string;
@@ -65,6 +69,7 @@ export class NodeHost {
   private flushCount: number;
   // Set while the first flush's fill runs, so its own flush is caught here rather than sent.
   private fillRequests: GoogleRequest[] | undefined;
+
   constructor(props: NodeHostProps) {
     this.configs = props.configs;
     this.endpoints = props.endpoints ?? {};
@@ -83,9 +88,7 @@ export class NodeHost {
     this.flushCount = 0;
     this.fillRequests = undefined;
   }
-  static init(props: NodeHostProps): NodeHost {
-    return new NodeHost(props);
-  }
+
   get googleSheetsAPI(): GoogleSheetsAPI {
     return GoogleSheetsAPI.initHttp({
       spreadsheetId: this.spreadsheetId,
@@ -110,6 +113,7 @@ export class NodeHost {
   get landedUnrestorableItems(): HeldItem[] {
     return this.landedHeld?.unrestorableFlushes.flat() ?? [];
   }
+
   ensureGlobals(): this {
     const globals = globalThis as Record<string, unknown>;
     globals.Logger = { log: this.log };
@@ -134,6 +138,7 @@ export class NodeHost {
     this.sendSnapshotTaker.fetchFormatsAfter();
     return this.sendSnapshot();
   }
+
   private _gateFlush(
     requests: GoogleRequest[],
     send: (requests: GoogleRequest[]) => GoogleBatchUpdateResponse,

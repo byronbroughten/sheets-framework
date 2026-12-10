@@ -9,14 +9,17 @@ import {
 export class SendCellWrites {
   private landed: SendGridEvent[];
   private flush: SendGridEvent[];
+
   constructor() {
     this.landed = [];
     this.flush = [];
   }
+
   // How many events the landed flushes made: where in the send a column was captured.
   get landedEventCount(): number {
     return this.landed.length;
   }
+
   record(event: SendGridEvent): this {
     this.flush.push(event);
     return this;

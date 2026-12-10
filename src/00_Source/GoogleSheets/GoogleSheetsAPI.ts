@@ -197,19 +197,22 @@ export interface SheetsAdvancedTransport {
  * docs/architecture/round-trips.md, queued-writes.md, how-it-runs/node-host.md
  */
 export class GoogleSheetsAPI implements RawSource {
+  static init(props: GoogleSheetsAPIProps): GoogleSheetsAPI {
+    return new GoogleSheetsAPI(props);
+  }
+
   private sheets: SheetsAdvancedTransport;
   private spreadsheetId: string;
   private gridMasks: GridMasks;
   readonly refusesDropdownStyleReset: boolean;
+
   constructor(props: GoogleSheetsAPIProps) {
     this.sheets = props.sheets;
     this.spreadsheetId = props.spreadsheetId;
     this.gridMasks = gridMasksByHost[props.host];
     this.refusesDropdownStyleReset = props.refusesDropdownStyleReset;
   }
-  static init(props: GoogleSheetsAPIProps): GoogleSheetsAPI {
-    return new GoogleSheetsAPI(props);
-  }
+
   static forAppsScript(
     dropdownStyleReset: DropdownStyleReset | undefined,
   ): GoogleSheetsAPI {
@@ -308,6 +311,7 @@ export class GoogleSheetsAPI implements RawSource {
   toast(message: string): void {
     AppsScript.toast(message);
   }
+
   private _gridFields(options: GridFetchOptions): string {
     return options.includeProgrammaticFacts
       ? this.gridMasks.withProgrammaticFacts

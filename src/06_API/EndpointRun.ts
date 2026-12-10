@@ -79,17 +79,20 @@ export class EndpointRun<
 > extends TableBaseNamed<TN> {
   declare readonly entryColumnName: ColumnName<TN>;
   declare readonly endpoint: EndpointDispatched<TN>;
+
   constructor({ entryColumnName, endpoint, ...props }: EndpointRunProps<TN>) {
     super(props);
     this.entryColumnName = entryColumnName;
     this.endpoint = endpoint;
   }
+
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
   }
   get table(): TableNamed<TN> {
     return this.ss.table(this.tableName);
   }
+
   run(isChecked: boolean): void {
     this._prepSelectorFetch();
     this.ss.fetchAllPrepped();
@@ -117,6 +120,7 @@ export class EndpointRun<
       this.ss.batchUpdateGSheets();
     }
   }
+
   private _selectorColumn():
     | CheckboxColumnOperator<TN, CheckboxColumnName<TN>>
     | undefined {

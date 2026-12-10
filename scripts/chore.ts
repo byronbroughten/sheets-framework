@@ -45,33 +45,6 @@ interface ChoreRunnerProps {
 }
 
 export class ChoreRunner {
-  readonly sheetsConfig: SheetsConfig;
-  readonly index: ChoreIndex;
-  readonly choreName: string | undefined;
-  readonly isSending: boolean;
-  readonly isJson: boolean;
-  readonly heldFile: HeldFile;
-  readonly snapshotFolder: SnapshotFolder;
-  readonly standIn: HostStandIn | undefined;
-  constructor({
-    sheetsConfig,
-    index,
-    choreName,
-    isSending,
-    isJson,
-    heldFile,
-    snapshotFolder,
-    standIn,
-  }: ChoreRunnerProps) {
-    this.sheetsConfig = sheetsConfig;
-    this.index = index;
-    this.choreName = choreName;
-    this.isSending = isSending;
-    this.isJson = isJson;
-    this.heldFile = heldFile;
-    this.snapshotFolder = snapshotFolder;
-    this.standIn = standIn;
-  }
   static init(
     sheetsConfig: SheetsConfig,
     argv: string[],
@@ -107,6 +80,36 @@ export class ChoreRunner {
       standIn,
     });
   }
+
+  readonly sheetsConfig: SheetsConfig;
+  readonly index: ChoreIndex;
+  readonly choreName: string | undefined;
+  readonly isSending: boolean;
+  readonly isJson: boolean;
+  readonly heldFile: HeldFile;
+  readonly snapshotFolder: SnapshotFolder;
+  readonly standIn: HostStandIn | undefined;
+
+  constructor({
+    sheetsConfig,
+    index,
+    choreName,
+    isSending,
+    isJson,
+    heldFile,
+    snapshotFolder,
+    standIn,
+  }: ChoreRunnerProps) {
+    this.sheetsConfig = sheetsConfig;
+    this.index = index;
+    this.choreName = choreName;
+    this.isSending = isSending;
+    this.isJson = isJson;
+    this.heldFile = heldFile;
+    this.snapshotFolder = snapshotFolder;
+    this.standIn = standIn;
+  }
+
   get target(): string {
     return snapshotTarget(this.sheetsConfig);
   }
@@ -114,6 +117,7 @@ export class ChoreRunner {
   get snapshotCommand(): string {
     return `chore ${this.choreName}`;
   }
+
   async run(): Promise<void> {
     if (!this.choreName) {
       console.log(

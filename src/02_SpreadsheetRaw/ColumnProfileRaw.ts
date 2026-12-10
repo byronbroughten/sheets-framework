@@ -18,12 +18,6 @@ export interface TableColumnReference {
 }
 
 export class ColumnProfileRaw extends ColumnBaseRaw {
-  private get table(): TableRaw {
-    return new TableRaw(this.tableRawProps);
-  }
-  private get column(): ColumnRaw {
-    return new ColumnRaw(this.columnRawProps);
-  }
   get header(): string {
     return this.column.headCell("header").valueOrEmpty();
   }
@@ -71,11 +65,12 @@ export class ColumnProfileRaw extends ColumnBaseRaw {
     if (condition === undefined) return undefined;
     return { condition, values: this.valueValidationStrings };
   }
-  valueTitle(): string {
-    return this.declaredValueTitle() ?? this._actualPrimitiveValueName();
-  }
   get isIdColumn(): boolean {
     return this.header === this.schema.idHeader;
+  }
+
+  valueTitle(): string {
+    return this.declaredValueTitle() ?? this._actualPrimitiveValueName();
   }
   declaredValueTitle(): FrameworkValueName | undefined {
     if (this.isIdColumn) {
@@ -97,6 +92,13 @@ export class ColumnProfileRaw extends ColumnBaseRaw {
       };
     }
     return undefined;
+  }
+
+  private get table(): TableRaw {
+    return new TableRaw(this.tableRawProps);
+  }
+  private get column(): ColumnRaw {
+    return new ColumnRaw(this.columnRawProps);
   }
   private get _sampledFacts(): SampledFactsRaw {
     const facts = this.columnState?.sampledFacts;

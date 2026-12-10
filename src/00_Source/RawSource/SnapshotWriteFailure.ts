@@ -8,6 +8,7 @@ export interface SnapshotWriteFailureProps {
 export class SnapshotWriteFailure extends Error {
   declare readonly landedFlushes: number;
   declare readonly reason: string;
+
   constructor({ landedFlushes, reason }: SnapshotWriteFailureProps) {
     super(
       `Stopped before flush ${landedFlushes + 1}: the snapshot file couldn't be written (${reason}). ${landedFlushes} earlier flushes landed.`,

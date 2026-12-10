@@ -29,6 +29,7 @@ export interface TableRawProps extends SheetRawProps, TableAddressRaw {}
 
 export class TableBaseRaw extends SheetBaseRaw {
   declare private readonly addressedTableId: string;
+
   constructor({ tableId, ...props }: TableRawProps) {
     super(props);
     this.addressedTableId = tableId;
@@ -36,16 +37,7 @@ export class TableBaseRaw extends SheetBaseRaw {
     this._ensureSheetState();
     this._ensureTableBeforePropertiesById();
   }
-  private _ensureTableBeforePropertiesById(): void {
-    const tableId = this.addressedTableId;
-    const { tablesBeforePropertiesById } = this.sheetState;
-    if (this.tablesStateRaw.has(tableId)) return;
-    if (tablesBeforePropertiesById.has(tableId)) return;
-    tablesBeforePropertiesById.set(
-      tableId,
-      emptyStateRaw.tableState(this.sheetGid),
-    );
-  }
+
   protected get tableState(): TableStateRaw {
     const tableId = this.addressedTableId;
     return Val.assert(
@@ -77,6 +69,7 @@ export class TableBaseRaw extends SheetBaseRaw {
       ...this.spreadsheetRawProps,
     };
   }
+
   tableIds(): string[] {
     return tableIdsOnSheet(this.tablesStateRaw, this.sheetGid);
   }
@@ -117,6 +110,17 @@ export class TableBaseRaw extends SheetBaseRaw {
   }
   protected _ensureColumnState(colIndex: number): ColumnStateRaw {
     return ensureColumnState(this.tableState, colIndex);
+  }
+
+  private _ensureTableBeforePropertiesById(): void {
+    const tableId = this.addressedTableId;
+    const { tablesBeforePropertiesById } = this.sheetState;
+    if (this.tablesStateRaw.has(tableId)) return;
+    if (tablesBeforePropertiesById.has(tableId)) return;
+    tablesBeforePropertiesById.set(
+      tableId,
+      emptyStateRaw.tableState(this.sheetGid),
+    );
   }
 }
 

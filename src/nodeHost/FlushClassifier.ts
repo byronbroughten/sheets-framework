@@ -31,19 +31,22 @@ interface RequestToJudge {
 
 // The entered-data gate's judge (ADR 0034): which of one flush's items are held, and why.
 export class FlushClassifier {
+  static init(props: FlushClassifierProps): FlushClassifier {
+    return new FlushClassifier(props);
+  }
+
   private judgedReads: JudgedReads;
   private requests: GoogleRequest[];
   private dropdownStyleReset: DropdownStyleReset;
   private forcedTraits: ForcedTrait[];
+
   constructor(props: FlushClassifierProps) {
     this.judgedReads = props.judgedReads;
     this.requests = props.requests;
     this.dropdownStyleReset = props.dropdownStyleReset;
     this.forcedTraits = props.forcedTraits;
   }
-  static init(props: FlushClassifierProps): FlushClassifier {
-    return new FlushClassifier(props);
-  }
+
   // Requests are judged in order, each against the grid the ones before it left.
   heldItems(): HeldItem[] {
     const { reads, tracker } = this.judgedReads;
@@ -58,6 +61,7 @@ export class FlushClassifier {
       return held;
     }, forced);
   }
+
   private _requestHeldItems({
     request,
     requestIndex,

@@ -6,12 +6,6 @@ import { join, relative } from "node:path";
 type ChorePaths = Map<string, string>;
 
 export class ChoreIndex {
-  readonly generic: ChorePaths;
-  readonly own: ChorePaths;
-  constructor({ generic, own }: { generic: ChorePaths; own: ChorePaths }) {
-    this.generic = generic;
-    this.own = own;
-  }
   static init({
     genericHome,
     packageHomes,
@@ -39,6 +33,15 @@ export class ChoreIndex {
     }
     return new ChoreIndex({ generic, own });
   }
+
+  readonly generic: ChorePaths;
+  readonly own: ChorePaths;
+
+  constructor({ generic, own }: { generic: ChorePaths; own: ChorePaths }) {
+    this.generic = generic;
+    this.own = own;
+  }
+
   pathOf(name: string): string | undefined {
     return this.generic.get(name) ?? this.own.get(name);
   }

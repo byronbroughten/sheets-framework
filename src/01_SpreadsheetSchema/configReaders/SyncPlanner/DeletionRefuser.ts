@@ -42,10 +42,12 @@ interface Touch {
 export class DeletionRefuser {
   private alterations: WideAlterations;
   private tabsByTable: TabsByTable;
+
   constructor(props: DeletionRefuserProps) {
     this.alterations = props.alterations;
     this.tabsByTable = props.tabsByTable;
   }
+
   get refusals(): SyncRefusal[] {
     const touches = this._alterationTouches;
     return this._deletions.flatMap((deletion) =>
@@ -63,6 +65,7 @@ export class DeletionRefuser {
       }),
     );
   }
+
   private get _deletions(): Deletion[] {
     const tableDeletions = entriesOf(this.alterations.tables).flatMap(
       ([table, entry]) => [

@@ -24,6 +24,7 @@ export type TableIdentifiedProps = SpreadsheetIdentifiedProps &
 export class TableBaseIdentified extends SpreadsheetBaseIdentified {
   declare readonly sheetGid: number;
   declare readonly tableId: string;
+
   constructor({
     spreadsheetStateRaw,
     spreadsheetStateIdentified,
@@ -42,18 +43,13 @@ export class TableBaseIdentified extends SpreadsheetBaseIdentified {
       this.tablesStateIdentified.set(tableId, emptyTableStateIdentified());
     }
   }
+
   get tableIdentifiedProps(): TableIdentifiedProps {
     return {
       ...this.spreadsheetIdentifiedProps,
       tableId: this.tableId,
       sheetGid: this.sheetGid,
     };
-  }
-  private get rawSheet(): SheetRaw {
-    return new SheetRaw({
-      ...this.spreadsheetRawProps,
-      sheetGid: this.sheetGid,
-    });
   }
   protected get tableState(): TableStateIdentified {
     return Val.assert(
@@ -72,7 +68,15 @@ export class TableBaseIdentified extends SpreadsheetBaseIdentified {
   protected get tableSchema(): TableSchema {
     return TableSchema.fromTableId(this.tableId);
   }
+
   clearFetchTargets(): void {
     this.tableState.fetchQueue.targets = [];
+  }
+
+  private get rawSheet(): SheetRaw {
+    return new SheetRaw({
+      ...this.spreadsheetRawProps,
+      sheetGid: this.sheetGid,
+    });
   }
 }

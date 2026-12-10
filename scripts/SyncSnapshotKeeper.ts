@@ -32,17 +32,20 @@ interface ReturnedSyncRun {
 
 // Built before the host, which calls saveBeforeFlush before each flush the snapshot covers.
 export class SyncSnapshotKeeper {
+  static init(props: SyncSnapshotKeeperProps): SyncSnapshotKeeper {
+    return new SyncSnapshotKeeper(props);
+  }
+
   readonly snapshotFolder: SnapshotFolder;
   readonly target: string;
   readonly isSending: boolean;
+
   constructor({ snapshotFolder, target, isSending }: SyncSnapshotKeeperProps) {
     this.snapshotFolder = snapshotFolder;
     this.target = target;
     this.isSending = isSending;
   }
-  static init(props: SyncSnapshotKeeperProps): SyncSnapshotKeeper {
-    return new SyncSnapshotKeeper(props);
-  }
+
   // Before the send ends there is no report to print, so the requests so far are the plan.
   saveBeforeFlush(snapshot: SendSnapshot, summary: UpdateRequestSummary): void {
     this.snapshotFolder.saveBeforeFlush({
@@ -78,6 +81,7 @@ export class SyncSnapshotKeeper {
     });
     if (notice !== undefined) printSnapshotNotice(`${plan}\n\n${notice.text}`);
   }
+
   // Every send prunes the old snapshots and writes its own, held or not; a dry run keeps none.
   private async _keep({
     plan,

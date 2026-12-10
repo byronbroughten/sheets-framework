@@ -79,6 +79,7 @@ export class SpreadsheetAddedSheetQueueRaw extends SpreadsheetBaseRaw {
       `Added-Table rule refused: no addTable queued in this flush holds the range ${JSON.stringify(rangeProps)}.`,
     );
   }
+
   private _queuedAddSheet(sheetGid: number): AddSheetOperation | undefined {
     return this.writeOperations.addSheet.find(
       ({ sheetId }) => sheetId === sheetGid,

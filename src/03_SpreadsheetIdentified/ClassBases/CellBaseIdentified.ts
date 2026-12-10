@@ -11,10 +11,12 @@ export class CellBaseIdentified<
   VN extends ValueName = ValueName,
 > extends ColumnBaseIdentified<VN> {
   declare readonly rowIndex: number;
+
   constructor({ rowIndex, ...props }: CellIdentifiedProps<VN>) {
     super(props);
     this.rowIndex = rowIndex;
   }
+
   get cellIdentifiedProps(): CellIdentifiedProps<VN> {
     return {
       rowIndex: this.rowIndex,

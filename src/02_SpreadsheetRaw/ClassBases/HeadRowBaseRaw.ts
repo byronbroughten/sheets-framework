@@ -16,12 +16,14 @@ export class HeadRowBaseRaw<
 > extends RowCommonRaw {
   declare readonly headRole: HR;
   declare readonly roles: HeadRowRoles<HR>[];
+
   constructor({ headRole, ...rest }: HeadRowRawProps<HR>) {
     super({ ...rest, rowIndex: headRows.index(headRole) });
     this.headRole = headRole;
     this.roles = headRows.rolesSharing(headRole);
     this.ensureStateExists();
   }
+
   get workingValueArr(): (HeadRowValue<HR> | "")[] {
     return [...this.rowState.values()].map((cellState) => cellState.value) as (
       | HeadRowValue<HR>

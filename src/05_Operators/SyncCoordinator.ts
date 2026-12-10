@@ -273,18 +273,20 @@ export interface SyncRun {
  * docs/generated-data.md
  */
 export class SyncCoordinator extends SpreadsheetBaseOperator {
-  constructor(props: SpreadsheetNamedProps) {
-    super({
-      ...props,
-      configSyncState: SpreadsheetBaseOperator.initConfigSyncState(),
-    });
-  }
   // Generation's own state, so the sync's refusals judge the live Tables in place of the configs it replaces.
   static init(): SyncCoordinator {
     const props = SpreadsheetBaseNamed.initSpreadsheetNamedProps();
     props.spreadsheetStateIdentified.isRegeneratingConfigs = true;
     return new SyncCoordinator(props);
   }
+
+  constructor(props: SpreadsheetNamedProps) {
+    super({
+      ...props,
+      configSyncState: SpreadsheetBaseOperator.initConfigSyncState(),
+    });
+  }
+
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
   }
@@ -309,6 +311,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
   get idNameMapBuilder(): IdNameMapBuilderOperator {
     return new IdNameMapBuilderOperator(this.operatorProps);
   }
+
   run(props: SyncRunProps): SyncRun {
     const { alterations } = props.intendedState;
     const tabsOfTables = tabsByTable(props.previousIdNameMap);
@@ -694,6 +697,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       files,
     };
   }
+
   // A pure planner can't read the rules a deleted Table takes with it, or the formulas outside a deleted Table or tab that read it, so the run fills them in from its live read.
   private _withDeletionEffects({
     planned,

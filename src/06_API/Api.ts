@@ -28,11 +28,6 @@ export interface AppSetup {
 }
 
 export class Api extends SpreadsheetBaseNamed {
-  declare readonly endpoints: EndpointsAll;
-  constructor({ endpoints, ...rest }: ApiProps) {
-    super(rest);
-    this.endpoints = withFrameworkEndpoints(endpoints);
-  }
   // Takes the installed feedback columns; the entry calls install them first.
   static init(endpoints: Endpoints): Api {
     return new Api({
@@ -40,6 +35,21 @@ export class Api extends SpreadsheetBaseNamed {
       ...SpreadsheetBaseNamed.initSpreadsheetNamedProps(),
     });
   }
+
+  declare readonly endpoints: EndpointsAll;
+
+  constructor({ endpoints, ...rest }: ApiProps) {
+    super(rest);
+    this.endpoints = withFrameworkEndpoints(endpoints);
+  }
+
+  get schema(): SpreadsheetSchema {
+    return new SpreadsheetSchema();
+  }
+  get identified(): SpreadsheetIdentified {
+    return new SpreadsheetIdentified(this.spreadsheetIdentifiedProps);
+  }
+
   static handleSheetEdit(
     { configs, endpoints }: AppSetup,
     edit: SheetEdit,
@@ -50,12 +60,6 @@ export class Api extends SpreadsheetBaseNamed {
     installEndpoints(endpoints);
     installSource();
     Api.init(endpoints).handleSheetEdit(edit);
-  }
-  get schema(): SpreadsheetSchema {
-    return new SpreadsheetSchema();
-  }
-  get identified(): SpreadsheetIdentified {
-    return new SpreadsheetIdentified(this.spreadsheetIdentifiedProps);
   }
   static isSuspectedApiCall(edit: SheetEdit): boolean {
     return (
@@ -76,6 +80,7 @@ export class Api extends SpreadsheetBaseNamed {
     }
     this._runEndpoint(table.schema.columnById(columnId), value === "TRUE");
   }
+
   // An entry that doesn't run on uncheck is a button, so only ticking fires it.
   private _runEndpoint(entryColumn: ColumnSchema, isChecked: boolean): void {
     const endpoint = this.endpoints[entryColumn.fullName];

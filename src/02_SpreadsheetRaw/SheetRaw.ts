@@ -46,12 +46,7 @@ export class SheetRaw extends SheetBaseRaw {
     super(props);
     this._ensureSheetState();
   }
-  private get conditionalFormats(): SheetConditionalFormatsRaw {
-    return new SheetConditionalFormatsRaw(this.sheetRawProps);
-  }
-  private get protections(): SheetEditProtectionsRaw {
-    return new SheetEditProtectionsRaw(this.sheetRawProps);
-  }
+
   get hasGatheredFetch(): boolean {
     const { fetchQueue } = this.sheetState;
     return (
@@ -61,18 +56,6 @@ export class SheetRaw extends SheetBaseRaw {
   // Kept past the fetch, so a check run after it can still read the zone's rows.
   get hasFetchedHeaderZone(): boolean {
     return this.sheetState.working.hasFetchedHeaderZone;
-  }
-  // Brings every Table on the sheet without counting any of them as used.
-  gatherFetchHeaderZone(): this {
-    const { fetchQueue } = this.sheetState;
-    if (fetchQueue.gatherHeaderZone) return this;
-    fetchQueue.gatherHeaderZone = true;
-    this.spreadsheetStateRaw.fetchQueue.gridRanges.push({
-      sheetId: this.sheetGid,
-      startRowIndex: SheetIndex.row(0),
-      endRowIndex: headerZone.endRowIndex,
-    });
-    return this;
   }
   get title(): string {
     const title = this.sheetState.working.title;
@@ -85,93 +68,6 @@ export class SheetRaw extends SheetBaseRaw {
   }
   get label(): string {
     return sheetLabel(this.sheetState.working.title, this.sheetGid);
-  }
-  updateTitle(title: string): this {
-    this.writeOperations.renameSheet.push({
-      kind: "renameSheet",
-      sheetId: this.sheetGid,
-      title,
-    });
-    this.sheetState.working.title = title;
-    return this;
-  }
-  // Out of the working view at once, so the tab and its Tables refuse any write queued after.
-  queueDelete(): this {
-    this._assertNoTableWritesQueued();
-    this.writeOperations.deleteSheet.push({
-      kind: "deleteSheet",
-      sheetId: this.sheetGid,
-      tableIds: this.tableIds,
-    });
-    this._dropFromWorkingView();
-    return this;
-  }
-  // A queued write must never vanish with its Table, as when one goes absent on a re-fetch.
-  private _assertNoTableWritesQueued(): void {
-    const isQueued = this.tableStates.some(({ writeQueue }) =>
-      hasQueuedWrites(writeQueue),
-    );
-    if (!isQueued) return;
-    throw new Error(
-      `Delete refused: a Table on ${this.label} has queued writes, which the deleted tab would lose; flush or discard them first.`,
-    );
-  }
-  private _dropFromWorkingView(): void {
-    for (const tableId of this.tableIds) this.tablesStateRaw.delete(tableId);
-    this.sheetsStateRaw.delete(this.sheetGid);
-    const { fetchQueue } = this.spreadsheetStateRaw;
-    fetchQueue.gridRanges = fetchQueue.gridRanges.filter(
-      ({ sheetId }) => sheetId !== this.sheetGid,
-    );
-  }
-  // Addressed on the sheet, so a column write queued before it could move another column under it.
-  hideColumn(columnIndex: SheetColIndex): this {
-    if (this.hasQueuedTableColumnWrites) {
-      throw new Error(
-        `Column hide refused: a Table on ${this.label} has queued column writes, which could move another column into its place; flush them first.`,
-      );
-    }
-    this.writeOperations.hideSheetColumn.push({
-      kind: "hideSheetColumn",
-      sheetId: this.sheetGid,
-      columnIndex,
-    });
-    return this;
-  }
-  updateTabProperties(properties: Partial<SheetTabProperties>): this {
-    this._queueTabProperties(properties);
-    this.sheetState.working.tabProperties = {
-      ...this.tabProperties,
-      ...properties,
-    };
-    return this;
-  }
-  // Google counts the index before the move, so the target's own index lands this tab just before it.
-  moveBefore(target: SheetRaw): this {
-    this._queueTabProperties({ index: target.index });
-    this._placeBefore(target.sheetGid);
-    return this;
-  }
-  private _queueTabProperties(
-    properties: UpdateTabPropertiesOperation["properties"],
-  ): void {
-    this.writeOperations.updateTabProperties.push({
-      kind: "updateTabProperties",
-      sheetId: this.sheetGid,
-      properties,
-    });
-  }
-  // So a later move in the same batch counts from where this one leaves the tabs.
-  private _placeBefore(targetGid: number): void {
-    const { sheets } = this.spreadsheetStateRaw;
-    const sheetState = this.sheetState;
-    const others = Array.from(sheets).filter(
-      ([sheetGid]) => sheetGid !== this.sheetGid,
-    );
-    const targetAt = others.findIndex(([sheetGid]) => sheetGid === targetGid);
-    others.splice(targetAt, 0, [this.sheetGid, sheetState]);
-    sheets.clear();
-    for (const [sheetGid, state] of others) sheets.set(sheetGid, state);
   }
   // Raw keeps the sheets in tab order: the first fetch's, then each queued move's.
   get index(): number {
@@ -201,6 +97,88 @@ export class SheetRaw extends SheetBaseRaw {
       `${this.label}'s tab properties`,
     );
   }
+  get wholeSheetGridRange(): ProtectionGridRange {
+    return { sheetId: this.sheetGid };
+  }
+  // Every Table fetched onto the sheet, managed or not.
+  get tableIds(): string[] {
+    return tableIdsOnSheet(this.tablesStateRaw, this.sheetGid);
+  }
+  get hasQueuedTableColumnWrites(): boolean {
+    return this.tableIds.some(
+      (tableId) => this.table(tableId).hasQueuedColumnWrites,
+    );
+  }
+  // The exclusive end column of the rightmost Table fetched onto the sheet; a queued column write moves it at the flush.
+  get rightmostTableEndColIndex(): number | undefined {
+    return Arr.max(
+      this.tableIds.map((tableId) => {
+        const table = this.table(tableId);
+        return table.startColumnIndex + table.columnCount;
+      }),
+    );
+  }
+
+  // Brings every Table on the sheet without counting any of them as used.
+  gatherFetchHeaderZone(): this {
+    const { fetchQueue } = this.sheetState;
+    if (fetchQueue.gatherHeaderZone) return this;
+    fetchQueue.gatherHeaderZone = true;
+    this.spreadsheetStateRaw.fetchQueue.gridRanges.push({
+      sheetId: this.sheetGid,
+      startRowIndex: SheetIndex.row(0),
+      endRowIndex: headerZone.endRowIndex,
+    });
+    return this;
+  }
+  updateTitle(title: string): this {
+    this.writeOperations.renameSheet.push({
+      kind: "renameSheet",
+      sheetId: this.sheetGid,
+      title,
+    });
+    this.sheetState.working.title = title;
+    return this;
+  }
+  // Out of the working view at once, so the tab and its Tables refuse any write queued after.
+  queueDelete(): this {
+    this._assertNoTableWritesQueued();
+    this.writeOperations.deleteSheet.push({
+      kind: "deleteSheet",
+      sheetId: this.sheetGid,
+      tableIds: this.tableIds,
+    });
+    this._dropFromWorkingView();
+    return this;
+  }
+  // Addressed on the sheet, so a column write queued before it could move another column under it.
+  hideColumn(columnIndex: SheetColIndex): this {
+    if (this.hasQueuedTableColumnWrites) {
+      throw new Error(
+        `Column hide refused: a Table on ${this.label} has queued column writes, which could move another column into its place; flush them first.`,
+      );
+    }
+    this.writeOperations.hideSheetColumn.push({
+      kind: "hideSheetColumn",
+      sheetId: this.sheetGid,
+      columnIndex,
+    });
+    return this;
+  }
+  updateTabProperties(properties: Partial<SheetTabProperties>): this {
+    this._queueTabProperties(properties);
+    this.sheetState.working.tabProperties = {
+      ...this.tabProperties,
+      ...properties,
+    };
+    return this;
+  }
+  // Google counts the index before the move, so the target's own index lands this tab just before it.
+  moveBefore(target: SheetRaw): this {
+    this._queueTabProperties({ index: target.index });
+    this._placeBefore(target.sheetGid);
+    return this;
+  }
   queueGridRowsThrough(endRowIndex: SheetRowIndex): void {
     const { rowCount } = this;
     if (endRowIndex <= rowCount) return;
@@ -219,9 +197,6 @@ export class SheetRaw extends SheetBaseRaw {
       endColumnIndex - columnCount;
     this.sheetState.working.columnCount = endColumnIndex;
   }
-  get wholeSheetGridRange(): ProtectionGridRange {
-    return { sheetId: this.sheetGid };
-  }
   // A range with row coordinates can cover any of the sheet's Tables, so none may have moved rows.
   assertRowIndexesNotStale(): void {
     const stale = this.tableStates.find(
@@ -236,12 +211,6 @@ export class SheetRaw extends SheetBaseRaw {
         }),
       ),
     );
-  }
-  private get tableStates(): TableStateRaw[] {
-    const onSheet = this.tableIds.map((tableId) =>
-      tableStateOf(this.tablesStateRaw, tableId),
-    );
-    return [...onSheet, ...this.sheetState.tablesBeforePropertiesById.values()];
   }
   gatherFetchConditionalFormatRules(): this {
     this.conditionalFormats.gatherFetchConditionalFormatRules();
@@ -354,28 +323,10 @@ export class SheetRaw extends SheetBaseRaw {
       sheetGid: this.sheetGid,
     });
   }
-  // Every Table fetched onto the sheet, managed or not.
-  get tableIds(): string[] {
-    return tableIdsOnSheet(this.tablesStateRaw, this.sheetGid);
-  }
   tablesCoveringColumn(columnIndex: SheetColIndex): TableRaw[] {
     return this.tableIds
       .map((tableId) => this.table(tableId))
       .filter((table) => table.coversSheetColumn(columnIndex));
-  }
-  get hasQueuedTableColumnWrites(): boolean {
-    return this.tableIds.some(
-      (tableId) => this.table(tableId).hasQueuedColumnWrites,
-    );
-  }
-  // The exclusive end column of the rightmost Table fetched onto the sheet; a queued column write moves it at the flush.
-  get rightmostTableEndColIndex(): number | undefined {
-    return Arr.max(
-      this.tableIds.map((tableId) => {
-        const table = this.table(tableId);
-        return table.startColumnIndex + table.columnCount;
-      }),
-    );
   }
   // Row indexes only actually shift once the deletes have been sent, and a Table below the deleted rows shifts with them.
   markRowIndexesStale(): void {
@@ -399,6 +350,58 @@ export class SheetRaw extends SheetBaseRaw {
     )) {
       this._removeAbsentTable(tableId);
     }
+  }
+
+  private get conditionalFormats(): SheetConditionalFormatsRaw {
+    return new SheetConditionalFormatsRaw(this.sheetRawProps);
+  }
+  private get protections(): SheetEditProtectionsRaw {
+    return new SheetEditProtectionsRaw(this.sheetRawProps);
+  }
+  // A queued write must never vanish with its Table, as when one goes absent on a re-fetch.
+  private _assertNoTableWritesQueued(): void {
+    const isQueued = this.tableStates.some(({ writeQueue }) =>
+      hasQueuedWrites(writeQueue),
+    );
+    if (!isQueued) return;
+    throw new Error(
+      `Delete refused: a Table on ${this.label} has queued writes, which the deleted tab would lose; flush or discard them first.`,
+    );
+  }
+  private _dropFromWorkingView(): void {
+    for (const tableId of this.tableIds) this.tablesStateRaw.delete(tableId);
+    this.sheetsStateRaw.delete(this.sheetGid);
+    const { fetchQueue } = this.spreadsheetStateRaw;
+    fetchQueue.gridRanges = fetchQueue.gridRanges.filter(
+      ({ sheetId }) => sheetId !== this.sheetGid,
+    );
+  }
+  private _queueTabProperties(
+    properties: UpdateTabPropertiesOperation["properties"],
+  ): void {
+    this.writeOperations.updateTabProperties.push({
+      kind: "updateTabProperties",
+      sheetId: this.sheetGid,
+      properties,
+    });
+  }
+  // So a later move in the same batch counts from where this one leaves the tabs.
+  private _placeBefore(targetGid: number): void {
+    const { sheets } = this.spreadsheetStateRaw;
+    const sheetState = this.sheetState;
+    const others = Array.from(sheets).filter(
+      ([sheetGid]) => sheetGid !== this.sheetGid,
+    );
+    const targetAt = others.findIndex(([sheetGid]) => sheetGid === targetGid);
+    others.splice(targetAt, 0, [this.sheetGid, sheetState]);
+    sheets.clear();
+    for (const [sheetGid, state] of others) sheets.set(sheetGid, state);
+  }
+  private get tableStates(): TableStateRaw[] {
+    const onSheet = this.tableIds.map((tableId) =>
+      tableStateOf(this.tablesStateRaw, tableId),
+    );
+    return [...onSheet, ...this.sheetState.tablesBeforePropertiesById.values()];
   }
   // A queued write must never vanish with its Table, so it stops the run instead.
   private _removeAbsentTable(tableId: string): void {

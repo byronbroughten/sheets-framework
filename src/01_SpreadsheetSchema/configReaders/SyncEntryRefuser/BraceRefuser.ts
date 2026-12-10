@@ -32,6 +32,7 @@ export interface FormulaBraceProps {
 export class BraceRefuser {
   private columnNamesByTable: Map<string, string[]>;
   private renamedColumnsByTable: Map<string, RenamedColumnNames>;
+
   constructor({
     columnNamesByTable,
     renamedColumnsByTable = new Map(),
@@ -39,6 +40,7 @@ export class BraceRefuser {
     this.columnNamesByTable = columnNamesByTable;
     this.renamedColumnsByTable = renamedColumnsByTable;
   }
+
   tableEntryRefusals(table: string, entry: WideTableEntry): SyncRefusal[] {
     return entriesOf(entry.columns).flatMap(([column, { formula }]) => {
       if (formula === undefined) return [];

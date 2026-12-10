@@ -13,11 +13,13 @@ export class ColumnBaseIdentified<
 > extends TableBaseIdentified {
   declare readonly columnId: string;
   declare readonly valueName?: VN;
+
   constructor({ columnId, valueName, ...props }: ColumnIdentifiedProps<VN>) {
     super(props);
     this.columnId = columnId;
     this.valueName = valueName;
   }
+
   get schema(): ColumnSchema {
     return this.tableSchema.columnById(this.columnId);
   }

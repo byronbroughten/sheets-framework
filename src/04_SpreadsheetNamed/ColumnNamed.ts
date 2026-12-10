@@ -74,6 +74,7 @@ export class ColumnNamed<
   get valueArr(): ColumnValueDeclared<TN, CN>[] {
     return this.workingRowIndexes.map((rowIndex) => this.value(rowIndex));
   }
+
   // Identified, not Named: a Named cell's value type is its column's, which a head cell doesn't share.
   headCell<HR extends HeadRole>(
     headRole: HR,

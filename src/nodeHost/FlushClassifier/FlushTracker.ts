@@ -30,6 +30,7 @@ export class FlushTracker {
   private addedTableIds: Set<string>;
   // Once a findReplace or an unmeasured request ran, a read cell may no longer hold what was read.
   hasUntoldChanges: boolean;
+
   constructor(
     gridSizes: Map<number, GridSize>,
     cellWrites: SendCellWrites = new SendCellWrites(),
@@ -40,6 +41,7 @@ export class FlushTracker {
     this.addedTableIds = new Set();
     this.hasUntoldChanges = false;
   }
+
   // The grid as the requests so far left it, which later requests leave as it is; it records no writes.
   copy(): FlushTracker {
     const copy = new FlushTracker(this.gridSizes);
@@ -135,6 +137,7 @@ export class FlushTracker {
     this.cellWrites.record({ kind: "unmeasured" });
     return this;
   }
+
   private _pushLayer(layer: TrackerLayer): void {
     this.layers.push(layer);
     this.cellWrites.record({ kind: "layer", layer });

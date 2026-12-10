@@ -14,6 +14,7 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
   get sheet(): SheetRaw {
     return new SheetRaw(this.sheetRawProps);
   }
+
   gatherFetchConditionalFormatRules(): void {
     this.sheetState.fetchQueue.gatherConditionalFormats = true;
   }
@@ -34,17 +35,6 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
     return [...this._pendingConditionalFormatRules(), ...queuedOnTable].some(
       (pending) => conditionalFormatRulesEqual(pending, rule),
     );
-  }
-  private _pendingConditionalFormatRules(): ConditionalFormatRule[] {
-    const fetched = this.sheetState.working.conditionalFormats.rules;
-    const rules = fetched === undefined ? [] : [...fetched];
-    const deletes = [...this.writeOperations.deleteConditionalFormatRule]
-      .filter((operation) => operation.sheetId === this.sheetGid)
-      .sort((left, right) => right.index - left.index);
-    for (const operation of deletes) {
-      rules.splice(operation.index, 1);
-    }
-    return rules;
   }
   updateConditionalFormatRule(
     index: number,
@@ -69,17 +59,6 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
       rule,
     });
   }
-  private _queueRuleUpdate(
-    index: number,
-    rule: ModelableConditionalFormatRule,
-  ): void {
-    this.writeOperations.updateConditionalFormatRule.push({
-      kind: "updateConditionalFormatRule",
-      sheetId: this.sheetGid,
-      index,
-      rule,
-    });
-  }
   removeConditionalFormatRulesAt(range: GridRangeProps): void {
     this._removeRulesWhere(
       (rule) => rule.ranges.length === 1 && rangeEqual(range, rule.ranges[0]),
@@ -100,6 +79,43 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
     }
     this._queueRuleDelete(index);
   }
+  markConditionalFormatIndexesStale(): void {
+    this.sheetState.working.conditionalFormats.isStale = true;
+  }
+  assertConditionalFormatIndexesNotStale(): void {
+    if (!this.sheetState.working.conditionalFormats.isStale) return;
+    throw new Error(
+      `Conditional format indexes are stale for sheetGid ${this.sheetGid}. Re-fetch the sheet's rules before mutating them again.`,
+    );
+  }
+  integrateConditionalFormatRules(rules: ConditionalFormatRule[]): void {
+    this.sheetState.working.conditionalFormats.rules = rules;
+    this.sheetState.fetchQueue.gatherConditionalFormats = false;
+    this.sheetState.working.conditionalFormats.isStale = false;
+  }
+
+  private _pendingConditionalFormatRules(): ConditionalFormatRule[] {
+    const fetched = this.sheetState.working.conditionalFormats.rules;
+    const rules = fetched === undefined ? [] : [...fetched];
+    const deletes = [...this.writeOperations.deleteConditionalFormatRule]
+      .filter((operation) => operation.sheetId === this.sheetGid)
+      .sort((left, right) => right.index - left.index);
+    for (const operation of deletes) {
+      rules.splice(operation.index, 1);
+    }
+    return rules;
+  }
+  private _queueRuleUpdate(
+    index: number,
+    rule: ModelableConditionalFormatRule,
+  ): void {
+    this.writeOperations.updateConditionalFormatRule.push({
+      kind: "updateConditionalFormatRule",
+      sheetId: this.sheetGid,
+      index,
+      rule,
+    });
+  }
   private _removeRulesWhere(
     matches: (rule: ConditionalFormatRule) => boolean,
   ): void {
@@ -117,19 +133,5 @@ export class SheetConditionalFormatsRaw extends SheetBaseRaw {
       sheetId: this.sheetGid,
       index,
     });
-  }
-  markConditionalFormatIndexesStale(): void {
-    this.sheetState.working.conditionalFormats.isStale = true;
-  }
-  assertConditionalFormatIndexesNotStale(): void {
-    if (!this.sheetState.working.conditionalFormats.isStale) return;
-    throw new Error(
-      `Conditional format indexes are stale for sheetGid ${this.sheetGid}. Re-fetch the sheet's rules before mutating them again.`,
-    );
-  }
-  integrateConditionalFormatRules(rules: ConditionalFormatRule[]): void {
-    this.sheetState.working.conditionalFormats.rules = rules;
-    this.sheetState.fetchQueue.gatherConditionalFormats = false;
-    this.sheetState.working.conditionalFormats.isStale = false;
   }
 }

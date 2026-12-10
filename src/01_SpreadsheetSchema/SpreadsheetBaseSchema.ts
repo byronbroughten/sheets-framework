@@ -20,17 +20,30 @@ interface AnchoredColumnProps {
 }
 
 export class SpreadsheetBaseSchema {
-  combineNames<SA extends string, SB extends string>(
-    name1: SA,
-    name2: SB,
-  ): `${SA}${CodebaseNameDelimiter}${SB}` {
-    return `${name1}${codebaseNameDelimiter}${name2}`;
-  }
   get idHeader(): string {
     return tableLayout.idHeader;
   }
   get nameHeader(): string {
     return tableLayout.nameHeader;
+  }
+  get colIdRowIndex(): number {
+    return headRows.index("columnId");
+  }
+  get tableHeaderRowIndex(): number {
+    return headRows.index("header");
+  }
+  get actionRowIndex(): number {
+    return headRows.index("action");
+  }
+  get idDelimiter(): string {
+    return tableLayout.idDelimiter;
+  }
+
+  combineNames<SA extends string, SB extends string>(
+    name1: SA,
+    name2: SB,
+  ): `${SA}${CodebaseNameDelimiter}${SB}` {
+    return `${name1}${codebaseNameDelimiter}${name2}`;
   }
   titleToName(sheetTitle: string): string {
     return Str.sentenceToCamelCase(sheetTitle);
@@ -73,17 +86,5 @@ export class SpreadsheetBaseSchema {
     let endRow = "";
     if (endRowIndex !== undefined) endRow = String(endRowIndex);
     return `${startCol}${startRowIndex + 1}:${endCol}${endRow}`;
-  }
-  get colIdRowIndex(): number {
-    return headRows.index("columnId");
-  }
-  get tableHeaderRowIndex(): number {
-    return headRows.index("header");
-  }
-  get actionRowIndex(): number {
-    return headRows.index("action");
-  }
-  get idDelimiter(): string {
-    return tableLayout.idDelimiter;
   }
 }

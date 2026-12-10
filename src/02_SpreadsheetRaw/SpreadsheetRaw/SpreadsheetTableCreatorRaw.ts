@@ -36,6 +36,7 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
   get ss(): SpreadsheetRaw {
     return new SpreadsheetRaw(this.spreadsheetRawProps);
   }
+
   // IDs are settled before any queue, so a dry run's withheld flush and the caller's record carry the same ones.
   createTable(props: CreateTableProps): CreatedTable {
     const { name, placement, columns, seedRows = [] } = props;
@@ -86,6 +87,7 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
     });
     return created;
   }
+
   // Returns where the Table starts, having queued a tab or grid that holds it.
   private _queueGridFor(
     name: string,

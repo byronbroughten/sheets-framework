@@ -6,6 +6,7 @@ export class SpreadsheetTableValidatorRaw extends SpreadsheetBaseRaw {
   get ss(): SpreadsheetRaw {
     return new SpreadsheetRaw(this.spreadsheetRawProps);
   }
+
   // Generation's counterpart to the placement check, so configs never record a Table a run would stop on.
   validateHeadersInZone(managedTableIds: string[]): void {
     const sentences = managedTableIds

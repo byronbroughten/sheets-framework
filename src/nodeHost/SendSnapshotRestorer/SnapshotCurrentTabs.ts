@@ -64,19 +64,22 @@ interface StandingColumn {
 
 // The snapshot's tabs as they stand now, by sheet ID. Recreating deleted columns returns a new one, so a lookup made on the tabs as read can't see the recreated ones.
 export class SnapshotCurrentTabs {
+  static init(props: SnapshotCurrentTabsProps): SnapshotCurrentTabs {
+    return new SnapshotCurrentTabs(props);
+  }
+
   private snapshot: SendSnapshot;
   private tabs: Map<number, CurrentTab>;
   private tabsAsRead: Map<number, CurrentTab>;
   private formatTabs: ColumnFormatTabs;
+
   constructor(props: SnapshotCurrentTabsProps) {
     this.snapshot = props.snapshot;
     this.tabs = props.tabs;
     this.tabsAsRead = props.tabsAsRead ?? props.tabs;
     this.formatTabs = props.formatTabs ?? ColumnFormatTabs.init({ tabs: [] });
   }
-  static init(props: SnapshotCurrentTabsProps): SnapshotCurrentTabs {
-    return new SnapshotCurrentTabs(props);
-  }
+
   // One GET for the tabs' sizes and Tables, then one values:batchGet of each affected tab whole, then, where the snapshot holds number formats, one read of them.
   static read({
     spreadsheet,
@@ -209,6 +212,7 @@ export class SnapshotCurrentTabs {
       savedRowIds: this._savedRowIds(trait),
     });
   }
+
   private _columnPropertiesWriteProps(
     restored: SnapshotTrait[],
   ): ColumnPropertiesWriteProps[] {

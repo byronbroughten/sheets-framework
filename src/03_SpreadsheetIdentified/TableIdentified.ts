@@ -58,6 +58,7 @@ export class TableIdentified extends TableCommonIdentified {
       (columnId) => !feedbackColumnIds?.has(columnId),
     );
   }
+
   column(columnId: string): ColumnIdentified {
     return new ColumnIdentified({
       ...this.tableIdentifiedProps,
@@ -154,6 +155,7 @@ export class TableIdentified extends TableCommonIdentified {
     row.reserve();
     return row;
   }
+
   // A queued delete makes the survivor's index unknowable until the flush.
   private get _isTopRowTheOnlyRow(): boolean {
     return (

@@ -13,6 +13,7 @@ export interface ColumnOrderMove {
 export class TableColumnOrder {
   readonly tableKey: string;
   private columnIds: (string | undefined)[];
+
   // A column with no ID yet, which the Raw tier reads as "", keeps its place so the indexes still count it.
   constructor(tableKey: string, liveColumnIds: string[]) {
     this.tableKey = tableKey;
@@ -20,6 +21,7 @@ export class TableColumnOrder {
       columnId === "" ? undefined : columnId,
     );
   }
+
   columnIdAfter(columnId: string): string | undefined {
     return this.columnIds[this.columnIds.indexOf(columnId) + 1];
   }

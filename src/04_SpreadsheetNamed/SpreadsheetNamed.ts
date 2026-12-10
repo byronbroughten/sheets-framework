@@ -32,6 +32,7 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
   static init(): SpreadsheetNamed {
     return new SpreadsheetNamed(SpreadsheetNamed.initSpreadsheetNamedProps());
   }
+
   get schema(): SpreadsheetSchema {
     return new SpreadsheetSchema();
   }
@@ -41,14 +42,24 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
   get identified(): SpreadsheetIdentified {
     return new SpreadsheetIdentified(this.spreadsheetIdentifiedProps);
   }
+  get serialDate(): typeof SerialDate & { today(): SerialDate } {
+    return { ...SerialDate, today: () => this.today() };
+  }
+  get activeSheetNames(): TableName[] {
+    return this.identified.activeSheets.map((sheet) => sheet.tableName);
+  }
+  get activeSheets(): TableNamed<TableName>[] {
+    return this.activeSheetNames.map((tableName) => this.table(tableName));
+  }
+  get sheetsOfSchema(): TableNamed<TableName>[] {
+    return this.schema.sheetNames.map((tableName) => this.table(tableName));
+  }
+
   today(): SerialDate {
     return SerialDate.fromInstant(new Date(), this.raw.timeZone);
   }
   now(): string {
     return SerialDateTime.nowTimestamp(this.raw.timeZone);
-  }
-  get serialDate(): typeof SerialDate & { today(): SerialDate } {
-    return { ...SerialDate, today: () => this.today() };
   }
   table<TN extends TableName>(tableName: TN): TableNamed<TN> {
     return new TableNamed({
@@ -72,18 +83,6 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
       ),
     });
   }
-  private _sheetGidByTitle(sheetTitle: string): number | undefined {
-    for (const [sheetGid, sheetState] of this.sheetsStateRaw) {
-      if (sheetState.working.title === sheetTitle) return sheetGid;
-    }
-    return undefined;
-  }
-  get activeSheetNames(): TableName[] {
-    return this.identified.activeSheets.map((sheet) => sheet.tableName);
-  }
-  get activeSheets(): TableNamed<TableName>[] {
-    return this.activeSheetNames.map((tableName) => this.table(tableName));
-  }
   fetchAllPrepped(props: GatherDataPrerequisitesProps = {}): SpreadsheetNamed {
     this.identified.fetchAllPrepped(props);
     return this;
@@ -97,6 +96,54 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
     const sheetNames = sheetNamesFromReqProps(standardizedProps);
     return this.tables(...sheetNames);
   }
+  batchUpdateGSheets(): void {
+    this.identified.batchUpdateGSheets();
+  }
+
+  // The scope is explicit here because allSheets has no narrower home.
+  findReplace(props: FindReplaceProps): this {
+    this.raw.findReplace(props);
+    return this;
+  }
+
+  discardQueuedChanges(): this {
+    this.raw.discardQueuedChanges();
+    return this;
+  }
+  fetchAllSheetProperties(options?: SheetPropertiesFetchOptions): this {
+    this.raw.fetchAllSheetProperties(options);
+    return this;
+  }
+  ensureAllSheetPropertiesAreFetched(): this {
+    this.raw.ensureAllSheetPropertiesAreFetched();
+    return this;
+  }
+  // Not flushed, so the caller's flush carries the IDs.
+  fillMissingRowIds(
+    tableNames: SheetNameWithIdColumn[] = tableNamesWithIdColumn(),
+  ): void {
+    // could potentially be reconfigured to not rely on the schema.
+    const idSheets = tableNames.map((tableName) =>
+      this._tableWithIdPrefix(tableName),
+    );
+    for (const sheet of idSheets) {
+      sheet.column("id").prepFetchFull();
+    }
+    this.fetchAllPrepped();
+    for (const sheet of idSheets) {
+      sheet.column("id").emptyWorkingCellsToDefault();
+    }
+  }
+  toast(message: string): void {
+    this.raw.toast(message);
+  }
+
+  private _sheetGidByTitle(sheetTitle: string): number | undefined {
+    for (const [sheetGid, sheetState] of this.sheetsStateRaw) {
+      if (sheetState.working.title === sheetTitle) return sheetGid;
+    }
+    return undefined;
+  }
   private _standardizeProps<TN extends TableName>(
     propsArr: FetchPropsNamed<TN>[],
   ): FetchPropsStandardNamed<TN>[] {
@@ -106,7 +153,6 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
       return { rowSpecifier, sheetColumnNames };
     });
   }
-
   private _standardizeColumnSpecifiers<TN extends TableName>(
     columnSpecifier: FetchColumnSpecifierNamed<TN>,
   ): SheetColumnNamesStandard<TN> {
@@ -139,7 +185,6 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
       );
     }
   }
-
   private _allColumnNamesOf<TN extends TableName>(
     sheetNames: readonly TN[],
   ): SheetColumnNamesStandard<TN> {
@@ -169,45 +214,6 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
       }
     }
   }
-  get sheetsOfSchema(): TableNamed<TableName>[] {
-    return this.schema.sheetNames.map((tableName) => this.table(tableName));
-  }
-  batchUpdateGSheets(): void {
-    this.identified.batchUpdateGSheets();
-  }
-  // The scope is explicit here because allSheets has no narrower home.
-  findReplace(props: FindReplaceProps): this {
-    this.raw.findReplace(props);
-    return this;
-  }
-  discardQueuedChanges(): this {
-    this.raw.discardQueuedChanges();
-    return this;
-  }
-  fetchAllSheetProperties(options?: SheetPropertiesFetchOptions): this {
-    this.raw.fetchAllSheetProperties(options);
-    return this;
-  }
-  ensureAllSheetPropertiesAreFetched(): this {
-    this.raw.ensureAllSheetPropertiesAreFetched();
-    return this;
-  }
-  // Not flushed, so the caller's flush carries the IDs.
-  fillMissingRowIds(
-    tableNames: SheetNameWithIdColumn[] = tableNamesWithIdColumn(),
-  ): void {
-    // could potentially be reconfigured to not rely on the schema.
-    const idSheets = tableNames.map((tableName) =>
-      this._tableWithIdPrefix(tableName),
-    );
-    for (const sheet of idSheets) {
-      sheet.column("id").prepFetchFull();
-    }
-    this.fetchAllPrepped();
-    for (const sheet of idSheets) {
-      sheet.column("id").emptyWorkingCellsToDefault();
-    }
-  }
   private _tableWithIdPrefix(
     tableName: SheetNameWithIdColumn,
   ): TableNamed<SheetNameWithIdColumn> {
@@ -218,9 +224,6 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
       );
     }
     return table;
-  }
-  toast(message: string): void {
-    this.raw.toast(message);
   }
 }
 

@@ -29,9 +29,11 @@ export class DevFixtureBuilder extends SpreadsheetBaseNamed {
   static init(): DevFixtureBuilder {
     return new DevFixtureBuilder(DevFixtureBuilder.initSpreadsheetNamedProps());
   }
+
   get ss(): SpreadsheetNamed {
     return new SpreadsheetNamed(this.spreadsheetNamedProps);
   }
+
   ensureFixtures(): string {
     this.ss.fetchAllSheetProperties();
     const missing = devFixtureSheets.filter(
@@ -48,6 +50,7 @@ export class DevFixtureBuilder extends SpreadsheetBaseNamed {
     if (unplanned.length === 0) return created;
     return `${created} Not planned, as their tab wasn't sent (a dry run): ${unplanned.join(", ")}.`;
   }
+
   // Returns the names of the Tables it couldn't place.
   private _addFixtureSheet(fixture: DevFixtureSheet): string[] {
     const { sheetGid, title, tables } = fixture;

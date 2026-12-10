@@ -54,10 +54,12 @@ const fetchSyncPath = fileURLToPath(new URL("./fetchSync.ts", import.meta.url));
 const fetchSyncFlags = ["--use-env-proxy", "--disable-warning=UNDICI-EHPA"];
 
 export class SheetsTransport {
-  accessToken: string | undefined = undefined;
   static init(): SheetsTransport {
     return new SheetsTransport();
   }
+
+  accessToken: string | undefined = undefined;
+
   send(request: SheetsHttpRequest): unknown {
     const { status, body } = fetchSync({
       url: request.url,
@@ -75,6 +77,7 @@ export class SheetsTransport {
     }
     return JSON.parse(body);
   }
+
   private _ensureAccessToken(): string {
     if (this.accessToken) return this.accessToken;
     const credential = claspCredential();

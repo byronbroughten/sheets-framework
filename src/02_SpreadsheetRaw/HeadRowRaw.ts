@@ -15,16 +15,17 @@ import type { TableGridRange } from "./ClassTypes/StateRaw.ts";
 export class HeadRowRaw<
   HR extends HeadRole = HeadRole,
 > extends HeadRowBaseRaw<HR> {
+  // The whole sheet row, not just the Table's columns.
+  get tableGridRange(): TableGridRange {
+    return { startRowIndex: this.rowIndex, endRowIndex: this.rowIndex + 1 };
+  }
+
   valueOrEmpty(colIndex: number): CellValue<HeadRowValueName<HR>> | "" {
     return this.cell<HeadRowValueName<HR>>(colIndex).valueOrEmpty();
   }
   updateValue(colIndex: number, value: HeadRowValue<HR>): this {
     this.cell(colIndex).updateValue(value);
     return this;
-  }
-  // The whole sheet row, not just the Table's columns.
-  get tableGridRange(): TableGridRange {
-    return { startRowIndex: this.rowIndex, endRowIndex: this.rowIndex + 1 };
   }
   addEditWarning(declaration: EditWarningDeclaration = {}): this {
     this.table.addEditWarningAt(this.tableGridRange, declaration);

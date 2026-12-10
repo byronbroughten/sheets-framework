@@ -30,6 +30,7 @@ export class ColumnSchema<
   declare readonly tableName: TN;
   declare readonly columnId: string;
   declare readonly columnName: CN;
+
   constructor({
     sheetGid,
     tableName,
@@ -42,37 +43,15 @@ export class ColumnSchema<
     this.columnId = columnId;
     this.columnName = columnName;
   }
-  static fromColumnName<TN extends TableName, CN extends ColumnName<TN>>(
-    tableName: TN,
-    columnName: CN,
-  ): ColumnSchema<TN, CN> {
-    return TableSchema.fromSheetName(tableName).columnByName(columnName);
-  }
-  static fromColumnId(tableName: TableName, columnId: string): ColumnSchema {
-    return TableSchema.fromSheetName(tableName).columnById(columnId);
-  }
+
   get sheet(): TableSchema<TN> {
     return new TableSchema({
       sheetGid: this.sheetGid,
       tableName: this.tableName,
     });
   }
-  trait<TK extends keyof ColumnConfig>(
-    key: TK,
-  ): ColumnConfigAt<TN, CN>[TK & keyof ColumnConfigAt<TN, CN>] {
-    return getColumnTraitById(
-      this.tableName,
-      this.columnId,
-      key,
-    ) as ColumnConfigAt<TN, CN>[TK & keyof ColumnConfigAt<TN, CN>];
-  }
   get valueName(): ColumnConfigAt<TN, CN>["valueName"] {
     return this.trait("valueName");
-  }
-  valTrait<VK extends ValueSchemaKey>(
-    key: VK,
-  ): ValueSchema<ColumnConfigAt<TN, CN>["valueName"]>[VK] {
-    return getValTrait(this.valueName, key);
   }
   get isFormula(): boolean {
     return this.trait("isFormula");
@@ -85,6 +64,30 @@ export class ColumnSchema<
       this.tableName,
       this.columnName as string,
     ) as MakeColumnFullName<TN, CN> & ColumnFullName;
+  }
+
+  static fromColumnName<TN extends TableName, CN extends ColumnName<TN>>(
+    tableName: TN,
+    columnName: CN,
+  ): ColumnSchema<TN, CN> {
+    return TableSchema.fromSheetName(tableName).columnByName(columnName);
+  }
+  static fromColumnId(tableName: TableName, columnId: string): ColumnSchema {
+    return TableSchema.fromSheetName(tableName).columnById(columnId);
+  }
+  trait<TK extends keyof ColumnConfig>(
+    key: TK,
+  ): ColumnConfigAt<TN, CN>[TK & keyof ColumnConfigAt<TN, CN>] {
+    return getColumnTraitById(
+      this.tableName,
+      this.columnId,
+      key,
+    ) as ColumnConfigAt<TN, CN>[TK & keyof ColumnConfigAt<TN, CN>];
+  }
+  valTrait<VK extends ValueSchemaKey>(
+    key: VK,
+  ): ValueSchema<ColumnConfigAt<TN, CN>["valueName"]>[VK] {
+    return getValTrait(this.valueName, key);
   }
   makeRowId(): string {
     return this.sheet.makeRowId();

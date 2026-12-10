@@ -27,10 +27,12 @@ interface SameColumnClashProps {
 export class PlacementsRefuser {
   private table: string;
   private entry: WideTableEntry;
+
   constructor(table: string, entry: WideTableEntry) {
     this.table = table;
     this.entry = entry;
   }
+
   get refusals(): SyncRefusal[] {
     return [
       ...this._sameBeforeRefusals,
@@ -40,6 +42,7 @@ export class PlacementsRefuser {
       ...this._newColumnsBeforeRefusals,
     ];
   }
+
   // New columns go in before the moves, so a move to or of their `before` leaves them no longer right before it.
   private get _newColumnsBeforeRefusals(): SyncClashingPlacements[] {
     const moveBefores = this._befores;

@@ -13,6 +13,7 @@ export class HeldFlushRefusal extends Error {
   declare readonly kind: HeldFlushRefusalKind;
   declare readonly landedFlushes: number;
   declare readonly flushCount: number | undefined;
+
   constructor({ kind, landedFlushes, flushCount }: HeldFlushRefusalProps) {
     super(
       `Held flush ${landedFlushes + 1} (${kind}): it could lose entered data, and no token covers its held list. ${landedFlushes} earlier flushes landed.`,

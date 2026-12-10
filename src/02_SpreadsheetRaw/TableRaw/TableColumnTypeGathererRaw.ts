@@ -14,6 +14,7 @@ export class TableColumnTypeGathererRaw extends TableBaseRaw {
   get table(): TableRaw {
     return new TableRaw(this.tableRawProps);
   }
+
   // A column change or type send leaves the fetched list stale; the working view holds it even where a withheld flush leaves nothing to refetch.
   rebuildColumnProperties(): void {
     const { table } = this;
@@ -80,6 +81,7 @@ export class TableColumnTypeGathererRaw extends TableBaseRaw {
       columnProperties: this._columnTypesColumnProperties(columnTypes),
     });
   }
+
   private _assertColumnTypesUpdateAllowed(columnTypes: ColumnTypes): void {
     const { table } = this;
     const tableLabel = this._tableLabel();
