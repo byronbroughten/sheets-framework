@@ -139,7 +139,7 @@ A column the operator made a checkbox: the type menu says Checkbox, or Insert > 
 _Avoid_: boolean column, tickbox column, flag column
 
 **Formula column**:
-A column whose body cells all hold one formula, which the app writes and keeps. The app never writes a value into one, and the column has to be able to hold a formula: a Text type on it is refused.
+A column whose body cells all hold one formula, which the app writes and keeps. The app never writes a value into one.
 _Avoid_: computed column, calculated column
 
 **Empty value allowed**:
