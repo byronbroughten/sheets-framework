@@ -108,10 +108,9 @@ export class SpreadsheetTableValidatorIdentified extends SpreadsheetBaseIdentifi
         .table(table.tableId)
         .rowLabel(this.schema.colIdRowIndex);
       return `needs its own "${table.idPrefix}" column IDs, and only those, in ${colIdRowLabel} — move the Table back, or ${regenerateFix}`;
-    } else {
-      const exhaustive: never = kind;
-      throw new Error(`Unknown misplacement ${JSON.stringify(exhaustive)}.`);
     }
+    const exhaustive: never = kind;
+    throw new Error(`Unknown misplacement ${JSON.stringify(exhaustive)}.`);
   }
 }
 

@@ -56,7 +56,7 @@ export abstract class RowCommonRaw extends RowBaseRaw {
     return new CellRaw<VN>({
       ...this.tableRawProps,
       rowIndex: this.rowIndex,
-      colIndex: colIndex,
+      colIndex,
     });
   }
   hasValue(value: unknown): boolean {

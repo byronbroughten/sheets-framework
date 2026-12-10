@@ -177,13 +177,12 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
         );
         return acc;
       }, {} as SheetColumnNamesStandard<TN>);
-    } else {
-      throw new Error(
-        `Invalid sheetColumnMode: ${
-          (columnSpecifier as FetchColumnSpecifierNamed<TN>).sheetColumnMode
-        }. Must be a valid ColumnMode.`,
-      );
     }
+    throw new Error(
+      `Invalid sheetColumnMode: ${
+        (columnSpecifier as FetchColumnSpecifierNamed<TN>).sheetColumnMode
+      }. Must be a valid ColumnMode.`,
+    );
   }
   private _allColumnNamesOf<TN extends TableName>(
     sheetNames: readonly TN[],

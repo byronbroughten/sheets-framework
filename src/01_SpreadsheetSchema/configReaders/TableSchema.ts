@@ -144,9 +144,8 @@ export class TableSchema<
       return this.columnNames;
     } else if (Array.isArray(columnSpecifier)) {
       return columnSpecifier;
-    } else {
-      return [columnSpecifier];
     }
+    return [columnSpecifier];
   }
 
   private get sheetSchemaProps(): TableSchemaProps<TN> {

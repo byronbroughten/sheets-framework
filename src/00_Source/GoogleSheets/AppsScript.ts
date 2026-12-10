@@ -22,10 +22,10 @@ export class AppsScript {
           .onEdit()
           .create();
       },
-      addFirstOfMonth: function (fnName: string) {
+      addFirstOfMonth(fnName: string) {
         ScriptApp.newTrigger(fnName).timeBased().onMonthDay(1).create();
       },
-      addEveryMinute: function (fnName: string) {
+      addEveryMinute(fnName: string) {
         ScriptApp.newTrigger(fnName).timeBased().everyMinutes(1).create();
       },
     };

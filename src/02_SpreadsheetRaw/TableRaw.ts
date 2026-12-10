@@ -242,9 +242,8 @@ export class TableRaw extends TableCommonRaw {
   rowCommon(rowIndex: number): RowCommonRaw {
     if (headRows.isIndex(rowIndex)) {
       return this.headRowByIndex(rowIndex);
-    } else {
-      return this.row(rowIndex);
     }
+    return this.row(rowIndex);
   }
   column<VN extends CellValueName = CellValueName>(
     colIndex: number,

@@ -95,16 +95,14 @@ export class ColumnSchema<
   makeDefaultDataValue(): ColumnValue<TN, CN> {
     if ((this.columnName as string) === tableLayout.idColumnName) {
       return this.makeRowId() as ColumnValue<TN, CN>;
-    } else {
-      return this.valTrait("makeDefault")() as ColumnValue<TN, CN>;
     }
+    return this.valTrait("makeDefault")() as ColumnValue<TN, CN>;
   }
   validate(value: unknown): ColumnValue<TN, CN> | "" {
     if (this.emptyValueAllowed && value === "") {
       return value;
-    } else {
-      return this.valTrait("strictValidate")(value);
     }
+    return this.valTrait("strictValidate")(value);
   }
   validateDataNotFormula(): void {
     if (this.isFormula) {

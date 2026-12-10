@@ -67,9 +67,8 @@ export class CellNamed<
   value(): ColumnValueDeclared<TN, CN> {
     if (this.schema.emptyValueAllowed) {
       return this.valueOrEmpty() as ColumnValueDeclared<TN, CN>;
-    } else {
-      return this.valueNotEmpty() as ColumnValueDeclared<TN, CN>;
     }
+    return this.valueNotEmpty() as ColumnValueDeclared<TN, CN>;
   }
   updateValue(value: ColumnValue<TN, CN>): this {
     this.identified.updateValue(value);

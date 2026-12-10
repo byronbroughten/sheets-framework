@@ -33,9 +33,8 @@ function makeValueConfigSchema(name: ValueConfigName): ValueSchemaBase {
   const valueConfig = getValueConfig(name);
   if (isFixedList(valueConfig)) {
     return makeFixedListSchema(name, valueConfig);
-  } else {
-    return frameworkValueSchemas.string;
   }
+  return frameworkValueSchemas.string;
 }
 
 function makeFixedListSchema(
@@ -48,9 +47,8 @@ function makeFixedListSchema(
     strictValidate: (value: unknown) => {
       if ((fixedList as readonly unknown[]).includes(value)) {
         return value as FixedListMember;
-      } else {
-        throw validationError(value, `'${name}' union value element.`);
       }
+      throw validationError(value, `'${name}' union value element.`);
     },
     blankReadsAs: null,
   });
