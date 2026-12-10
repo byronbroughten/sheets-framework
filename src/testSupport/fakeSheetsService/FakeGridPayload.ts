@@ -97,7 +97,7 @@ export class FakeGridPayload {
     } else if (this.isFormulaOnlyMask && rich.value !== null) {
       data.userEnteredValue = {};
     }
-    if (rich.numberFormatType) {
+    if (rich.numberFormatType !== undefined && rich.numberFormatType !== "") {
       const { numberFormatType: type, numberFormatPattern: pattern } = rich;
       const numberFormat = {
         type,
@@ -108,7 +108,10 @@ export class FakeGridPayload {
         data.userEnteredFormat = { numberFormat };
       }
     }
-    if (rich.dataValidationConditionType) {
+    if (
+      rich.dataValidationConditionType !== undefined &&
+      rich.dataValidationConditionType !== ""
+    ) {
       data.dataValidation = {
         condition: { type: rich.dataValidationConditionType },
       };

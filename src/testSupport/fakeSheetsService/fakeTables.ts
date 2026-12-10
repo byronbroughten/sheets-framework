@@ -98,15 +98,17 @@ function columnProperties(
         colProps.columnName = columnName;
       }
       const columnType = columnTypes[colIndex];
-      if (columnType) {
+      if (columnType !== undefined && columnType !== "") {
         colProps.columnType = columnType;
       }
       const values = columnValidationValues[colIndex];
       const conditionType = columnValidationConditionTypes[colIndex];
-      if (values || conditionType) {
+      const hasConditionType =
+        conditionType !== undefined && conditionType !== "";
+      if (values || hasConditionType) {
         colProps.dataValidationRule = {
           condition: {
-            ...(conditionType ? { type: conditionType } : {}),
+            ...(hasConditionType ? { type: conditionType } : {}),
             ...(values
               ? {
                   values: values.map((userEnteredValue) => ({

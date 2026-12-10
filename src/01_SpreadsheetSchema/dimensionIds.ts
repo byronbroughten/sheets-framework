@@ -13,7 +13,14 @@ export const dimensionIds = {
   colIdPrefixOrUndefined(colId: string): string | undefined {
     const parts = colId.split(tableLayout.idDelimiter);
     const idPrefix = parts[1];
-    if (parts.length !== 3 || parts[0] !== "c" || !idPrefix || !parts[2]) {
+    if (
+      parts.length !== 3 ||
+      parts[0] !== "c" ||
+      idPrefix === undefined ||
+      idPrefix === "" ||
+      parts[2] === undefined ||
+      parts[2] === ""
+    ) {
       return undefined;
     }
     return idPrefix;
@@ -25,7 +32,7 @@ function dimensionId(
   idPrefix: string,
   suffix: string = randomSuffix(),
 ): string {
-  if (!idPrefix) {
+  if (idPrefix === "") {
     throw new Error(`Attempted to make id for sheet without an idPrefix`);
   }
   return [kind, idPrefix, suffix].join(tableLayout.idDelimiter);

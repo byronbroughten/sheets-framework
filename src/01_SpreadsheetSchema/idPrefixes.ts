@@ -98,7 +98,7 @@ export const idPrefixes = {
   assertUnique(idPrefixLabels: ReadonlyArray<IdPrefixLabel>): void {
     const labelByPrefix = new Map<string, string>();
     for (const { label, idPrefix } of idPrefixLabels) {
-      if (!idPrefix) {
+      if (idPrefix === "") {
         throw new Error(`Sheet "${label}" has no ID prefix.`);
       }
       const existing = labelByPrefix.get(idPrefix);

@@ -71,7 +71,10 @@ export class ColumnConfigsOutputOperator extends ColumnConfigsBaseOperator {
           rule: describedColumn.validationRule ?? null,
         },
         actionRowCell: describedColumn.actionRowCell ?? null,
-        groupHeading1: describedColumn.groupHeading1 || null,
+        groupHeading1:
+          describedColumn.groupHeading1 === ""
+            ? null
+            : describedColumn.groupHeading1,
       };
     }
     return inBraceForm({

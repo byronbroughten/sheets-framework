@@ -414,7 +414,7 @@ export class SheetRaw extends SheetBaseRaw {
     this.tablesStateRaw.delete(tableId);
   }
   private _integrateSheetProperties(sheet: SheetSnapshot): void {
-    if (sheet.title) {
+    if (typeof sheet.title === "string" && sheet.title !== "") {
       this.sheetState.working.title = sheet.title;
     }
     if (sheet.rowCount !== undefined) {

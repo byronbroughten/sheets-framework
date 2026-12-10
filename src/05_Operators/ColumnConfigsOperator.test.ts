@@ -387,7 +387,9 @@ function syncColumnsUnderTest({
         sheetId: itemSheetGid,
         title: "Item",
         rows: buildGridRows({ 0: columnIds, 3: headers, 4: topDataRow }),
-        ...(topDataRowAbsence ? { [topDataRowAbsence]: [4] } : {}),
+        ...(topDataRowAbsence !== undefined
+          ? { [topDataRowAbsence]: [4] }
+          : {}),
         table: {
           tableId: itemTableId,
           name: "Item",

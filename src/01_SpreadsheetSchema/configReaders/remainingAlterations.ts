@@ -42,16 +42,20 @@ export function remainingAlterations(
 }
 
 function landedTraitKey(subject: SyncSubject): string {
-  if ("tab" in subject && subject.path) {
-    return traitKey(tabKeyPrefix, subject.tab, subject.path);
+  const { path } = subject;
+  if ("tab" in subject && path !== undefined && path !== "") {
+    return traitKey(tabKeyPrefix, subject.tab, path);
   }
-  if (!("table" in subject) || !subject.path) {
+  if (!("table" in subject) || path === undefined || path === "") {
     throw new Error(
       `A landed subject must be a Table, column or tab trait: ${JSON.stringify(subject)}`,
     );
   }
-  if (!subject.column) return traitKey(subject.table, subject.path);
-  return traitKey(subject.table, subject.column, subject.path);
+  const { column } = subject;
+  if (column === undefined || column === "") {
+    return traitKey(subject.table, path);
+  }
+  return traitKey(subject.table, column, path);
 }
 
 // Marks a tab's key, so a tab and a Table sharing a name can't collide.

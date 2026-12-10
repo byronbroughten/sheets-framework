@@ -509,7 +509,7 @@ const label = {
     return values.length > layoutLimits.maxSampleValues ? `${shown}, …` : shown;
   },
   fields(fields: string | undefined): string {
-    return fields ? `[${fields}]` : "";
+    return fields !== undefined && fields !== "" ? `[${fields}]` : "";
   },
   sheet(sheetGid: number | undefined): string {
     if (sheetGid === undefined) return label.gid(sheetGid);
