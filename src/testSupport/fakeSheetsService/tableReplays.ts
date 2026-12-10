@@ -105,11 +105,11 @@ function rewriteReferencesToRanges(
   const reference = new RegExp(`(?<![\\w.])${name}\\[([^\\]]*)\\]`, "g");
   const anyReference = new RegExp(`(?<![\\w.])${name}\\[`);
   for (const each of spreadsheet.sheets) {
-    each.rows.forEach((row, rowIndex) => {
-      row.forEach((cell, colIndex) => {
-        if (typeof cell !== "object" || cell?.isFormula !== true) return;
+    for (const [rowIndex, row] of each.rows.entries()) {
+      for (const [colIndex, cell] of row.entries()) {
+        if (typeof cell !== "object" || cell?.isFormula !== true) continue;
         // The Table's own cells are blanked next, so what they read doesn't matter.
-        if (each === sheet && isInTable(table, rowIndex, colIndex)) return;
+        if (each === sheet && isInTable(table, rowIndex, colIndex)) continue;
         const rewritten = String(cell.value).replace(
           reference,
           (whole, header: string) => rangesByHeader.get(header) ?? whole,
@@ -119,14 +119,14 @@ function rewriteReferencesToRanges(
             `deleteTable for a formula reading Table "${table.name}" in a form other than name[header]: ${cell.value}`,
           );
         }
-        if (rewritten === cell.value) return;
+        if (rewritten === cell.value) continue;
         fakeGrid.setCell(each, rowIndex, colIndex, {
           ...cell,
           value: rewritten,
           ...(cell.formula !== undefined ? { formula: rewritten } : {}),
         });
-      });
-    });
+      }
+    }
   }
 }
 
@@ -150,7 +150,7 @@ function replaceColumnProperties(
   update: Table,
 ): void {
   const columnProperties = update.columnProperties ?? [];
-  columnProperties.forEach(validateColumn);
+  for (const column of columnProperties) validateColumn(column);
   table.columnTypes = {};
   table.columnValidationValues = {};
   table.columnValidationConditionTypes = {};
@@ -159,7 +159,7 @@ function replaceColumnProperties(
     columnValidationValues,
     columnValidationConditionTypes,
   } = table;
-  columnProperties.forEach((column) => {
+  for (const column of columnProperties) {
     const colIndex = table.startColumnIndex + (column.columnIndex ?? 0);
     fakeGrid.setCell(
       sheet,
@@ -178,7 +178,7 @@ function replaceColumnProperties(
       value.userEnteredValue === undefined ? [] : [value.userEnteredValue],
     );
     if (values.length > 0) columnValidationValues[colIndex] = values;
-  });
+  }
 }
 
 // An open bound reaches the sheet's edge, so a rule with one is never wholly over a Table.

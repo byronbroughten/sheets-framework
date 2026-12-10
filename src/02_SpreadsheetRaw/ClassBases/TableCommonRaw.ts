@@ -228,7 +228,7 @@ export abstract class TableCommonRaw extends TableBaseRaw {
     return this;
   }
   gatherFetchRanges(props: SheetGridRangeProps[]): this {
-    props.forEach((props) => this.gatherFetchRange(props));
+    for (const prop of props) this.gatherFetchRange(prop);
     return this;
   }
   // A full row is the Table's columns; before the Table is known, all columns from where the layout expects it.

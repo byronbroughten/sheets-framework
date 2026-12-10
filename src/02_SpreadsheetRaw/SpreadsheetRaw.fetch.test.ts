@@ -732,11 +732,11 @@ describe("several managed Tables on one sheet", () => {
       installedRawSource();
   }
   function gatherEveryZone(raw: SpreadsheetRaw): void {
-    managedLayoutTableNames.forEach((tableName) => {
+    for (const tableName of managedLayoutTableNames) {
       const table = raw.sheet(layoutGid).table(layoutTableId(tableName));
       table.gatherFetchProperties();
       table.columnResolver.gatherFetchColumnIds();
-    });
+    }
   }
 
   it("finds every managed Table on the sheet through one header zone", () => {
@@ -768,12 +768,12 @@ describe("several managed Tables on one sheet", () => {
     const raw = SpreadsheetRaw.init();
     gatherEveryZone(raw);
     raw.fetchAllGathered();
-    managedLayoutTableNames.forEach((tableName) => {
+    for (const tableName of managedLayoutTableNames) {
       const table = raw.table(layoutTableId(tableName));
-      layoutBodyRows[tableName].forEach((_, rowIndex) =>
-        table.row(rowIndex).gatherFetchFull(),
-      );
-    });
+      for (const rowIndex of layoutBodyRows[tableName].keys()) {
+        table.row(rowIndex).gatherFetchFull();
+      }
+    }
     raw.fetchAllGathered();
 
     expect(

@@ -91,9 +91,9 @@ export class TableNamed<
     ...columnNames: CS
   ): { [K in CS[number]]: ColumnNamed<TN, K> } {
     const columns = {} as { [K in CS[number]]: ColumnNamed<TN, K> };
-    columnNames.forEach((columnName) => {
+    for (const columnName of columnNames) {
       columns[columnName] = this.column(columnName);
-    });
+    }
     return columns;
   }
   prepFetchColumnsFull<CS extends readonly ColumnName<TN>[]>(
@@ -116,7 +116,7 @@ export class TableNamed<
     prep: (column: ColumnNamed<TN, CS[number]>) => void,
   ): { [K in CS[number]]: ColumnNamed<TN, K> } {
     const columns = this.columns(...columnNames);
-    Obj.values(columns).forEach(prep);
+    for (const column of Obj.values(columns)) prep(column);
     return columns;
   }
   prepFetchColumnsWorking<CS extends readonly ColumnName<TN>[]>(
