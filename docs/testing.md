@@ -109,17 +109,17 @@ A framework test names a sheet or column of the dev spreadsheet's fixtures, neve
 
 | Sheet | Shape | Exemplars |
 | --- | --- | --- |
-| `item` | ID and Name columns | The main subject of the Raw and Identified tests. `optionalNote` has `emptyValueAllowed` true, and `requiredCount` has it false. |
+| `item` | ID and Name columns | The main subject of the Raw and Identified tests. `optionalNote` has `canBeEmpty` true, and `requiredCount` has it false. |
 | `valueTypes` | ID column, one column per framework value name | `sampledBoolean` only *samples* as boolean, with no column type declared. `checkbox` is a declared checkbox. `dateValue` is a declared date. |
 | `log` | No ID column | |
 | `runItem` | Endpoint sheet: `selected` checkbox, `result` entry column, `startTime` and `runStatus` | The subject of the `EndpointRun`, `Api`, `Endpoints` and `AppsScriptApi` tests, and of the tier 04 tests that need a checkbox column or a conditional-format or protection fixture. |
 | `computed` | No ID column | `rowNumber` is the one formula column. |
 | `layoutLeft`, `layoutRight` | One `Layout` sheet: Right beside Left within the header zone; Entry and Amount columns each | The subject of the several-Tables tests, built by `layoutSheet` in `spreadsheetRawTestSupport.ts`, and of the `exerciseLayout` dev chore's live run. `layoutSheet` adds an unmanaged `layoutBelow` under Left, so the push tests keep a stacked Table until the zone deepens. |
-| `dates` | ID column, two date columns | `requiredDate` has `emptyValueAllowed` false and `optionalDate` has it true, the only such column that is not text, so a blank-allowing read's `SerialDate \| ""` type has a subject. |
+| `dates` | ID column, two date columns | `requiredDate` has `canBeEmpty` false and `optionalDate` has it true, the only such column that is not text, so a blank-allowing read's `SerialDate \| ""` type has a subject. |
 
 Add a fixture sheet only when a test needs a config shape these don't cover. A layout edge case, such as a blank row or a misplaced Table, stays row data in a fake-service fixture. A placement case is tested at the `SpreadsheetIdentified` seam, since the check runs in Identified after the fetch with no finalize hold; Raw's fetch tests see a misplaced Table fetched unjudged. The dev value configs are empty, so no framework test outside `valueKinds/` names a dropdown value name.
 
-An exemplar's value name has to stay put. `sampledBoolean` must not be formatted as a checkbox in Sheets: that would regenerate it as `checkbox` and break `SpreadsheetSchema.test.ts`. The same holds for `emptyValueAllowed`: set `optionalNote`'s to false and a test of the blank-allowing case quietly proves the other one instead of failing. To change a fixture, edit the recipe, delete the tab and rebuild it ([The dev project](./how-it-runs/dev-project.md)).
+An exemplar's value name has to stay put. `sampledBoolean` must not be formatted as a checkbox in Sheets: that would regenerate it as `checkbox` and break `SpreadsheetSchema.test.ts`. The same holds for `canBeEmpty`: set `optionalNote`'s to false and a test of the blank-allowing case quietly proves the other one instead of failing. To change a fixture, edit the recipe, delete the tab and rebuild it ([The dev project](./how-it-runs/dev-project.md)).
 
 ## Testing an endpoint through `EndpointRun`
 

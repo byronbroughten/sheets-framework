@@ -47,7 +47,7 @@ Each rule is one top-level list item that opens with its tier in backticks, then
 
 ## Errors
 
-- `Normative` `[integrity]` **Read and validate in one step; reach for a marked read (`valueOrEmpty`, `valueNotEmpty`) only where the call site's requirement differs from its column's** `emptyValueAllowed` declaration.
+- `Normative` `[integrity]` **Read and validate in one step; reach for a marked read (`valueOrEmpty`, `valueNotEmpty`) only where the call site's requirement differs from its column's** `canBeEmpty` declaration.
 
 ## Types
 

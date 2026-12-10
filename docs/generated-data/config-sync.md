@@ -4,7 +4,7 @@ Part of [generated data](../generated-data.md). `sync` plans the pending alterat
 
 ## The three sides of the plan
 
-`SyncCoordinator.run()` takes API access from a Table's presence in the previous configs, changed by a `hasApiAccess` alteration ([granting and revoking](./table-configs.md#granting-and-revoking-api-access)), and `emptyValueAllowed`, a column's `header`, `formula` and `isDeleted`, a Table's `name` and `isDeleted` and a tab's `isDeleted` from the three-way plan over pending alterations, the previous configs and the live sheet. A bare or stopped run mints no column ID and leaves a column without one out of its configs.
+`SyncCoordinator.run()` takes API access from a Table's presence in the previous configs, changed by a `hasApiAccess` alteration ([granting and revoking](./table-configs.md#granting-and-revoking-api-access)), and `canBeEmpty`, a column's `header`, `formula` and `isDeleted`, a Table's `name` and `isDeleted` and a tab's `isDeleted` from the three-way plan over pending alterations, the previous configs and the live sheet. A bare or stopped run mints no column ID and leaves a column without one out of its configs.
 
 ## Which flush sends what
 

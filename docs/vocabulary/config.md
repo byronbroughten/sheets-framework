@@ -8,8 +8,8 @@ The elaboration behind [docs/vocabulary.md](../vocabulary.md), whose one-line en
   - **`xConfigs`** (plural, e.g. `tableConfigs`) — the whole map, one entry per Table/column/value-name.
   - **`XConfig`** (singular, e.g. `TableConfig`, `ColumnConfig`) — one entry's full record.
   - **trait** — one property picked out of a single config record (e.g. a Table's `sheetGid`), via accessors like `getTableTraitByGid`/`getColumnTraitById`. The same word is reused one layer up for picking a single property out of a `ValueSchema` (`getValTrait`) — "trait" always means "one property of a multi-field record," never a collection.
-  - **Typed trait**: a column trait the generated configs carry into the types endpoint code compiles against: its value kind (from its column type, a dropdown's options included) and `emptyValueAllowed`. A person changing one makes `tsc` fail where code relied on the old value, so the run report lists each.
-  - Not "sampled configs": sampled facts are only what a column's top data row gives, and `hasApiAccess` and `emptyValueAllowed` are carried forward, or for `emptyValueAllowed` set by an alteration, not sampled.
+  - **Typed trait**: a column trait the generated configs carry into the types endpoint code compiles against: its value kind (from its column type, a dropdown's options included) and `canBeEmpty`. A person changing one makes `tsc` fail where code relied on the old value, so the run report lists each.
+  - Not "sampled configs": sampled facts are only what a column's top data row gives, and `hasApiAccess` and `canBeEmpty` are carried forward, or for `canBeEmpty` set by an alteration, not sampled.
 
 ## Intended state
 
