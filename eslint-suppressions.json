@@ -158,9 +158,27 @@
       "count": 2
     }
   },
+  "src/00_Source/RawSource/ConditionalFormat.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    }
+  },
+  "src/00_Source/RawSource/EditProtection.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    }
+  },
   "src/00_Source/RawSource/RawSource.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
+    },
     "style/no-null": {
       "count": 3
+    }
+  },
+  "src/00_Source/RawSource/RgbColor.ts": {
+    "style/camel-case-file-name": {
+      "count": 1
     }
   },
   "src/01_SpreadsheetSchema/columnBaseline.ts": {
@@ -595,6 +613,11 @@
   },
   "src/03_SpreadsheetIdentified/ClassBases/TableBaseIdentified.ts": {
     "style/private-member-underscore": {
+      "count": 1
+    }
+  },
+  "src/03_SpreadsheetIdentified/ClassTypes/StateIdentified.ts": {
+    "style/camel-case-file-name": {
       "count": 1
     }
   },
