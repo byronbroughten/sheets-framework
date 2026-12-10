@@ -4,7 +4,10 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { loadDropdownStyleReset } from "./packageLoader.ts";
+import {
+  importConstNamedAfterFile,
+  loadDropdownStyleReset,
+} from "./packageLoader.ts";
 import type { SheetsConfig } from "./sheetsConfig.ts";
 
 // A sheets config whose endpoint module is a temp file holding `source`, or none when `source` is undefined.
@@ -51,5 +54,30 @@ describe("loadDropdownStyleReset", () => {
     await expect(loadDropdownStyleReset(config)).rejects.toThrow(
       /endpoints\.mjs exports a dropdownStyleReset of "yes"/,
     );
+  });
+});
+
+describe("importConstNamedAfterFile", () => {
+  // A temp module file named `tidyRows.ts` holding `source`.
+  function moduleHolding(source: string): string {
+    const path = join(
+      mkdtempSync(join(tmpdir(), "named-const-")),
+      "tidyRows.ts",
+    );
+    writeFileSync(path, source);
+    return path;
+  }
+
+  it("throws when the module exports no const named after its file", async () => {
+    const path = moduleHolding("export const other = {};");
+    await expect(
+      importConstNamedAfterFile(path, "A chore file"),
+    ).rejects.toThrow(/tidyRows\.ts exports no "tidyRows"/);
+  });
+
+  // Only a missing export counts as missing; a falsy one is the export.
+  it("returns a falsy export rather than treating it as missing", async () => {
+    const path = moduleHolding("export const tidyRows = 0;");
+    expect(await importConstNamedAfterFile(path, "A chore file")).toBe(0);
   });
 });
