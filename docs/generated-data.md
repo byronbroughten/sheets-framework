@@ -7,14 +7,14 @@ Each package's `generatedDir` (the app's `src/generated/`, the framework's `dev/
 | When | File |
 | --- | --- |
 | `tableConfigs`, API access and `hasApiAccess`, `hasIdColumn`, `hasNameColumn`, `idPrefix`, the `tabConfigs` tab list, `retiredIdPrefixes` | [`generated-data/table-configs.md`](./generated-data/table-configs.md) |
-| `columnConfigs`, `emptyValueAllowed`, `isFormula`, `valueName` resolution, the baseline traits, the untyped-columns summary | [`generated-data/column-configs.md`](./generated-data/column-configs.md) |
+| `columnConfigs`, `canBeEmpty`, `isFormula`, `valueName` resolution, the baseline traits, the untyped-columns summary | [`generated-data/column-configs.md`](./generated-data/column-configs.md) |
 | `valueConfigs` and its `const` type parameter | [`generated-data/value-configs.md`](./generated-data/value-configs.md) |
 | `conditionalFormatConfigs`, its `tables` and `tabs` groups, the rule handle | [`generated-data/conditional-format-configs.md`](./generated-data/conditional-format-configs.md) |
 | How `sync` plans and sends each alteration, refetches, and what the configs drop | [`generated-data/config-sync.md`](./generated-data/config-sync.md) |
 
 ## Reading the generated files by block
 
-**Never read `columnConfigs.ts` whole.** `tableConfigs.ts` and `tabConfigs.ts` are one labeled record per line, and `retiredIdPrefixes.ts` is one line. Grep `columnConfigs.ts` for the Table key (`"occupancy":`) and read that object only: the key opens a multi-line block, and each column config is one labeled line inside it (`columnId`, `header`, `valueName`, `isFormula`, `emptyValueAllowed`, `customDefaultValue`, then the baseline traits `formula`, `columnType`, `actionRowCell`, `groupHeading1`). Same for a single column: grep its `columnId` or name. `valueConfigs.ts` stays a pretty-printed map of member arrays. `conditionalFormatConfigs.ts` is one key per Table and per tab, each record one line inside it, so grep it for the Table key or tab name too. `idNameMap.ts` is one labeled line per Table and per tab, so grep it for a Table ID, a name or a GID.
+**Never read `columnConfigs.ts` whole.** `tableConfigs.ts` and `tabConfigs.ts` are one labeled record per line, and `retiredIdPrefixes.ts` is one line. Grep `columnConfigs.ts` for the Table key (`"occupancy":`) and read that object only: the key opens a multi-line block, and each column config is one labeled line inside it (`columnId`, `header`, `valueName`, `isFormula`, `canBeEmpty`, `customDefaultValue`, then the baseline traits `formula`, `columnType`, `actionRowCell`, `groupHeading1`). Same for a single column: grep its `columnId` or name. `valueConfigs.ts` stays a pretty-printed map of member arrays. `conditionalFormatConfigs.ts` is one key per Table and per tab, each record one line inside it, so grep it for the Table key or tab name too. `idNameMap.ts` is one labeled line per Table and per tab, so grep it for a Table ID, a name or a GID.
 
 ## The generated half and the hand-written half
 

@@ -17,10 +17,10 @@ export interface Endpoint<TN extends TableNameSimple> {
   runStatus?: FeedbackColumnName<TN>;
   selector?: {
     column: CheckboxColumnName<TN>;
-    retainSelection?: boolean;
-    requireOneRow?: boolean;
+    shouldRetainSelection?: boolean;
+    shouldRequireOneRow?: boolean;
   };
-  runOnUncheck?: boolean;
+  shouldRunOnUncheck?: boolean;
 }
 
 export type EndpointsAll = {
@@ -36,11 +36,11 @@ export type Endpoints = {
 
 `Endpoints` is the app's map: a key on an `id` column is a type error, because the framework owns those entries. `withFrameworkEndpoints` derives one Fill Row IDs endpoint per Table whose config has `hasIdColumn: true` and whose column configs hold its ID column (`tableNamesWithIdColumn`), at runtime, so nothing is generated for it; it fills that Table's blank IDs, declares no feedback columns, and reports by toast. Why `Endpoints` reads its entries from `EndpointsAll`: [#262's measurement](./type-check-cost.md#262-cheaper-column-map-types). `Api` spreads the framework's entries last into an `EndpointsAll`, so a collision still resolves to the framework at runtime.
 
-`action` is the only required field, so an endpoint takes exactly the machinery it wants: a bulk "select all" declares an action alone and stays at the round-trip floor; a run over a selection declares the feedback columns and the selector too. `retainSelection` and `requireOneRow` are nameable only inside a declared selector, so an endpoint without one cannot carry either as a silent no-op. Register endpoints with a plain `: Endpoints` annotation — **not** `makeStructuredConfig`, which lets an unknown key through (the house style's "Type modeling").
+`action` is the only required field, so an endpoint takes exactly the machinery it wants: a bulk "select all" declares an action alone and stays at the round-trip floor; a run over a selection declares the feedback columns and the selector too. `shouldRetainSelection` and `shouldRequireOneRow` are nameable only inside a declared selector, so an endpoint without one cannot carry either as a silent no-op. Register endpoints with a plain `: Endpoints` annotation — **not** `makeStructuredConfig`, which lets an unknown key through (the house style's "Type modeling").
 
 ## Flags are directives to the framework
 
-**Every flag reads as a directive to the framework** — `retainSelection`, `requireOneRow`, `runOnUncheck` — rather than as a description of the entry it sits on (#18). One mood for the whole entry means a reader never has to work out which flags command and which describe.
+**Every flag reads as a directive to the framework** — `shouldRetainSelection`, `shouldRequireOneRow`, `shouldRunOnUncheck` — rather than as a description of the entry it sits on (#18). One mood for the whole entry means a reader never has to work out which flags command and which describe.
 
 ## Each key is correlated with its own Table
 
@@ -52,10 +52,10 @@ export type Endpoints = {
 
 1. preps the selector column's fetch, if one is declared, into the cycle `fetchAllPrepped` is already running — so a selection costs no round trip of its own, and an endpoint without one costs no read at all here;
 2. collects the checked row indexes, or — with no selector — every table data row index from the table bounds;
-3. resets the entry column's action cell, unless `runOnUncheck` makes the checkbox an input rather than a button;
+3. resets the entry column's action cell, unless `shouldRunOnUncheck` makes the checkbox an input rather than a button;
 4. **prunes**, when a selector is declared: every unselected data row is removed from local state, so every later read of working rows means the selection without a call site being rewritten. `TableRaw.removeRowsExcept` keeps the head rows (dropping the columnId row would break column resolution), and marks the Table, so a whole-column fill on it throws;
 5. stamps the running state and flushes — that first flush is what puts "Running…" and yellow on the sheet *before* the work starts, which is the whole basis for a killed run staying distinguishable from one that never began;
-6. **refuses a selection of more than one row**, when the selector declares `requireOneRow` — as the *first statement inside the `try`*, so the operator sees the ordinary failed run state carrying the count, by the placement rule in step 9;
+6. **refuses a selection of more than one row**, when the selector declares `shouldRequireOneRow` — as the *first statement inside the `try`*, so the operator sees the ordinary failed run state carrying the count, by the placement rule in step 9;
 7. runs the action inside `try`/`catch`;
 8. **clears the selection**, when one is declared and the endpoint doesn't retain it: the selected rows' selector cells are filled with an explicit `false`. It sits inside the `try`, after the action returns and before the outcome is written, so "clears on success" falls out of that placement rather than out of a flag — the error path discards the run's queued changes, which drops this fill along with everything else the action queued;
 9. writes the outcome — whatever the action's **run report** says, or `Succeeded` when it says nothing — and flushes again, the success flush as the `try`'s last step and the failure flush after the `catch` writes status. The success flush sits inside the `try` so a write the flush refuses before sending, such as a column type under `dropdownStyleReset: "ask"` on Apps Script, fails the run like any other throw. A failure `discardQueuedChanges()` first, or its flush ships a half-finished run alongside its own error report. That discard covers everything the `try` body queued, the action's own writes and the framework's alike — so any *other* step that must happen only on success needs no success flag either, just a position after the action and inside the `try`. The mirror holds for a precondition that must fail *loudly*: it belongs inside the `try` **before** the action. Throwing earlier writes no status at all, and the error path's discard would take the entry checkbox's reset with it, leaving a run button stuck ticked. An endpoint declaring no feedback columns has nowhere to write its error report, so its failure toasts the error after logging it.

@@ -4,7 +4,7 @@ Disclosed from [`docs/code-style.md`](../code-style.md), "Errors". The rules are
 
 ## Marked reads
 
-The unmarked accessors carry the column's own **`emptyValueAllowed`** declaration to the read line. On a column where it is false, `value`/`valueArr` exclude `""` and throw naming the blank cell. Where it is true they hand the blank back for the caller to interpret (#13). Choosing `valueOrEmpty`/`valueArrOrEmpty` on a column that disallows blanks claims this call site has decided what a blank means, as in a check where the blank _is_ the finding. Choosing `valueNotEmpty`/`valueArrNotEmpty` on one that allows them claims this call site is stricter than its column.
+The unmarked accessors carry the column's own **`canBeEmpty`** declaration to the read line. On a column where it is false, `value`/`valueArr` exclude `""` and throw naming the blank cell. Where it is true they hand the blank back for the caller to interpret (#13). Choosing `valueOrEmpty`/`valueArrOrEmpty` on a column that disallows blanks claims this call site has decided what a blank means, as in a check where the blank _is_ the finding. Choosing `valueNotEmpty`/`valueArrNotEmpty` on one that allows them claims this call site is stricter than its column.
 
 Don't read through a blank-tolerant form and defer the check to a manual guard closer to where the value is used. Reading and validating in one step means a value can never be used unvalidated in between, and it validates every field in an object literal the same way.
 
