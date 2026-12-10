@@ -1,0 +1,476 @@
+{
+  "dev/chores/devFixtures/DevFixtureBuilder.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "scripts/AppLinter.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "scripts/ColumnConfigsTraitRestorer.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "scripts/HeldFile.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "scripts/SnapshotFolder.ts": {
+    "style/no-null": {
+      "count": 8
+    }
+  },
+  "scripts/configsDiff.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "scripts/nodeHost.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "scripts/restore.columnTraits.test.ts": {
+    "style/no-null": {
+      "count": 6
+    }
+  },
+  "scripts/restore.deletedColumns.test.ts": {
+    "style/no-null": {
+      "count": 4
+    }
+  },
+  "scripts/restore.laterChanges.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "scripts/restore.overwrittenColumns.test.ts": {
+    "style/no-null": {
+      "count": 3
+    }
+  },
+  "scripts/rollupPreset.ts": {
+    "style/no-null": {
+      "count": 4
+    }
+  },
+  "scripts/runnerFixture.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "scripts/sync.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "scripts/sync.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/00_Source/CellValues/frameworkValueSchemas.ts": {
+    "style/no-null": {
+      "count": 5
+    }
+  },
+  "src/00_Source/CellValues/valueSchema.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/00_Source/RawSource/RawSource.ts": {
+    "style/no-null": {
+      "count": 3
+    }
+  },
+  "src/01_SpreadsheetSchema/columnBaseline.ts": {
+    "style/no-null": {
+      "count": 4
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/BraceFormula.test.ts": {
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/BraceFormula/cellFormula.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SpreadsheetSchema.test.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser.test.ts": {
+    "style/no-null": {
+      "count": 10
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncEntryRefuser/IdColumnRefuser.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncFormulaRewriter.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/SyncPlanner.ts": {
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/configRegister.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/configRegister.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/makeConfigs.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/makeConfigs.ts": {
+    "style/no-null": {
+      "count": 5
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/previousTraitTables.test.ts": {
+    "style/no-null": {
+      "count": 3
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/typedTraitChanges.test.ts": {
+    "style/no-null": {
+      "count": 5
+    }
+  },
+  "src/01_SpreadsheetSchema/configReaders/valueConfigSchemas.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/01_SpreadsheetSchema/snapshotTraits.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/ClassTypes/queuedColumnType.ts": {
+    "style/no-null": {
+      "count": 4
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.batchUpdate.test.ts": {
+    "style/no-null": {
+      "count": 54
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.cellWrites.test.ts": {
+    "style/no-null": {
+      "count": 28
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.columns.test.ts": {
+    "style/no-null": {
+      "count": 22
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.fetch.test.ts": {
+    "style/no-null": {
+      "count": 12
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.meta.test.ts": {
+    "style/no-null": {
+      "count": 82
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.queue.test.ts": {
+    "style/no-null": {
+      "count": 41
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.rows.test.ts": {
+    "style/no-null": {
+      "count": 7
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw.tableCreation.test.ts": {
+    "style/no-null": {
+      "count": 8
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetFetcherRaw.ts": {
+    "style/no-comment-run": {
+      "count": 2
+    },
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/02_SpreadsheetRaw/SpreadsheetRaw/SpreadsheetFlusherRaw.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/TableRaw/TableColumnTypeGathererRaw.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/02_SpreadsheetRaw/TableRaw/TableRowAppenderRaw.ts": {
+    "style/no-comment-run": {
+      "count": 2
+    }
+  },
+  "src/02_SpreadsheetRaw/spreadsheetRawTestSupport.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/03_SpreadsheetIdentified/SpreadsheetIdentified.test.ts": {
+    "style/no-null": {
+      "count": 13
+    }
+  },
+  "src/03_SpreadsheetIdentified/TableIdentified.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/04_SpreadsheetNamed/SpreadsheetNamed.test.ts": {
+    "style/no-null": {
+      "count": 14
+    }
+  },
+  "src/04_SpreadsheetNamed/TableNamed.test.ts": {
+    "style/no-null": {
+      "count": 22
+    }
+  },
+  "src/05_Operators/CheckboxColumnOperator.test.ts": {
+    "style/no-null": {
+      "count": 7
+    }
+  },
+  "src/05_Operators/ColumnConfigsOperator.test.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    },
+    "style/no-null": {
+      "count": 17
+    }
+  },
+  "src/05_Operators/ColumnConfigsOperator.ts": {
+    "style/no-null": {
+      "count": 5
+    }
+  },
+  "src/05_Operators/ColumnConfigsOperator/ColumnConfigsLayoutOperator.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/ColumnConfigsOperator/ColumnConfigsOutputOperator.ts": {
+    "style/no-null": {
+      "count": 6
+    }
+  },
+  "src/05_Operators/ColumnConfigsOperator/InstalledBraceConfigs.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    },
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/ConditionalFormatConfigOperator.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/SyncCoordinator.apiAccess.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/SyncCoordinator.columnTypes.test.ts": {
+    "style/no-null": {
+      "count": 8
+    }
+  },
+  "src/05_Operators/SyncCoordinator.fillRowIds.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/SyncCoordinator.groupHeadings.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/SyncCoordinator.sendValueSources.test.ts": {
+    "style/no-null": {
+      "count": 7
+    }
+  },
+  "src/05_Operators/SyncCoordinator.tableDeletion.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/SyncCoordinator.ts": {
+    "style/no-comment-run": {
+      "count": 2
+    }
+  },
+  "src/05_Operators/TabConfigOperator.ts": {
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/05_Operators/TableConfigsOperator.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/TableConfigsOperator.ts": {
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/05_Operators/ValueConfigsOperator.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/configFileSource.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/parseIdNameMapFileSource.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/05_Operators/syncCoordinatorTestSupport.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/06_API/Api.test.ts": {
+    "style/no-null": {
+      "count": 13
+    }
+  },
+  "src/06_API/EndpointRun.test.ts": {
+    "style/no-null": {
+      "count": 12
+    }
+  },
+  "src/TypeDeclarations/google-apps-script-ext.d.ts": {
+    "style/no-comment-run": {
+      "count": 4
+    }
+  },
+  "src/appsScriptHost/AppsScriptApi.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/nodeHost/ColumnFormatTabs.ts": {
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/nodeHost/EnteredDataGate.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/nodeHost/NodeHost.test.ts": {
+    "style/no-null": {
+      "count": 4
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer.sideBySideTables.test.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/SnapshotColumnTypeRestorer.ts": {
+    "style/no-null": {
+      "count": 6
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/columnNumberFormatWrite.ts": {
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/columnPropertiesWrite.ts": {
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/nodeHost/SendSnapshotRestorer/liveTableColumns.ts": {
+    "style/no-null": {
+      "count": 2
+    }
+  },
+  "src/nodeHost/UpdateRequestSummary.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/nodeHost/blankRowIdFill.ts": {
+    "style/no-null": {
+      "count": 1
+    }
+  },
+  "src/testSupport/fakeAppsScriptGlobals.ts": {
+    "style/no-null": {
+      "count": 3
+    }
+  },
+  "src/testSupport/fakeSheetsService.test.ts": {
+    "style/no-null": {
+      "count": 132
+    }
+  },
+  "src/testSupport/fakeSheetsService.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "src/testSupport/fakeSheetsService/FakeGridPayload.ts": {
+    "style/no-comment-run": {
+      "count": 1
+    }
+  },
+  "valueKinds/appConfigs.ts": {
+    "style/no-null": {
+      "count": 3
+    }
+  }
+}
