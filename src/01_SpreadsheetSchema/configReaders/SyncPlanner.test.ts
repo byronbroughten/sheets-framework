@@ -289,7 +289,13 @@ describe("a trait in conflict", () => {
   });
 
   it("stops every send, leaving an unrelated change at live in the configs", () => {
-    const sheet = (header: string, formula: string): TraitReadings => ({
+    const sheet = ({
+      header,
+      formula,
+    }: {
+      header: string;
+      formula: string;
+    }): TraitReadings => ({
       tables: {
         item: {
           traits: {},
@@ -309,7 +315,10 @@ describe("a trait in conflict", () => {
           },
         },
       },
-    }).plan({ previous: sheet("Old", "=1"), live: sheet("Theirs", "=1") });
+    }).plan({
+      previous: sheet({ header: "Old", formula: "=1" }),
+      live: sheet({ header: "Theirs", formula: "=1" }),
+    });
     expect(result.stops).toHaveLength(1);
     expect(result.plan).toHaveLength(1);
     expect(
@@ -345,7 +354,13 @@ describe("force", () => {
   });
 
   it("leaves other stops standing, and holds the forced trait back while they do", () => {
-    const sheet = (header: string, formula: string): TraitReadings => ({
+    const sheetReadings = ({
+      header,
+      formula,
+    }: {
+      header: string;
+      formula: string;
+    }): TraitReadings => ({
       tables: {
         item: {
           traits: {},
@@ -366,7 +381,10 @@ describe("force", () => {
         },
       },
       forcedTraits,
-    }).plan({ previous: sheet("Old", "=1"), live: sheet("Theirs", "=3") });
+    }).plan({
+      previous: sheetReadings({ header: "Old", formula: "=1" }),
+      live: sheetReadings({ header: "Theirs", formula: "=3" }),
+    });
     expect(result.stops).toHaveLength(1);
     expect(result.configs.heldBack).toContainEqual({ subject, value: "Old" });
     expect(liveHeaderOf(result.configTraits)).toBe("Old");
