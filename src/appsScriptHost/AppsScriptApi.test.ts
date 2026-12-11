@@ -48,8 +48,16 @@ describe("AppsScriptApi.handleSheetEdit", () => {
           title: "Run item",
           rows: buildGridRows({
             0: [
-              getColumnTraitByName("runItem", "id", "columnId"),
-              getColumnTraitByName("runItem", "result", "columnId"),
+              getColumnTraitByName({
+                tableName: "runItem",
+                columnName: "id",
+                key: "columnId",
+              }),
+              getColumnTraitByName({
+                tableName: "runItem",
+                columnName: "result",
+                key: "columnId",
+              }),
             ],
             3: ["ID", "Result"],
             4: ["r:rit:row4", ""],

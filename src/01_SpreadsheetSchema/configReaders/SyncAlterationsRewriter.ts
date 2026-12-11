@@ -160,7 +160,7 @@ export class SyncAlterationsRewriter {
         const at = `${tableName}.${newColumnPath(index)}`;
         return {
           ...item,
-          ...this._columnBefore(item, at, table),
+          ...this._columnBefore({ entry: item, at, table }),
           columns: item.columns.map((column, columnIndex) => ({
             ...column,
             ...formulas.formulaTexts(
@@ -226,11 +226,15 @@ export class SyncAlterationsRewriter {
       {},
     );
   }
-  private _columnBefore(
-    entry: WideNewColumnGroup,
-    at: string,
-    table: TableNow | undefined,
-  ): Pick<WideNewColumnGroup, "before"> {
+  private _columnBefore({
+    entry,
+    at,
+    table,
+  }: {
+    entry: WideNewColumnGroup;
+    at: string;
+    table: TableNow | undefined;
+  }): Pick<WideNewColumnGroup, "before"> {
     return this._before({
       before: entry.before,
       at,

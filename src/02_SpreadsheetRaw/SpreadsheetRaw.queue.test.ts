@@ -19,7 +19,15 @@ import {
 } from "./spreadsheetRawTestSupport.ts";
 
 describe("SpreadsheetRaw.gatherRawOperation", () => {
-  function rawValueWrite(rowIndex: number, colIndex: number, value: string) {
+  function rawValueWrite({
+    rowIndex,
+    colIndex,
+    value,
+  }: {
+    rowIndex: number;
+    colIndex: number;
+    value: string;
+  }) {
     return googleRawRequest({
       updateCells: {
         start: { sheetId: 111, rowIndex, columnIndex: colIndex },
@@ -42,8 +50,12 @@ describe("SpreadsheetRaw.gatherRawOperation", () => {
 
     const raw = SpreadsheetRaw.init();
     raw.fetchAllSheetProperties();
-    raw.gatherRawOperation(rawValueWrite(5, 2, "Raw"));
-    raw.gatherRawOperation(rawValueWrite(8, 2, "Raw"));
+    raw.gatherRawOperation(
+      rawValueWrite({ rowIndex: 5, colIndex: 2, value: "Raw" }),
+    );
+    raw.gatherRawOperation(
+      rawValueWrite({ rowIndex: 8, colIndex: 2, value: "Raw" }),
+    );
     raw.table(tableId111).row(1).cell(2).updateValue("Processing...");
     raw.table(tableId111).row(5).cell(2).updateValue("Shifted up");
     raw.table(tableId111).row(4).delete();
@@ -307,10 +319,12 @@ describe("queued writes outlive a same-run re-fetch", () => {
     const raw = SpreadsheetRaw.init();
     raw.fetchAllSheetProperties();
     raw.table(tableId111).topRow.gatherFetchFull();
-    raw.fetchAllGathered(true);
+    raw.fetchAllGathered({ shouldIncludeProgrammaticFacts: true });
     raw.table(tableId111).topRow.delete();
     raw.table(tableId111).topRow.gatherFetchFull();
-    expect(() => raw.fetchAllGathered(true)).not.toThrow();
+    expect(() =>
+      raw.fetchAllGathered({ shouldIncludeProgrammaticFacts: true }),
+    ).not.toThrow();
 
     const { profile } = raw.table(tableId111).column(1);
     expect(profile.isFormula).toBe(true);

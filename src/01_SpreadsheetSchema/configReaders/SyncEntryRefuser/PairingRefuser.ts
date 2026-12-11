@@ -108,10 +108,7 @@ export class PairingRefuser {
     return new Set(names.filter((name) => !leaving.has(name)));
   }
   private get _accessChanges(): ApiAccessChanges {
-    return apiAccessChanges({
-      alterations: this.alterations,
-      idNameMap: this.idNameMap,
-    });
+    return apiAccessChanges(this.alterations, this.idNameMap);
   }
   private get _mapTables(): Map<string, IdNameMapTable> {
     return new Map(

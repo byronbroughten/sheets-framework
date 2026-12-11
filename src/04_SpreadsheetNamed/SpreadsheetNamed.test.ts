@@ -205,11 +205,11 @@ describe("SheetNamed", () => {
 
 describe("Named head rows", () => {
   const actionSheetRow = 2;
-  const checkboxColumnId = getColumnTraitByName(
-    "valueTypes",
-    "checkbox",
-    "columnId",
-  );
+  const checkboxColumnId = getColumnTraitByName({
+    tableName: "valueTypes",
+    columnName: "checkbox",
+    key: "columnId",
+  });
 
   function fetchedHeadRows() {
     const { grid } = stubSheetsService({
@@ -263,7 +263,13 @@ describe("Named head rows", () => {
           sheetId: getTableTraitByName("computed", "sheetGid"),
           title: "Computed",
           rows: buildGridRows({
-            0: [getColumnTraitByName("computed", "rowNumber", "columnId")],
+            0: [
+              getColumnTraitByName({
+                tableName: "computed",
+                columnName: "rowNumber",
+                key: "columnId",
+              }),
+            ],
           }),
           table: { endRowIndex: 6 },
         },
@@ -297,17 +303,21 @@ describe("SpreadsheetNamed.fetch", () => {
 
 const topDataRowIndex = expectedSheetLayout.tableHeaderRowIndex + 1;
 const datesGid = getTableTraitByName("dates", "sheetGid");
-const idColumnId = getColumnTraitByName("dates", "id", "columnId");
-const requiredDateColumnId = getColumnTraitByName(
-  "dates",
-  "requiredDate",
-  "columnId",
-);
-const optionalDateColumnId = getColumnTraitByName(
-  "dates",
-  "optionalDate",
-  "columnId",
-);
+const idColumnId = getColumnTraitByName({
+  tableName: "dates",
+  columnName: "id",
+  key: "columnId",
+});
+const requiredDateColumnId = getColumnTraitByName({
+  tableName: "dates",
+  columnName: "requiredDate",
+  key: "columnId",
+});
+const optionalDateColumnId = getColumnTraitByName({
+  tableName: "dates",
+  columnName: "optionalDate",
+  key: "columnId",
+});
 const requiredDateSerial = 45000;
 const optionalDateSerial = 45365;
 const filledRowIndex = 0;
@@ -333,8 +343,16 @@ function stubDatesAndValueTypesWithBlankRow() {
         title: "Value Types",
         rows: buildGridRows({
           0: [
-            getColumnTraitByName("valueTypes", "checkbox", "columnId"),
-            getColumnTraitByName("valueTypes", "numberValue", "columnId"),
+            getColumnTraitByName({
+              tableName: "valueTypes",
+              columnName: "checkbox",
+              key: "columnId",
+            }),
+            getColumnTraitByName({
+              tableName: "valueTypes",
+              columnName: "numberValue",
+              key: "columnId",
+            }),
           ],
           3: ["Checkbox", "Number value"],
           4: [true, 7],
@@ -1068,8 +1086,16 @@ describe("RowNamed.blankRequiredColumnNames", () => {
 
 const computedGid = getTableTraitByName("computed", "sheetGid");
 const computedColumnIdRow = [
-  getColumnTraitByName("computed", "amount", "columnId"),
-  getColumnTraitByName("computed", "rowNumber", "columnId"),
+  getColumnTraitByName({
+    tableName: "computed",
+    columnName: "amount",
+    key: "columnId",
+  }),
+  getColumnTraitByName({
+    tableName: "computed",
+    columnName: "rowNumber",
+    key: "columnId",
+  }),
 ];
 const testFormula = "=2+SINGLE(computed[Amount])";
 const rowNumberColIndex = 1;

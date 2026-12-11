@@ -797,9 +797,21 @@ const runItemWithStatusOnly = {
   sheetGid: getTableTraitByName("runItem", "sheetGid"),
   title: "Run item",
   columnIds: [
-    getColumnTraitByName("runItem", "id", "columnId"),
-    getColumnTraitByName("runItem", "result", "columnId"),
-    getColumnTraitByName("runItem", "runStatus", "columnId"),
+    getColumnTraitByName({
+      tableName: "runItem",
+      columnName: "id",
+      key: "columnId",
+    }),
+    getColumnTraitByName({
+      tableName: "runItem",
+      columnName: "result",
+      key: "columnId",
+    }),
+    getColumnTraitByName({
+      tableName: "runItem",
+      columnName: "runStatus",
+      key: "columnId",
+    }),
   ],
   topRow: [null, null, "Succeeded"],
   append: (ss: SpreadsheetNamed) => {

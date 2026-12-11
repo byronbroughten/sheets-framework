@@ -288,12 +288,18 @@ function landedAndRowIdsSummary({
     if (rowIdsSendCount === 0) return "nothing to send";
     return rowIdsSends;
   }
-  const alterations = alterationsSummary(sentCount, didntLandCount);
+  const alterations = alterationsSummary({ sentCount, didntLandCount });
   if (rowIdsSendCount === 0) return alterations;
   return `${alterations}; ${rowIdsSends}`;
 }
 
-function alterationsSummary(sentCount: number, didntLandCount: number): string {
+function alterationsSummary({
+  sentCount,
+  didntLandCount,
+}: {
+  sentCount: number;
+  didntLandCount: number;
+}): string {
   const landedCount = sentCount - didntLandCount;
   const landed =
     landedCount === 0

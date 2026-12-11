@@ -91,7 +91,11 @@ describe("type-level precision", () => {
   it("resolves a columnId-addressed column to the usable widened types, never `never`", () => {
     const column = ColumnSchema.fromColumnId(
       "item",
-      getColumnTraitByName("item", "requiredCount", "columnId"),
+      getColumnTraitByName({
+        tableName: "item",
+        columnName: "requiredCount",
+        key: "columnId",
+      }),
     );
     assertType<IsExactly<typeof column.valueName, ValueName>>(true);
     assertType<IsExactly<typeof column.columnName, ColumnName<TableName>>>(

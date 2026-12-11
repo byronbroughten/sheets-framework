@@ -466,7 +466,7 @@ export class SheetRaw extends SheetBaseRaw {
       if (sheetId === this.sheetGid) this.sheetState.working.title = title;
     }
     for (const { tableId, name } of this.writeOperations.renameTable) {
-      this._updateWorkingTableName(tableId, name);
+      this._updateWorkingTableName({ tableId, name });
     }
   }
 }

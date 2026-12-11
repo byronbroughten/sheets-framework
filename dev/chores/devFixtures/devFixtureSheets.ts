@@ -39,7 +39,7 @@ function withIdColumn(table: DevFixtureTable): DevFixtureTable {
     header: tableLayout.idHeader,
     columnType: "TEXT",
     values: Array.from({ length: rowCount }, (_, index) =>
-      dimensionIds.row(table.idPrefix, String(index + 1)),
+      dimensionIds.row({ idPrefix: table.idPrefix, suffix: String(index + 1) }),
     ),
   };
   const [firstColumn, ...rest] = table.columns;

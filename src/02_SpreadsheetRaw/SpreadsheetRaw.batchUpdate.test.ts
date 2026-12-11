@@ -351,12 +351,17 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
               operation.pasteType === "PASTE_FORMULA"),
         );
       }
-      function rowsRange(
-        startRowIndex: number,
-        endRowIndex: number,
-        startColIndex: number,
-        endColIndex: number,
-      ) {
+      function rowsRange({
+        startRowIndex,
+        endRowIndex,
+        startColIndex,
+        endColIndex,
+      }: {
+        startRowIndex: number;
+        endRowIndex: number;
+        startColIndex: number;
+        endColIndex: number;
+      }) {
         return {
           sheetId: 111,
           startRowIndex,
@@ -365,21 +370,27 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
           endColumnIndex: startTableColIndex + endColIndex,
         };
       }
-      function formulaPaste(startColIndex: number, endColIndex: number) {
+      function formulaPaste({
+        startColIndex,
+        endColIndex,
+      }: {
+        startColIndex: number;
+        endColIndex: number;
+      }) {
         return {
           kind: "copyPaste",
-          source: rowsRange(
-            topDataRowIndex,
-            topDataRowIndex + 1,
+          source: rowsRange({
+            startRowIndex: topDataRowIndex,
+            endRowIndex: topDataRowIndex + 1,
             startColIndex,
             endColIndex,
-          ),
-          destination: rowsRange(
-            topDataRowIndex + 1,
-            topDataRowIndex + 3,
+          }),
+          destination: rowsRange({
+            startRowIndex: topDataRowIndex + 1,
+            endRowIndex: topDataRowIndex + 3,
             startColIndex,
             endColIndex,
-          ),
+          }),
           pasteType: "PASTE_FORMULA",
         };
       }
@@ -390,11 +401,16 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
         expect(sentGrowthOperations(2, [1, 2, 4])).toEqual([
           {
             kind: "insertRange",
-            range: rowsRange(topDataRowIndex + 1, topDataRowIndex + 3, 0, 5),
+            range: rowsRange({
+              startRowIndex: topDataRowIndex + 1,
+              endRowIndex: topDataRowIndex + 3,
+              startColIndex: 0,
+              endColIndex: 5,
+            }),
             shiftDimension: "ROWS",
           },
-          formulaPaste(1, 3),
-          formulaPaste(4, 5),
+          formulaPaste({ startColIndex: 1, endColIndex: 3 }),
+          formulaPaste({ startColIndex: 4, endColIndex: 5 }),
         ]);
       });
 
@@ -402,8 +418,8 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
         stubFormulaTable({ hasRowBelow: false });
 
         expect(sentGrowthOperations(2, [1, 2, 4])).toEqual([
-          formulaPaste(1, 3),
-          formulaPaste(4, 5),
+          formulaPaste({ startColIndex: 1, endColIndex: 3 }),
+          formulaPaste({ startColIndex: 4, endColIndex: 5 }),
         ]);
       });
 
@@ -1185,7 +1201,9 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   const staleRowIndexes =
     'Row indexes are stale for Table "" on "Records" (gid 111): a flush has moved its rows, so it needs a refetch';
 
-  function sheetAfterFlushedDataRowDelete(shouldFetchKeptRow = false) {
+  function sheetAfterFlushedDataRowDelete({
+    shouldFetchKeptRow = false,
+  }: { shouldFetchKeptRow?: boolean } = {}) {
     stubSheetsService({
       sheets: [
         {
@@ -1261,7 +1279,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   });
 
   it("throws on per-cell value, formula, and colour writes after a flushed row delete", () => {
-    const raw = sheetAfterFlushedDataRowDelete(true);
+    const raw = sheetAfterFlushedDataRowDelete({ shouldFetchKeptRow: true });
     const cell = raw.table(tableId111).row(0).cell(0);
 
     expect(() => cell.updateValue("painted")).toThrow(staleRowIndexes);
@@ -1273,7 +1291,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   });
 
   it("throws on working-row and whole-column fills after a flushed row delete", () => {
-    const raw = sheetAfterFlushedDataRowDelete(true);
+    const raw = sheetAfterFlushedDataRowDelete({ shouldFetchKeptRow: true });
     const column = raw.table(tableId111).column(0);
 
     expect(() => column.updateWorkingCells({ value: "fill" })).toThrow(
@@ -1315,7 +1333,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   });
 
   it("still reads an already-fetched cell after a flushed row delete", () => {
-    const raw = sheetAfterFlushedDataRowDelete(true);
+    const raw = sheetAfterFlushedDataRowDelete({ shouldFetchKeptRow: true });
 
     expect(raw.table(tableId111).row(0).cell(0).valueOrEmpty()).toBe("kept");
   });
@@ -1329,7 +1347,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   });
 
   it("clears row-index stale only when clearRowIndexStale is called, and then a write is allowed again", () => {
-    const raw = sheetAfterFlushedDataRowDelete(true);
+    const raw = sheetAfterFlushedDataRowDelete({ shouldFetchKeptRow: true });
     const cell = raw.table(tableId111).row(0).cell(0);
     expect(() => cell.updateValue("painted")).toThrow(staleRowIndexes);
 

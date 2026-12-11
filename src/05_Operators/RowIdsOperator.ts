@@ -165,10 +165,10 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       const idPrefix = idPrefixesByTableId.assertIdPrefix(insert.tableId);
       return {
         ...insert,
-        columnId: dimensionIds.col(idPrefix),
+        columnId: dimensionIds.col({ idPrefix }),
         rowIds: this.ss.raw
           .table(insert.tableId)
-          .rowIndexesFull.map(() => dimensionIds.row(idPrefix)),
+          .rowIndexesFull.map(() => dimensionIds.row({ idPrefix })),
       };
     });
   }
@@ -356,7 +356,7 @@ function mintRowIds({
   const column = table.column(colIndex);
   const rowIds: string[] = [];
   for (const rowIndex of rowIndexes) {
-    const rowId = dimensionIds.row(idPrefix);
+    const rowId = dimensionIds.row({ idPrefix });
     column.updateValue(rowIndex, rowId);
     rowIds.push(rowId);
   }

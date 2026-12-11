@@ -58,7 +58,7 @@ describe("ColumnProfileRaw sampled facts", () => {
     const raw = SpreadsheetRaw.init();
     raw.fetchAllSheetProperties();
     raw.table(itemTableId).topRow.gatherFetchFull();
-    raw.fetchAllGathered(true);
+    raw.fetchAllGathered({ shouldIncludeProgrammaticFacts: true });
     return raw.table(itemTableId).column(colIndex).profile;
   }
 
@@ -118,7 +118,7 @@ describe("ColumnProfileRaw sampled facts", () => {
     raw.sheet(itemGid).table(itemTableId).gatherFetchProperties();
     raw.fetchAllGathered();
     raw.table(itemTableId).column(1).gatherFetchFull();
-    raw.fetchAllGathered(true);
+    raw.fetchAllGathered({ shouldIncludeProgrammaticFacts: true });
 
     expectBlankFacts(raw.table(itemTableId).column(1).profile);
   });
@@ -181,7 +181,7 @@ describe("ColumnProfileRaw sampled facts", () => {
     const raw = SpreadsheetRaw.init();
     raw.fetchAllSheetProperties();
     raw.table(itemTableId).topRow.gatherFetchFull();
-    raw.fetchAllGathered(true);
+    raw.fetchAllGathered({ shouldIncludeProgrammaticFacts: true });
 
     expect(raw.table(itemTableId).column(0).profile.topValue).toBe(100000);
     expect(
@@ -193,10 +193,13 @@ describe("ColumnProfileRaw sampled facts", () => {
 describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
   const newColumn = { startColumnIndex: 3, endColumnIndex: 4 } as const;
 
-  function stubThreeColumnTable(
-    tableOverrides: Partial<FakeTable> = {},
-    rightmostCells: Record<number, FakeCell> = {},
-  ) {
+  function stubThreeColumnTable({
+    tableOverrides = {},
+    rightmostCells = {},
+  }: {
+    tableOverrides?: Partial<FakeTable>;
+    rightmostCells?: Record<number, FakeCell>;
+  } = {}) {
     const rows = buildGridRows({
       [colIdRowIndex]: ["c:lse:aaa", "c:lse:bbb", "c:lse:ccc"],
       [tableHeaderRowIndex]: ["ID", "Left", "Right"],
@@ -296,9 +299,9 @@ describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
   });
 
   it("starts plain beside a checkbox column, keeping none of its cells' validation, format or ticks", () => {
-    const { grid } = stubThreeColumnTable(
-      { columnTypes: { 2: "BOOLEAN" } },
-      {
+    const { grid } = stubThreeColumnTable({
+      tableOverrides: { columnTypes: { 2: "BOOLEAN" } },
+      rightmostCells: {
         [expectedOrigin.sheetRowIndex(headRows.index("groupHeading1"))]: {
           value: "Checks",
           backgroundColor: lightGreen,
@@ -313,7 +316,7 @@ describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
           numberFormatType: "NUMBER",
         },
       },
-    );
+    });
 
     const raw = fetchedRaw();
     raw
@@ -332,9 +335,11 @@ describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
 
   it("starts plain beside a dropdown column, taking neither its type nor its options", () => {
     const { grid } = stubThreeColumnTable({
-      columnTypes: { 2: "DROPDOWN" },
-      columnValidationConditionTypes: { 2: "ONE_OF_LIST" },
-      columnValidationValues: { 2: ["left", "right"] },
+      tableOverrides: {
+        columnTypes: { 2: "DROPDOWN" },
+        columnValidationConditionTypes: { 2: "ONE_OF_LIST" },
+        columnValidationValues: { 2: ["left", "right"] },
+      },
     });
 
     const raw = fetchedRaw();
@@ -378,7 +383,7 @@ describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
     function fetchedBodyRaw(): SpreadsheetRaw {
       const raw = fetchedRaw();
       raw.table(tableId111).topRow.gatherFetchFull();
-      raw.fetchAllGathered(true);
+      raw.fetchAllGathered({ shouldIncludeProgrammaticFacts: true });
       return raw;
     }
 
@@ -566,7 +571,7 @@ describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
     function fetchedFourColumnRaw(): SpreadsheetRaw {
       const raw = fetchedRaw();
       raw.table(tableId111).topRow.gatherFetchFull();
-      raw.fetchAllGathered(true);
+      raw.fetchAllGathered({ shouldIncludeProgrammaticFacts: true });
       return raw;
     }
     // Each column from its column ID row down to the row below the Table.
@@ -1346,10 +1351,13 @@ describe("ColumnProfileRaw.validationColumnReference", () => {
 });
 
 describe("ColumnRaw.updateColumnType", () => {
-  function stubTypedTable(
-    table: Partial<NonNullable<FakeSheetProperties["table"]>> = {},
-    options: FakeSheetsServiceOptions = {},
-  ) {
+  function stubTypedTable({
+    table = {},
+    options = {},
+  }: {
+    table?: Partial<NonNullable<FakeSheetProperties["table"]>>;
+    options?: FakeSheetsServiceOptions;
+  } = {}) {
     return stubSheetsService({
       ...options,
       sheets: [
@@ -1431,7 +1439,9 @@ describe("ColumnRaw.updateColumnType", () => {
 
   it("keeps a sibling column's type unchanged when it is one the framework does not name", () => {
     const { grid } = stubTypedTable({
-      columnTypes: { [startTableColIndex]: "FUTURE_CHIP" },
+      table: {
+        columnTypes: { [startTableColIndex]: "FUTURE_CHIP" },
+      },
     });
     const raw = fetchedRaw();
     raw.table(tableId111).column(2).updateColumnType("DOUBLE");
@@ -1520,8 +1530,11 @@ describe("ColumnRaw.updateColumnType", () => {
     };
 
     it('resends each dropdown\'s rule in the full list under dropdownStyleReset: "allow", so the dropdown keeps its type and options', () => {
-      const { grid } = stubTypedTable(dropdownTable, {
-        dropdownStyleReset: "allow",
+      const { grid } = stubTypedTable({
+        table: dropdownTable,
+        options: {
+          dropdownStyleReset: "allow",
+        },
       });
       const raw = fetchedRaw();
       raw.table(tableId111).column(2).updateColumnType("DOUBLE");
@@ -1545,7 +1558,7 @@ describe("ColumnRaw.updateColumnType", () => {
     });
 
     it('refuses under dropdownStyleReset: "ask" before sending any batch update, naming the Table and the dropdowns it would reset', () => {
-      const { batchUpdateCount } = stubTypedTable(dropdownTable);
+      const { batchUpdateCount } = stubTypedTable({ table: dropdownTable });
       const raw = fetchedRaw();
       raw.table(tableId111).column(2).updateColumnType("DOUBLE");
 

@@ -387,8 +387,8 @@ export function previousLayoutMap(): IdNameMapGeneric {
         name: table,
         sheetGid: layoutGid,
         columns: {
-          entry: dimensionIds.col(idPrefix, "entry"),
-          amount: dimensionIds.col(idPrefix, "amount"),
+          entry: dimensionIds.col({ idPrefix, suffix: "entry" }),
+          amount: dimensionIds.col({ idPrefix, suffix: "amount" }),
         },
       },
     ]),

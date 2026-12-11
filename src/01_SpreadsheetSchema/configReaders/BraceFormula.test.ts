@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SheetIndex } from "../../00_Source/RawSource/SheetIndex.ts";
 import { type BraceConfigs, BraceFormula } from "./BraceFormula.ts";
 
-function column(columnId: string, header: string) {
+function column({ columnId, header }: { columnId: string; header: string }) {
   return {
     columnId,
     header,
@@ -23,8 +23,8 @@ const itemTable = {
   hasNameColumn: false,
 };
 const itemColumns = {
-  price: column("c:itm:price", "Purchase Price"),
-  count: column("c:itm:count", "Count"),
+  price: column({ columnId: "c:itm:price", header: "Purchase Price" }),
+  count: column({ columnId: "c:itm:count", header: "Count" }),
 };
 
 const configs: BraceConfigs = {
@@ -42,7 +42,7 @@ const configs: BraceConfigs = {
   columnConfigs: {
     item: itemColumns,
     unit: {
-      rent: column("c:unt:rent", "Rent"),
+      rent: column({ columnId: "c:unt:rent", header: "Rent" }),
     },
   },
 };
@@ -136,7 +136,7 @@ describe("BraceFormula.decompile", () => {
         ...configs.columnConfigs,
         item: {
           ...itemColumns,
-          price: column("c:itm:price", "Price paid"),
+          price: column({ columnId: "c:itm:price", header: "Price paid" }),
         },
       },
     };
@@ -204,8 +204,11 @@ describe("BraceFormula's same-row brace between an anchor Table and its companio
       },
     },
     columnConfigs: {
-      item: { ...itemColumns, id: column("c:itm:id", "ID") },
-      fees: { fee: column("c:fee:fee", "Fee") },
+      item: {
+        ...itemColumns,
+        id: column({ columnId: "c:itm:id", header: "ID" }),
+      },
+      fees: { fee: column({ columnId: "c:fee:fee", header: "Fee" }) },
     },
   };
 
@@ -395,7 +398,13 @@ describe("BraceFormula.compileForRule", () => {
 });
 
 describe("BraceFormula.decompileForRule", () => {
-  function decompile(formula: string, isOneColumn = false) {
+  function decompile({
+    formula,
+    isOneColumn = false,
+  }: {
+    formula: string;
+    isOneColumn?: boolean;
+  }) {
     return BraceFormula.decompileForRule({
       layout,
       formula,
@@ -404,27 +413,29 @@ describe("BraceFormula.decompileForRule", () => {
   }
 
   it("gives back the brace form a rule's formula compiled from", () => {
-    expect(decompile("=COUNTIF($C$5:$C$10, $C5)>1")).toBe(
+    expect(decompile({ formula: "=COUNTIF($C$5:$C$10, $C5)>1" })).toBe(
       "=COUNTIF(${count}, ${@count})>1",
     );
-    expect(decompile('=$E5>$D5&"$C5"')).toBe('=${@price}>${@newColumn}&"$C5"');
+    expect(decompile({ formula: '=$E5>$D5&"$C5"' })).toBe(
+      '=${@price}>${@newColumn}&"$C5"',
+    );
   });
 
   it("reads a whole-column reference ending on an earlier anchored row, or open-ended, as its column", () => {
-    expect(decompile("=COUNTIF($C$5:$C$7, $C5)>1")).toBe(
+    expect(decompile({ formula: "=COUNTIF($C$5:$C$7, $C5)>1" })).toBe(
       "=COUNTIF(${count}, ${@count})>1",
     );
-    expect(decompile("=COUNTIF($C$5:$C$5, $C5)>1")).toBe(
+    expect(decompile({ formula: "=COUNTIF($C$5:$C$5, $C5)>1" })).toBe(
       "=COUNTIF(${count}, ${@count})>1",
     );
-    expect(decompile("=COUNTIF($C$5:$C, $C5)>1")).toBe(
+    expect(decompile({ formula: "=COUNTIF($C$5:$C, $C5)>1" })).toBe(
       "=COUNTIF(${count}, ${@count})>1",
     );
   });
 
   it("can't express a whole-column reference ending above the first body row or on a relative row", () => {
-    expect(decompile("=COUNTA($C$5:$C$4)>1")).toBeUndefined();
-    expect(decompile("=COUNTA($C$5:$C10)>1")).toBeUndefined();
+    expect(decompile({ formula: "=COUNTA($C$5:$C$4)>1" })).toBeUndefined();
+    expect(decompile({ formula: "=COUNTA($C$5:$C10)>1" })).toBeUndefined();
   });
 
   it("gives the same brace form for a rule compiled before its Table grew", () => {
@@ -445,20 +456,22 @@ describe("BraceFormula.decompileForRule", () => {
   });
 
   it("reads a column-relative reference as its column only on a one-column rule", () => {
-    expect(decompile("=D5>2", true)).toBe("=${@newColumn}>2");
-    expect(decompile("=D5>2")).toBeUndefined();
+    expect(decompile({ formula: "=D5>2", isOneColumn: true })).toBe(
+      "=${@newColumn}>2",
+    );
+    expect(decompile({ formula: "=D5>2" })).toBeUndefined();
   });
 
   it("can't express a reference off the first body row, outside the Table or on another tab", () => {
-    expect(decompile("=$D6>2")).toBeUndefined();
-    expect(decompile("=$D$5>2")).toBeUndefined();
-    expect(decompile("=$B5>2")).toBeUndefined();
-    expect(decompile("=Other!$D5>2")).toBeUndefined();
-    expect(decompile("=COUNTA($D:$D)>2")).toBeUndefined();
+    expect(decompile({ formula: "=$D6>2" })).toBeUndefined();
+    expect(decompile({ formula: "=$D$5>2" })).toBeUndefined();
+    expect(decompile({ formula: "=$B5>2" })).toBeUndefined();
+    expect(decompile({ formula: "=Other!$D5>2" })).toBeUndefined();
+    expect(decompile({ formula: "=COUNTA($D:$D)>2" })).toBeUndefined();
   });
 
   it("leaves function names alone", () => {
-    expect(decompile("=LOG10($E5)>ATAN2($C5, 1)")).toBe(
+    expect(decompile({ formula: "=LOG10($E5)>ATAN2($C5, 1)" })).toBe(
       "=LOG10(${@price})>ATAN2(${@count}, 1)",
     );
   });

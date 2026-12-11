@@ -45,10 +45,13 @@ export function anchorTableOf(
   return anchorTableKeyOf(tableKey) as TableNameSimple | undefined;
 }
 
-export function tablesArePaired(
-  first: TableNameSimple,
-  second: TableNameSimple,
-): boolean {
+export function tablesArePaired({
+  first,
+  second,
+}: {
+  first: TableNameSimple;
+  second: TableNameSimple;
+}): boolean {
   return anchorTableOf(first) === second || anchorTableOf(second) === first;
 }
 

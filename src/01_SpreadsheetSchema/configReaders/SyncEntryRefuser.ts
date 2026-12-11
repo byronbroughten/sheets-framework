@@ -147,10 +147,10 @@ export class SyncEntryRefuser {
     });
   }
   private get _revokedTables(): Set<string> {
-    const { revokedTableIds } = apiAccessChanges({
-      alterations: this.alterations,
-      idNameMap: this.idNameMap,
-    });
+    const { revokedTableIds } = apiAccessChanges(
+      this.alterations,
+      this.idNameMap,
+    );
     return new Set(
       revokedTableIds.map(
         (tableId) =>
@@ -178,7 +178,10 @@ export class SyncEntryRefuser {
       traitRefusals: (tab, entry) => {
         const tabEntry: TabTraitEntry = { entry: "tabs", name: tab };
         return [
-          ...refusedPaths(tabEntry, traitPathsAt("tab", entry, "")),
+          ...refusedPaths(
+            tabEntry,
+            traitPathsAt({ level: "tab", entry, prefix: "" }),
+          ),
           ...this._newTablesRefusals({
             tabEntry,
             newTables: entry.newTables ?? [],
@@ -218,7 +221,10 @@ export class SyncEntryRefuser {
         );
       }
       return [
-        ...refusedPaths(tabEntry, traitPathsAt("newTab", newTab, `${at}.`)),
+        ...refusedPaths(
+          tabEntry,
+          traitPathsAt({ level: "newTab", entry: newTab, prefix: `${at}.` }),
+        ),
         ...beforeRefusals,
         ...tablesRefusals,
       ];
@@ -243,7 +249,7 @@ export class SyncEntryRefuser {
     at,
   }: NewTableUnder): SyncRefusal[] {
     const tab = tabEntry.name;
-    const newColumns = NewColumnNames.ofNewTable({ newTable, at });
+    const newColumns = NewColumnNames.ofNewTable(newTable, at);
     return [
       ...refusedPaths(tabEntry, newTableTraitPaths(newTable, at)),
       ...newColumns.repeatRefusals(tab),
@@ -288,14 +294,22 @@ function newTableTraitPaths(
   at: string,
 ): TraitPath[] {
   return [
-    ...traitPathsAt("newTable", { ...traits, columns }, `${at}.`),
+    ...traitPathsAt({
+      level: "newTable",
+      entry: { ...traits, columns },
+      prefix: `${at}.`,
+    }),
     ...definedKeys(conditionalFormats ?? {}).map((operation) => ({
       level: "newTable" as const,
       trait: `conditionalFormats.${operation}`,
       path: `${at}.conditionalFormats.${operation}`,
     })),
     ...columns.flatMap((column, columnIndex) =>
-      traitPathsAt("newTableColumn", column, `${at}.columns[${columnIndex}].`),
+      traitPathsAt({
+        level: "newTableColumn",
+        entry: column,
+        prefix: `${at}.columns[${columnIndex}].`,
+      }),
     ),
   ];
 }
@@ -366,13 +380,13 @@ function newColumnTraitPaths({ newColumns }: WideTableEntry): TraitPath[] {
   return (newColumns ?? []).flatMap((item, index) => {
     const at = `${newColumnPath(index)}.`;
     return [
-      ...traitPathsAt("newColumnGroup", item, at),
+      ...traitPathsAt({ level: "newColumnGroup", entry: item, prefix: at }),
       ...item.columns.flatMap((column, columnIndex) =>
-        traitPathsAt(
-          "newColumn",
-          column,
-          `${newColumnGroupColumnPath({ index, columnIndex })}.`,
-        ),
+        traitPathsAt({
+          level: "newColumn",
+          entry: column,
+          prefix: `${newColumnGroupColumnPath({ index, columnIndex })}.`,
+        }),
       ),
     ];
   });
@@ -406,7 +420,11 @@ function traitPaths({
       tableTraitPath(`conditionalFormats.${operation}`),
     ),
     ...entriesOf(columns).flatMap(([column, columnEntry]) =>
-      traitPathsAt("column", columnEntry, `${column}.`),
+      traitPathsAt({
+        level: "column",
+        entry: columnEntry,
+        prefix: `${column}.`,
+      }),
     ),
   ];
 }
@@ -416,11 +434,15 @@ function tableTraitPath(trait: string): TraitPath {
 }
 
 // `prefix` is where the entry sits in its alterations, ending in a dot, or "" for a top-level entry.
-function traitPathsAt(
-  level: TraitPath["level"],
-  entry: object,
-  prefix: string,
-): TraitPath[] {
+function traitPathsAt({
+  level,
+  entry,
+  prefix,
+}: {
+  level: TraitPath["level"];
+  entry: object;
+  prefix: string;
+}): TraitPath[] {
   return definedKeys(entry).map((trait) => ({
     level,
     trait,

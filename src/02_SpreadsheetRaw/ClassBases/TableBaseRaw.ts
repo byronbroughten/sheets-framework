@@ -33,7 +33,11 @@ export class TableBaseRaw extends SheetBaseRaw {
   constructor({ tableId, ...props }: TableRawProps) {
     super(props);
     this.addressedTableId = tableId;
-    validateTableOnSheet(this.tablesStateRaw, tableId, this.sheetGid);
+    validateTableOnSheet({
+      tables: this.tablesStateRaw,
+      tableId,
+      sheetGid: this.sheetGid,
+    });
     this._ensureSheetState();
     this._ensureTableBeforePropertiesById();
   }
@@ -157,11 +161,15 @@ export function tableIdsOnSheet(
 }
 
 // A Table reached through a sheet it isn't on would read and write the wrong grid.
-function validateTableOnSheet(
-  tables: TablesStateRaw,
-  tableId: string,
-  sheetGid: number,
-): void {
+function validateTableOnSheet({
+  tables,
+  tableId,
+  sheetGid,
+}: {
+  tables: TablesStateRaw;
+  tableId: string;
+  sheetGid: number;
+}): void {
   const liveSheetGid = tables.get(tableId)?.sheetGid;
   if (liveSheetGid === undefined || liveSheetGid === sheetGid) return;
   throw new Error(
@@ -198,11 +206,15 @@ export function originOf(properties: TablePropertiesRaw): TableOrigin {
   });
 }
 
-export function columnRun(
-  rows: BoundedGridRange,
-  startColIndex: number,
-  endColIndex: number,
-): BoundedGridRange {
+export function columnRun({
+  rows,
+  startColIndex,
+  endColIndex,
+}: {
+  rows: BoundedGridRange;
+  startColIndex: number;
+  endColIndex: number;
+}): BoundedGridRange {
   return {
     ...rows,
     startColumnIndex: SheetIndex.col(rows.startColumnIndex + startColIndex),

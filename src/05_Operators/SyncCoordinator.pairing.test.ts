@@ -153,10 +153,16 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
       expect(anchorTableOf("layoutRight")).toBe("layoutLeft");
       expect(anchorTableOf("layoutLeft")).toBeUndefined();
       expect(anchorTableOf("item")).toBeUndefined();
-      expect(tablesArePaired("layoutRight", "layoutLeft")).toBe(true);
-      expect(tablesArePaired("layoutLeft", "layoutRight")).toBe(true);
-      expect(tablesArePaired("layoutLeft", "item")).toBe(false);
-      expect(tablesArePaired("item", "log")).toBe(false);
+      expect(
+        tablesArePaired({ first: "layoutRight", second: "layoutLeft" }),
+      ).toBe(true);
+      expect(
+        tablesArePaired({ first: "layoutLeft", second: "layoutRight" }),
+      ).toBe(true);
+      expect(tablesArePaired({ first: "layoutLeft", second: "item" })).toBe(
+        false,
+      );
+      expect(tablesArePaired({ first: "item", second: "log" })).toBe(false);
     });
 
     it.each([

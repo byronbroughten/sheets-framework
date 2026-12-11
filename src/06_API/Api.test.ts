@@ -31,9 +31,21 @@ import type { Endpoints } from "./Endpoints.ts";
 const runItemGid = getTableTraitByName("runItem", "sheetGid");
 // The last column is deliberately left without a column id.
 const columnIds = [
-  getColumnTraitByName("runItem", "id", "columnId"),
-  getColumnTraitByName("runItem", "selected", "columnId"),
-  getColumnTraitByName("runItem", "result", "columnId"),
+  getColumnTraitByName({
+    tableName: "runItem",
+    columnName: "id",
+    key: "columnId",
+  }),
+  getColumnTraitByName({
+    tableName: "runItem",
+    columnName: "selected",
+    key: "columnId",
+  }),
+  getColumnTraitByName({
+    tableName: "runItem",
+    columnName: "result",
+    key: "columnId",
+  }),
   "",
 ];
 const idColIndex = 0;
@@ -513,11 +525,11 @@ describe("Api.handleSheetEdit, the endpoints it installs", () => {
     const fake = await import("../testSupport/fakeSheetsService.ts");
     const { SpreadsheetNamed } =
       await import("../04_SpreadsheetNamed/SpreadsheetNamed.ts");
-    const runStatusColumnId = getColumnTraitByName(
-      "runItem",
-      "runStatus",
-      "columnId",
-    );
+    const runStatusColumnId = getColumnTraitByName({
+      tableName: "runItem",
+      columnName: "runStatus",
+      key: "columnId",
+    });
     const { grid } = fake.stubSheetsService({
       sheets: [
         {
@@ -525,8 +537,16 @@ describe("Api.handleSheetEdit, the endpoints it installs", () => {
           title: "Run item",
           rows: buildGridRows({
             0: [
-              getColumnTraitByName("runItem", "id", "columnId"),
-              getColumnTraitByName("runItem", "result", "columnId"),
+              getColumnTraitByName({
+                tableName: "runItem",
+                columnName: "id",
+                key: "columnId",
+              }),
+              getColumnTraitByName({
+                tableName: "runItem",
+                columnName: "result",
+                key: "columnId",
+              }),
               runStatusColumnId,
             ],
             4: [null, null, "Succeeded"],

@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { remainingAlterations } from "./remainingAlterations.ts";
 import type { WideAlterations } from "./SyncPlanner/wideAlterations.ts";
 
-function landedTrait(table: string, column: string, path: string) {
+function landedTrait({
+  table,
+  column,
+  path,
+}: {
+  table: string;
+  column: string;
+  path: string;
+}) {
   return { table, column, path };
 }
 
@@ -22,8 +30,8 @@ describe("remainingAlterations", () => {
     };
     expect(
       remainingAlterations(alterations, [
-        landedTrait("item", "note", "canBeEmpty"),
-        landedTrait("unit", "size", "canBeEmpty"),
+        landedTrait({ table: "item", column: "note", path: "canBeEmpty" }),
+        landedTrait({ table: "unit", column: "size", path: "canBeEmpty" }),
       ]),
     ).toEqual({
       tables: {
@@ -45,7 +53,7 @@ describe("remainingAlterations", () => {
     };
     expect(
       remainingAlterations(alterations, [
-        landedTrait("item", "note", "canBeEmpty"),
+        landedTrait({ table: "item", column: "note", path: "canBeEmpty" }),
       ]),
     ).toEqual({});
   });
@@ -61,7 +69,7 @@ describe("remainingAlterations", () => {
     };
     expect(
       remainingAlterations(alterations, [
-        landedTrait("item", "note", "canBeEmpty"),
+        landedTrait({ table: "item", column: "note", path: "canBeEmpty" }),
       ]),
     ).toEqual({ tables: { item: { name: "thing" } } });
   });
@@ -75,7 +83,7 @@ describe("remainingAlterations", () => {
       },
     };
     const remaining = remainingAlterations(alterations, [
-      landedTrait("b", "y", "canBeEmpty"),
+      landedTrait({ table: "b", column: "y", path: "canBeEmpty" }),
     ]);
     expect(Object.keys(remaining)).toEqual(["tabs", "tables"]);
     expect(Object.keys(remaining.tables ?? {})).toEqual(["b", "a"]);
@@ -87,7 +95,7 @@ describe("remainingAlterations", () => {
       tables: { item: { columns: { note: { canBeEmpty: false } } } },
     };
     remainingAlterations(alterations, [
-      landedTrait("item", "note", "canBeEmpty"),
+      landedTrait({ table: "item", column: "note", path: "canBeEmpty" }),
     ]);
     expect(alterations).toEqual({
       tables: { item: { columns: { note: { canBeEmpty: false } } } },

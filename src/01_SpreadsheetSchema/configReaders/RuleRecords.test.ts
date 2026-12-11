@@ -280,11 +280,15 @@ interface PairedTablesProps {
   noteHeaderRowIndex: number;
 }
 
-function layoutFrom(
-  colIndex: number,
-  headerRowIndex: number,
-  columnNamesLeftToRight: string[],
-): RuleLayout {
+function layoutFrom({
+  colIndex,
+  headerRowIndex,
+  columnNamesLeftToRight,
+}: {
+  colIndex: number;
+  headerRowIndex: number;
+  columnNamesLeftToRight: string[];
+}): RuleLayout {
   return {
     headerTopLeft: {
       rowIndex: SheetIndex.row(headerRowIndex),
@@ -300,8 +304,16 @@ function pairedTables({
   isPaired,
   noteHeaderRowIndex,
 }: PairedTablesProps): RuleRecordsTable[] {
-  const itemLayout = layoutFrom(2, 3, ["count", "newColumn", "price"]);
-  const noteLayout = layoutFrom(6, noteHeaderRowIndex, ["price", "remark"]);
+  const itemLayout = layoutFrom({
+    colIndex: 2,
+    headerRowIndex: 3,
+    columnNamesLeftToRight: ["count", "newColumn", "price"],
+  });
+  const noteLayout = layoutFrom({
+    colIndex: 6,
+    headerRowIndex: noteHeaderRowIndex,
+    columnNamesLeftToRight: ["price", "remark"],
+  });
   if (!isPaired) {
     return [
       { tableKey: "item", tableId: "table-1", layout: itemLayout },

@@ -30,11 +30,6 @@ export type FormulaTexts = Pick<WideColumnEntry, "formula" | "columnType">;
 
 type Rules = NonNullable<WideTableEntry["conditionalFormats"]>;
 
-interface RuleColumnsRewrite {
-  columns: WideRule["columns"];
-  at: string;
-}
-
 // Rewrites the names inside one Table's pending formula text, rule columns and rule handles.
 export class SyncFormulaRewriter {
   private readonly renames: FormulaRenames;
@@ -54,7 +49,7 @@ export class SyncFormulaRewriter {
     return {
       ...(formula === undefined
         ? {}
-        : { formula: this._formula(formula, `${at}.formula`) }),
+        : { formula: this._formula({ formula, at: `${at}.formula` }) }),
       ...(columnType === undefined
         ? {}
         : { columnType: this._columnType(columnType, `${at}.columnType`) }),
@@ -69,7 +64,7 @@ export class SyncFormulaRewriter {
         ? {}
         : {
             remove: remove.map((handle, index) =>
-              this._handle(handle, `${at}.remove[${index}]`),
+              this._handle({ handle, at: `${at}.remove[${index}]` }),
             ),
           }),
       ...(replace === undefined
@@ -77,7 +72,7 @@ export class SyncFormulaRewriter {
         : {
             replace: entriesOf(replace).reduce<Record<string, WideRule>>(
               (rewritten, [handle, rule]) => {
-                const handleNow = this._handle(handle, `${at}.replace`);
+                const handleNow = this._handle({ handle, at: `${at}.replace` });
                 rewritten[handleNow] = this._rule(
                   rule,
                   `${at}.replace["${handle}"]`,
@@ -111,10 +106,10 @@ export class SyncFormulaRewriter {
   private _formulaValues(values: string[], at: string): string[] {
     return values.map((value, index) => {
       if (!value.startsWith("=")) return value;
-      return this._formula(value, `${at}[${index}]`);
+      return this._formula({ formula: value, at: `${at}[${index}]` });
     });
   }
-  private _formula(formula: string, at: string): string {
+  private _formula({ formula, at }: { formula: string; at: string }): string {
     return this.renamed({
       written: formula,
       now: this._formulaNow(formula),
@@ -133,7 +128,7 @@ export class SyncFormulaRewriter {
     const { values } = condition;
     return {
       ...rule,
-      columns: this._ruleColumns({ columns, at }),
+      columns: this._ruleColumns(columns, at),
       condition: {
         ...condition,
         ...(values === undefined
@@ -144,10 +139,10 @@ export class SyncFormulaRewriter {
       },
     };
   }
-  private _ruleColumns({
-    columns,
-    at,
-  }: RuleColumnsRewrite): WideRule["columns"] {
+  private _ruleColumns(
+    columns: WideRule["columns"],
+    at: string,
+  ): WideRule["columns"] {
     if (columns === "all") return columns;
     return columns.map((columnName) =>
       this.renamed({
@@ -161,7 +156,7 @@ export class SyncFormulaRewriter {
     );
   }
   // A handle changes only where the configs would record it under a renamed column or Table.
-  private _handle(handle: string, at: string): string {
+  private _handle({ handle, at }: { handle: string; at: string }): string {
     return this.renamed({
       written: handle,
       now: RuleRecords.renamedHandle({

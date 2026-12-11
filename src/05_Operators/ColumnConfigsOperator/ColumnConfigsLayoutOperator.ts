@@ -62,7 +62,11 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
       const tableId = this.tableConfigOperator.tableIdOf(newColumn.table);
       this._validateInsertable(tableId, newColumn);
       const idPrefix = idPrefixesByTableId.assertIdPrefix(tableId);
-      return { ...newColumn, tableId, columnId: dimensionIds.col(idPrefix) };
+      return {
+        ...newColumn,
+        tableId,
+        columnId: dimensionIds.col({ idPrefix }),
+      };
     });
   }
   // At the end, a new column shifts none of the plan's other writes, so it joins their flush.

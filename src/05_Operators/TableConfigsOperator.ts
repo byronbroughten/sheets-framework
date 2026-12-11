@@ -230,7 +230,7 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
             tableKey: newTable.table,
             column: withIdColumnType(column),
           }),
-          columnId: dimensionIds.col(idPrefix),
+          columnId: dimensionIds.col({ idPrefix }),
         })),
       };
       // Thrown away: only a rule's position waits on where the Table lands, and its colour, condition and braces don't.

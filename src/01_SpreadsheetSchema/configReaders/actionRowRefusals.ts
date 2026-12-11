@@ -7,17 +7,11 @@ import type { SyncRefusal } from "./syncRunResult.ts";
 
 type ActionRowCellTaken = Extract<SyncRefusal, { kind: "actionRowCellTaken" }>;
 
-interface ActionRowRefusalsProps {
-  alterations: WideAlterations;
-  // The previous ones, since nothing is read yet.
-  columnConfigs: ColumnConfigsGeneric;
-}
-
 // Pure, from the previous configs, so a level-2 group heading never replaces an action control: the planner would see the configs and the sheet agree and send over it.
-export function actionRowRefusals({
-  alterations,
-  columnConfigs,
-}: ActionRowRefusalsProps): ActionRowCellTaken[] {
+export function actionRowRefusals(
+  alterations: WideAlterations,
+  columnConfigs: ColumnConfigsGeneric,
+): ActionRowCellTaken[] {
   return entriesOf(alterations.tables).flatMap(([table, entry]) =>
     entriesOf(entry.columns).flatMap(([column, columnEntry]) => {
       if (columnEntry.groupHeading2 === undefined) return [];

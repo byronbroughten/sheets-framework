@@ -25,7 +25,8 @@ type Color = GoogleAppsScript.Sheets.Schema.Color;
 
 const runItemGid = getTableTraitByName("runItem", "sheetGid");
 const columnIds = (["id", "selected", "startTime", "runStatus"] as const).map(
-  (columnName) => getColumnTraitByName("runItem", columnName, "columnId"),
+  (columnName) =>
+    getColumnTraitByName({ tableName: "runItem", columnName, key: "columnId" }),
 );
 const headers = ["ID", "Selected", "Start time", "Run status"];
 const idColIndex = 0;
@@ -123,7 +124,11 @@ function stubOneRowRunItemSheet(topRow: Partial<Record<string, FakeCell>>) {
         title: "Run item",
         rows: buildGridRows({
           0: columnNames.map((columnName) =>
-            getColumnTraitByName("runItem", columnName, "columnId"),
+            getColumnTraitByName({
+              tableName: "runItem",
+              columnName,
+              key: "columnId",
+            }),
           ),
           [actionRowIndex]: actionRowWithEntryTicked,
           3: ["ID", "Selected", "Start time", "Run status", "Result"],

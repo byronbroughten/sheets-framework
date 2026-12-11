@@ -93,7 +93,7 @@ export class TableIdentified extends TableCommonIdentified {
     for (const colIndex of colIndexes) {
       this.raw.headRow("columnId").updateValue({
         colIndex,
-        value: dimensionIds.col(this.schema.idPrefix),
+        value: dimensionIds.col({ idPrefix: this.schema.idPrefix }),
       });
     }
     return colIndexes.length;

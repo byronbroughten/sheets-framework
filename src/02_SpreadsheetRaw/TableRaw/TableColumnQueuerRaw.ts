@@ -114,7 +114,10 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     return this;
   }
   columnInsertSplitting(neighbourName: string): string {
-    return splittingPhrase(this.columnInsertLabel, neighbourName);
+    return splittingPhrase({
+      actionLabel: this.columnInsertLabel,
+      neighbourName,
+    });
   }
   // A move's gap is the insert its cutPaste follows, as _columnMoveOperations orders them.
   columnChangeSplitting(
@@ -125,7 +128,10 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     const next = operations[operations.indexOf(insert) + 1];
     const changeKind =
       next?.kind === "cutPaste" ? "moveColumns" : "insertColumn";
-    return splittingPhrase(this._columnChangeLabel(changeKind), neighbourName);
+    return splittingPhrase({
+      actionLabel: this._columnChangeLabel(changeKind),
+      neighbourName,
+    });
   }
   // From the top head row down, so the head rows move with the Table; the widen is what grows it.
   gatherInsertTableEndColumnsOperation(): void {
@@ -133,10 +139,10 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     const insertCount = table.writes.insertTableEndColumnCount;
     if (insertCount === 0) return;
     const { columnCount } = table;
-    const newColumns = this._headAndBodyBand(
-      columnCount,
-      columnCount + insertCount,
-    );
+    const newColumns = this._headAndBodyBand({
+      startColIndex: columnCount,
+      endColIndex: columnCount + insertCount,
+    });
     this._validateNoNeighbourSplitBy(newColumns, this.columnInsertLabel);
     table.sheet.queueGridColumnsThrough(newColumns.endColumnIndex);
     table.writeOperations.insertTableEndColumns.push({
@@ -216,7 +222,7 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     );
     if (split === undefined) return;
     throw new Error(
-      `${splittingPhrase(actionLabel, split.name)} with its head rows. Move "${split.name}" so that it and its head rows sit entirely within rows ${band.startRowIndex + 1}–${band.endRowIndex}, or entirely outside them.`,
+      `${splittingPhrase({ actionLabel, neighbourName: split.name })} with its head rows. Move "${split.name}" so that it and its head rows sit entirely within rows ${band.startRowIndex + 1}–${band.endRowIndex}, or entirely outside them.`,
     );
   }
   // Each change is read in the layout the ones before it leave, so the working view moves with it.
@@ -225,7 +231,10 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
   ): TableColumnChangeOperation {
     const { colIndex } = change;
     const { kind } = columnChangeRequests[change.kind];
-    const band = this._headAndBodyBand(colIndex, colIndex + 1);
+    const band = this._headAndBodyBand({
+      startColIndex: colIndex,
+      endColIndex: colIndex + 1,
+    });
     this._validateNoNeighbourSplitBy(
       band,
       this._columnChangeLabel(change.kind),
@@ -243,7 +252,10 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     move: ColumnMove,
   ): TableColumnChangeOperation[] {
     const { colIndex, count, beforeColIndex } = move;
-    const gap = this._headAndBodyBand(beforeColIndex, beforeColIndex + count);
+    const gap = this._headAndBodyBand({
+      startColIndex: beforeColIndex,
+      endColIndex: beforeColIndex + count,
+    });
     this._validateNoNeighbourSplitBy(
       gap,
       this._columnChangeLabel("moveColumns"),
@@ -252,10 +264,10 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     this.table.sheet.queueGridColumnsThrough(gap.endColumnIndex);
     const colIndexAfterGap =
       colIndex > beforeColIndex ? colIndex + count : colIndex;
-    const vacated = this._headAndBodyBand(
-      colIndexAfterGap,
-      colIndexAfterGap + count,
-    );
+    const vacated = this._headAndBodyBand({
+      startColIndex: colIndexAfterGap,
+      endColIndex: colIndexAfterGap + count,
+    });
     this._rekeyWorkingColumns((byColIndex) => movedColumns(byColIndex, move));
     return [
       { kind: "insertRange", range: gap, shiftDimension: "COLUMNS" },
@@ -272,10 +284,13 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     ];
   }
   // From the top head row down, so the head rows move with the Table.
-  private _headAndBodyBand(
-    startColIndex: number,
-    endColIndex: number,
-  ): BoundedGridRange {
+  private _headAndBodyBand({
+    startColIndex,
+    endColIndex,
+  }: {
+    startColIndex: number;
+    endColIndex: number;
+  }): BoundedGridRange {
     const { table } = this;
     const origin = table.originAtGathering();
     return {
@@ -288,7 +303,7 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
   }
   private _shiftWorkingColumns(colIndex: number, shiftCount: 1 | -1): void {
     this._rekeyWorkingColumns((byColIndex) =>
-      shiftedColumns(byColIndex, colIndex, shiftCount),
+      shiftedColumns({ byColIndex, colIndex, shiftCount }),
     );
     if (shiftCount !== 1) return;
     for (const rowState of this.rowStates.values()) {
@@ -315,15 +330,25 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
   }
 }
 
-function splittingPhrase(actionLabel: string, neighbourName: string): string {
+function splittingPhrase({
+  actionLabel,
+  neighbourName,
+}: {
+  actionLabel: string;
+  neighbourName: string;
+}): string {
   return `${actionLabel} would shift only part of Table "${neighbourName}"`;
 }
 
-function shiftedColumns<VL>(
-  byColIndex: Map<number, VL>,
-  colIndex: number,
-  shiftCount: 1 | -1,
-): Map<number, VL> {
+function shiftedColumns<VL>({
+  byColIndex,
+  colIndex,
+  shiftCount,
+}: {
+  byColIndex: Map<number, VL>;
+  colIndex: number;
+  shiftCount: 1 | -1;
+}): Map<number, VL> {
   return remappedColumns(byColIndex, (index) => {
     if (index < colIndex) return index;
     if (index > colIndex || shiftCount === 1) return index + shiftCount;

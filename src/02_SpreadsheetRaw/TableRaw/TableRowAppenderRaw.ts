@@ -55,18 +55,18 @@ export class TableRowAppenderRaw extends TableBaseRaw {
           destination: newRows,
           pasteType: "PASTE_FORMAT",
         },
-        ...columnRunCopies(
-          modelRow,
-          newRows,
-          this._untypedColumnRuns(),
-          "PASTE_DATA_VALIDATION",
-        ),
-        ...columnRunCopies(
-          modelRow,
-          newRows,
-          this._appendedFormulaColumnRuns(),
-          "PASTE_FORMULA",
-        ),
+        ...columnRunCopies({
+          source: modelRow,
+          destination: newRows,
+          runs: this._untypedColumnRuns(),
+          pasteType: "PASTE_DATA_VALIDATION",
+        }),
+        ...columnRunCopies({
+          source: modelRow,
+          destination: newRows,
+          runs: this._appendedFormulaColumnRuns(),
+          pasteType: "PASTE_FORMULA",
+        }),
       ],
     });
   }
@@ -150,16 +150,21 @@ function columnRuns(colIndexes: number[]): ColumnRun[] {
   }, []);
 }
 
-function columnRunCopies(
-  source: BoundedGridRange,
-  destination: BoundedGridRange,
-  runs: ColumnRun[],
-  pasteType: CopyPasteType,
-): CopyPasteOperation[] {
+function columnRunCopies({
+  source,
+  destination,
+  runs,
+  pasteType,
+}: {
+  source: BoundedGridRange;
+  destination: BoundedGridRange;
+  runs: ColumnRun[];
+  pasteType: CopyPasteType;
+}): CopyPasteOperation[] {
   return runs.map(([startColIndex, endColIndex]) => ({
     kind: "copyPaste",
-    source: columnRun(source, startColIndex, endColIndex),
-    destination: columnRun(destination, startColIndex, endColIndex),
+    source: columnRun({ rows: source, startColIndex, endColIndex }),
+    destination: columnRun({ rows: destination, startColIndex, endColIndex }),
     pasteType,
   }));
 }

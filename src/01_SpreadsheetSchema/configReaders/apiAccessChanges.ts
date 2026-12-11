@@ -29,21 +29,15 @@ export interface ApiAccessChanges {
   pairings: TablePairing[];
 }
 
-interface ApiAccessChangesProps {
-  alterations: WideAlterations;
-  // The previous one, since API access is read from it.
-  idNameMap: IdNameMapGeneric;
-}
-
 // A map Table has API access when it lists columns.
 export function hasApiAccess(mapTable: IdNameMapTable): boolean {
   return mapTable.columns !== undefined;
 }
 
-export function apiAccessChanges({
-  alterations,
-  idNameMap,
-}: ApiAccessChangesProps): ApiAccessChanges {
+export function apiAccessChanges(
+  alterations: WideAlterations,
+  idNameMap: IdNameMapGeneric,
+): ApiAccessChanges {
   const tableIds = tableIdsByName(idNameMap);
   const changes = entriesOf(alterations.tables).reduce<
     Omit<ApiAccessChanges, "pairings">
@@ -66,7 +60,7 @@ export function apiAccessChanges({
     },
     { grants: [], revokedTableIds: [] },
   );
-  return { ...changes, pairings: tablePairings({ alterations, idNameMap }) };
+  return { ...changes, pairings: tablePairings(alterations, idNameMap) };
 }
 
 interface ApiAccessReadingsProps {

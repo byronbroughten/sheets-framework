@@ -46,7 +46,13 @@ export class SpreadsheetBaseRaw {
       ({ sheetId }) => sheetId === sheetGid,
     );
   }
-  protected _updateWorkingTableName(tableId: string, name: string): void {
+  protected _updateWorkingTableName({
+    tableId,
+    name,
+  }: {
+    tableId: string;
+    name: string;
+  }): void {
     const properties = this.tablesStateRaw.get(tableId)?.properties;
     if (properties !== undefined) properties.name = name;
   }

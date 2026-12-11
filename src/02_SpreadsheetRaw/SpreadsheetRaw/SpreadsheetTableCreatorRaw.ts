@@ -40,13 +40,13 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
   // IDs are settled before any queue, so a dry run's withheld flush and the caller's record carry the same ones.
   createTable(props: CreateTableProps): CreatedTable {
     const { name, placement, columns, seedRows = [] } = props;
-    validateSeedRows(name, columns, seedRows);
+    validateSeedRows({ name, columns, seedRows });
     const ids = createdIds(props);
     const size = {
       bodyRowCount: Math.max(minBodyRowCount, seedRows.length),
       columnCount: columns.length,
     };
-    const origin = this._queueGridFor(name, placement, size);
+    const origin = this._queueGridFor({ name, placement, size });
     const { endRowIndex, endColumnIndex } = tableEnd(origin, size);
     const created = {
       ...ids,
@@ -71,16 +71,20 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
           : queuedColumnType.properties(columnType)),
       })),
     });
-    this._fillCells(placement.sheetGid, origin, [
-      {
-        rowIndex: origin.headSheetRowIndex("columnId"),
-        values: ids.columnIds,
-      },
-      ...seedRows.map((values, rowIndex) => ({
-        rowIndex: origin.sheetRowIndex(rowIndex),
-        values,
-      })),
-    ]);
+    this._fillCells({
+      sheetId: placement.sheetGid,
+      origin,
+      rows: [
+        {
+          rowIndex: origin.headSheetRowIndex("columnId"),
+          values: ids.columnIds,
+        },
+        ...seedRows.map((values, rowIndex) => ({
+          rowIndex: origin.sheetRowIndex(rowIndex),
+          values,
+        })),
+      ],
+    });
     this._fillFormulas(placement.sheetGid, origin, {
       columns,
       bodyRowCount: size.bodyRowCount,
@@ -89,11 +93,15 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
   }
 
   // Returns where the Table starts, having queued a tab or grid that holds it.
-  private _queueGridFor(
-    name: string,
-    placement: CreatedTablePlacement,
-    size: TableSize,
-  ): TableOrigin {
+  private _queueGridFor({
+    name,
+    placement,
+    size,
+  }: {
+    name: string;
+    placement: CreatedTablePlacement;
+    size: TableSize;
+  }): TableOrigin {
     if (placement.kind === "newTab") {
       const origin = TableOrigin.expected();
       const end = tableEnd(origin, size);
@@ -158,11 +166,15 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
     }
     return sheet.rightmostTableEndColIndex;
   }
-  private _fillCells(
-    sheetId: number,
-    origin: TableOrigin,
-    rows: { rowIndex: SheetRowIndex; values: CellValue[] }[],
-  ): void {
+  private _fillCells({
+    sheetId,
+    origin,
+    rows,
+  }: {
+    sheetId: number;
+    origin: TableOrigin;
+    rows: { rowIndex: SheetRowIndex; values: CellValue[] }[];
+  }): void {
     for (const { rowIndex, values } of rows) {
       for (const [colIndex, value] of values.entries()) {
         if (value === "") continue;
@@ -220,11 +232,15 @@ export function randomSheetGid(sheetGidsInUse: ReadonlySet<number>): number {
 }
 
 // A formula column fills every body row, so a seed value there would be overwritten.
-function validateSeedRows(
-  name: string,
-  columns: CreatedTableColumn[],
-  seedRows: CellValue[][],
-): void {
+function validateSeedRows({
+  name,
+  columns,
+  seedRows,
+}: {
+  name: string;
+  columns: CreatedTableColumn[];
+  seedRows: CellValue[][];
+}): void {
   for (const [rowIndex, values] of seedRows.entries()) {
     if (values.length > columns.length) {
       throw new Error(
@@ -260,7 +276,7 @@ function createdIds({
     tableId,
     idPrefix,
     columnIds: columns.map(
-      ({ columnId }) => columnId ?? dimensionIds.col(idPrefix),
+      ({ columnId }) => columnId ?? dimensionIds.col({ idPrefix }),
     ),
   };
 }

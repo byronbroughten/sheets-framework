@@ -78,11 +78,11 @@ export class ColumnSchema<
   trait<TK extends keyof ColumnConfig>(
     key: TK,
   ): ColumnConfigAt<TN, CN>[TK & keyof ColumnConfigAt<TN, CN>] {
-    return getColumnTraitById(
-      this.tableName,
-      this.columnId,
+    return getColumnTraitById({
+      tableName: this.tableName,
+      columnId: this.columnId,
       key,
-    ) as ColumnConfigAt<TN, CN>[TK & keyof ColumnConfigAt<TN, CN>];
+    }) as ColumnConfigAt<TN, CN>[TK & keyof ColumnConfigAt<TN, CN>];
   }
   valTrait<VK extends ValueSchemaKey>(
     key: VK,

@@ -55,10 +55,13 @@ export const gridRanges = {
   },
 } as const;
 
-export function threeByThreeAround(
-  rowIndex: number,
-  colIndex: number,
-): {
+export function threeByThreeAround({
+  rowIndex,
+  colIndex,
+}: {
+  rowIndex: number;
+  colIndex: number;
+}): {
   startRowIndex: number;
   endRowIndex: number;
   startColumnIndex: number;
@@ -99,8 +102,8 @@ export function placedTableSheet(sheet: {
 // A sheet the fixtures don't name has no prefix of its own, so any well-formed ID does.
 export function ownColumnId(sheetGid: number): string {
   const fixture = loneFixtureTable(sheetGid);
-  if (!fixture) return dimensionIds.col("x", "id");
-  return dimensionIds.col(fixture.idPrefix, "id");
+  if (!fixture) return dimensionIds.col({ idPrefix: "x", suffix: "id" });
+  return dimensionIds.col({ idPrefix: fixture.idPrefix, suffix: "id" });
 }
 
 // The Layout sheet holds three Tables, so only item and log name one by GID.
@@ -239,7 +242,10 @@ function layoutTable(
     name: tableName,
     headRows: {
       3: ["entry", "amount"].map((columnKey) =>
-        dimensionIds.col(fixtureTables[tableName].idPrefix, columnKey),
+        dimensionIds.col({
+          idPrefix: fixtureTables[tableName].idPrefix,
+          suffix: columnKey,
+        }),
       ),
     },
     endRowIndex: startRowIndex + 1 + layoutBodyRows[tableName].length,

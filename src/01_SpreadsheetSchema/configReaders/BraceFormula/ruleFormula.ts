@@ -166,30 +166,31 @@ function braceLayoutOf({
   if (brace.tableKey === ownTableKey) return layout;
   if (!brace.isThisRow) {
     throw new Error(
-      braces.message(
+      braces.message({
         brace,
-        "names another Table's whole column, which a rule's formula can't reach",
+        problem:
+          "names another Table's whole column, which a rule's formula can't reach",
         formula,
-      ),
+      }),
     );
   }
   const pairedLayout = pairedLayouts.get(brace.tableKey);
   if (pairedLayout === undefined) {
     throw new Error(
-      braces.message(
+      braces.message({
         brace,
-        `names Table ${brace.tableKey}, which isn't paired with Table ${ownTableKey}`,
+        problem: `names Table ${brace.tableKey}, which isn't paired with Table ${ownTableKey}`,
         formula,
-      ),
+      }),
     );
   }
   if (pairedLayout.headerTopLeft.rowIndex !== layout.headerTopLeft.rowIndex) {
     throw new Error(
-      braces.message(
+      braces.message({
         brace,
-        `names Table ${brace.tableKey}, whose header row sits on another sheet row than Table ${ownTableKey}'s, so its address would land on the wrong row`,
+        problem: `names Table ${brace.tableKey}, whose header row sits on another sheet row than Table ${ownTableKey}'s, so its address would land on the wrong row`,
         formula,
-      ),
+      }),
     );
   }
   return pairedLayout;

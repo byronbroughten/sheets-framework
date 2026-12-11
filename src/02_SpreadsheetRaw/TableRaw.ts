@@ -169,7 +169,7 @@ export class TableRaw extends TableCommonRaw {
       tableId,
       name,
     });
-    this._updateWorkingTableName(tableId, name);
+    this._updateWorkingTableName({ tableId, name });
     return this;
   }
   // The head rows' range is gathered, so it takes the stale guard of any write placed by row.
@@ -177,7 +177,13 @@ export class TableRaw extends TableCommonRaw {
     this.assertRowIndexesNotStale();
     return this.queueTableWrite({ action: "deleteTable" });
   }
-  updateHeader(columnId: string, header: string): this {
+  updateHeader({
+    columnId,
+    header,
+  }: {
+    columnId: string;
+    header: string;
+  }): this {
     this.headRow("header").updateValue({
       colIndex: this.columnResolver.colIndexOf(columnId),
       value: header,
@@ -508,17 +514,21 @@ export class TableRaw extends TableCommonRaw {
     this.writeOperations.findReplace.push({
       kind: "findReplace",
       terms,
-      scope: { range: columnRun(body, startColIndex, endColIndex) },
+      scope: { range: columnRun({ rows: body, startColIndex, endColIndex }) },
     });
   }
   columnInsertSplitting(neighbourName: string): string {
     return this.columnQueuer.columnInsertSplitting(neighbourName);
   }
-  columnChangeSplitting(
-    change: ChangeTableColumns,
-    insert: InsertRangeOperation,
-    neighbourName: string,
-  ): string {
+  columnChangeSplitting({
+    change,
+    insert,
+    neighbourName,
+  }: {
+    change: ChangeTableColumns;
+    insert: InsertRangeOperation;
+    neighbourName: string;
+  }): string {
     return this.columnQueuer.columnChangeSplitting(
       change,
       insert,

@@ -24,8 +24,16 @@ import { SpreadsheetNamed } from "./SpreadsheetNamed.ts";
 
 const topDataRowIndex = expectedSheetLayout.tableHeaderRowIndex + 1;
 const runItemGid = getTableTraitByName("runItem", "sheetGid");
-const idColumnId = getColumnTraitByName("runItem", "id", "columnId");
-const selectColumnId = getColumnTraitByName("runItem", "selected", "columnId");
+const idColumnId = getColumnTraitByName({
+  tableName: "runItem",
+  columnName: "id",
+  key: "columnId",
+});
+const selectColumnId = getColumnTraitByName({
+  tableName: "runItem",
+  columnName: "selected",
+  key: "columnId",
+});
 const pink = { red: 244 / 255, green: 204 / 255, blue: 204 / 255 };
 const grey = { red: 0.6, green: 0.6, blue: 0.6 };
 const green = { red: 0.7, green: 0.9, blue: 0.7 };
@@ -801,8 +809,16 @@ function fetchedItemNames(
         title: "Item",
         rows: buildGridRows({
           0: [
-            getColumnTraitByName("item", "id", "columnId"),
-            getColumnTraitByName("item", "name", "columnId"),
+            getColumnTraitByName({
+              tableName: "item",
+              columnName: "id",
+              key: "columnId",
+            }),
+            getColumnTraitByName({
+              tableName: "item",
+              columnName: "name",
+              key: "columnId",
+            }),
           ],
           3: ["ID", "Name"],
           ...Object.fromEntries(

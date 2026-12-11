@@ -15,16 +15,11 @@ export interface TablePairing {
   anchorTableId: string;
 }
 
-interface TablePairingsProps {
-  alterations: WideAlterations;
-  idNameMap: IdNameMapGeneric;
-}
-
 // This run's anchorTable entries, by the previous map's IDs.
-export function tablePairings({
-  alterations,
-  idNameMap,
-}: TablePairingsProps): TablePairing[] {
+export function tablePairings(
+  alterations: WideAlterations,
+  idNameMap: IdNameMapGeneric,
+): TablePairing[] {
   const tableIds = tableIdsByName(idNameMap);
   return entriesOf(alterations.tables).flatMap(([table, { anchorTable }]) => {
     if (anchorTable === undefined) return [];

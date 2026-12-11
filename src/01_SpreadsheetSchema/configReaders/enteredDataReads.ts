@@ -30,10 +30,13 @@ export function enteredDataReads({
   idNameMap,
 }: EnteredDataReadsProps): EnteredDataReads {
   const tableIdsOfNames = tableIdsByName(idNameMap);
-  function columnOf(
-    table: string,
-    column: string,
-  ): ColumnReference | undefined {
+  function columnOf({
+    table,
+    column,
+  }: {
+    table: string;
+    column: string;
+  }): ColumnReference | undefined {
     const tableId = tableIdsOfNames.get(table);
     if (tableId === undefined) return undefined;
     const columnId = idNameMap.tables[tableId]?.columns?.[column];
@@ -44,13 +47,13 @@ export function enteredDataReads({
   const deletedColumns = tableEntries.flatMap(([table, entry]) =>
     entriesOf(entry.columns).flatMap(([column, columnEntry]) => {
       if (columnEntry.isDeleted !== true) return [];
-      const read = columnOf(table, column);
+      const read = columnOf({ table, column });
       return read === undefined ? [] : [read];
     }),
   );
   const formulaColumns = sentTraits.flatMap((intended) => {
     if (intended.kind !== "column" || intended.trait !== "formula") return [];
-    const read = columnOf(intended.table, intended.column);
+    const read = columnOf({ table: intended.table, column: intended.column });
     return read === undefined ? [] : [read];
   });
   const tableIds = tableEntries.flatMap(([table, entry]) => {

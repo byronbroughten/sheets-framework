@@ -62,7 +62,7 @@ export class SpreadsheetIdentified extends SpreadsheetBaseIdentified {
   }
   // Judges the Tables the fetch used once it has finalized them all.
   fetchAllGathered(shouldIncludeProgrammaticFacts = false): void {
-    this.raw.fetchAllGathered(shouldIncludeProgrammaticFacts);
+    this.raw.fetchAllGathered({ shouldIncludeProgrammaticFacts });
     this.tableValidator.validateUsedTables();
   }
   batchUpdateGSheets(): void {

@@ -12,12 +12,6 @@ interface NewHeader {
   path: string;
 }
 
-interface NewTableHeadersProps {
-  newTable: WideNewTable;
-  // Where the new Table sits in its alterations, as `newTables[0]`.
-  at: string;
-}
-
 // The columns a Table entry's `newColumns` or a new Table's columns create, each by the name the regen will give its header.
 export class NewColumnNames {
   private pathsByColumn: Map<string, string[]>;
@@ -43,7 +37,7 @@ export class NewColumnNames {
       })),
     );
   }
-  static ofNewTable({ newTable, at }: NewTableHeadersProps): NewColumnNames {
+  static ofNewTable(newTable: WideNewTable, at: string): NewColumnNames {
     return new NewColumnNames(
       newTable.columns.map(({ header }, index) => ({
         header,

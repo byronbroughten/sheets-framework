@@ -150,7 +150,15 @@ export function getColumnTraitByName<
   TN extends TableNameSimple,
   CN extends ColumnName<TN>,
   TK extends keyof ColumnConfigAt<TN, CN>,
->(tableName: TN, columnName: CN, key: TK): ColumnConfigAt<TN, CN>[TK] {
+>({
+  tableName,
+  columnName,
+  key,
+}: {
+  tableName: TN;
+  columnName: CN;
+  key: TK;
+}): ColumnConfigAt<TN, CN>[TK] {
   if (key === "columnName") {
     return columnName as ColumnConfigAt<TN, CN>[TK];
   }
@@ -185,11 +193,15 @@ function makeColumnConfigsByTableAndColId(): ColumnConfigsByTableAndColId {
 
 const columnConfigsByTableAndColId = lazy(makeColumnConfigsByTableAndColId);
 
-export function getColumnTraitById<TK extends keyof ColumnConfig>(
-  tableName: TableNameSimple,
-  columnId: string,
-  key: TK,
-): ColumnConfig[TK] {
+export function getColumnTraitById<TK extends keyof ColumnConfig>({
+  tableName,
+  columnId,
+  key,
+}: {
+  tableName: TableNameSimple;
+  columnId: string;
+  key: TK;
+}): ColumnConfig[TK] {
   const colTraits = Val.assert(
     columnConfigsByTableAndColId().get(tableName)?.get(columnId),
     `column attributes for Table ${tableName}, columnId=${columnId}`,

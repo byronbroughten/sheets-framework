@@ -69,7 +69,7 @@ export class SpreadsheetRefusalRewriterRaw extends SpreadsheetBaseRaw {
     if (change === undefined) return undefined;
     return this.ss
       .table(change.tableId)
-      .columnChangeSplitting(change, insert, splitName);
+      .columnChangeSplitting({ change, insert, neighbourName: splitName });
   }
 }
 

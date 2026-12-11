@@ -47,11 +47,15 @@ function planner(props: Partial<SyncPlannerProps>): SyncPlanner {
   });
 }
 
-function planHeader(
-  previous: string | undefined,
-  live: string,
+function planHeader({
+  previous,
+  live,
   intended = "Mine",
-) {
+}: {
+  previous: string | undefined;
+  live: string;
+  intended?: string;
+}) {
   return planner({
     alterations: {
       tables: { item: { columns: { name: { header: intended } } } },
@@ -106,20 +110,20 @@ describe("SyncPlanner.plan's three-way table", () => {
       takes: "Old",
     },
   ])("$row", ({ previous, live, sends, stops, takes }) => {
-    const result = planHeader(previous, live);
+    const result = planHeader({ previous, live });
     expect(result.plan).toHaveLength(sends);
     expect(result.stops).toHaveLength(stops);
     expect(liveHeaderOf(result.configTraits)).toBe(takes);
   });
 
   it("sends the intended value under its trait", () => {
-    expect(planHeader("Old", "Old").plan).toEqual([
+    expect(planHeader({ previous: "Old", live: "Old" }).plan).toEqual([
       { subject, what: "set to Mine", effects: [] },
     ]);
   });
 
   it("names all three values on a stop", () => {
-    expect(planHeader("Old", "Theirs").stops).toEqual([
+    expect(planHeader({ previous: "Old", live: "Theirs" }).stops).toEqual([
       expect.objectContaining({
         kind: "conflict",
         subject,
@@ -178,7 +182,9 @@ describe("SyncPlanner.plan's three-way table", () => {
   });
 
   it("applies no normaliser: a value differing only in case is a change", () => {
-    expect(planHeader("Old", "Old", "old").plan).toHaveLength(1);
+    expect(
+      planHeader({ previous: "Old", live: "Old", intended: "old" }).plan,
+    ).toHaveLength(1);
   });
 
   it("sends a Table's and a tab's traits too", () => {
@@ -201,13 +207,13 @@ describe("SyncPlanner.plan's three-way table", () => {
 
 describe("a trait the previous configs don't record", () => {
   it("takes live as its baseline, so a matching value is quiet", () => {
-    const result = planHeader(undefined, "Mine");
+    const result = planHeader({ previous: undefined, live: "Mine" });
     expect(result.plan).toEqual([]);
     expect(result.stops).toEqual([]);
   });
 
   it("takes live as its baseline, so a differing value is the agent's change, never a conflict", () => {
-    const result = planHeader(undefined, "Theirs");
+    const result = planHeader({ previous: undefined, live: "Theirs" });
     expect(result.stops).toEqual([]);
     expect(result.plan).toHaveLength(1);
   });
@@ -271,13 +277,15 @@ describe("a key in intended state and the configs but not live", () => {
 
 describe("a trait in conflict", () => {
   it("is held back at its last agreed value", () => {
-    const result = planHeader("Old", "Theirs");
+    const result = planHeader({ previous: "Old", live: "Theirs" });
     expect(result.configs.heldBack).toEqual([{ subject, value: "Old" }]);
     expect(liveHeaderOf(result.configTraits)).toBe("Old");
   });
 
   it("holds nothing back when nothing conflicts", () => {
-    expect(planHeader("Old", "Old").configs.heldBack).toEqual([]);
+    expect(
+      planHeader({ previous: "Old", live: "Old" }).configs.heldBack,
+    ).toEqual([]);
   });
 
   it("stops every send, leaving an unrelated change at live in the configs", () => {
@@ -313,7 +321,7 @@ describe("a trait in conflict", () => {
 describe("force", () => {
   const forcedTraits = [{ table: "item", column: "name", trait: "header" }];
 
-  function planForced(previous: string, live: string) {
+  function planForced({ previous, live }: { previous: string; live: string }) {
     return planner({ alterations: headerAlteration, forcedTraits }).plan({
       previous: readings(previous),
       live: readings(live),
@@ -321,7 +329,7 @@ describe("force", () => {
   }
 
   it("turns that one stop into a send and a held item", () => {
-    const result = planForced("Old", "Theirs");
+    const result = planForced({ previous: "Old", live: "Theirs" });
     expect(result.stops).toEqual([]);
     expect(result.plan).toEqual([
       { subject, what: "set to Mine, over the sheet's Theirs", effects: [] },
@@ -332,7 +340,7 @@ describe("force", () => {
   });
 
   it("adds no held item for a trait that wasn't stopped", () => {
-    const result = planForced("Old", "Old");
+    const result = planForced({ previous: "Old", live: "Old" });
     expect(result.forcedTraits).toEqual([]);
   });
 

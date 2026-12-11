@@ -74,7 +74,7 @@ function remainingTabs(
   tabs: WideAlterations["tabs"],
   landedKeys: Set<string>,
 ): Record<string, object> {
-  return remainingEntries(tabs, landedKeys, tabKeyPrefix);
+  return remainingEntries({ entries: tabs, landedKeys, prefix: tabKeyPrefix });
 }
 
 // A new tab leaves the list only once it and its Tables landed, so one that half-landed stops the next run on its taken title.
@@ -98,23 +98,27 @@ function remainingTables(
     entriesOf(tables).flatMap(([tableName, entry]) =>
       keepIfNotEmpty(
         tableName,
-        remainingTableEntry(tableName, entry, landedKeys),
+        remainingTableEntry({ tableName, entry, landedKeys }),
       ),
     ),
   );
 }
 
-function remainingTableEntry(
-  tableName: string,
-  entry: WideTableEntry,
-  landedKeys: Set<string>,
-): WideTableEntry {
+function remainingTableEntry({
+  tableName,
+  entry,
+  landedKeys,
+}: {
+  tableName: string;
+  entry: WideTableEntry;
+  landedKeys: Set<string>;
+}): WideTableEntry {
   return Object.fromEntries(
     Object.entries(entry).flatMap(([key, value]) => {
       if (key === "columns") {
         return keepIfNotEmpty(
           key,
-          remainingColumns(tableName, entry.columns, landedKeys),
+          remainingColumns({ tableName, columns: entry.columns, landedKeys }),
         );
       }
       // Each group lands on its own, so only the landed ones leave the list.
@@ -127,11 +131,11 @@ function remainingTableEntry(
       if (key === "conditionalFormats") {
         return keepIfNotEmpty(
           key,
-          remainingRuleOperations(
+          remainingRuleOperations({
             tableName,
-            entry.conditionalFormats,
+            formats: entry.conditionalFormats,
             landedKeys,
-          ),
+          }),
         );
       }
       return landedKeys.has(traitKey(tableName, key)) ? [] : [[key, value]];
@@ -140,11 +144,15 @@ function remainingTableEntry(
 }
 
 // A removal, replacement or add lands one rule at a time, so only the landed ones leave its list.
-function remainingRuleOperations(
-  tableName: string,
-  formats: WideTableEntry["conditionalFormats"],
-  landedKeys: Set<string>,
-): NonNullable<WideTableEntry["conditionalFormats"]> {
+function remainingRuleOperations({
+  tableName,
+  formats,
+  landedKeys,
+}: {
+  tableName: string;
+  formats: WideTableEntry["conditionalFormats"];
+  landedKeys: Set<string>;
+}): NonNullable<WideTableEntry["conditionalFormats"]> {
   const { remove, replace, add, ...others } = formats ?? {};
   const remainingAdd = (add ?? []).filter(
     (_, position) =>
@@ -174,20 +182,28 @@ function remainingRuleOperations(
   };
 }
 
-function remainingColumns(
-  tableName: string,
-  columns: WideTableEntry["columns"],
-  landedKeys: Set<string>,
-): Record<string, WideColumnEntry> {
-  return remainingEntries(columns, landedKeys, tableName);
+function remainingColumns({
+  tableName,
+  columns,
+  landedKeys,
+}: {
+  tableName: string;
+  columns: WideTableEntry["columns"];
+  landedKeys: Set<string>;
+}): Record<string, WideColumnEntry> {
+  return remainingEntries({ entries: columns, landedKeys, prefix: tableName });
 }
 
 // A tab's or a column's entries, each keeping only its traits not landed, keyed under `prefix`.
-function remainingEntries(
-  entries: Record<string, object | undefined> | undefined,
-  landedKeys: Set<string>,
-  prefix: string,
-): Record<string, object> {
+function remainingEntries({
+  entries,
+  landedKeys,
+  prefix,
+}: {
+  entries: Record<string, object | undefined> | undefined;
+  landedKeys: Set<string>;
+  prefix: string;
+}): Record<string, object> {
   return Object.fromEntries(
     entriesOf(entries).flatMap(([entryName, entry]) =>
       keepIfNotEmpty(

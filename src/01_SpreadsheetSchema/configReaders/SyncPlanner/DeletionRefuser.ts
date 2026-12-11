@@ -82,7 +82,7 @@ export class DeletionRefuser {
           if (columnEntry.isDeleted !== true) return [];
           return [
             {
-              target: columnTarget(table, column),
+              target: columnTarget({ table, column }),
               subject: { table, column },
               deletedAt: `tables.${table}.columns.${column}`,
             },
@@ -114,7 +114,10 @@ export class DeletionRefuser {
         const at = `tabs.${tab}`;
         return [
           { targets: [tabTarget(tab)], touchedBy: at },
-          ...beforeTabTouches(entry.before, `${at}.before`),
+          ...beforeTabTouches({
+            before: entry.before,
+            touchedBy: `${at}.before`,
+          }),
           ...this._newTablesTouches(entry.newTables ?? [], `${at}.newTables`),
         ];
       },
@@ -123,7 +126,10 @@ export class DeletionRefuser {
       (newTab, index) => {
         const at = `newTabs[${index}]`;
         return [
-          ...beforeTabTouches(newTab.before, `${at}.before`),
+          ...beforeTabTouches({
+            before: newTab.before,
+            touchedBy: `${at}.before`,
+          }),
           ...this._newTablesTouches(newTab.tables, `${at}.tables`),
         ];
       },
@@ -132,21 +138,23 @@ export class DeletionRefuser {
   }
   private _tableEntryTouches(table: string, entry: WideTableEntry): Touch[] {
     const at = `tables.${table}`;
-    if (entry.isDeleted === true) return this._takenTableTouches(table, at);
+    if (entry.isDeleted === true) {
+      return this._takenTableTouches({ table, touchedBy: at });
+    }
     return [
       ...this._enclosingTableTouches({ table, entry, at }),
       ...entriesOf(entry.columns).flatMap(([column, columnEntry]) =>
-        this._columnEntryTouches(table, column, columnEntry),
+        this._columnEntryTouches({ table, column, entry: columnEntry }),
       ),
       ...newColumnsBeforesOf(entry).map(({ before, path }) => ({
-        targets: this._columnTargets(table, before),
+        targets: this._columnTargets({ table, column: before }),
         touchedBy: `${at}.${path}`,
       })),
       ...newColumnsOf(entry).flatMap(({ newColumn, path }) =>
         this._formulaTouches(table, newColumn, `${at}.${path}`),
       ),
       ...this._moveTouches(table, entry.moves ?? []),
-      ...this._ruleTouches(table, entry, at),
+      ...this._ruleTouches({ table, entry, tableAt: at }),
     ];
   }
   // A column entry's touch already reaches its Table and tab, so a Table entry of only columns adds a second refusal for the same conflict.
@@ -162,29 +170,41 @@ export class DeletionRefuser {
     const at = `tables.${table}`;
     return moves.flatMap(({ columns, before }, index) => [
       ...columns.map((column, columnIndex) => ({
-        targets: this._columnTargets(table, column),
+        targets: this._columnTargets({ table, column }),
         touchedBy: `${at}.${moveColumnPath({ index, columnIndex })}`,
       })),
       {
-        targets: this._columnTargets(table, before),
+        targets: this._columnTargets({ table, column: before }),
         touchedBy: `${at}.${moveBeforePath(index)}`,
       },
     ]);
   }
-  private _columnEntryTouches(
-    table: string,
-    column: string,
-    entry: WideColumnEntry,
-  ): Touch[] {
+  private _columnEntryTouches({
+    table,
+    column,
+    entry,
+  }: {
+    table: string;
+    column: string;
+    entry: WideColumnEntry;
+  }): Touch[] {
     const at = `tables.${table}.columns.${column}`;
-    if (entry.isDeleted === true) return this._takenTableTouches(table, at);
+    if (entry.isDeleted === true) {
+      return this._takenTableTouches({ table, touchedBy: at });
+    }
     return [
-      { targets: this._columnTargets(table, column), touchedBy: at },
+      { targets: this._columnTargets({ table, column }), touchedBy: at },
       ...this._formulaTouches(table, entry, at),
     ];
   }
   // A Table or column deletion touches only its tab, whose deletion already takes the Table.
-  private _takenTableTouches(table: string, touchedBy: string): Touch[] {
+  private _takenTableTouches({
+    table,
+    touchedBy,
+  }: {
+    table: string;
+    touchedBy: string;
+  }): Touch[] {
     const targets = this._tabTargets(table);
     if (targets.length === 0) return [];
     return [{ targets, touchedBy, takenTable: table }];
@@ -195,24 +215,36 @@ export class DeletionRefuser {
     at: string,
   ): Touch[] {
     if (formula === undefined) return [];
-    return this._braceTouches(table, formula, `${at}.formula`);
+    return this._braceTouches({
+      tableKey: table,
+      formula,
+      touchedBy: `${at}.formula`,
+    });
   }
-  private _ruleTouches(
-    table: string,
-    entry: WideTableEntry,
-    tableAt: string,
-  ): Touch[] {
+  private _ruleTouches({
+    table,
+    entry,
+    tableAt,
+  }: {
+    table: string;
+    entry: WideTableEntry;
+    tableAt: string;
+  }): Touch[] {
     return rulesOf(entry).flatMap(({ path, rule }) => {
       const ruleAt = `${tableAt}.${path}`;
       return [
         ...(rule.columns === "all"
           ? []
           : rule.columns.map((column) => ({
-              targets: this._columnTargets(table, column),
+              targets: this._columnTargets({ table, column }),
               touchedBy: `${ruleAt}.columns`,
             }))),
         ...(rule.condition.values ?? []).flatMap((value) =>
-          this._braceTouches(table, value, `${ruleAt}.condition`),
+          this._braceTouches({
+            tableKey: table,
+            formula: value,
+            touchedBy: `${ruleAt}.condition`,
+          }),
         ),
       ];
     });
@@ -224,28 +256,38 @@ export class DeletionRefuser {
     return newTables.flatMap((newTable, tableIndex) =>
       newTable.columns.flatMap(({ formula }, columnIndex) => {
         if (formula === undefined) return [];
-        return this._braceTouches(
-          newTable.name,
+        return this._braceTouches({
+          tableKey: newTable.name,
           formula,
-          `${tablesAt}[${tableIndex}].columns[${columnIndex}].formula`,
-        );
+          touchedBy: `${tablesAt}[${tableIndex}].columns[${columnIndex}].formula`,
+        });
       }),
     );
   }
-  private _braceTouches(
-    tableKey: string,
-    formula: string,
-    touchedBy: string,
-  ): Touch[] {
+  private _braceTouches({
+    tableKey,
+    formula,
+    touchedBy,
+  }: {
+    tableKey: string;
+    formula: string;
+    touchedBy: string;
+  }): Touch[] {
     return BraceFormula.columnsNamed({ tableKey, formula }).map(
       ({ tableKey: table, columnName }) => ({
-        targets: this._columnTargets(table, columnName),
+        targets: this._columnTargets({ table, column: columnName }),
         touchedBy,
       }),
     );
   }
-  private _columnTargets(table: string, column: string): string[] {
-    return [columnTarget(table, column), ...this._tableTargets(table)];
+  private _columnTargets({
+    table,
+    column,
+  }: {
+    table: string;
+    column: string;
+  }): string[] {
+    return [columnTarget({ table, column }), ...this._tableTargets(table)];
   }
   private _tableTargets(table: string): string[] {
     return [tableTarget(table), ...this._tabTargets(table)];
@@ -264,15 +306,24 @@ function holdsOnlyColumns(entry: WideTableEntry): boolean {
   );
 }
 
-function beforeTabTouches(
-  before: string | undefined,
-  touchedBy: string,
-): Touch[] {
+function beforeTabTouches({
+  before,
+  touchedBy,
+}: {
+  before: string | undefined;
+  touchedBy: string;
+}): Touch[] {
   if (before === undefined) return [];
   return [{ targets: [tabTarget(before)], touchedBy }];
 }
 
-function columnTarget(table: string, column: string): string {
+function columnTarget({
+  table,
+  column,
+}: {
+  table: string;
+  column: string;
+}): string {
   return `column:${table}/${column}`;
 }
 

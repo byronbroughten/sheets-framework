@@ -77,12 +77,14 @@ export function namesNow(maps: IdNameMaps): NamesNow {
 export function movedNames(maps: IdNameMaps): SyncMovedName[] {
   const { previous, regenerated } = maps;
   return [
-    ...movedIds(idsByName(previous.tables), idsByName(regenerated.tables)).map(
-      (moved): SyncMovedName => ({ kind: "table", ...moved }),
-    ),
-    ...movedIds(idsByName(previous.tabs), idsByName(regenerated.tabs)).map(
-      (moved): SyncMovedName => ({ kind: "tab", ...moved }),
-    ),
+    ...movedIds({
+      wasIds: idsByName(previous.tables),
+      nowIds: idsByName(regenerated.tables),
+    }).map((moved): SyncMovedName => ({ kind: "table", ...moved })),
+    ...movedIds({
+      wasIds: idsByName(previous.tabs),
+      nowIds: idsByName(regenerated.tabs),
+    }).map((moved): SyncMovedName => ({ kind: "tab", ...moved })),
     ...movedColumnNames(maps),
   ];
 }
@@ -97,22 +99,26 @@ function idsByName(
 
 function movedColumnNames(maps: IdNameMaps): SyncMovedColumnName[] {
   return tablesInBoth(maps).flatMap(({ previous, regenerated }) =>
-    movedIds(previous.columns ?? {}, regenerated.columns ?? {}).map(
-      ({ name, wasId, nowId }): SyncMovedColumnName => ({
-        kind: "column",
-        table: regenerated.name,
-        column: name,
-        wasId,
-        nowId,
-      }),
-    ),
+    movedIds({
+      wasIds: previous.columns ?? {},
+      nowIds: regenerated.columns ?? {},
+    }).map(({ name, wasId, nowId }): SyncMovedColumnName => ({
+      kind: "column",
+      table: regenerated.name,
+      column: name,
+      wasId,
+      nowId,
+    })),
   );
 }
 
-function movedIds(
-  wasIds: Record<string, string>,
-  nowIds: Record<string, string>,
-): MovedId[] {
+function movedIds({
+  wasIds,
+  nowIds,
+}: {
+  wasIds: Record<string, string>;
+  nowIds: Record<string, string>;
+}): MovedId[] {
   return Object.entries(wasIds).flatMap(([name, wasId]): MovedId[] => {
     const nowId = nowIds[name];
     if (nowId === undefined || nowId === wasId) return [];

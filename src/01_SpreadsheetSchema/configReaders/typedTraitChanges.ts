@@ -26,7 +26,7 @@ export function typedTraitChanges({
   const sentColumns = new Set(sent.flatMap(sentColumnKey));
   return Object.entries(regenerated.columnConfigs).flatMap(([table, columns]) =>
     Object.entries(columns).flatMap(([column, config]) => {
-      if (sentColumns.has(columnKey(table, column))) return [];
+      if (sentColumns.has(columnKey({ table, column }))) return [];
       const before = previousColumn(previous.columnConfigs[table], config);
       if (before === undefined) return [];
       return columnChanges({
@@ -100,11 +100,17 @@ function optionsOf({ config, valueConfigs }: ColumnSide): string {
   return "live reference";
 }
 
-function columnKey(table: string, column: string): string {
+function columnKey({
+  table,
+  column,
+}: {
+  table: string;
+  column: string;
+}): string {
   return `${table}.${column}`;
 }
 
 function sentColumnKey(subject: SyncSubject): string[] {
   if (!("table" in subject) || subject.column === undefined) return [];
-  return [columnKey(subject.table, subject.column)];
+  return [columnKey({ table: subject.table, column: subject.column })];
 }

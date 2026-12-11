@@ -102,15 +102,15 @@ export class TableSchema<
     return getTableTraitByName(this.tableName, key);
   }
   makeRowId(): string {
-    return dimensionIds.row(this.idPrefix);
+    return dimensionIds.row({ idPrefix: this.idPrefix });
   }
   // Goes by the columnId index, since by name would scan the Table.
   colNameByColumnId(columnId: string): ColumnName<TN> {
-    return getColumnTraitById(
-      this.tableName,
+    return getColumnTraitById({
+      tableName: this.tableName,
       columnId,
-      "columnName",
-    ) as ColumnName<TN>;
+      key: "columnName",
+    }) as ColumnName<TN>;
   }
   columnByName<CN extends ColumnName<TN>>(
     columnName: CN,
@@ -118,7 +118,11 @@ export class TableSchema<
     return new ColumnSchema({
       ...this.sheetSchemaProps,
       columnName,
-      columnId: getColumnTraitByName(this.tableName, columnName, "columnId"),
+      columnId: getColumnTraitByName({
+        tableName: this.tableName,
+        columnName,
+        key: "columnId",
+      }),
     });
   }
   columnById(columnId: string): ColumnSchema<TN, ColumnName<TN>> {
@@ -130,7 +134,12 @@ export class TableSchema<
   }
   columnIdByHeader(header: string): string {
     const columnId = [...this.columnIds].find(
-      (id) => getColumnTraitById(this.tableName, id, "header") === header,
+      (id) =>
+        getColumnTraitById({
+          tableName: this.tableName,
+          columnId: id,
+          key: "header",
+        }) === header,
     );
     if (columnId === undefined) {
       throw new Error(`"${this.tableName}" has no column headed "${header}".`);
@@ -152,6 +161,10 @@ export class TableSchema<
     return { sheetGid: this.sheetGid, tableName: this.tableName };
   }
   private _isFormulaColumn(columnId: string): boolean {
-    return getColumnTraitById(this.tableName, columnId, "isFormula");
+    return getColumnTraitById({
+      tableName: this.tableName,
+      columnId,
+      key: "isFormula",
+    });
   }
 }

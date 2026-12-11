@@ -302,7 +302,9 @@ describe("ColumnRaw.updateAllFormulas", () => {
     raw.table(tableId111).row(0).cell(1).updateFormula(formula);
     raw.batchUpdateGSheets();
 
-    expect(grid.sheet(111).rows(threeByThreeAround(4, 1))).toEqual([
+    expect(
+      grid.sheet(111).rows(threeByThreeAround({ rowIndex: 4, colIndex: 1 })),
+    ).toEqual([
       [null, null, null],
       ["r:lse:1", formulaCell(formula), null],
       ["r:lse:2", "old", null],
@@ -318,7 +320,9 @@ describe("ColumnRaw.updateAllFormulas", () => {
     raw.table(tableId111).row(0).cell(1).updateFormula(formula);
     raw.batchUpdateGSheets();
 
-    expect(grid.sheet(111).rows(threeByThreeAround(4, 1))).toEqual([
+    expect(
+      grid.sheet(111).rows(threeByThreeAround({ rowIndex: 4, colIndex: 1 })),
+    ).toEqual([
       [null, null, null],
       ["r:lse:1", formulaCell(formula), null],
       ["r:lse:2", "old", null],

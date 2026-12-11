@@ -77,7 +77,7 @@ describe("SyncEntryRefuser, a Table or tab that no longer exists", () => {
 });
 
 describe("SyncEntryRefuser, a new tab's before", () => {
-  function newTabOf(title: string, before: string) {
+  function newTabOf({ title, before }: { title: string; before: string }) {
     return {
       title,
       before,
@@ -90,8 +90,8 @@ describe("SyncEntryRefuser, a new tab's before", () => {
       refusals({
         alterations: {
           newTabs: [
-            newTabOf("Ledger", "items"),
-            newTabOf("Payments", "Ledger"),
+            newTabOf({ title: "Ledger", before: "items" }),
+            newTabOf({ title: "Payments", before: "Ledger" }),
           ],
         },
       }),
@@ -103,8 +103,8 @@ describe("SyncEntryRefuser, a new tab's before", () => {
       refusals({
         alterations: {
           newTabs: [
-            newTabOf("Ledger", "items"),
-            newTabOf("Payments", "ledger"),
+            newTabOf({ title: "Ledger", before: "items" }),
+            newTabOf({ title: "Payments", before: "ledger" }),
           ],
         },
       }),

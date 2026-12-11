@@ -96,15 +96,23 @@ export const braces = {
       isThisRow: secondAt === "@",
     };
   },
-  message(brace: Brace, problem: string, formula: string): string {
+  message({
+    brace,
+    problem,
+    formula,
+  }: {
+    brace: Brace;
+    problem: string;
+    formula: string;
+  }): string {
     return `The brace ${brace.text} ${problem}, in formula ${formula}.`;
   },
   noColumnMessage(brace: Brace, formula: string): string {
-    return braces.message(
+    return braces.message({
       brace,
-      `names no column of Table ${brace.tableKey}`,
+      problem: `names no column of Table ${brace.tableKey}`,
       formula,
-    );
+    });
   },
 };
 

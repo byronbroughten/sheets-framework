@@ -6,11 +6,15 @@ import type { ColumnConfigStored } from "./makeConfigs.ts";
 import { previousTraitTables } from "./previousTraitTables.ts";
 import { SyncPlanner, type TraitReadings } from "./SyncPlanner.ts";
 
-function column(
-  columnId: string,
-  header: string,
-  columnType?: ColumnTypeBaseline,
-) {
+function column({
+  columnId,
+  header,
+  columnType,
+}: {
+  columnId: string;
+  header: string;
+  columnType?: ColumnTypeBaseline;
+}) {
   return {
     columnId,
     header,
@@ -22,7 +26,15 @@ function column(
   };
 }
 
-function table(tableId: string, tableName: string, sheetGid: number) {
+function table({
+  tableId,
+  tableName,
+  sheetGid,
+}: {
+  tableId: string;
+  tableName: string;
+  sheetGid: number;
+}) {
   return {
     tableId,
     tableName,
@@ -49,14 +61,22 @@ const listDropdown: ColumnTypeBaseline = {
 function configsWithNameRule(nameType: ColumnTypeBaseline): BraceConfigs {
   return {
     tableConfigs: {
-      log: table("log", "Unit_list", 1),
-      item: table("item", "Items", 2),
+      log: table({ tableId: "log", tableName: "Unit_list", sheetGid: 1 }),
+      item: table({ tableId: "item", tableName: "Items", sheetGid: 2 }),
     },
     columnConfigs: {
-      log: { rent: column("c:log:rent", "Rent") },
+      log: { rent: column({ columnId: "c:log:rent", header: "Rent" }) },
       item: {
-        name: column("c:itm:name", "Name", nameType),
-        priority: column("c:itm:priority", "Priority", listDropdown),
+        name: column({
+          columnId: "c:itm:name",
+          header: "Name",
+          columnType: nameType,
+        }),
+        priority: column({
+          columnId: "c:itm:priority",
+          header: "Priority",
+          columnType: listDropdown,
+        }),
       },
     },
   };
@@ -136,9 +156,16 @@ describe("previousTraitTables group headings", () => {
     headings: Pick<ColumnConfigStored, "groupHeading1" | "actionRowCell">,
   ): BraceConfigs {
     return {
-      tableConfigs: { item: table("item", "Items", 2) },
+      tableConfigs: {
+        item: table({ tableId: "item", tableName: "Items", sheetGid: 2 }),
+      },
       columnConfigs: {
-        item: { name: { ...column("c:itm:name", "Name"), ...headings } },
+        item: {
+          name: {
+            ...column({ columnId: "c:itm:name", header: "Name" }),
+            ...headings,
+          },
+        },
       },
     };
   }

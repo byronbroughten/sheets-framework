@@ -141,7 +141,7 @@ function createTablePropsOf(
     tableId: tableName,
     columns: columns.map(({ key, header, columnType }) => ({
       header,
-      columnId: dimensionIds.col(idPrefix, key),
+      columnId: dimensionIds.col({ idPrefix, suffix: key }),
       columnType: { type: columnType, rule: null },
     })),
     seedRows: seedRowsOf(table),

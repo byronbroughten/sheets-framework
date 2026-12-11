@@ -175,10 +175,10 @@ export abstract class TableCommonRaw extends TableBaseRaw {
   headRowsSitOn(other: TableCommonRaw): boolean {
     return (
       this.sheetGid === other.sheetGid &&
-      rangesOverlap(
-        headRowsRange(this._knownTableProperties()),
-        other._knownTableProperties(),
-      )
+      rangesOverlap({
+        range: headRowsRange(this._knownTableProperties()),
+        other: other._knownTableProperties(),
+      })
     );
   }
   shiftColumnsRight(columnCount: number): void {
@@ -407,17 +407,20 @@ function rowCountAbove(
 ): number {
   return rowBands
     .filter((rows) => rows.sheetId === tableRange.sheetId)
-    .filter((rows) => isShiftedVerticallyBy(rows, tableRange))
+    .filter((rows) => isShiftedVerticallyBy({ rows, tableRange }))
     .reduce(
       (rowCount, rows) => rowCount + rows.endRowIndex - rows.startRowIndex,
       0,
     );
 }
 
-function isShiftedVerticallyBy(
-  rows: BoundedGridRange,
-  tableRange: BoundedGridRange,
-): boolean {
+function isShiftedVerticallyBy({
+  rows,
+  tableRange,
+}: {
+  rows: BoundedGridRange;
+  tableRange: BoundedGridRange;
+}): boolean {
   return (
     tableRange.startRowIndex >= rows.startRowIndex &&
     tableRange.startColumnIndex < rows.endColumnIndex &&
@@ -450,10 +453,13 @@ function headRowsRange(properties: TablePropertiesRaw): TablePropertiesRaw {
   };
 }
 
-function rangesOverlap(
-  range: TablePropertiesRaw,
-  other: TablePropertiesRaw,
-): boolean {
+function rangesOverlap({
+  range,
+  other,
+}: {
+  range: TablePropertiesRaw;
+  other: TablePropertiesRaw;
+}): boolean {
   return (
     range.startRowIndex < other.endRowIndex &&
     other.startRowIndex < range.endRowIndex &&

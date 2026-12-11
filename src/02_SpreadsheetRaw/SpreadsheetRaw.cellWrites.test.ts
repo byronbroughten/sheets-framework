@@ -152,7 +152,9 @@ describe("CellRaw.addCheckboxValidation", () => {
     raw.batchUpdateGSheets();
 
     const checkbox = { value: null, dataValidationConditionType: "BOOLEAN" };
-    expect(grid.sheet(111).rows(threeByThreeAround(5, 2))).toEqual([
+    expect(
+      grid.sheet(111).rows(threeByThreeAround({ rowIndex: 5, colIndex: 2 })),
+    ).toEqual([
       [null, null, null],
       [null, checkbox, null],
       [null, null, null],

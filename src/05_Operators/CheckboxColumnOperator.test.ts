@@ -21,8 +21,16 @@ import {
 
 const runItemGid = getTableTraitByName("runItem", "sheetGid");
 const columnIds = [
-  getColumnTraitByName("runItem", "id", "columnId"),
-  getColumnTraitByName("runItem", "selected", "columnId"),
+  getColumnTraitByName({
+    tableName: "runItem",
+    columnName: "id",
+    key: "columnId",
+  }),
+  getColumnTraitByName({
+    tableName: "runItem",
+    columnName: "selected",
+    key: "columnId",
+  }),
 ];
 const selectColIndex = 1;
 const endRowIndex = 7;

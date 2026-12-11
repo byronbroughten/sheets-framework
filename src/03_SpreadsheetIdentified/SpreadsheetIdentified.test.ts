@@ -47,7 +47,11 @@ import { SpreadsheetIdentified } from "./SpreadsheetIdentified.ts";
 import { TableIdentified } from "./TableIdentified.ts";
 
 const itemGid = getTableTraitByName("item", "sheetGid");
-const itemIdColumnId = getColumnTraitByName("item", "id", "columnId");
+const itemIdColumnId = getColumnTraitByName({
+  tableName: "item",
+  columnName: "id",
+  key: "columnId",
+});
 
 // A mis-wired accessor still type-checks; the instance checks catch it.
 describe("SpreadsheetIdentified navigation", () => {
@@ -142,16 +146,16 @@ describe("SpreadsheetIdentified navigation", () => {
   });
 });
 
-const valueTypesIdColumnId = getColumnTraitByName(
-  "valueTypes",
-  "id",
-  "columnId",
-);
-const checkboxColumnId = getColumnTraitByName(
-  "valueTypes",
-  "checkbox",
-  "columnId",
-);
+const valueTypesIdColumnId = getColumnTraitByName({
+  tableName: "valueTypes",
+  columnName: "id",
+  key: "columnId",
+});
+const checkboxColumnId = getColumnTraitByName({
+  tableName: "valueTypes",
+  columnName: "checkbox",
+  key: "columnId",
+});
 const filledRowIndex = 0;
 const blankRowIndex = 1;
 
@@ -477,13 +481,14 @@ describe("TableIdentified.hasNoData", () => {
 
 const runItemGid = getTableTraitByName("runItem", "sheetGid");
 const runItemColumnIds = (["id", "result", "runStatus"] as const).map(
-  (columnName) => getColumnTraitByName("runItem", columnName, "columnId"),
+  (columnName) =>
+    getColumnTraitByName({ tableName: "runItem", columnName, key: "columnId" }),
 );
-const runStatusColumnId = getColumnTraitByName(
-  "runItem",
-  "runStatus",
-  "columnId",
-);
+const runStatusColumnId = getColumnTraitByName({
+  tableName: "runItem",
+  columnName: "runStatus",
+  key: "columnId",
+});
 
 function runItemWithOneRow(topRow: (string | null)[]): TableIdentified {
   stubSheetsService({
@@ -534,12 +539,16 @@ describe("the blank test, on a sheet with a feedback column", () => {
 });
 
 const computedGid = getTableTraitByName("computed", "sheetGid");
-const amountColumnId = getColumnTraitByName("computed", "amount", "columnId");
-const rowNumberColumnId = getColumnTraitByName(
-  "computed",
-  "rowNumber",
-  "columnId",
-);
+const amountColumnId = getColumnTraitByName({
+  tableName: "computed",
+  columnName: "amount",
+  key: "columnId",
+});
+const rowNumberColumnId = getColumnTraitByName({
+  tableName: "computed",
+  columnName: "rowNumber",
+  key: "columnId",
+});
 
 const topRowRange = { startRowIndex: 4, endRowIndex: 5 };
 
@@ -594,11 +603,11 @@ describe("RowIdentified.clearValues", () => {
   });
 
   it("defaults a date cell to blank rather than to today", () => {
-    const dateColumnId = getColumnTraitByName(
-      "valueTypes",
-      "dateValue",
-      "columnId",
-    );
+    const dateColumnId = getColumnTraitByName({
+      tableName: "valueTypes",
+      columnName: "dateValue",
+      key: "columnId",
+    });
     const { grid } = stubSheetsService({
       sheets: [
         {

@@ -71,7 +71,7 @@ interface BraceTextProps {
 export const cellFormula = {
   compileForCell({ configs, tableKey, formula }: BraceCompileProps): string {
     return braces.replace({ tableKey, formula }, (brace) => {
-      const reference = liveReferenceOf(configs, brace, formula);
+      const reference = liveReferenceOf({ configs, brace, formula });
       if (!brace.isThisRow) return reference;
       return `SINGLE(${reference})`;
     });
@@ -96,15 +96,19 @@ export const cellFormula = {
       ) => {
         if (literal !== undefined) return literal;
         if (singleTable !== undefined && singleHeader !== undefined) {
-          const column = configuredColumn(
+          const column = configuredColumn({
             liveTables,
-            singleTable,
-            singleHeader,
-          );
+            liveTableName: singleTable,
+            header: singleHeader,
+          });
           if (column === undefined) return match;
           return braceText({ ownTableKey: tableKey, column, isThisRow: true });
         }
-        const column = configuredColumn(liveTables, table, header);
+        const column = configuredColumn({
+          liveTables,
+          liveTableName: table,
+          header,
+        });
         if (column === undefined) return match;
         return braceText({ ownTableKey: tableKey, column, isThisRow: false });
       },
@@ -189,14 +193,20 @@ function braceText({ ownTableKey, column, isThisRow }: BraceTextProps): string {
   return `\${${tableKey}[${columnText}]}`;
 }
 
-function liveReferenceOf(
-  configs: BraceNames,
-  brace: Brace,
-  formula: string,
-): string {
+function liveReferenceOf({
+  configs,
+  brace,
+  formula,
+}: {
+  configs: BraceNames;
+  brace: Brace;
+  formula: string;
+}): string {
   const tableConfig = configs.tableConfigs[brace.tableKey];
   if (tableConfig === undefined) {
-    throw new Error(braces.message(brace, "names no Table", formula));
+    throw new Error(
+      braces.message({ brace, problem: "names no Table", formula }),
+    );
   }
   const columnConfig =
     configs.columnConfigs[brace.tableKey]?.[brace.columnName];
@@ -222,11 +232,15 @@ function liveTablesByName(configs: BraceConfigs): Map<string, LiveTable> {
   );
 }
 
-function configuredColumn(
-  liveTables: Map<string, LiveTable>,
-  liveTableName: string,
-  header: string,
-): ConfiguredColumn | undefined {
+function configuredColumn({
+  liveTables,
+  liveTableName,
+  header,
+}: {
+  liveTables: Map<string, LiveTable>;
+  liveTableName: string;
+  header: string;
+}): ConfiguredColumn | undefined {
   const liveTable = liveTables.get(liveTableName);
   const columnName = liveTable?.columnNamesByHeader.get(header);
   if (liveTable === undefined || columnName === undefined) return undefined;

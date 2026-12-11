@@ -28,8 +28,16 @@ describe("feedbackColumnIdsOf", () => {
         [
           getTableTraitByName("runItem", "tableId"),
           new Set([
-            getColumnTraitByName("runItem", "startTime", "columnId"),
-            getColumnTraitByName("runItem", "runStatus", "columnId"),
+            getColumnTraitByName({
+              tableName: "runItem",
+              columnName: "startTime",
+              key: "columnId",
+            }),
+            getColumnTraitByName({
+              tableName: "runItem",
+              columnName: "runStatus",
+              key: "columnId",
+            }),
           ]),
         ],
       ]),

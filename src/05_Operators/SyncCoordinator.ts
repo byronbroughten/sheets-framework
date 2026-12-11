@@ -329,19 +329,16 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
         idNameMap: props.previousIdNameMap,
       }).refusals,
       ...planner.refusals,
-      ...actionRowRefusals({
-        alterations,
-        columnConfigs: columnConfigsByName(),
-      }),
+      ...actionRowRefusals(alterations, columnConfigsByName()),
     ];
     const resultBuilder = SyncRunResultBuilder.init(props);
     if (refusals.length > 0) {
       return { result: resultBuilder.refused(refusals) };
     }
-    const accessChanges = apiAccessChanges({
+    const accessChanges = apiAccessChanges(
       alterations,
-      idNameMap: props.previousIdNameMap,
-    });
+      props.previousIdNameMap,
+    );
     this._readLive();
     // The ID-prefix guard runs before the column-ID write it guards.
     this.tableConfigOperator.validateIdPrefixesUnchanged();

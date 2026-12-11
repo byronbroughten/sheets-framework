@@ -560,7 +560,7 @@ export class SyncPlanner {
     const heldBack: HeldBackValue[] = [];
     const alreadyMet: SyncSendLine[] = [];
     for (const intended of this._alterationDeclarations) {
-      const sides = comparedSides(intended, previous, live);
+      const sides = comparedSides({ intended, previous, live });
       if (sides === undefined) continue;
       const effects = this._dropdownResetEffects(intended, live);
       function send(what: string): void {
@@ -959,11 +959,15 @@ function addressKey(address: TraitAddress): string {
 }
 
 // Undefined when there is nothing to compare: a Table or tab a person deleted isn't a conflict.
-function comparedSides(
-  intended: IntendedTrait,
-  previous: TraitReadings,
-  live: TraitReadings,
-): ComparedSides | undefined {
+function comparedSides({
+  intended,
+  previous,
+  live,
+}: {
+  intended: IntendedTrait;
+  previous: TraitReadings;
+  live: TraitReadings;
+}): ComparedSides | undefined {
   const { trait } = intended;
   if (intended.kind === "tab") {
     const liveTab = live.tabs[intended.tab];
@@ -1125,18 +1129,22 @@ function configTraitsOf({
   ];
   return written.reduce((readings, { address, value }) => {
     if (isTabDeletion(address)) {
-      return withoutTab(readings, address.tab, tabsByTable);
+      return withoutTab({ readings, tab: address.tab, tabsByTable });
     }
-    return withTrait(readings, address, value);
+    return withTrait({ readings, address, value });
   }, live);
 }
 
 // A deleted tab takes its Tables with it.
-function withoutTab(
-  readings: TraitReadings,
-  tab: string,
-  tabsByTable: TabsByTable,
-): TraitReadings {
+function withoutTab({
+  readings,
+  tab,
+  tabsByTable,
+}: {
+  readings: TraitReadings;
+  tab: string;
+  tabsByTable: TabsByTable;
+}): TraitReadings {
   const { [tab]: _deleted, ...tabs } = readings.tabs;
   const tables = Object.fromEntries(
     Object.entries(readings.tables).filter(
@@ -1146,11 +1154,15 @@ function withoutTab(
   return { tables, tabs };
 }
 
-function withTrait(
-  readings: TraitReadings,
-  address: TraitAddress,
-  value: TraitValue,
-): TraitReadings {
+function withTrait({
+  readings,
+  address,
+  value,
+}: {
+  readings: TraitReadings;
+  address: TraitAddress;
+  value: TraitValue;
+}): TraitReadings {
   const { trait } = address;
   if (address.kind === "tab") {
     const { tab } = address;
@@ -1169,29 +1181,45 @@ function withTrait(
   }
   const tableReading = readings.tables[table] ?? { traits: {}, columns: {} };
   if (address.kind === "table") {
-    return withTable(readings, table, {
-      ...tableReading,
-      traits: { ...tableReading.traits, [trait]: value },
+    return withTable({
+      readings,
+      table,
+      tableReading: {
+        ...tableReading,
+        traits: { ...tableReading.traits, [trait]: value },
+      },
     });
   }
   const { column } = address;
   if (isColumnDeletion(address)) {
     const { [column]: _deleted, ...columns } = tableReading.columns;
-    return withTable(readings, table, { ...tableReading, columns });
+    return withTable({
+      readings,
+      table,
+      tableReading: { ...tableReading, columns },
+    });
   }
-  return withTable(readings, table, {
-    ...tableReading,
-    columns: {
-      ...tableReading.columns,
-      [column]: { ...tableReading.columns[column], [trait]: value },
+  return withTable({
+    readings,
+    table,
+    tableReading: {
+      ...tableReading,
+      columns: {
+        ...tableReading.columns,
+        [column]: { ...tableReading.columns[column], [trait]: value },
+      },
     },
   });
 }
 
-function withTable(
-  readings: TraitReadings,
-  table: string,
-  tableReading: TableReading,
-): TraitReadings {
+function withTable({
+  readings,
+  table,
+  tableReading,
+}: {
+  readings: TraitReadings;
+  table: string;
+  tableReading: TableReading;
+}): TraitReadings {
   return { ...readings, tables: { ...readings.tables, [table]: tableReading } };
 }
