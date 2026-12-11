@@ -1,7 +1,4 @@
-import type {
-  BoundedGridRange,
-  InsertRangeOperation,
-} from "../../00_Source/RawSource/RawSource.ts";
+import type { BoundedGridRange } from "../../00_Source/RawSource/RawSource.ts";
 import {
   hasQueuedWrites,
   TableBaseRaw,
@@ -9,7 +6,7 @@ import {
 } from "../ClassBases/TableBaseRaw.ts";
 import { columnCountChange } from "../ClassBases/TableCommonRaw.ts";
 import type {
-  ChangeTableColumns,
+  ColumnChangeSplitting,
   ColumnMoveSpan,
   NewColumnHeadCells,
   TableColumnChange,
@@ -124,11 +121,7 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     change,
     insert,
     neighbourName,
-  }: {
-    change: ChangeTableColumns;
-    insert: InsertRangeOperation;
-    neighbourName: string;
-  }): string {
+  }: ColumnChangeSplitting): string {
     const { operations } = change;
     const next = operations[operations.indexOf(insert) + 1];
     const changeKind =

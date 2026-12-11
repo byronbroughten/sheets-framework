@@ -15,7 +15,6 @@ import type {
   FindReplaceTerms,
   GridBlockSnapshot,
   GridCellSnapshot,
-  InsertRangeOperation,
 } from "../00_Source/RawSource/RawSource.ts";
 import {
   type SheetColIndex,
@@ -28,7 +27,7 @@ import type { RowCommonRaw } from "./ClassBases/RowCommonRaw.ts";
 import { columnRun, originOf } from "./ClassBases/TableBaseRaw.ts";
 import { TableCommonRaw } from "./ClassBases/TableCommonRaw.ts";
 import type {
-  ChangeTableColumns,
+  ColumnChangeSplitting,
   ColumnFill,
   ColumnMoveSpan,
   NewColumnHeadCells,
@@ -524,11 +523,7 @@ export class TableRaw extends TableCommonRaw {
     change,
     insert,
     neighbourName,
-  }: {
-    change: ChangeTableColumns;
-    insert: InsertRangeOperation;
-    neighbourName: string;
-  }): string {
+  }: ColumnChangeSplitting): string {
     return this.columnQueuer.columnChangeSplitting({
       change,
       insert,

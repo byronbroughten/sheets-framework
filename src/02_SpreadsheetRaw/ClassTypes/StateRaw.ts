@@ -119,6 +119,13 @@ export type TableColumnChangeOperation =
   | DeleteRangeOperation
   | CutPasteOperation;
 
+// An insert in a Table's column change that would split the Table at its neighbour column.
+export interface ColumnChangeSplitting {
+  change: ChangeTableColumns;
+  insert: InsertRangeOperation;
+  neighbourName: string;
+}
+
 export type SheetsStateRaw = Map<SheetId, SheetStateRaw>;
 
 export interface SheetStateRaw {
