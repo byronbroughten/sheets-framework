@@ -1,3 +1,4 @@
+import type { TableColumnReference } from "../../02_SpreadsheetRaw/ColumnProfileRaw.ts";
 import { ColumnConfigsBaseOperator } from "../ClassBases/ColumnConfigsBaseOperator.ts";
 import type { UntypedHeadersByTableName } from "../SpreadsheetBaseOperator.ts";
 import { ColumnConfigsValueSourcesOperator } from "./ColumnConfigsValueSourcesOperator.ts";
@@ -69,10 +70,7 @@ export class ColumnConfigsUntypedColumnsOperator extends ColumnConfigsBaseOperat
   private _recordUntypedColumn({
     tableName,
     header,
-  }: {
-    tableName: string;
-    header: string;
-  }): void {
+  }: TableColumnReference): void {
     const headers = this.untypedHeadersByTableName.get(tableName) ?? [];
     headers.push(header);
     this.untypedHeadersByTableName.set(tableName, headers);

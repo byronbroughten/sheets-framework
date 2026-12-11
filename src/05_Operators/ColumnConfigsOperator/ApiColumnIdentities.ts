@@ -124,13 +124,7 @@ export class ApiColumnIdentities {
       columnName,
     });
   }
-  colIndexOf({
-    tableId,
-    columnId,
-  }: {
-    tableId: string;
-    columnId: string;
-  }): number {
+  colIndexOf({ tableId, columnId }: ColumnIdentity): number {
     return this.ss.raw.table(tableId).columnResolver.colIndexOf(columnId);
   }
   isFirstColumn({ tableId, columnId }: ColumnIdentity): boolean {
