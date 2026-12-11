@@ -33,10 +33,10 @@ export const fakeTables = {
   },
   origin({ startRowIndex, startColumnIndex }: FakeTablePlacement): TableOrigin {
     const expected = TableOrigin.expected();
-    return new TableOrigin({
-      headerRowIndex: SheetIndex.row(startRowIndex ?? expected.headerRowIndex),
-      startColIndex: SheetIndex.col(startColumnIndex ?? expected.startColIndex),
-    });
+    return new TableOrigin(
+      SheetIndex.row(startRowIndex ?? expected.headerRowIndex),
+      SheetIndex.col(startColumnIndex ?? expected.startColIndex),
+    );
   },
 };
 

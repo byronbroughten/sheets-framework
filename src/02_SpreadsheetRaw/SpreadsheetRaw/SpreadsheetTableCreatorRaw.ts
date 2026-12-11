@@ -134,10 +134,10 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
     const expected = TableOrigin.expected();
     const rightmostEnd = this._rightmostEndBeside(name, sheetGid);
     if (rightmostEnd === undefined) return expected;
-    return new TableOrigin({
-      headerRowIndex: expected.headerRowIndex,
-      startColIndex: SheetIndex.col(rightmostEnd + gap),
-    });
+    return new TableOrigin(
+      expected.headerRowIndex,
+      SheetIndex.col(rightmostEnd + gap),
+    );
   }
   private _rightmostEndBeside(
     name: string,

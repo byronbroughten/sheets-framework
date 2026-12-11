@@ -4,10 +4,7 @@ import { SheetIndex } from "../00_Source/RawSource/SheetIndex.ts";
 import { TableOrigin } from "./TableOrigin.ts";
 
 describe("TableOrigin", () => {
-  const lowerOrigin = new TableOrigin({
-    headerRowIndex: SheetIndex.row(9),
-    startColIndex: SheetIndex.col(2),
-  });
+  const lowerOrigin = new TableOrigin(SheetIndex.row(9), SheetIndex.col(2));
 
   it("puts body row 0 on the sheet row just below the header", () => {
     expect(lowerOrigin.sheetRowIndex(0)).toBe(10);

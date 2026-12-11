@@ -9,11 +9,6 @@ import type { SyncRefusal } from "../syncRunResult.ts";
 import { namedColumnRefusals } from "./namedColumnRefusals.ts";
 import type { RenamedColumnNames } from "./RenamedColumnNames.ts";
 
-interface BraceRefuserProps {
-  columnNamesByTable: Map<string, string[]>;
-  renamedColumnsByTable?: Map<string, RenamedColumnNames>;
-}
-
 export interface NewTableAt {
   tab: string;
   newTable: WideNewTable;
@@ -33,10 +28,10 @@ export class BraceRefuser {
   private columnNamesByTable: Map<string, string[]>;
   private renamedColumnsByTable: Map<string, RenamedColumnNames>;
 
-  constructor({
-    columnNamesByTable,
-    renamedColumnsByTable = new Map(),
-  }: BraceRefuserProps) {
+  constructor(
+    columnNamesByTable: Map<string, string[]>,
+    renamedColumnsByTable: Map<string, RenamedColumnNames> = new Map(),
+  ) {
     this.columnNamesByTable = columnNamesByTable;
     this.renamedColumnsByTable = renamedColumnsByTable;
   }
@@ -55,13 +50,13 @@ export class BraceRefuser {
   // A brace naming the new Table resolves against its planned columns, each named as the regen will name its header.
   newTableRefusals({ tab, newTable, at }: NewTableAt): SyncRefusal[] {
     const { table: tableKey, columns } = unplacedNewTable(newTable);
-    const withPlanned = new BraceRefuser({
-      columnNamesByTable: new Map(this.columnNamesByTable).set(
+    const withPlanned = new BraceRefuser(
+      new Map(this.columnNamesByTable).set(
         tableKey,
         columns.map(({ column }) => column),
       ),
-      renamedColumnsByTable: this.renamedColumnsByTable,
-    });
+      this.renamedColumnsByTable,
+    );
     return newTable.columns.flatMap(({ formula }, columnIndex) => {
       if (formula === undefined) return [];
       return withPlanned.formulaRefusals({

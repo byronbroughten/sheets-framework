@@ -200,10 +200,7 @@ export function hasQueuedWrites({ table, rows }: TableWriteQueueRaw): boolean {
 }
 
 export function originOf(properties: TablePropertiesRaw): TableOrigin {
-  return new TableOrigin({
-    headerRowIndex: properties.startRowIndex,
-    startColIndex: properties.startColumnIndex,
-  });
+  return new TableOrigin(properties.startRowIndex, properties.startColumnIndex);
 }
 
 export function columnRun({

@@ -5,17 +5,12 @@ import {
 } from "../00_Source/RawSource/SheetIndex.ts";
 import { type HeadRole, headRows } from "./headRows.ts";
 
-export interface TableOriginProps {
-  headerRowIndex: SheetRowIndex;
-  startColIndex: SheetColIndex;
-}
-
 // Where a Table's header row and first column sit, so its own indexes convert to the sheet's.
 export class TableOrigin {
   readonly headerRowIndex: SheetRowIndex;
   readonly startColIndex: SheetColIndex;
 
-  constructor({ headerRowIndex, startColIndex }: TableOriginProps) {
+  constructor(headerRowIndex: SheetRowIndex, startColIndex: SheetColIndex) {
     this.headerRowIndex = headerRowIndex;
     this.startColIndex = startColIndex;
   }
@@ -26,10 +21,10 @@ export class TableOrigin {
 
   // Where the framework creates a Table; a managed one is found by fetching it.
   static expected(): TableOrigin {
-    return new TableOrigin({
-      headerRowIndex: SheetIndex.row(headRows.countAboveHeader),
-      startColIndex: SheetIndex.col(0),
-    });
+    return new TableOrigin(
+      SheetIndex.row(headRows.countAboveHeader),
+      SheetIndex.col(0),
+    );
   }
   sheetRowIndex(rowIndex: number): SheetRowIndex {
     return SheetIndex.row(this.headerRowIndex + 1 + rowIndex);

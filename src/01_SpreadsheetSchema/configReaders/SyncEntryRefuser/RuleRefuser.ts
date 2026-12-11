@@ -84,13 +84,10 @@ export class RuleRefuser {
         ...newColumns.names,
       ]),
     ];
-    this.braceRefuser = new BraceRefuser({
-      columnNamesByTable: new Map(columnNamesByTable).set(
-        table,
-        this.columnNames,
-      ),
+    this.braceRefuser = new BraceRefuser(
+      new Map(columnNamesByTable).set(table, this.columnNames),
       renamedColumnsByTable,
-    });
+    );
   }
 
   get refusals(): SyncRefusal[] {

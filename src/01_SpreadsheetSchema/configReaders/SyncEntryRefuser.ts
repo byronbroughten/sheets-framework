@@ -160,7 +160,7 @@ export class SyncEntryRefuser {
     );
   }
   private get _braceRefuser(): BraceRefuser {
-    return new BraceRefuser({ columnNamesByTable: this._columnNamesByTable });
+    return new BraceRefuser(this._columnNamesByTable);
   }
   private get _columnNamesByTable(): Map<string, string[]> {
     return new Map(
