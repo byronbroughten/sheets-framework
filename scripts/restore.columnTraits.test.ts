@@ -449,13 +449,7 @@ function isNoteLine(line: string): boolean {
   );
 }
 
-function withNoteCanBeEmpty({
-  text,
-  canBeEmpty,
-}: {
-  text: string;
-  canBeEmpty: boolean;
-}): string {
+function withNoteCanBeEmpty(text: string, canBeEmpty: boolean): string {
   return text
     .split("\n")
     .map((line) =>
@@ -489,9 +483,7 @@ describe("restore of a sync send's canBeEmpty change", () => {
       { alterations: noteRequired },
     );
     const sentText = readFileSync(columnConfigsPath, "utf8");
-    expect(withNoteCanBeEmpty({ text: sentText, canBeEmpty: false })).toBe(
-      sentText,
-    );
+    expect(withNoteCanBeEmpty(sentText, false)).toBe(sentText);
     expect(savedTraits(folder)).toEqual([
       {
         ...noteRequiredRecord,
@@ -507,9 +499,7 @@ describe("restore of a sync send's canBeEmpty change", () => {
     expect(exitCode, output).toBeUndefined();
     const restoredText = readFileSync(columnConfigsPath, "utf8");
     expect(restoredText).not.toBe(sentText);
-    expect(restoredText).toBe(
-      withNoteCanBeEmpty({ text: sentText, canBeEmpty: true }),
-    );
+    expect(restoredText).toBe(withNoteCanBeEmpty(sentText, true));
     expect(itemGrid(fake)).toEqual(before);
     expect(output).toContain(`restored:\n  ${noteRequiredLabel}`);
     expect(output).toContain(staleHeader);
@@ -520,7 +510,7 @@ describe("restore of a sync send's canBeEmpty change", () => {
       alterations: noteRequired,
     });
     const backText = editFile(columnConfigsPath, (text) =>
-      withNoteCanBeEmpty({ text, canBeEmpty: true }),
+      withNoteCanBeEmpty(text, true),
     );
 
     const { output, exitCode } = await restore();
