@@ -2,6 +2,7 @@ import type {
   FlushStopCause,
   FlushStoppedOutcome,
   HeldBy,
+  LandedFlushes,
 } from "../../01_SpreadsheetSchema/configReaders/flushStoppedOutcome.ts";
 
 export const stoppedReport = {
@@ -11,10 +12,7 @@ export const stoppedReport = {
     if (outcome.kind === "stoppedBeforeSending") {
       return `STOPPED: the send was ${verb} before any flush landed${why} Nothing was sent.`;
     }
-    const landed = flushSpan({
-      landedFlushes: outcome.landedFlushes,
-      flushCount: outcome.flushCount,
-    });
+    const landed = flushSpan(outcome);
     // The stopping flush is the one after the last that landed.
     return `STOPPED PARTWAY: ${landed}; flush ${outcome.landedFlushes + 1} was ${verb}${why} Nothing after it was sent.`;
   },
@@ -48,13 +46,7 @@ const heldByReason: Record<HeldBy, string> = {
     "the sheet or the plan changed after the dry run, so --confirm doesn't cover its held items",
 };
 
-function flushSpan({
-  landedFlushes,
-  flushCount,
-}: {
-  landedFlushes: number;
-  flushCount: number | undefined;
-}): string {
+function flushSpan({ landedFlushes, flushCount }: LandedFlushes): string {
   const ofCount = flushCount === undefined ? "" : ` of ${flushCount}`;
   if (landedFlushes === 1) return `flush 1${ofCount} landed`;
   return `flushes 1 to ${landedFlushes}${ofCount} landed`;
