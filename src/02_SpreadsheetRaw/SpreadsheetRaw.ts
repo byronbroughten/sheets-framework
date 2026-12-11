@@ -4,6 +4,7 @@ import type { ModelableConditionalFormatRule } from "../00_Source/RawSource/Cond
 import type {
   AddSheetOperation,
   BoundedGridRange,
+  GridFetchOptions,
   OpaqueRawRequest,
   SheetPropertiesFetchOptions,
 } from "../00_Source/RawSource/RawSource.ts";
@@ -107,7 +108,7 @@ export class SpreadsheetRaw extends SpreadsheetBaseRaw {
   }
   fetchAllGathered({
     shouldIncludeProgrammaticFacts = false,
-  }: { shouldIncludeProgrammaticFacts?: boolean } = {}): void {
+  }: Partial<GridFetchOptions> = {}): void {
     this.fetcher.fetchAllGathered({ shouldIncludeProgrammaticFacts });
   }
   fetchSheetUsedGrid(sheetGid: number): void {

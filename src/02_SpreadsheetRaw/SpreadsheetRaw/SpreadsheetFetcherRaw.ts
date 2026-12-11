@@ -1,6 +1,7 @@
 import { Val } from "@byronbroughten/utils/val";
 
 import type {
+  GridFetchOptions,
   GridFetchRange,
   SheetPropertiesFetchOptions,
   SheetSnapshot,
@@ -38,7 +39,7 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
   }
   fetchAllGathered({
     shouldIncludeProgrammaticFacts = false,
-  }: { shouldIncludeProgrammaticFacts?: boolean } = {}): void {
+  }: Partial<GridFetchOptions> = {}): void {
     this._fetchGatheredConditionalFormatRules();
     this._fetchGatheredEditProtections();
     this.spreadsheetStateRaw.usedTableIds = this._usedTableIds();
