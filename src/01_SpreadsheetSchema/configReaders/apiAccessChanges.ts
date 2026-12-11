@@ -36,6 +36,7 @@ export function hasApiAccess(mapTable: IdNameMapTable): boolean {
 
 export function apiAccessChanges(
   alterations: WideAlterations,
+  // The previous one, since API access is read from it.
   idNameMap: IdNameMapGeneric,
 ): ApiAccessChanges {
   const tableIds = tableIdsByName(idNameMap);
