@@ -102,7 +102,7 @@ export class TableRaw extends TableCommonRaw {
     return this.workingRowIndexesWithHead.filter((rowIndex) => rowIndex >= 0);
   }
   get rowIndexesFull(): number[] {
-    return Arr.indexesFromUntil(0, this.dataRowCount);
+    return Arr.indexesFromUntil({ from: 0, until: this.dataRowCount });
   }
   get rowsFull(): RowRaw[] {
     return this.rowIndexesFull.map((rowIndex) => this.row(rowIndex));

@@ -177,7 +177,7 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
       idColumnPlanItems(
         {
           tableKey: table,
-          rowIndexes: Arr.indexesFromUntil(0, rowIds.length),
+          rowIndexes: Arr.indexesFromUntil({ from: 0, until: rowIds.length }),
           effects,
         },
         rowIds,

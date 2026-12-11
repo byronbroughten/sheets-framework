@@ -125,10 +125,10 @@ export class TableNamed<
     columnName: ColumnName<TN>,
   ): RowNamed<TN>[] {
     return rows.sort((a, b) => {
-      return Arr.compareForSort(
-        a.valueOrEmpty(columnName),
-        b.valueOrEmpty(columnName),
-      );
+      return Arr.compareForSort({
+        a: a.valueOrEmpty(columnName),
+        b: b.valueOrEmpty(columnName),
+      });
     });
   }
   DELETE_ALL_DATA_ROWS(): void {

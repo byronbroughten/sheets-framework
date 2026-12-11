@@ -173,7 +173,11 @@ function makeColumnConfigsByTableAndColId(): ColumnConfigsByTableAndColId {
   return configTableNames().reduce((attrs, tableName) => {
     attrs.set(
       tableName,
-      Obj.toKeyedMap(columnConfigs()[tableName], "columnId", "columnName"),
+      Obj.toKeyedMap({
+        obj: columnConfigs()[tableName],
+        idField: "columnId",
+        nameField: "columnName",
+      }),
     );
     return attrs;
   }, new Map() as ColumnConfigsByTableAndColId);

@@ -31,7 +31,11 @@ export function getTableTraitByName<
 }
 
 export const tableConfigsByTableId = lazy(() =>
-  Obj.toKeyedMap(tableConfigs(), "tableId", "tableKey"),
+  Obj.toKeyedMap({
+    obj: tableConfigs(),
+    idField: "tableId",
+    nameField: "tableKey",
+  }),
 );
 
 // Undefined for a Table no pairing makes a companion.

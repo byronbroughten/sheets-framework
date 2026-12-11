@@ -90,7 +90,7 @@ export abstract class TableCommonRaw extends TableBaseRaw {
     return this.tableProperties?.hasStaleRowIndexes === true;
   }
   get fullTableColIndexes(): number[] {
-    return Arr.indexesFromUntil(0, this.columnCount);
+    return Arr.indexesFromUntil({ from: 0, until: this.columnCount });
   }
   get writes(): TableWrites {
     return this.tableState.writeQueue.table;
