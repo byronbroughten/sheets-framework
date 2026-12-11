@@ -1,6 +1,7 @@
 import { Val } from "@byronbroughten/utils/val";
 
 import type {
+  GridFetchOptions,
   GridFetchRange,
   SheetPropertiesFetchOptions,
   SheetSnapshot,
@@ -36,14 +37,16 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
     this._fetchAndIntegrateAllSheetProperties(options);
     return { activeSheetGids: this.ss.activeSheetGids };
   }
-  fetchAllGathered(shouldIncludeProgrammaticFacts = false): void {
+  fetchAllGathered({
+    shouldIncludeProgrammaticFacts = false,
+  }: Partial<GridFetchOptions> = {}): void {
     this._fetchGatheredConditionalFormatRules();
     this._fetchGatheredEditProtections();
     this.spreadsheetStateRaw.usedTableIds = this._usedTableIds();
     // An empty dataFilters list would fetch the whole spreadsheet's grid data.
     if (this.fetcherGridRanges.length === 0) return;
     const data = this._withoutSheetsQueuedForDelete(
-      this._fetchByGridRanges(shouldIncludeProgrammaticFacts),
+      this._fetchByGridRanges({ shouldIncludeProgrammaticFacts }),
     );
     // Before finalize, which clears the zone flags.
     this.spreadsheetStateRaw.fetchQueue.gridRanges = [];
@@ -52,7 +55,9 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
   }
   // One sheet by GID without finalize, so a moved Table can wait for overlay.
   fetchSheetUsedGrid(sheetGid: number): void {
-    const data = this._fetchByGridRanges(false, [{ sheetId: sheetGid }]);
+    const data = this._fetchByGridRanges({
+      gridRanges: [{ sheetId: sheetGid }],
+    });
     const sheets = data.sheets.filter((sheet) => sheet.sheetGid === sheetGid);
     if (sheets.length === 0) {
       throw new Error(`Sheet gid ${sheetGid} was missing from the Sheets get.`);
@@ -131,10 +136,12 @@ export class SpreadsheetFetcherRaw extends SpreadsheetBaseRaw {
   // those fields are left out of the default fetch to avoid fetching them
   // (and, for dataValidationRule, an unbounded list of validation values)
   // wastefully on every ordinary read.
-  private _fetchByGridRanges(
-    shouldIncludeProgrammaticFacts: boolean,
-    gridRanges: GridFetchRange[] = this.fetcherGridRanges,
-  ): SpreadsheetSnapshot {
+  private _fetchByGridRanges({
+    shouldIncludeProgrammaticFacts = false,
+    gridRanges = this.fetcherGridRanges,
+  }: Partial<GridFetchOptions> & {
+    gridRanges?: GridFetchRange[];
+  }): SpreadsheetSnapshot {
     return this.spreadsheetStateRaw.rawSource.fetchGrid(gridRanges, {
       shouldIncludeProgrammaticFacts,
     });
