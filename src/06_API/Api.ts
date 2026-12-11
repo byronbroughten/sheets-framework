@@ -78,11 +78,20 @@ export class Api extends SpreadsheetBaseNamed {
     if (columnId === "") {
       return;
     }
-    this._runEndpoint(table.schema.columnById(columnId), value === "TRUE");
+    this._runEndpoint({
+      entryColumn: table.schema.columnById(columnId),
+      isChecked: value === "TRUE",
+    });
   }
 
   // An entry that doesn't run on uncheck is a button, so only ticking fires it.
-  private _runEndpoint(entryColumn: ColumnSchema, isChecked: boolean): void {
+  private _runEndpoint({
+    entryColumn,
+    isChecked,
+  }: {
+    entryColumn: ColumnSchema;
+    isChecked: boolean;
+  }): void {
     const endpoint = this.endpoints[entryColumn.fullName];
     if (!endpoint) {
       return;

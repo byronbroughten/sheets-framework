@@ -50,7 +50,11 @@ export const rangeReplays = {
     const sheet = fakeSpreadsheet.sheet(spreadsheet, request.range?.sheetId);
     fakeGrid.insertBand(
       sheet,
-      bandChange(sheet, request.range, request.shiftDimension),
+      bandChange({
+        sheet,
+        range: request.range,
+        shiftDimension: request.shiftDimension,
+      }),
     );
     return {};
   },
@@ -61,7 +65,11 @@ export const rangeReplays = {
     const sheet = fakeSpreadsheet.sheet(spreadsheet, request.range?.sheetId);
     fakeGrid.removeBand(
       sheet,
-      bandChange(sheet, request.range, request.shiftDimension),
+      bandChange({
+        sheet,
+        range: request.range,
+        shiftDimension: request.shiftDimension,
+      }),
     );
     return {};
   },
@@ -132,7 +140,7 @@ export const rangeReplays = {
       startColumnIndex: source.startColumnIndex + colOffset,
       endColumnIndex: source.endColumnIndex + colOffset,
     };
-    if (overlaps(source, destination)) {
+    if (overlaps({ a: source, b: destination })) {
       throw unreplayed("a cutPaste onto its own source");
     }
     sheet.conditionalFormats = cutRules(sheet, { source, destination });
@@ -183,7 +191,9 @@ function tablesWithColumnsLifted(
   source: BoundedRange,
 ): FakeTableState[] {
   return sheet.tables.filter(
-    (table) => coversRows(source, table) && coversColumns(table, source),
+    (table) =>
+      coversRows({ outer: source, inner: table }) &&
+      coversColumns({ outer: table, inner: source }),
   );
 }
 
@@ -195,7 +205,7 @@ function carryTableColumns({
   move,
 }: TableColumnCut): void {
   const facts = tableColumnFacts(table, move);
-  if (coversColumns(table, move.destination)) {
+  if (coversColumns({ outer: table, inner: move.destination })) {
     Object.assign(table, facts.merged);
     return;
   }
@@ -233,17 +243,21 @@ function tableColumnFacts(
   { source, destination }: PasteRanges,
 ): TableColumnFacts {
   const colOffset = destination.startColumnIndex - source.startColumnIndex;
-  const types = splitColumnFacts(table.columnTypes, source, colOffset);
-  const values = splitColumnFacts(
-    table.columnValidationValues,
+  const types = splitColumnFacts({
+    byColumn: table.columnTypes,
     source,
     colOffset,
-  );
-  const conditionTypes = splitColumnFacts(
-    table.columnValidationConditionTypes,
+  });
+  const values = splitColumnFacts({
+    byColumn: table.columnValidationValues,
     source,
     colOffset,
-  );
+  });
+  const conditionTypes = splitColumnFacts({
+    byColumn: table.columnValidationConditionTypes,
+    source,
+    colOffset,
+  });
   return {
     kept: {
       columnTypes: types?.kept,
@@ -300,11 +314,15 @@ interface SplitColumnFacts<FT> {
   carried: Record<number, FT>;
 }
 
-function splitColumnFacts<FT>(
-  byColumn: Record<number, FT> | undefined,
-  source: BoundedRange,
-  colOffset: number,
-): SplitColumnFacts<FT> | undefined {
+function splitColumnFacts<FT>({
+  byColumn,
+  source,
+  colOffset,
+}: {
+  byColumn: Record<number, FT> | undefined;
+  source: BoundedRange;
+  colOffset: number;
+}): SplitColumnFacts<FT> | undefined {
   if (byColumn === undefined) return undefined;
   return Object.entries(byColumn).reduce<SplitColumnFacts<FT>>(
     (split, [key, fact]) => {
@@ -340,7 +358,7 @@ function cutRules(
 ): ConditionalFormatRule[] | undefined {
   return sheet.conditionalFormats?.map((rule) => {
     const isCut = (rule.ranges ?? []).some((range) =>
-      overlaps(fakeGrid.boundedRange(sheet, range), move.source),
+      overlaps({ a: fakeGrid.boundedRange(sheet, range), b: move.source }),
     );
     const isNamingMove = ruleColumnIndexes(rule).some(
       (colIndex) =>
@@ -353,7 +371,8 @@ function cutRules(
     const range = wholeTableRange(sheet, rule);
     if (range === undefined) throw unreplayed(ruleCutRefusals.cut);
     const isLeavingTable =
-      isLastColumnToBefore(range, move) && coversRows(move.source, range);
+      isLastColumnToBefore(range, move) &&
+      coversRows({ outer: move.source, inner: range });
     if (isLeavingTable && !isNamingMove) return withRangeOverPaste(rule, range);
     if (!isSidewaysInRange(range, move)) throw unreplayed(ruleCutRefusals.cut);
     if (!isNamingMove) return rule;
@@ -382,7 +401,10 @@ function wholeTableRange(
 function isSidewaysInRange(range: BoundedRange, move: PasteRanges): boolean {
   const { source, destination } = move;
   if (source.startRowIndex !== destination.startRowIndex) return false;
-  return coversColumns(range, source) && coversColumns(range, destination);
+  return (
+    coversColumns({ outer: range, inner: source }) &&
+    coversColumns({ outer: range, inner: destination })
+  );
 }
 
 // Inferred from Scratch353D's whole batch: the rule moves one column left, over the paste and off the emptied column, its formula as written.
@@ -453,11 +475,15 @@ function withPastedFormula(cell: FakeCell, source: FakeCell): FakeCell {
   return fakeCells.withValue({ cell, value: formula, isFormula: true });
 }
 
-function bandChange(
-  sheet: FakeSheetState,
-  range: GridRange | undefined,
-  shiftDimension: string | undefined,
-): BandChange {
+function bandChange({
+  sheet,
+  range,
+  shiftDimension,
+}: {
+  sheet: FakeSheetState;
+  range: GridRange | undefined;
+  shiftDimension: string | undefined;
+}): BandChange {
   const bounded = fakeGrid.rangeInGrid(sheet, range ?? {});
   if (shiftDimension === "ROWS") {
     return validBand({
@@ -512,7 +538,10 @@ function extendedRuleRange(
     startColumnIndex: range.startColumnIndex ?? 0,
     endColumnIndex: range.endColumnIndex ?? Number.MAX_SAFE_INTEGER,
   };
-  if (!overlaps(bounded, source) || coversRows(bounded, destination)) {
+  if (
+    !overlaps({ a: bounded, b: source }) ||
+    coversRows({ outer: bounded, inner: destination })
+  ) {
     return range;
   }
   const isExtendable =
@@ -531,7 +560,7 @@ function extendedRuleRange(
   return { ...range, endRowIndex: destination.endRowIndex };
 }
 
-function overlaps(a: BoundedRange, b: BoundedRange): boolean {
+function overlaps({ a, b }: { a: BoundedRange; b: BoundedRange }): boolean {
   return (
     a.startRowIndex < b.endRowIndex &&
     b.startRowIndex < a.endRowIndex &&
@@ -540,14 +569,26 @@ function overlaps(a: BoundedRange, b: BoundedRange): boolean {
   );
 }
 
-function coversColumns(outer: BoundedRange, inner: BoundedRange): boolean {
+function coversColumns({
+  outer,
+  inner,
+}: {
+  outer: BoundedRange;
+  inner: BoundedRange;
+}): boolean {
   return (
     outer.startColumnIndex <= inner.startColumnIndex &&
     inner.endColumnIndex <= outer.endColumnIndex
   );
 }
 
-function coversRows(outer: BoundedRange, inner: BoundedRange): boolean {
+function coversRows({
+  outer,
+  inner,
+}: {
+  outer: BoundedRange;
+  inner: BoundedRange;
+}): boolean {
   return (
     outer.startRowIndex <= inner.startRowIndex &&
     inner.endRowIndex <= outer.endRowIndex

@@ -856,7 +856,13 @@ describe("SpreadsheetIdentified.fetchAllPrepped / FetchTargetIdentified", () => 
 describe("SpreadsheetIdentified Tables", () => {
   const valueTypesTableId = getTableTraitByName("valueTypes", "tableId");
 
-  function stubValueTypes(columnIdRow: string[], header: string[]) {
+  function stubValueTypes({
+    columnIdRow,
+    header,
+  }: {
+    columnIdRow: string[];
+    header: string[];
+  }) {
     const idAt = columnIdRow.indexOf(valueTypesIdColumnId);
     const bodyRow = columnIdRow.map((_, colIndex) =>
       colIndex === idAt ? "r:vty:row4" : true,
@@ -880,10 +886,10 @@ describe("SpreadsheetIdentified Tables", () => {
   }
 
   it("resolves a column moved within its Table to its new index, with no config change", () => {
-    stubValueTypes(
-      [checkboxColumnId, valueTypesIdColumnId],
-      ["Checkbox", "ID"],
-    );
+    stubValueTypes({
+      columnIdRow: [checkboxColumnId, valueTypesIdColumnId],
+      header: ["Checkbox", "ID"],
+    });
     const ssi = initIdentified();
     const column = ssi.tableOnSheet(valueTypesGid).column(valueTypesIdColumnId);
     column.prepFetchFull();
@@ -921,10 +927,10 @@ describe("SpreadsheetIdentified Tables", () => {
   });
 
   it("addresses a known Table by its tableId", () => {
-    stubValueTypes(
-      [valueTypesIdColumnId, checkboxColumnId],
-      ["ID", "Checkbox"],
-    );
+    stubValueTypes({
+      columnIdRow: [valueTypesIdColumnId, checkboxColumnId],
+      header: ["ID", "Checkbox"],
+    });
     const ssi = initIdentified();
     ssi.tableOnSheet(valueTypesGid).ensureColumnIdsAreFetched();
     const column = ssi.table(valueTypesTableId).column(valueTypesIdColumnId);
@@ -969,10 +975,10 @@ describe("SpreadsheetIdentified Tables", () => {
   });
 
   it("queues fetches per Table, whether reached through its sheet or its tableId", () => {
-    stubValueTypes(
-      [valueTypesIdColumnId, checkboxColumnId],
-      ["ID", "Checkbox"],
-    );
+    stubValueTypes({
+      columnIdRow: [valueTypesIdColumnId, checkboxColumnId],
+      header: ["ID", "Checkbox"],
+    });
     const ssi = initIdentified();
     ssi.tableOnSheet(valueTypesGid).ensureColumnIdsAreFetched();
     ssi
@@ -992,10 +998,10 @@ describe("SpreadsheetIdentified Tables", () => {
   });
 
   it("keeps a fetch prepped through the sheet before its properties arrive", () => {
-    stubValueTypes(
-      [valueTypesIdColumnId, checkboxColumnId],
-      ["ID", "Checkbox"],
-    );
+    stubValueTypes({
+      columnIdRow: [valueTypesIdColumnId, checkboxColumnId],
+      header: ["ID", "Checkbox"],
+    });
     const ssi = initIdentified();
     ssi.tableOnSheet(valueTypesGid).column(checkboxColumnId).prepFetchFull();
     ssi.tableOnSheet(valueTypesGid).ensureColumnIdsAreFetched();
@@ -1376,20 +1382,23 @@ describe("SpreadsheetIdentified.batchUpdateGSheets, a column insert, which uses 
   const rightId = layoutTableId("layoutRight");
   // Right's head rows straddle the bottom of Left's insert band, its Table below it.
   const rightBelowZone = { layoutRight: { startRowIndex: 8 } };
-  function initIdentified(
+  function initLayoutIdentified({
     isRegeneratingConfigs = false,
-  ): SpreadsheetIdentified {
+  }: { isRegeneratingConfigs?: boolean } = {}): SpreadsheetIdentified {
     const props = SpreadsheetBaseIdentified.initSpreadsheetIdentifiedProps();
     props.spreadsheetStateIdentified.isRegeneratingConfigs =
       isRegeneratingConfigs;
     return new SpreadsheetIdentified(props);
   }
-  function fetchedLeft(
-    sheet: FakeSheetProperties,
+  function fetchedLeft({
+    sheet,
     isRegeneratingConfigs = false,
-  ) {
+  }: {
+    sheet: FakeSheetProperties;
+    isRegeneratingConfigs?: boolean;
+  }) {
     const { batchUpdateCount } = stubSheetsService({ sheets: [sheet] });
-    const ssi = initIdentified(isRegeneratingConfigs);
+    const ssi = initLayoutIdentified({ isRegeneratingConfigs });
     ssi.raw.sheet(layoutGid).table(leftId).gatherFetchProperties();
     ssi.raw.table(leftId).columnResolver.gatherFetchColumnIds();
     ssi.fetchAllGathered();
@@ -1399,7 +1408,9 @@ describe("SpreadsheetIdentified.batchUpdateGSheets, a column insert, which uses 
   }
 
   it("stops on a neighbour below the header zone, which it would split from its head rows, sending nothing", () => {
-    const { ssi, batchUpdateCount } = fetchedLeft(layoutSheet(rightBelowZone));
+    const { ssi, batchUpdateCount } = fetchedLeft({
+      sheet: layoutSheet(rightBelowZone),
+    });
     ssi.raw
       .table(leftId)
       .appendColumn({ columnId: "c:lyl:new", header: "New" });
@@ -1414,7 +1425,7 @@ describe("SpreadsheetIdentified.batchUpdateGSheets, a column insert, which uses 
     const { batchUpdateCount } = stubSheetsService({
       sheets: [layoutSheet(rightBelowZone)],
     });
-    const ssi = initIdentified();
+    const ssi = initLayoutIdentified();
     ssi.raw.fetchAllSheetProperties();
     ssi.raw.table(leftId).columnResolver.gatherFetchColumnIds();
     ssi.raw.table(leftId).row(0).gatherFetchFull();
@@ -1432,8 +1443,10 @@ describe("SpreadsheetIdentified.batchUpdateGSheets, a column insert, which uses 
   it("stops on a neighbour gone from the sheet", () => {
     const sheet = layoutSheet();
     const { ssi } = fetchedLeft({
-      ...sheet,
-      tables: sheet.tables?.filter((table) => table.tableId !== rightId),
+      sheet: {
+        ...sheet,
+        tables: sheet.tables?.filter((table) => table.tableId !== rightId),
+      },
     });
     ssi.raw
       .table(leftId)
@@ -1445,7 +1458,10 @@ describe("SpreadsheetIdentified.batchUpdateGSheets, a column insert, which uses 
   });
 
   it("skips the judgment while the configs regenerate, and lands the insert", () => {
-    const { ssi } = fetchedLeft(layoutSheet(rightBelowZone), true);
+    const { ssi } = fetchedLeft({
+      sheet: layoutSheet(rightBelowZone),
+      isRegeneratingConfigs: true,
+    });
     ssi.raw
       .table(leftId)
       .appendColumn({ columnId: "c:lyl:new", header: "New" });
@@ -1455,14 +1471,14 @@ describe("SpreadsheetIdentified.batchUpdateGSheets, a column insert, which uses 
   });
 
   it("lets a value write through with the same neighbour below the zone", () => {
-    const { ssi } = fetchedLeft(layoutSheet(rightBelowZone));
+    const { ssi } = fetchedLeft({ sheet: layoutSheet(rightBelowZone) });
     ssi.raw.table(leftId).row(0).cell(1).updateValue(9);
 
     expect(() => ssi.batchUpdateGSheets()).not.toThrow();
   });
 
   it("inserts beside a neighbour in place that the run doesn't otherwise use, and shifts it", () => {
-    const { ssi } = fetchedLeft(layoutSheet());
+    const { ssi } = fetchedLeft({ sheet: layoutSheet() });
     ssi.raw
       .table(leftId)
       .appendColumn({ columnId: "c:lyl:new", header: "New" });
