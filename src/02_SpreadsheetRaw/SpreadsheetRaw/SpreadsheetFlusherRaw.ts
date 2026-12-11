@@ -1,3 +1,5 @@
+import { Arr } from "@byronbroughten/utils/arr";
+
 import { PartialTableRefusal } from "../../00_Source/RawSource/PartialTableRefusal.ts";
 import type {
   AppendDimensionOperation,
@@ -260,14 +262,10 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
   }
   // Bottom Table first within a sheet, so no insert shifts a Table whose growth is still to come.
   private _appendTableRowsOperationsBottomUp(): TableGrowthOperation[] {
-    return [...this.writeOperations.appendTableRows]
-      .sort(
-        bySheetThenPositionDescending(({ newRows }) => ({
-          sheetId: newRows.sheetId,
-          position: newRows.startRowIndex,
-        })),
-      )
-      .flatMap(({ operations }) => operations);
+    return Arr.sortedBy(this.writeOperations.appendTableRows, ({ newRows }) => [
+      newRows.sheetId,
+      -newRows.startRowIndex,
+    ]).flatMap(({ operations }) => operations);
   }
   // Rightmost Table first within a sheet, so no insert shifts a Table whose insert is still to come.
   private _insertTableEndColumnsOperationsRightToLeft(): TableColumnInsertOperation[] {
@@ -290,11 +288,9 @@ export class SpreadsheetFlusherRaw extends SpreadsheetBaseRaw {
     );
   }
   private _deleteConditionalFormatOperationsDescending(): DeleteConditionalFormatRuleOperation[] {
-    return [...this.writeOperations.deleteConditionalFormatRule].sort(
-      bySheetThenPositionDescending(({ sheetId, index }) => ({
-        sheetId,
-        position: index,
-      })),
+    return Arr.sortedBy(
+      this.writeOperations.deleteConditionalFormatRule,
+      ({ sheetId, index }) => [sheetId, -index],
     );
   }
   // Scope can be allSheets, so one rule: every Table's fetched cells go stale.
@@ -339,24 +335,6 @@ function gridAppends(
   ];
 }
 
-interface SheetPlace {
-  sheetId: number;
-  position: number;
-}
-
-function bySheetThenPositionDescending<OP extends object>(
-  placeOf: (operation: OP) => SheetPlace,
-): (a: OP, b: OP) => number {
-  return (a, b) => {
-    const placeA = placeOf(a);
-    const placeB = placeOf(b);
-    if (placeA.sheetId !== placeB.sheetId) {
-      return placeA.sheetId - placeB.sheetId;
-    }
-    return placeB.position - placeA.position;
-  };
-}
-
 function operationsRightToLeft<OP>(
   columnWrites: {
     sheetId: number;
@@ -364,12 +342,8 @@ function operationsRightToLeft<OP>(
     operations: OP[];
   }[],
 ): OP[] {
-  return [...columnWrites]
-    .sort(
-      bySheetThenPositionDescending(({ sheetId, startColumnIndex }) => ({
-        sheetId,
-        position: startColumnIndex,
-      })),
-    )
-    .flatMap(({ operations }) => operations);
+  return Arr.sortedBy(columnWrites, ({ sheetId, startColumnIndex }) => [
+    sheetId,
+    -startColumnIndex,
+  ]).flatMap(({ operations }) => operations);
 }
