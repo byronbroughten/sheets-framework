@@ -135,7 +135,13 @@ export class RequestJudge {
     });
     return this;
   }
-  holdFindReplace(find: string, replacement: string): this {
+  holdFindReplace({
+    find,
+    replacement,
+  }: {
+    find: string;
+    replacement: string;
+  }): this {
     this.tracker.recordFindReplace();
     this.held.push({
       kind: "findReplace",

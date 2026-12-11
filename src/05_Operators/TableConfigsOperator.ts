@@ -381,7 +381,7 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
     }
     const tableName = Val.assert(match[1], "Table name match");
     const header = Val.assert(match[2], "header match");
-    const table = this._managedTable(tableName, reference);
+    const table = this._managedTable({ tableName, reference });
     const columnId = table.columnResolver.columnIdByHeader(header);
     if (columnId === "") {
       throw new Error(
@@ -495,7 +495,13 @@ export class TableConfigsOperator extends SpreadsheetBaseOperator {
       this.ss.raw.table(tableId),
     );
   }
-  private _managedTable(tableName: string, reference: string): TableRaw {
+  private _managedTable({
+    tableName,
+    reference,
+  }: {
+    tableName: string;
+    reference: string;
+  }): TableRaw {
     for (const tableId of this.tableIdsApiAccesses()) {
       const table = this.ss.raw.table(tableId);
       if (table.name === tableName) return table;

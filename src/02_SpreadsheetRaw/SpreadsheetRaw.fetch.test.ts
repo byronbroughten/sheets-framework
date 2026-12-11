@@ -579,7 +579,11 @@ describe("SpreadsheetRaw over a Table placed lower on its sheet", () => {
     expect(firstTableEndRowIndex(grid, scratchGid)).toBe(
       lowerHeaderRowIndex + 4,
     );
-    expect(grid.sheet(scratchGid).cell(lowerHeaderRowIndex + 1, 3)).toEqual({
+    expect(
+      grid
+        .sheet(scratchGid)
+        .cell({ rowIndex: lowerHeaderRowIndex + 1, colIndex: 3 }),
+    ).toEqual({
       value: "first",
       backgroundColor: lightGreen,
     });
@@ -902,6 +906,6 @@ describe("several managed Tables on one sheet", () => {
     raw.batchUpdateGSheets();
 
     expect(raw.table(rightId).hasFetchedProperties).toBe(true);
-    expect(grid.sheet(layoutGid).cell(4, 4)).toBe(11);
+    expect(grid.sheet(layoutGid).cell({ rowIndex: 4, colIndex: 4 })).toBe(11);
   });
 });

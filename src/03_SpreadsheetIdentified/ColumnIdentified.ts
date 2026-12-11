@@ -206,7 +206,7 @@ export class ColumnIdentified<
     return this;
   }
   anchoredA1(colIndex = this.colIndex): string {
-    return this.table.anchoredA1(colIndex);
+    return this.table.anchoredA1({ colIndex });
   }
   emptyWorkingCellsToDefault(): this {
     for (const cell of this.workingCells) {

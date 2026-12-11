@@ -101,14 +101,14 @@ export class SendSnapshotRestorer {
 
   // Refuses, writing nothing, where rows it would write share a row ID, or, unless it leaves changed parts as they are, where a cell or trait it would write changed since the send.
   // The host writes fileTraits' restorable ones only once this returns restored, so a refusal writes neither the sheet nor the file.
-  restore(
-    shouldLeaveChanged: boolean,
-    fileTraits: CheckedFileTraits,
-  ): SnapshotRestore | RestoreRefusal {
-    const tabsNow = SnapshotCurrentTabs.read({
-      spreadsheet: this.spreadsheet,
-      snapshot: this.snapshot,
-    });
+  restore({
+    shouldLeaveChanged,
+    fileTraits,
+  }: {
+    shouldLeaveChanged: boolean;
+    fileTraits: CheckedFileTraits;
+  }): SnapshotRestore | RestoreRefusal {
+    const tabsNow = SnapshotCurrentTabs.read(this.spreadsheet, this.snapshot);
     const { tabs, requests, columns: recreatedColumns } = tabsNow.recreated();
     const restoredColumns: RestoredColumn[] = [];
     const goneColumns: SnapshotColumn[] = [];

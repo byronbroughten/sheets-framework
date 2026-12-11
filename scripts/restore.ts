@@ -54,11 +54,15 @@ interface RestoreRunnerProps {
 }
 
 export class RestoreRunner {
-  static init(
-    sheetsConfig: SheetsConfig,
-    argv: string[],
-    standIn?: RestoreStandIn,
-  ): RestoreRunner {
+  static init({
+    sheetsConfig,
+    argv,
+    standIn,
+  }: {
+    sheetsConfig: SheetsConfig;
+    argv: string[];
+    standIn?: RestoreStandIn;
+  }): RestoreRunner {
     return new RestoreRunner({
       sheetsConfig,
       snapshotPath: argv.find((arg) => !arg.startsWith("--")),
@@ -109,7 +113,10 @@ export class RestoreRunner {
       transport: this.transport,
       snapshot: file.snapshot,
       dropdownStyleReset: await loadDropdownStyleReset(this.sheetsConfig),
-    }).restore(this.shouldLeaveChanged, configsRestorer.checked);
+    }).restore({
+      shouldLeaveChanged: this.shouldLeaveChanged,
+      fileTraits: configsRestorer.checked,
+    });
     if (restore.kind === "restored") {
       configsRestorer.write();
       console.log(restoreLines(restore).join("\n"));
@@ -270,5 +277,5 @@ export async function runRestore(
   sheetsConfig: SheetsConfig,
   argv: string[],
 ): Promise<void> {
-  await RestoreRunner.init(sheetsConfig, argv).run();
+  await RestoreRunner.init({ sheetsConfig, argv }).run();
 }

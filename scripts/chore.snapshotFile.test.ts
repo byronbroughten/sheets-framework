@@ -156,7 +156,15 @@ export const idle = {
 };
 `;
 
-function unheldSend(name: string, source: string, folder: string) {
+function unheldSend({
+  name,
+  source,
+  folder,
+}: {
+  name: string;
+  source: string;
+  folder: string;
+}) {
   return runChoreOver({
     sheetsConfig: choreSheetsConfig({ name, source }),
     transport: emptySheetsTransport(),
@@ -169,7 +177,11 @@ describe("a chore's send with nothing held", () => {
   it("writes its snapshot file, with no saved column, and prints the undo line naming the window", async () => {
     const folder = snapshotsFolder();
 
-    const { output } = await unheldSend("addTab", addTabChoreSource, folder);
+    const { output } = await unheldSend({
+      name: "addTab",
+      source: addTabChoreSource,
+      folder,
+    });
 
     expect(output).not.toContain("STOPPED");
     const { name, file } = onlySnapshot(folder);
@@ -184,7 +196,11 @@ describe("a chore's send with nothing held", () => {
   it("writes none, and prints no undo line, when it sends no flush", async () => {
     const folder = snapshotsFolder();
 
-    const { output } = await unheldSend("idle", idleChoreSource, folder);
+    const { output } = await unheldSend({
+      name: "idle",
+      source: idleChoreSource,
+      folder,
+    });
 
     expect(snapshotFiles(folder)).toEqual([]);
     expect(output).not.toContain("undo:");

@@ -102,7 +102,7 @@ describe("CellRaw.updateBackgroundColor", () => {
     raw.table(tableId111).row(1).cell(2).updateBackgroundColor(lightGreen);
     raw.batchUpdateGSheets();
 
-    expect(grid.sheet(111).cell(5, 2)).toEqual({
+    expect(grid.sheet(111).cell({ rowIndex: 5, colIndex: 2 })).toEqual({
       value: "existing",
       backgroundColor: lightGreen,
     });
@@ -119,7 +119,7 @@ describe("CellRaw.updateBackgroundColor", () => {
     raw.table(tableId111).row(1).cell(2).updateBackgroundColor(lightGreen);
     raw.batchUpdateGSheets();
 
-    expect(grid.sheet(111).cell(5, 2)).toEqual({
+    expect(grid.sheet(111).cell({ rowIndex: 5, colIndex: 2 })).toEqual({
       value: "2026-09-05 10:00:00",
       backgroundColor: lightGreen,
     });

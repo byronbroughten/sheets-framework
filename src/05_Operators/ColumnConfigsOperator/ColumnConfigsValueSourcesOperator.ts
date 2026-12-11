@@ -44,13 +44,10 @@ export class ColumnConfigsValueSourcesOperator extends ColumnConfigsBaseOperator
     const { tableId, header } = sourceColumn;
     return {
       ...sourceColumn,
-      valueName: valueSourceName({
-        tableKey: Val.assert(
-          tableKeysByTableId.get(tableId),
-          "source Table key",
-        ),
-        reference: { tableName: this.ss.raw.table(tableId).name, header },
-      }),
+      valueName: valueSourceName(
+        Val.assert(tableKeysByTableId.get(tableId), "source Table key"),
+        { tableName: this.ss.raw.table(tableId).name, header },
+      ),
     };
   }
   _sourceColumn(describedColumn: ColumnProfileRaw): SourceColumn | undefined {
@@ -76,13 +73,10 @@ function sourceColumnsEqual(a: SourceColumn, b: SourceColumn): boolean {
   return a.tableId === b.tableId && a.header === b.header;
 }
 
-function valueSourceName({
-  tableKey,
-  reference,
-}: {
-  tableKey: string;
-  reference: TableColumnReference;
-}): string {
+function valueSourceName(
+  tableKey: string,
+  reference: TableColumnReference,
+): string {
   const headerName = columnNameOfHeader(reference.header);
   const valueName =
     tableKey + headerName.charAt(0).toUpperCase() + headerName.slice(1);

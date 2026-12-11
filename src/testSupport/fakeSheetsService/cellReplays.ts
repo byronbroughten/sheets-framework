@@ -17,7 +17,10 @@ export const cellReplays = {
     spreadsheet: FakeSpreadsheet,
     request: GoogleAppsScript.Sheets.Schema.UpdateCellsRequest,
   ): Response {
-    const fields = fakeCells.fields(request.fields, "updateCells");
+    const fields = fakeCells.fields({
+      fieldMask: request.fields,
+      requestKind: "updateCells",
+    });
     const rows = request.rows ?? [];
     const sheetId = request.range?.sheetId ?? request.start?.sheetId;
     const sheet = fakeSpreadsheet.sheet(spreadsheet, sheetId);
@@ -27,9 +30,12 @@ export const cellReplays = {
         rows[rowIndex - range.startRowIndex]?.values?.[
           colIndex - range.startColumnIndex
         ] ?? {};
-      fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
-        fakeCells.withCellData(cell, data, fields),
-      );
+      fakeGrid.updateCell({
+        sheet,
+        rowIndex,
+        colIndex,
+        change: (cell) => fakeCells.withCellData({ cell, data, fields }),
+      });
     });
     return {};
   },
@@ -37,13 +43,20 @@ export const cellReplays = {
     spreadsheet: FakeSpreadsheet,
     request: GoogleAppsScript.Sheets.Schema.RepeatCellRequest,
   ): Response {
-    const fields = fakeCells.fields(request.fields, "repeatCell");
+    const fields = fakeCells.fields({
+      fieldMask: request.fields,
+      requestKind: "repeatCell",
+    });
     const sheet = fakeSpreadsheet.sheet(spreadsheet, request.range?.sheetId);
     const range = fakeGrid.boundedRange(sheet, request.range ?? {});
     fakeGrid.forEachCell(range, (rowIndex, colIndex) => {
-      fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
-        fakeCells.withCellData(cell, request.cell ?? {}, fields),
-      );
+      fakeGrid.updateCell({
+        sheet,
+        rowIndex,
+        colIndex,
+        change: (cell) =>
+          fakeCells.withCellData({ cell, data: request.cell ?? {}, fields }),
+      });
     });
     return {};
   },
@@ -63,16 +76,24 @@ export const cellReplays = {
     const sheet = fakeSpreadsheet.sheet(spreadsheet, coordinate?.sheetId);
     const startRow = coordinate?.rowIndex ?? 0;
     const startColumn = coordinate?.columnIndex ?? 0;
-    for (const [rowOffset, record] of parseDelimited(
-      request.data ?? "",
-      request.delimiter ?? ",",
-    ).entries()) {
+    for (const [rowOffset, record] of parseDelimited({
+      data: request.data ?? "",
+      delimiter: request.delimiter ?? ",",
+    }).entries()) {
       for (const [colOffset, field] of record.entries()) {
         const rowIndex = startRow + rowOffset;
         const colIndex = startColumn + colOffset;
-        fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
-          fakeCells.withValue(cell, pastedValue(field), field.startsWith("=")),
-        );
+        fakeGrid.updateCell({
+          sheet,
+          rowIndex,
+          colIndex,
+          change: (cell) =>
+            fakeCells.withValue({
+              cell,
+              value: pastedValue(field),
+              isFormula: field.startsWith("="),
+            }),
+        });
       }
     }
 
@@ -84,15 +105,25 @@ export const cellReplays = {
   ): Response {
     const sheet = fakeSpreadsheet.sheet(spreadsheet, request.range?.sheetId);
     const range = fakeGrid.boundedRange(sheet, request.range ?? {});
-    const fields = fakeCells.fields("dataValidation", "setDataValidation");
+    const fields = fakeCells.fields({
+      fieldMask: "dataValidation",
+      requestKind: "setDataValidation",
+    });
     fakeGrid.forEachCell(range, (rowIndex, colIndex) => {
-      fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
-        fakeCells.withCellData(
-          cell,
-          request.rule === undefined ? {} : { dataValidation: request.rule },
-          fields,
-        ),
-      );
+      fakeGrid.updateCell({
+        sheet,
+        rowIndex,
+        colIndex,
+        change: (cell) =>
+          fakeCells.withCellData({
+            cell,
+            data:
+              request.rule === undefined
+                ? {}
+                : { dataValidation: request.rule },
+            fields,
+          }),
+      });
     });
     return {};
   },
@@ -107,7 +138,7 @@ export const cellReplays = {
     let valuesChanged = 0;
     for (const { sheet, range } of findReplaceScopes(spreadsheet, request)) {
       fakeGrid.forEachCell(range, (rowIndex, colIndex) => {
-        const cell = fakeGrid.cell(sheet, rowIndex, colIndex);
+        const cell = fakeGrid.cell({ sheet, rowIndex, colIndex });
         const value = fakeCells.value(cell);
         const isFormula = typeof cell === "object" && cell?.isFormula === true;
         if (typeof value !== "string") return;
@@ -119,12 +150,12 @@ export const cellReplays = {
           : value.replace(pattern, () => replacement);
         occurrencesChanged += matchCount;
         valuesChanged += 1;
-        fakeGrid.setCell(
+        fakeGrid.setCell({
           sheet,
           rowIndex,
           colIndex,
-          fakeCells.withValue(cell, replaced, isFormula),
-        );
+          cell: fakeCells.withValue({ cell, value: replaced, isFormula }),
+        });
       });
     }
     return { findReplace: { occurrencesChanged, valuesChanged } };
@@ -150,7 +181,13 @@ function updateCellsRange(
 }
 
 // RFC 4180 records: a quoted field may hold the delimiter, a newline or a doubled quote.
-function parseDelimited(data: string, delimiter: string): string[][] {
+function parseDelimited({
+  data,
+  delimiter,
+}: {
+  data: string;
+  delimiter: string;
+}): string[][] {
   const records: string[][] = [];
   let record: string[] = [];
   let field = "";

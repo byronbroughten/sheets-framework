@@ -121,33 +121,29 @@ const traitHandlings: { [TK in TraitKind]: TraitHandling<TK> } = {
 export function columnTypeTraits(
   traits: PlannedTrait[],
 ): SnapshotColumnTypeTrait[] {
-  return traits.flatMap((trait) => handlingOf(trait).columnTypes(trait));
+  return traits.flatMap((trait) => handlingOf(trait.trait).columnTypes(trait));
 }
 
 export function formulaFillTraits(
   traits: PlannedTrait[],
 ): PlannedFormulaTrait[] {
-  return traits.flatMap((trait) => handlingOf(trait).formulaFills(trait));
+  return traits.flatMap((trait) => handlingOf(trait.trait).formulaFills(trait));
 }
 
 export function takenTrait(
   trait: PlannedTrait,
   reads: TraitRowReads,
 ): SnapshotTrait {
-  return handlingOf(trait).taken(trait, reads);
+  return handlingOf(trait.trait).taken(trait, reads);
 }
 
 export function restoreTrait(
   trait: SnapshotTrait,
   tabs: SnapshotCurrentTabs,
 ): TraitRestore {
-  return handlingOf(trait).restore(trait, tabs);
+  return handlingOf(trait.trait).restore(trait, tabs);
 }
 
-function handlingOf<TK extends TraitKind>({
-  trait,
-}: {
-  trait: TK;
-}): TraitHandling<TK> {
+function handlingOf<TK extends TraitKind>(trait: TK): TraitHandling<TK> {
   return traitHandlings[trait];
 }

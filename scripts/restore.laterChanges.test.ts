@@ -25,8 +25,12 @@ describe("restore when a saved cell changed since the send", () => {
   it("writes nothing and names the changed cell by its Table, column and row ID", async () => {
     const { fake, restore } = await overwritingSend(withRowIds);
     edit(fake, [
-      writeCell(topDataRowIndex, colOf(withRowIds, "stringValue"), {
-        stringValue: "Edited",
+      writeCell({
+        rowIndex: topDataRowIndex,
+        colIndex: colOf(withRowIds, "stringValue"),
+        userEnteredValue: {
+          stringValue: "Edited",
+        },
       }),
     ]);
 
@@ -36,19 +40,24 @@ describe("restore when a saved cell changed since the send", () => {
     expect(output).toContain("RESTORE STOPPED, nothing written");
     expect(output).toContain("  valueTypes › String value, row ID r:vty:apple");
     expect(output).not.toContain("row ID r:vty:pear");
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Edited",
-      "Overwritten",
-    ]);
-    expect(columnValues(fake, withRowIds, "checkbox")).toEqual([false, false]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Edited", "Overwritten"]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "checkbox" }),
+    ).toEqual([false, false]);
   });
 
   it("recreates no column the send deleted when it refuses", async () => {
     const { fake, restore } = await overwritingSend(withRowIds);
     const checkboxCol = colOf(withRowIds, "checkbox");
     edit(fake, [
-      writeCell(topDataRowIndex, colOf(withRowIds, "stringValue"), {
-        stringValue: "Edited",
+      writeCell({
+        rowIndex: topDataRowIndex,
+        colIndex: colOf(withRowIds, "stringValue"),
+        userEnteredValue: {
+          stringValue: "Edited",
+        },
       }),
       {
         deleteDimension: {
@@ -73,8 +82,12 @@ describe("restore when a saved cell changed since the send", () => {
   it("with the flag, puts back every other saved cell and names the changed one as left", async () => {
     const { fake, restore } = await overwritingSend(withRowIds);
     edit(fake, [
-      writeCell(topDataRowIndex, colOf(withRowIds, "stringValue"), {
-        stringValue: "Edited",
+      writeCell({
+        rowIndex: topDataRowIndex,
+        colIndex: colOf(withRowIds, "stringValue"),
+        userEnteredValue: {
+          stringValue: "Edited",
+        },
       }),
     ]);
 
@@ -84,11 +97,12 @@ describe("restore when a saved cell changed since the send", () => {
     expect(output).not.toContain("RESTORE STOPPED");
     expect(output).toContain("left as it is, changed since the send:");
     expect(output).toContain("  valueTypes › String value, row ID r:vty:apple");
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Edited",
-      "Pear",
-    ]);
-    expect(columnValues(fake, withRowIds, "checkbox")).toEqual([true, true]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Edited", "Pear"]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "checkbox" }),
+    ).toEqual([true, true]);
   });
 });
 
@@ -98,8 +112,12 @@ describe("restore of a saved cell the send didn't write", () => {
       written: { rowCount: 1 },
     });
     edit(fake, [
-      writeCell(topDataRowIndex + 1, colOf(withRowIds, "stringValue"), {
-        stringValue: "Plum",
+      writeCell({
+        rowIndex: topDataRowIndex + 1,
+        colIndex: colOf(withRowIds, "stringValue"),
+        userEnteredValue: {
+          stringValue: "Plum",
+        },
       }),
     ]);
 
@@ -107,10 +125,9 @@ describe("restore of a saved cell the send didn't write", () => {
 
     expect(exitCode).toBe(1);
     expect(output).toContain("  valueTypes › String value, row ID r:vty:pear");
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Overwritten",
-      "Plum",
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Overwritten", "Plum"]);
   });
 
   it("restores when it still holds its before value", async () => {
@@ -122,10 +139,9 @@ describe("restore of a saved cell the send didn't write", () => {
 
     expect(exitCode).toBeUndefined();
     expect(output).not.toContain("RESTORE STOPPED");
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Apple",
-      "Pear",
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Apple", "Pear"]);
   });
 
   it("counts a blank the send wrote as written, so the cleared cell restores", async () => {
@@ -137,10 +153,9 @@ describe("restore of a saved cell the send didn't write", () => {
 
     expect(exitCode).toBeUndefined();
     expect(output).not.toContain("RESTORE STOPPED");
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Apple",
-      "Pear",
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Apple", "Pear"]);
   });
 });
 
@@ -150,8 +165,12 @@ describe("restore when rows it would write share a row ID", () => {
     async (argv) => {
       const { fake, restore } = await overwritingSend(withRowIds);
       edit(fake, [
-        writeCell(topDataRowIndex + 1, colOf(withRowIds, "id"), {
-          stringValue: "r:vty:apple",
+        writeCell({
+          rowIndex: topDataRowIndex + 1,
+          colIndex: colOf(withRowIds, "id"),
+          userEnteredValue: {
+            stringValue: "r:vty:apple",
+          },
         }),
       ]);
 
@@ -162,10 +181,9 @@ describe("restore when rows it would write share a row ID", () => {
       expect(output).toContain(
         `  valueTypes: r:vty:apple on sheet rows ${topDataRowIndex + 1}, ${topDataRowIndex + 2}`,
       );
-      expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-        "Overwritten",
-        "Overwritten",
-      ]);
+      expect(
+        columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+      ).toEqual(["Overwritten", "Overwritten"]);
     },
   );
 });
@@ -183,11 +201,12 @@ describe("restore over a grid unchanged since the send", () => {
 
     expect(exitCode).toBeUndefined();
     expect(output).not.toContain("RESTORE STOPPED");
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Apple",
-      null,
-    ]);
-    expect(columnValues(fake, withRowIds, "checkbox")).toEqual([true, true]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Apple", null]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "checkbox" }),
+    ).toEqual([true, true]);
   });
 
   it("restores every cell after its rows were reordered", async () => {
@@ -197,9 +216,8 @@ describe("restore over a grid unchanged since the send", () => {
     const { exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Pear",
-      "Apple",
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Pear", "Apple"]);
   });
 });

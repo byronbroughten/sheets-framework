@@ -161,7 +161,7 @@ describe("SyncCoordinator.run grants a companion API access with its pairing", (
       title: "Item",
       tableId: notesTableId,
       name: notesTableName,
-      columnConfigs: columnsByHeader(["Note", "Owner"]),
+      columnConfigs: columnsByHeader({ headers: ["Note", "Owner"] }),
       columnNames: ["Note", "Owner"],
       bodyRows: [{ Note: "Call back" }],
       startColumnIndex: Object.keys(itemColumns).length + 2,
@@ -179,7 +179,9 @@ describe("SyncCoordinator.run grants a companion API access with its pairing", (
         },
       ],
     });
-    return stubSheetsService({ sheets: [withTablesOf(item, notes)] });
+    return stubSheetsService({
+      sheets: [withTablesOf({ tab: item, other: notes })],
+    });
   }
 
   function previousMapWithNotes(): IdNameMapGeneric {

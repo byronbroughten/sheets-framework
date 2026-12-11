@@ -30,7 +30,7 @@ describe("SyncCoordinator dropdown rules", () => {
       title: "Ledger",
       tableId: getTableTraitByName("runItem", "tableId"),
       name: "Ledger",
-      columnConfigs: columnsByHeader(["Status", idHeader]),
+      columnConfigs: columnsByHeader({ headers: ["Status", idHeader] }),
       columnNames: ["Status", idHeader],
       bodyRows: [{ Status: "r:itm:fixture" }],
       columnTypes: { 0: "DROPDOWN" },

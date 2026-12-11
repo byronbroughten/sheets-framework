@@ -245,7 +245,9 @@ describe("Named head rows", () => {
     table.column("checkbox").headCell("groupHeading2").updateValue("Due");
     ss.batchUpdateGSheets();
 
-    expect(grid.sheet(valueTypesGid).cell(actionSheetRow, 0)).toBe("Due");
+    expect(
+      grid.sheet(valueTypesGid).cell({ rowIndex: actionSheetRow, colIndex: 0 }),
+    ).toBe("Due");
   });
 
   it("reads a checkbox column's blank head cell as blank text", () => {
@@ -906,7 +908,9 @@ describe("TableNamed.appendRowWithVals, growing a lone blank row", () => {
     ).toEqual(
       stringValues.map((value) => [{ value, backgroundColor: blankRowColour }]),
     );
-    expect(grid.cell(looseRowIndex + 2, 0)).toBe("loose");
+    expect(grid.cell({ rowIndex: looseRowIndex + 2, colIndex: 0 })).toBe(
+      "loose",
+    );
   });
 
   it("only fills the blank row when growing by one, inserting nothing", () => {
@@ -921,7 +925,7 @@ describe("TableNamed.appendRowWithVals, growing a lone blank row", () => {
     expect(valueTypesStringValues(service)).toEqual(["one"]);
     expect(grid.tables[0]?.range?.endRowIndex).toBe(topDataRowIndex + 1);
     expect(grid.rowCount).toBe(rowCountBefore);
-    expect(grid.cell(looseRowIndex, 0)).toBe("loose");
+    expect(grid.cell({ rowIndex: looseRowIndex, colIndex: 0 })).toBe("loose");
   });
 });
 
@@ -1371,7 +1375,9 @@ describe("Named formula writes", () => {
     ss.batchUpdateGSheets();
 
     expect(
-      grid.sheet(computedGid).cell(topDataRowIndex, rowNumberColIndex),
+      grid
+        .sheet(computedGid)
+        .cell({ rowIndex: topDataRowIndex, colIndex: rowNumberColIndex }),
     ).toMatchObject({ value: testFormula, backgroundColor });
     expect(batchUpdateCount()).toBe(1);
   });

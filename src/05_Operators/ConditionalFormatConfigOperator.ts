@@ -487,7 +487,7 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       const change = changedTables.get(table);
       return RuleRecords.shortRules(tab, rules.table).flatMap(
         ({ handle, index, record, endRowIndex }): CompiledRuleRespan[] => {
-          if (named.has(ruleKey(table, handle))) return [];
+          if (named.has(ruleKey({ table, handle }))) return [];
           if (change !== undefined && isRewrittenBy(change, record)) return [];
           const { compiled, plannedTable } = compiledOnPlan({
             tableKey: table,
@@ -531,7 +531,7 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       );
       return RuleRecords.tableRules(rules.tab, rules.table).flatMap(
         (owned): RuleFate[] => {
-          if (named.has(ruleKey(table, owned.handle))) return [];
+          if (named.has(ruleKey({ table, handle: owned.handle }))) return [];
           if (!isRewrittenBy(change, owned.record)) return [];
           return [ruleFate({ table, rules, change, owned })];
         },
@@ -1159,10 +1159,12 @@ function isRewrittenBy(
 }
 
 function namedRuleKeys(entries: PlannedRuleRemoval[]): Set<string> {
-  return new Set(entries.map(({ table, handle }) => ruleKey(table, handle)));
+  return new Set(
+    entries.map(({ table, handle }) => ruleKey({ table, handle })),
+  );
 }
 
-function ruleKey(table: string, handle: string): string {
+function ruleKey({ table, handle }: { table: string; handle: string }): string {
   return JSON.stringify([table, handle]);
 }
 
@@ -1310,7 +1312,9 @@ function addedFirstEffectsOf(
   const outranks = [...rules.indexes].flatMap(([handle, { index }]) => {
     const rule = Val.assert(rules.tab.rules[index], `rule ${handle}`);
     const isSharingCell = rule.ranges.some((range) =>
-      addition.compiled.ranges.some((added) => rangesShareCell(range, added)),
+      addition.compiled.ranges.some((added) =>
+        rangesShareCell({ left: range, right: added }),
+      ),
     );
     return isSharingCell ? [handle] : [];
   });
@@ -1318,7 +1322,6 @@ function addedFirstEffectsOf(
   return [{ kind: "addedFirst", outranks }];
 }
 
-// eslint-disable-next-line style/parameter-shape -- the pair is assignable one way only, yet the removal and replacement types are structurally related, so a call could pass the two lists in the wrong order and compile.
 function handleEntries({
   removals,
   replacements,

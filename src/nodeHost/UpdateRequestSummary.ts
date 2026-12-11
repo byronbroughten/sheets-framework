@@ -87,23 +87,23 @@ const requestBody: {
   updateCells(
     updateCells: GoogleAppsScript.Sheets.Schema.UpdateCellsRequest | undefined,
   ): string {
-    return columns(
-      label.range(updateCells?.range),
-      `${cellCount(updateCells?.rows)} cell(s)`,
-      label.values(updateCells?.rows),
-      label.fields(updateCells?.fields),
-    );
+    return columns({
+      subject: label.range(updateCells?.range),
+      count: `${cellCount(updateCells?.rows)} cell(s)`,
+      values: label.values(updateCells?.rows),
+      fields: label.fields(updateCells?.fields),
+    });
   },
   repeatCell(
     repeatCell: GoogleAppsScript.Sheets.Schema.RepeatCellRequest | undefined,
   ): string {
     const range = repeatCell?.range;
-    return columns(
-      label.range(range),
-      `${rangeCellCount(range)} cell(s)`,
-      label.values([{ values: [repeatCell?.cell ?? {}] }]),
-      label.fields(repeatCell?.fields),
-    );
+    return columns({
+      subject: label.range(range),
+      count: `${rangeCellCount(range)} cell(s)`,
+      values: label.values([{ values: [repeatCell?.cell ?? {}] }]),
+      fields: label.fields(repeatCell?.fields),
+    });
   },
   setDataValidation(
     setDataValidation:
@@ -111,33 +111,33 @@ const requestBody: {
       | undefined,
   ): string {
     const range = setDataValidation?.range;
-    return columns(
-      label.range(range),
-      `${rangeCellCount(range)} cell(s)`,
-      setDataValidation?.rule?.condition?.type ?? "",
-      "",
-    );
+    return columns({
+      subject: label.range(range),
+      count: `${rangeCellCount(range)} cell(s)`,
+      values: setDataValidation?.rule?.condition?.type ?? "",
+      fields: "",
+    });
   },
   appendCells(
     appendCells: GoogleAppsScript.Sheets.Schema.AppendCellsRequest | undefined,
   ): string {
-    return columns(
-      label.sheet(appendCells?.sheetId),
-      `${appendCells?.rows?.length ?? 0} row(s)`,
-      label.values(appendCells?.rows),
-      label.fields(appendCells?.fields),
-    );
+    return columns({
+      subject: label.sheet(appendCells?.sheetId),
+      count: `${appendCells?.rows?.length ?? 0} row(s)`,
+      values: label.values(appendCells?.rows),
+      fields: label.fields(appendCells?.fields),
+    });
   },
   appendDimension(
     append: GoogleAppsScript.Sheets.Schema.AppendDimensionRequest | undefined,
   ): string {
     const dimension = (append?.dimension ?? "ROWS").toLowerCase();
-    return columns(
-      label.sheet(append?.sheetId),
-      `append ${append?.length ?? 0} ${dimension}`,
-      "",
-      "",
-    );
+    return columns({
+      subject: label.sheet(append?.sheetId),
+      count: `append ${append?.length ?? 0} ${dimension}`,
+      values: "",
+      fields: "",
+    });
   },
   insertRange(
     insert: GoogleAppsScript.Sheets.Schema.InsertRangeRequest | undefined,
@@ -152,43 +152,43 @@ const requestBody: {
   copyPaste(
     copy: GoogleAppsScript.Sheets.Schema.CopyPasteRequest | undefined,
   ): string {
-    return columns(
-      label.range(copy?.destination),
-      `${rangeCellCount(copy?.destination)} cell(s)`,
-      `from ${label.range(copy?.source)}`,
-      copy?.pasteType ?? "",
-    );
+    return columns({
+      subject: label.range(copy?.destination),
+      count: `${rangeCellCount(copy?.destination)} cell(s)`,
+      values: `from ${label.range(copy?.source)}`,
+      fields: copy?.pasteType ?? "",
+    });
   },
   cutPaste(
     cut: GoogleAppsScript.Sheets.Schema.CutPasteRequest | undefined,
   ): string {
-    return columns(
-      label.range(cut?.source),
-      `${rangeCellCount(cut?.source)} cell(s)`,
-      `to ${label.coordinate(cut?.destination)}`,
-      cut?.pasteType ?? "",
-    );
+    return columns({
+      subject: label.range(cut?.source),
+      count: `${rangeCellCount(cut?.source)} cell(s)`,
+      values: `to ${label.coordinate(cut?.destination)}`,
+      fields: cut?.pasteType ?? "",
+    });
   },
   insertDimension(
     insert: GoogleAppsScript.Sheets.Schema.InsertDimensionRequest | undefined,
   ): string {
-    return dimensionBody(insert?.range, "insert");
+    return dimensionBody({ range: insert?.range, verb: "insert" });
   },
   deleteDimension(
     remove: GoogleAppsScript.Sheets.Schema.DeleteDimensionRequest | undefined,
   ): string {
-    return dimensionBody(remove?.range, "delete");
+    return dimensionBody({ range: remove?.range, verb: "delete" });
   },
   updateDimensionProperties(
     update:
       | GoogleAppsScript.Sheets.Schema.UpdateDimensionPropertiesRequest
       | undefined,
   ): string {
-    return dimensionBody(
-      update?.range,
-      dimensionUpdateVerb(update),
-      update?.fields,
-    );
+    return dimensionBody({
+      range: update?.range,
+      verb: dimensionUpdateVerb(update),
+      fields: update?.fields,
+    });
   },
   sortRange(
     sortRange: GoogleAppsScript.Sheets.Schema.SortRangeRequest | undefined,
@@ -196,23 +196,23 @@ const requestBody: {
     const spec = sortRange?.sortSpecs?.[0];
     const column = colLetters(spec?.dimensionIndex ?? 0);
     const order = (spec?.sortOrder ?? "ASCENDING").toLowerCase();
-    return columns(
-      label.range(sortRange?.range),
-      `by column ${column} ${order}`,
-      "",
-      "",
-    );
+    return columns({
+      subject: label.range(sortRange?.range),
+      count: `by column ${column} ${order}`,
+      values: "",
+      fields: "",
+    });
   },
   // The count lives in a response a dry run never gets, so the line can't claim one.
   findReplace(
     findReplace: GoogleAppsScript.Sheets.Schema.FindReplaceRequest | undefined,
   ): string {
-    return columns(
-      label.findReplaceScope(findReplace),
-      "matching cells",
-      `"${findReplace?.find ?? ""}" → "${findReplace?.replacement ?? ""}"`,
-      label.findReplaceFlags(findReplace),
-    );
+    return columns({
+      subject: label.findReplaceScope(findReplace),
+      count: "matching cells",
+      values: `"${findReplace?.find ?? ""}" → "${findReplace?.replacement ?? ""}"`,
+      fields: label.findReplaceFlags(findReplace),
+    });
   },
   pasteData(
     pasteData: GoogleAppsScript.Sheets.Schema.PasteDataRequest | undefined,
@@ -220,10 +220,10 @@ const requestBody: {
     const coordinate = pasteData?.coordinate;
     const startRowIndex = coordinate?.rowIndex ?? 0;
     const startColumnIndex = coordinate?.columnIndex ?? 0;
-    const records = Rfc4180.records(
-      pasteData?.data ?? "",
-      pasteData?.delimiter ?? "\t",
-    );
+    const records = Rfc4180.records({
+      data: pasteData?.data ?? "",
+      delimiter: pasteData?.delimiter ?? "\t",
+    });
     const rowCount = records.length;
     const range = coordinate && {
       sheetId: coordinate.sheetId,
@@ -232,12 +232,12 @@ const requestBody: {
       startColumnIndex,
       endColumnIndex: startColumnIndex + 1,
     };
-    return columns(
-      label.range(range),
-      `${rowCount} row(s)`,
-      (records[0]?.[0] ?? "").replaceAll("\n", " "),
-      pasteData?.type ?? "",
-    );
+    return columns({
+      subject: label.range(range),
+      count: `${rowCount} row(s)`,
+      values: (records[0]?.[0] ?? "").replaceAll("\n", " "),
+      fields: pasteData?.type ?? "",
+    });
   },
   addConditionalFormatRule(
     add:
@@ -246,7 +246,12 @@ const requestBody: {
   ): string {
     const range = add?.rule?.ranges?.[0];
     const conditionType = add?.rule?.booleanRule?.condition?.type ?? "";
-    return columns(label.range(range), "prepend", conditionType, "");
+    return columns({
+      subject: label.range(range),
+      count: "prepend",
+      values: conditionType,
+      fields: "",
+    });
   },
   updateConditionalFormatRule(
     update:
@@ -255,48 +260,48 @@ const requestBody: {
   ): string {
     const range = update?.rule?.ranges?.[0];
     const conditionType = update?.rule?.booleanRule?.condition?.type ?? "";
-    return columns(
-      label.range(range),
-      `index ${update?.index ?? ""}`,
-      conditionType,
-      "",
-    );
+    return columns({
+      subject: label.range(range),
+      count: `index ${update?.index ?? ""}`,
+      values: conditionType,
+      fields: "",
+    });
   },
   deleteConditionalFormatRule(
     remove:
       | GoogleAppsScript.Sheets.Schema.DeleteConditionalFormatRuleRequest
       | undefined,
   ): string {
-    return columns(
-      label.sheet(remove?.sheetId),
-      `index ${remove?.index ?? ""}`,
-      "",
-      "",
-    );
+    return columns({
+      subject: label.sheet(remove?.sheetId),
+      count: `index ${remove?.index ?? ""}`,
+      values: "",
+      fields: "",
+    });
   },
   addProtectedRange(
     add: GoogleAppsScript.Sheets.Schema.AddProtectedRangeRequest | undefined,
   ): string {
     const protection = add?.protectedRange;
     const kind = protection?.warningOnly === true ? "warning" : "lock";
-    return columns(
-      label.range(protection?.range),
-      kind,
-      protection?.description ?? "",
-      "",
-    );
+    return columns({
+      subject: label.range(protection?.range),
+      count: kind,
+      values: protection?.description ?? "",
+      fields: "",
+    });
   },
   deleteProtectedRange(
     remove:
       | GoogleAppsScript.Sheets.Schema.DeleteProtectedRangeRequest
       | undefined,
   ): string {
-    return columns(
-      label.gid(undefined),
-      `id ${remove?.protectedRangeId ?? ""}`,
-      "",
-      "",
-    );
+    return columns({
+      subject: label.gid(undefined),
+      count: `id ${remove?.protectedRangeId ?? ""}`,
+      values: "",
+      fields: "",
+    });
   },
   // The tab isn't fetched yet, so the GID prints as a number rather than a config name.
   addSheet(
@@ -304,34 +309,44 @@ const requestBody: {
   ): string {
     const properties = add?.properties;
     const grid = properties?.gridProperties;
-    return columns(
-      label.gid(properties?.sheetId),
-      "add tab",
-      `${properties?.title ?? ""} (${grid?.rowCount ?? 0} rows × ${grid?.columnCount ?? 0} cols)`,
-      "",
-    );
+    return columns({
+      subject: label.gid(properties?.sheetId),
+      count: "add tab",
+      values: `${properties?.title ?? ""} (${grid?.rowCount ?? 0} rows × ${grid?.columnCount ?? 0} cols)`,
+      fields: "",
+    });
   },
   deleteSheet(
     remove: GoogleAppsScript.Sheets.Schema.DeleteSheetRequest | undefined,
   ): string {
-    return columns(label.sheet(remove?.sheetId), "delete tab", "", "");
+    return columns({
+      subject: label.sheet(remove?.sheetId),
+      count: "delete tab",
+      values: "",
+      fields: "",
+    });
   },
   addTable(
     add: GoogleAppsScript.Sheets.Schema.AddTableRequest | undefined,
   ): string {
     const table = add?.table;
     const columnProperties = table?.columnProperties;
-    return columns(
-      label.table(table),
-      `add ${columnProperties?.length ?? 0} cols`,
-      `${table?.name ?? ""} (${label.tableColumns(columnProperties)})`,
-      "",
-    );
+    return columns({
+      subject: label.table(table),
+      count: `add ${columnProperties?.length ?? 0} cols`,
+      values: `${table?.name ?? ""} (${label.tableColumns(columnProperties)})`,
+      fields: "",
+    });
   },
   deleteTable(
     remove: GoogleAppsScript.Sheets.Schema.DeleteTableRequest | undefined,
   ): string {
-    return columns(label.tableId(remove?.tableId), "delete Table", "", "");
+    return columns({
+      subject: label.tableId(remove?.tableId),
+      count: "delete Table",
+      values: "",
+      fields: "",
+    });
   },
   updateTable(
     update: GoogleAppsScript.Sheets.Schema.UpdateTableRequest | undefined,
@@ -339,27 +354,27 @@ const requestBody: {
     const table = update?.table;
     const tableId = label.tableId(table?.tableId);
     if (update?.fields === "name") {
-      return columns(
-        tableId,
-        "name",
-        table?.name ?? "",
-        label.fields(update.fields),
-      );
+      return columns({
+        subject: tableId,
+        count: "name",
+        values: table?.name ?? "",
+        fields: label.fields(update.fields),
+      });
     }
     if (update?.fields === "range") {
-      return columns(
-        tableId,
-        "range",
-        label.range(table?.range),
-        label.fields(update.fields),
-      );
+      return columns({
+        subject: tableId,
+        count: "range",
+        values: label.range(table?.range),
+        fields: label.fields(update.fields),
+      });
     }
-    return columns(
-      tableId,
-      `${table?.columnProperties?.length ?? 0} cols`,
-      label.tableColumns(table?.columnProperties),
-      label.fields(update?.fields),
-    );
+    return columns({
+      subject: tableId,
+      count: `${table?.columnProperties?.length ?? 0} cols`,
+      values: label.tableColumns(table?.columnProperties),
+      fields: label.fields(update?.fields),
+    });
   },
   updateSheetProperties(
     update:
@@ -367,12 +382,12 @@ const requestBody: {
       | undefined,
   ): string {
     const properties = update?.properties;
-    return columns(
-      label.sheet(properties?.sheetId),
-      "title",
-      properties?.title ?? "",
-      label.fields(update?.fields),
-    );
+    return columns({
+      subject: label.sheet(properties?.sheetId),
+      count: "title",
+      values: properties?.title ?? "",
+      fields: label.fields(update?.fields),
+    });
   },
 };
 
@@ -380,14 +395,15 @@ const requestBody: {
 function rawBody(request: GoogleUpdateRequest, verb: RequestVerb): string {
   const inner = request[verb];
   const json = JSON.stringify(inner ?? {});
-  return columns(
-    label.sheet(sheetIdOf(inner)),
-    "",
-    json.length > layoutLimits.maxRawChars
-      ? `${json.slice(0, layoutLimits.maxRawChars)}…`
-      : json,
-    "",
-  );
+  return columns({
+    subject: label.sheet(sheetIdOf(inner)),
+    count: "",
+    values:
+      json.length > layoutLimits.maxRawChars
+        ? `${json.slice(0, layoutLimits.maxRawChars)}…`
+        : json,
+    fields: "",
+  });
 }
 
 function dimensionUpdateVerb(
@@ -401,21 +417,25 @@ function dimensionUpdateVerb(
 
 type DimensionVerb = "insert" | "delete" | "hide" | "unhide" | "update";
 
-function dimensionBody(
-  range: DimensionRange | undefined,
-  verb: DimensionVerb,
-  fields?: string,
-): string {
+function dimensionBody({
+  range,
+  verb,
+  fields,
+}: {
+  range: DimensionRange | undefined;
+  verb: DimensionVerb;
+  fields?: string;
+}): string {
   const dimension = (range?.dimension ?? "ROWS").toLowerCase();
   const startIndex = range?.startIndex ?? 0;
   const endIndex = range?.endIndex ?? startIndex;
-  const span = label.dimensionSpan(dimension, startIndex, endIndex);
-  return columns(
-    `${label.sheet(range?.sheetId)}!${span}`,
-    `${verb} ${endIndex - startIndex} ${dimension}`,
-    "",
-    label.fields(fields),
-  );
+  const span = label.dimensionSpan({ dimension, startIndex, endIndex });
+  return columns({
+    subject: `${label.sheet(range?.sheetId)}!${span}`,
+    count: `${verb} ${endIndex - startIndex} ${dimension}`,
+    values: "",
+    fields: label.fields(fields),
+  });
 }
 
 function rangeShiftBody(
@@ -427,20 +447,25 @@ function rangeShiftBody(
   const count = isColumns
     ? (range?.endColumnIndex ?? 0) - (range?.startColumnIndex ?? 0)
     : (range?.endRowIndex ?? 0) - (range?.startRowIndex ?? 0);
-  return columns(
-    label.range(range),
-    `${verb} ${count} ${isColumns ? "columns" : "rows"}`,
-    "",
-    "",
-  );
+  return columns({
+    subject: label.range(range),
+    count: `${verb} ${count} ${isColumns ? "columns" : "rows"}`,
+    values: "",
+    fields: "",
+  });
 }
 
-function columns(
-  subject: string,
-  count: string,
-  values: string,
-  fields: string,
-): string {
+function columns({
+  subject,
+  count,
+  values,
+  fields,
+}: {
+  subject: string;
+  count: string;
+  values: string;
+  fields: string;
+}): string {
   return [
     subject.padEnd(layoutLimits.subjectWidth),
     count.padEnd(layoutLimits.countWidth),
@@ -518,11 +543,15 @@ const label = {
   gid(sheetGid: number | undefined): string {
     return sheetGid === undefined ? "(no sheet)" : `gid ${sheetGid}`;
   },
-  dimensionSpan(
-    dimension: string,
-    startIndex: number,
-    endIndex: number,
-  ): string {
+  dimensionSpan({
+    dimension,
+    startIndex,
+    endIndex,
+  }: {
+    dimension: string;
+    startIndex: number;
+    endIndex: number;
+  }): string {
     if (dimension === "columns") {
       return `${colLetters(startIndex)}:${colLetters(endIndex - 1)}`;
     }

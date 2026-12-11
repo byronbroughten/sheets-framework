@@ -11,11 +11,15 @@ export interface JudgedReads {
   tableNames: ReadonlyMap<string, string>;
 }
 
-export function judgedReadsOf(
-  reads: FlushRead[],
-  cellWrites?: SendCellWrites,
-  earlierNames: ReadonlyMap<string, string> = new Map(),
-): JudgedReads {
+export function judgedReadsOf({
+  reads,
+  cellWrites,
+  earlierNames = new Map(),
+}: {
+  reads: FlushRead[];
+  cellWrites?: SendCellWrites;
+  earlierNames?: ReadonlyMap<string, string>;
+}): JudgedReads {
   const runReads = new RunReads(reads);
   return {
     reads: runReads,

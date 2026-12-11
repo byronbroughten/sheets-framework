@@ -16,17 +16,6 @@ export interface ColumnFormatTabsProps {
   tabs: TabFormatCells[];
 }
 
-export interface ColumnFormatTabsFetchProps {
-  spreadsheet: HttpSpreadsheet;
-  places: SnapshotColumnPlace[];
-}
-
-export interface ColumnFormatRowsProps {
-  place: SnapshotColumnPlace;
-  // The flush about to go out, whose filled row IDs key rows read before it; none where no flush follows the read.
-  flushRequests?: GoogleRequest[];
-}
-
 // A body row's entered number format, null where it has none.
 export interface ColumnFormatRow {
   rowId: string;
@@ -47,10 +36,10 @@ export class ColumnFormatTabs {
   }
 
   // One read, and none for no column.
-  static fetch({
-    spreadsheet,
-    places,
-  }: ColumnFormatTabsFetchProps): ColumnFormatTabs {
+  static fetch(
+    spreadsheet: HttpSpreadsheet,
+    places: SnapshotColumnPlace[],
+  ): ColumnFormatTabs {
     const tabs =
       places.length === 0
         ? []
@@ -58,10 +47,10 @@ export class ColumnFormatTabs {
     return ColumnFormatTabs.init({ tabs });
   }
   // The column's body rows that have a row ID; undefined where its tab wasn't read, or its Table, the column or the Table's ID column is missing.
-  rows({
-    place,
-    flushRequests = [],
-  }: ColumnFormatRowsProps): ColumnFormatRow[] | undefined {
+  rows(
+    place: SnapshotColumnPlace,
+    flushRequests: GoogleRequest[] = [],
+  ): ColumnFormatRow[] | undefined {
     const { sheetGid, tableId, columnId, columnIdRowIndex } = place;
     const tab = this.tabsByGid.get(sheetGid);
     const range = tab?.tables.find((table) => table.tableId === tableId)?.range;

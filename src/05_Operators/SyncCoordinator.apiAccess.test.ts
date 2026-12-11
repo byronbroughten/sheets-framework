@@ -52,7 +52,7 @@ describe("SyncCoordinator.run API access", () => {
       title: "Notes",
       tableId: "notes",
       name: "Desk Notes",
-      columnConfigs: columnsByHeader(["Note", "Owner"]),
+      columnConfigs: columnsByHeader({ headers: ["Note", "Owner"] }),
       columnNames: ["Note", "Owner"],
       bodyRows: [{}],
       startRowIndex,
@@ -325,17 +325,21 @@ describe("SyncCoordinator.run API access", () => {
       { Name: "Second", Note: "Send quote", Owner: "Bo" },
     ];
 
-    function notesSheetWith(
-      headers: readonly string[],
-      columnIds: readonly string[] = [],
-      rows: readonly Record<string, string>[] = bodyRows,
-    ): FakeSheetProperties {
+    function notesSheetWith({
+      headers,
+      columnIds = [],
+      rows = bodyRows,
+    }: {
+      headers: readonly string[];
+      columnIds?: readonly string[];
+      rows?: readonly Record<string, string>[];
+    }): FakeSheetProperties {
       return fakeTableSheet.build({
         sheetId: notesGid,
         title: "Notes",
         tableId: "notes",
         name: "Desk Notes",
-        columnConfigs: columnsByHeader(headers, columnIds),
+        columnConfigs: columnsByHeader({ headers, columnIds }),
         columnNames: headers,
         bodyRows: rows,
         actionRowCells: {},
@@ -380,7 +384,7 @@ describe("SyncCoordinator.run API access", () => {
       "inserts a filled ID column second on a Table %s, in the same send, and the configs take it",
       (_, headers) => {
         const { grid } = seedFixture({
-          extraSheets: [notesSheetWith(headers)],
+          extraSheets: [notesSheetWith({ headers })],
         });
 
         const { result, files } = runNotes({
@@ -426,7 +430,7 @@ describe("SyncCoordinator.run API access", () => {
         title: "Notes",
         tableId: "notes",
         name: "Desk Notes",
-        columnConfigs: columnsByHeader(["Name", "Note", "Owner"]),
+        columnConfigs: columnsByHeader({ headers: ["Name", "Note", "Owner"] }),
         columnNames: ["Name", "Note", "Owner"],
         bodyRows,
         actionRowCells: {},
@@ -470,7 +474,7 @@ describe("SyncCoordinator.run API access", () => {
         title: "Notes",
         tableId: "notes",
         name: "Desk Notes",
-        columnConfigs: columnsByHeader(["Name", "Note"]),
+        columnConfigs: columnsByHeader({ headers: ["Name", "Note"] }),
         columnNames: ["Name", "Note"],
         bodyRows: [{ Name: "First", Note: "Before" }],
         actionRowCells: {},
@@ -516,7 +520,7 @@ describe("SyncCoordinator.run API access", () => {
               title: "Notes",
               tableId: "notes",
               name: "Desk Notes",
-              columnConfigs: columnsByHeader(["Name", "Note"]),
+              columnConfigs: columnsByHeader({ headers: ["Name", "Note"] }),
               columnNames: ["Name", "Note"],
               bodyRows: [{ Name: "First", Note: "Before" }],
               actionRowCells: {},
@@ -558,7 +562,7 @@ describe("SyncCoordinator.run API access", () => {
       (_, stoppedFlush) => {
         let flushCount = 0;
         seedFixture({
-          extraSheets: [notesSheetWith(["Name", "Note", "Owner"])],
+          extraSheets: [notesSheetWith({ headers: ["Name", "Note", "Owner"] })],
           service: {
             beforeEachBatchUpdate() {
               flushCount += 1;
@@ -582,7 +586,7 @@ describe("SyncCoordinator.run API access", () => {
 
     it("sends the new ID column's text type on a dry run whose host withholds", () => {
       const service = seedFixture({
-        extraSheets: [notesSheetWith(["Name", "Note", "Owner"])],
+        extraSheets: [notesSheetWith({ headers: ["Name", "Note", "Owner"] })],
         service: { isDryRun: true },
       });
       const batchUpdate = vi.spyOn(service.sheets.Spreadsheets, "batchUpdate");
@@ -613,7 +617,9 @@ describe("SyncCoordinator.run API access", () => {
     it("appends the ID column to a one-column Table, as its second", () => {
       const rows = [{ Note: "Call back" }];
       const service = seedFixture({
-        extraSheets: [notesSheetWith(["Note"], [], rows)],
+        extraSheets: [
+          notesSheetWith({ headers: ["Note"], columnIds: [], rows }),
+        ],
       });
       const { grid } = service;
 
@@ -643,7 +649,13 @@ describe("SyncCoordinator.run API access", () => {
         { Note: "Send quote", ID: "r:dnt:bbbbbbb", Owner: "Bo" },
       ];
       const { grid } = seedFixture({
-        extraSheets: [notesSheetWith(["Note", "ID", "Owner"], [], rows)],
+        extraSheets: [
+          notesSheetWith({
+            headers: ["Note", "ID", "Owner"],
+            columnIds: [],
+            rows,
+          }),
+        ],
       });
 
       const { result } = runNotes({ isSending: true, alterations: grant });
@@ -665,7 +677,7 @@ describe("SyncCoordinator.run API access", () => {
 
     it("lists the insert and its fill in a dry run's plan, writing nothing", () => {
       const { grid, batchUpdateCount } = seedFixture({
-        extraSheets: [notesSheetWith(["Name", "Note", "Owner"])],
+        extraSheets: [notesSheetWith({ headers: ["Name", "Note", "Owner"] })],
       });
       const before = grid.sheet(notesGid).values();
 
@@ -711,12 +723,12 @@ describe("SyncCoordinator.run API access", () => {
           title: "Notes",
           tableId: "oldNotes",
           name: "Old Notes",
-          columnConfigs: columnsByHeader(headers),
+          columnConfigs: columnsByHeader({ headers }),
           columnNames: headers,
           bodyRows: [{ Note: "Archive" }],
           ...placement,
         });
-        const tab = withTablesOf(notesSheetWith(headers), other);
+        const tab = withTablesOf({ tab: notesSheetWith({ headers }), other });
         return seedFixture({ extraSheets: [tab], service });
       }
 
@@ -777,10 +789,13 @@ describe("SyncCoordinator.run API access", () => {
       ({ header }) => header,
     );
 
-    function unhideRequest(
-      sheetId: number,
-      columnIndex: number,
-    ): GoogleAppsScript.Sheets.Schema.Request {
+    function unhideRequest({
+      sheetId,
+      columnIndex,
+    }: {
+      sheetId: number;
+      columnIndex: number;
+    }): GoogleAppsScript.Sheets.Schema.Request {
       return {
         updateDimensionProperties: {
           range: {
@@ -795,10 +810,13 @@ describe("SyncCoordinator.run API access", () => {
       };
     }
 
-    function runLog(
-      isSending: boolean,
+    function runLog({
+      isSending,
       previousIdNameMap = previousItemAndLogMap(),
-    ): SyncRun {
+    }: {
+      isSending: boolean;
+      previousIdNameMap?: IdNameMapGeneric;
+    }): SyncRun {
       return SyncCoordinator.init().run({
         isSending,
         intendedState: { alterations: {} },
@@ -814,7 +832,7 @@ describe("SyncCoordinator.run API access", () => {
       });
       const notesBefore = grid.sheet(notesGid).values();
 
-      const { result, files } = runLog(true);
+      const { result, files } = runLog({ isSending: true });
 
       expectIdHeadRowsSecond(grid, {
         sheetGid: logGid,
@@ -840,20 +858,26 @@ describe("SyncCoordinator.run API access", () => {
 
     it("leaves the column visible on a send after a person unhid it", () => {
       const { grid, sheets } = seedFixture({ extraSheets: [logSheet("=1")] });
-      const { files } = runLog(true);
+      const { files } = runLog({ isSending: true });
       expect(hiddenColumnsByTab(grid)).toEqual({
         Item: [],
         Log: [addedIdSheetCol],
       });
       sheets.Spreadsheets.batchUpdate(
-        { requests: [unhideRequest(logGid, addedIdSheetCol)] },
+        {
+          requests: [
+            unhideRequest({ sheetId: logGid, columnIndex: addedIdSheetCol }),
+          ],
+        },
         "",
       );
 
-      const { result } = runLog(
-        true,
-        parseIdNameMapFileSource(Val.assert(files, "emitted files").idNameMap),
-      );
+      const { result } = runLog({
+        isSending: true,
+        previousIdNameMap: parseIdNameMapFileSource(
+          Val.assert(files, "emitted files").idNameMap,
+        ),
+      });
 
       expect(result).toMatchObject({ outcome: { kind: "sent" } });
       expect(hiddenColumnsByTab(grid)).toEqual({ Item: [], Log: [] });
@@ -865,7 +889,7 @@ describe("SyncCoordinator.run API access", () => {
       });
       const before = grid.sheet(logGid).values();
 
-      const { result } = runLog(false);
+      const { result } = runLog({ isSending: false });
 
       expect(batchUpdateCount()).toBe(0);
       expect(grid.sheet(logGid).values()).toEqual(before);
@@ -892,7 +916,7 @@ describe("SyncCoordinator.run API access", () => {
         const { grid } = seedFixture({ extraSheets: [logSheet("=1")] });
         const before = grid.sheet(logGid).values();
 
-        const { result, files } = runLog(true);
+        const { result, files } = runLog({ isSending: true });
 
         expect(grid.sheet(logGid).values()).toEqual(before);
         expect(hiddenColumnsByTab(grid)).toEqual({ Item: [], Log: [] });
@@ -908,7 +932,7 @@ describe("SyncCoordinator.run API access", () => {
       it("lists no insert or fill in a bare run's plan", () => {
         seedFixture({ extraSheets: [logSheet("=1")] });
 
-        const { result } = runLog(false);
+        const { result } = runLog({ isSending: false });
 
         expect(result).toMatchObject({
           outcome: { kind: "ready" },

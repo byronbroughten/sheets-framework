@@ -86,7 +86,7 @@ function sheetState(fixture: FakeSheetProperties): FakeSheetState {
       placedTable(fixtureTable, () =>
         (fixtureTables?.length ?? 1) === 1
           ? loneTableId(copy.sheetId)
-          : defaultTableId(copy.sheetId, tableIndex),
+          : defaultTableId({ sheetId: copy.sheetId, tableIndex }),
       ),
   );
   const rows = placed.reduce(
@@ -110,7 +110,13 @@ function sheetState(fixture: FakeSheetProperties): FakeSheetState {
   };
 }
 
-export function defaultTableId(sheetId: number, tableIndex: number): string {
+export function defaultTableId({
+  sheetId,
+  tableIndex,
+}: {
+  sheetId: number;
+  tableIndex: number;
+}): string {
   return tableIndex === 0
     ? `fake-table-${sheetId}`
     : `fake-table-${sheetId}-${tableIndex}`;
@@ -120,7 +126,7 @@ export function defaultTableId(sheetId: number, tableIndex: number): string {
 export function loneTableId(sheetId: number): string {
   return (
     new SpreadsheetSchema().loneTableOnGid(sheetId)?.tableId ??
-    defaultTableId(sheetId, 0)
+    defaultTableId({ sheetId, tableIndex: 0 })
   );
 }
 

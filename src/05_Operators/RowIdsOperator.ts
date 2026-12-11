@@ -80,7 +80,7 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
   // Not a claim (#286): a cell holding anything is left alone.
   checkboxPlan(): SyncPlanItem[] {
     return this._columnsLackingCheckbox().map(({ tableKey }) =>
-      idPlanItem(tableKey, `add the ${fillRowIdsName} checkbox`),
+      idPlanItem({ tableKey, what: `add the ${fillRowIdsName} checkbox` }),
     );
   }
   addCheckboxes(): this {
@@ -122,7 +122,9 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     for (const { table, colIndex } of this._idColumnsWithGrants(grants)) {
       table.column(colIndex).gatherFetchFull();
     }
-    this.ss.identified.fetchAllGathered(true);
+    this.ss.identified.fetchAllGathered({
+      shouldIncludeProgrammaticFacts: true,
+    });
     return this;
   }
   // Each API-access Table with rows sharing a row ID, one granted this run included; a blank ID is the fill's, never shared.
@@ -243,7 +245,9 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
     for (const { tableId } of this._activeGrants(grants)) {
       this.ss.raw.table(tableId).headRow("header").gatherFetchFull();
     }
-    this.ss.identified.fetchAllGathered(true);
+    this.ss.identified.fetchAllGathered({
+      shouldIncludeProgrammaticFacts: true,
+    });
   }
   private _dropdownResetEffects(
     tableId: string,
@@ -330,7 +334,13 @@ export class RowIdsOperator extends SpreadsheetBaseOperator {
 
 const { idColumnName } = tableLayout;
 
-function idPlanItem(tableKey: string, what: string): SyncPlanItem {
+function idPlanItem({
+  tableKey,
+  what,
+}: {
+  tableKey: string;
+  what: string;
+}): SyncPlanItem {
   return {
     subject: { table: tableKey, column: idColumnName },
     what,
@@ -344,7 +354,7 @@ function fillPlanItem(
 ): SyncPlanItem {
   const count = `${rowIndexes.length} blank ${rowIndexes.length === 1 ? "ID" : "IDs"}`;
   const listed = rowIds === undefined ? "" : `: ${rowIds.join(", ")}`;
-  return idPlanItem(tableKey, `fill ${count}${listed}`);
+  return idPlanItem({ tableKey, what: `fill ${count}${listed}` });
 }
 
 function mintRowIds({
@@ -400,7 +410,10 @@ function idColumnPlanItems(
 ): SyncPlanItem[] {
   return [
     {
-      ...idPlanItem(fill.tableKey, "insert, second in the Table"),
+      ...idPlanItem({
+        tableKey: fill.tableKey,
+        what: "insert, second in the Table",
+      }),
       effects: fill.effects,
     },
     fillPlanItem(fill, rowIds),

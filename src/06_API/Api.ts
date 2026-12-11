@@ -96,6 +96,6 @@ export class Api extends SpreadsheetBaseNamed {
       tableName: entryColumn.tableName,
       entryColumnName: entryColumn.columnName,
       endpoint,
-    }).run(isChecked);
+    }).run({ isChecked });
   }
 }

@@ -63,7 +63,7 @@ export function readConfigsDiff(sheetsConfig: SheetsConfig): string[] {
   const configLoader = PackageConfigLoader.fromSheetsConfig(sheetsConfig);
   return summarizeConfigsDiff({
     before: configFiles.readSnapshot((file) =>
-      configFiles.readHeadFile(dir, configLoader.filePath(file)),
+      configFiles.readHeadFile({ cwd: dir, path: configLoader.filePath(file) }),
     ),
     after: configFiles.readSnapshot((file) =>
       configFiles.readFileIfPresent(configLoader.filePath(file)),

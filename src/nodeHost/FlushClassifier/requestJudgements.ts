@@ -44,11 +44,11 @@ export const requestJudgements: {
 } = {
   appendCells(): void {},
   appendDimension(append, _judge, tracker): void {
-    tracker.grow(
-      append.sheetId ?? 0,
-      shiftDimension(append.dimension),
-      append.length ?? 0,
-    );
+    tracker.grow({
+      sheetGid: append.sheetId ?? 0,
+      dimension: shiftDimension(append.dimension),
+      count: append.length ?? 0,
+    });
   },
   insertDimension(insert, judge, tracker): void {
     const range = dimensionSpan(insert.range, judge);
@@ -60,9 +60,13 @@ export const requestJudgements: {
     if (range === undefined) return;
     judge.delete(
       judge.cellsIn(
-        Grid.dimensionRange(range.sheetGid, range.dimension, {
-          startIndex: range.startIndex,
-          endIndex: range.startIndex + range.count,
+        Grid.dimensionRange({
+          sheetGid: range.sheetGid,
+          dimension: range.dimension,
+          span: {
+            startIndex: range.startIndex,
+            endIndex: range.startIndex + range.count,
+          },
         }),
       ),
     );
@@ -128,11 +132,11 @@ export const requestJudgements: {
     }
     // A cell the cut lands on that it also lifts from loses nothing: its content moves with the rest.
     const pasted = Grid.cells(source).map((from) => ({
-      cell: Grid.cellAt(
+      cell: Grid.cellAt({
         coordinate,
-        from.rowIndex - source.rows.startIndex,
-        from.colIndex - source.cols.startIndex,
-      ),
+        rowOffset: from.rowIndex - source.rows.startIndex,
+        colOffset: from.colIndex - source.cols.startIndex,
+      }),
       after: judge.afterFrom(from),
       isValueUntold: tracker.hasUntoldChanges,
     }));
@@ -143,7 +147,7 @@ export const requestJudgements: {
     );
     tracker.cut({
       source,
-      destination: Grid.cellAt(coordinate, 0, 0),
+      destination: Grid.cellAt({ coordinate, rowOffset: 0, colOffset: 0 }),
       writes: [
         ...pasted.filter(({ cell }) => Grid.isInBounded(source, cell)),
         ...emptied,
@@ -166,10 +170,10 @@ export const requestJudgements: {
     });
   },
   findReplace(findReplace, judge): void {
-    judge.holdFindReplace(
-      findReplace.find ?? "",
-      findReplace.replacement ?? "",
-    );
+    judge.holdFindReplace({
+      find: findReplace.find ?? "",
+      replacement: findReplace.replacement ?? "",
+    });
   },
   sortRange(sort, _judge, tracker): void {
     if (sort.range) tracker.reorder(sort.range);
@@ -205,17 +209,21 @@ export const requestJudgements: {
     judge.deleteTable(remove.tableId);
   },
   updateSheetProperties(update, judge): void {
-    if (fieldMask.masks(update.fields, "gridProperties")) {
+    if (fieldMask.masks({ fields: update.fields, field: "gridProperties" })) {
       judge.holdSheetResize();
     }
   },
   updateTable(update, judge): void {
-    if (fieldMask.masks(update.fields, "columnProperties")) {
+    if (fieldMask.masks({ fields: update.fields, field: "columnProperties" })) {
       judge.judgeDropdownReset(update.table ?? {});
     }
   },
   updateCells(update, judge): void {
-    if (!fieldMask.masks(update.fields, "userEnteredValue")) return;
+    if (
+      !fieldMask.masks({ fields: update.fields, field: "userEnteredValue" })
+    ) {
+      return;
+    }
     const rows = update.rows ?? [];
     if (update.range) {
       // A range cell past the rows given is cleared.
@@ -234,7 +242,7 @@ export const requestJudgements: {
     judge.write(
       rows.flatMap((row, rowOffset) =>
         (row.values ?? []).map((value, colOffset) => ({
-          cell: Grid.cellAt(start, rowOffset, colOffset),
+          cell: Grid.cellAt({ coordinate: start, rowOffset, colOffset }),
           after: cellAfter.written(value),
         })),
       ),
@@ -242,7 +250,11 @@ export const requestJudgements: {
   },
   setDataValidation(): void {},
   repeatCell(repeat, judge): void {
-    if (!fieldMask.masks(repeat.fields, "userEnteredValue")) return;
+    if (
+      !fieldMask.masks({ fields: repeat.fields, field: "userEnteredValue" })
+    ) {
+      return;
+    }
     if (!repeat.range) {
       judge.holdUnmeasured("a repeated cell without a range");
       return;
@@ -265,13 +277,15 @@ export const requestJudgements: {
       return;
     }
     judge.write(
-      Rfc4180.records(paste.data ?? "", paste.delimiter).flatMap(
-        (record, rowOffset) =>
-          record.map((field, colOffset) => ({
-            cell: Grid.cellAt(coordinate, rowOffset, colOffset),
-            after: cellAfter.pasted(field),
-            isValueUntold: cellAfter.mayParsePasted(field),
-          })),
+      Rfc4180.records({
+        data: paste.data ?? "",
+        delimiter: paste.delimiter,
+      }).flatMap((record, rowOffset) =>
+        record.map((field, colOffset) => ({
+          cell: Grid.cellAt({ coordinate, rowOffset, colOffset }),
+          after: cellAfter.pasted(field),
+          isValueUntold: cellAfter.mayParsePasted(field),
+        })),
       ),
     );
   },

@@ -83,11 +83,15 @@ function twoTabs(): FakeSheetsService {
 }
 
 // The send, and the one snapshot file it wrote to the package's default folder.
-async function tabChangingSend(
-  fake: FakeSheetsService,
-  chore: string,
-  source: string,
-): Promise<TabChangingSend> {
+async function tabChangingSend({
+  fake,
+  chore,
+  source,
+}: {
+  fake: FakeSheetsService;
+  chore: string;
+  source: string;
+}): Promise<TabChangingSend> {
   const sheetsConfig = choreSheetsConfig({ name: chore, source });
   const sent = await undoableSendOver({
     sheetsConfig,
@@ -102,11 +106,11 @@ describe("a chore's send that renames a tab with captured columns", () => {
   it("writes its snapshot, with the tab's column keyed by row ID, and prints the undo line", async () => {
     const fake = twoTabs();
 
-    const { sent, snapshot } = await tabChangingSend(
+    const { sent, snapshot } = await tabChangingSend({
       fake,
-      "renameTab",
-      renameChoreSource,
-    );
+      chore: "renameTab",
+      source: renameChoreSource,
+    });
 
     expect(sent.output).toMatch(/undo: npm run \S+ -- \S+/);
     expect(fake.grid.sheet(valueTypesGid).title).toBe("Renamed Types");
@@ -125,11 +129,11 @@ describe("a chore's send that renames a tab with captured columns", () => {
   it("restores the renamed tab's column", async () => {
     const fake = twoTabs();
     const gridBefore = fake.grid.sheet(valueTypesGid).values();
-    const { restore } = await tabChangingSend(
+    const { restore } = await tabChangingSend({
       fake,
-      "renameTab",
-      renameChoreSource,
-    );
+      chore: "renameTab",
+      source: renameChoreSource,
+    });
 
     const { output, exitCode } = await restore();
 
@@ -141,11 +145,11 @@ describe("a chore's send that renames a tab with captured columns", () => {
 
 describe("a chore's send that deletes a tab with captured columns", () => {
   it("writes its snapshot, with every saved column keyed by row ID, and prints the undo line", async () => {
-    const { sent, snapshot } = await tabChangingSend(
-      twoTabs(),
-      "deleteTab",
-      deleteChoreSource,
-    );
+    const { sent, snapshot } = await tabChangingSend({
+      fake: twoTabs(),
+      chore: "deleteTab",
+      source: deleteChoreSource,
+    });
 
     expect(sent.output).toMatch(/undo: npm run \S+ -- \S+/);
     expect(snapshot).toMatchObject({
@@ -169,11 +173,11 @@ describe("a chore's send that deletes a tab with captured columns", () => {
   it("restores the tab that remains and lists the deleted tab's column as not restored", async () => {
     const fake = twoTabs();
     const itemGridBefore = fake.grid.sheet(itemGid).values();
-    const { restore } = await tabChangingSend(
+    const { restore } = await tabChangingSend({
       fake,
-      "deleteTab",
-      deleteChoreSource,
-    );
+      chore: "deleteTab",
+      source: deleteChoreSource,
+    });
     expect(fake.grid.sheet(itemGid).values()).not.toEqual(itemGridBefore);
 
     const { output, exitCode } = await restore();

@@ -33,10 +33,13 @@ describe("SyncCoordinator.run conditional-format rule add", () => {
   const columnNames = Object.keys(itemColumns) as (keyof typeof itemColumns)[];
   const firstColumn = Val.assert(columnNames[0], "first column");
 
-  function bodyRange(
-    colOffset: number,
+  function bodyRange({
+    colOffset,
     width = 1,
-  ): GoogleAppsScript.Sheets.Schema.GridRange {
+  }: {
+    colOffset: number;
+    width?: number;
+  }): GoogleAppsScript.Sheets.Schema.GridRange {
     return {
       sheetId: itemGid,
       startRowIndex: headerRowIndex + 1,
@@ -46,11 +49,15 @@ describe("SyncCoordinator.run conditional-format rule add", () => {
     };
   }
 
-  function formulaRule(
-    formula: string,
-    red: number,
-    range: GoogleAppsScript.Sheets.Schema.GridRange,
-  ): SheetsRule {
+  function formulaRule({
+    formula,
+    red,
+    range,
+  }: {
+    formula: string;
+    red: number;
+    range: GoogleAppsScript.Sheets.Schema.GridRange;
+  }): SheetsRule {
     return {
       ranges: [range],
       booleanRule: {
@@ -63,8 +70,16 @@ describe("SyncCoordinator.run conditional-format rule add", () => {
     };
   }
 
-  const firstTrue = formulaRule("=TRUE", 1, bodyRange(0));
-  const secondTrue = formulaRule("=TRUE", 1, bodyRange(1));
+  const firstTrue = formulaRule({
+    formula: "=TRUE",
+    red: 1,
+    range: bodyRange({ colOffset: 0 }),
+  });
+  const secondTrue = formulaRule({
+    formula: "=TRUE",
+    red: 1,
+    range: bodyRange({ colOffset: 1 }),
+  });
   const firstHandle = `${firstColumn} | =TRUE | background #ff0000`;
 
   function seedWithRules(): FakeSheetsService {
@@ -82,7 +97,11 @@ describe("SyncCoordinator.run conditional-format rule add", () => {
     condition: { type: "CUSTOM_FORMULA" as const, values: ["=FALSE"] },
     format: { backgroundColor: "#000000" },
   };
-  const blackWhenFalseRule = formulaRule("=FALSE", 0, bodyRange(0));
+  const blackWhenFalseRule = formulaRule({
+    formula: "=FALSE",
+    red: 0,
+    range: bodyRange({ colOffset: 0 }),
+  });
 
   const allOverThree = {
     columns: "all" as const,
@@ -90,7 +109,7 @@ describe("SyncCoordinator.run conditional-format rule add", () => {
     format: { foregroundColor: "#0000ff" },
   };
   const allOverThreeRule: SheetsRule = {
-    ranges: [bodyRange(0, columnNames.length)],
+    ranges: [bodyRange({ colOffset: 0, width: columnNames.length })],
     booleanRule: {
       condition: {
         type: "NUMBER_GREATER",
@@ -335,7 +354,11 @@ describe("SyncCoordinator.run conditional-format rule add", () => {
     });
 
     expect(rulesLeft(service)).toEqual([
-      formulaRule("=FALSE", 0, bodyRange(columnNames.length)),
+      formulaRule({
+        formula: "=FALSE",
+        red: 0,
+        range: bodyRange({ colOffset: columnNames.length }),
+      }),
       firstTrue,
       secondTrue,
     ]);

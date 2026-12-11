@@ -6,13 +6,7 @@ import { join, relative } from "node:path";
 type ChorePaths = Map<string, string>;
 
 export class ChoreIndex {
-  static init({
-    genericHome,
-    packageHomes,
-  }: {
-    genericHome: string;
-    packageHomes: string[];
-  }): ChoreIndex {
+  static init(genericHome: string, packageHomes: string[]): ChoreIndex {
     const generic = choresIn(genericHome);
     const own: ChorePaths = new Map();
     for (const home of packageHomes) {

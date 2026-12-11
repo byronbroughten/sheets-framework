@@ -252,13 +252,16 @@ describe("SyncCoordinator.run pairs a companion Table with its anchor Table", ()
         title: "Item",
         tableId: notesTableId,
         name: "Desk Notes",
-        columnConfigs: columnsByHeader(["Note", "Owner"]),
+        columnConfigs: columnsByHeader({ headers: ["Note", "Owner"] }),
         columnNames: ["Note", "Owner"],
         bodyRows: [{ Note: "Call back" }],
         startColumnIndex: Object.keys(itemColumns).length + 2,
       });
       return stubSheetsService({
-        sheets: [withTablesOf(itemSheet(), notes), logSheet("=1")],
+        sheets: [
+          withTablesOf({ tab: itemSheet(), other: notes }),
+          logSheet("=1"),
+        ],
       });
     }
 

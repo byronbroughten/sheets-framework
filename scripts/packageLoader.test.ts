@@ -71,13 +71,18 @@ describe("importConstNamedAfterFile", () => {
   it("throws when the module exports no const named after its file", async () => {
     const path = moduleHolding("export const other = {};");
     await expect(
-      importConstNamedAfterFile(path, "A chore file"),
+      importConstNamedAfterFile({ modulePath: path, fileKind: "A chore file" }),
     ).rejects.toThrow(/tidyRows\.ts exports no "tidyRows"/);
   });
 
   // Only a missing export counts as missing; a falsy one is the export.
   it("returns a falsy export rather than treating it as missing", async () => {
     const path = moduleHolding("export const tidyRows = 0;");
-    expect(await importConstNamedAfterFile(path, "A chore file")).toBe(0);
+    expect(
+      await importConstNamedAfterFile({
+        modulePath: path,
+        fileKind: "A chore file",
+      }),
+    ).toBe(0);
   });
 });

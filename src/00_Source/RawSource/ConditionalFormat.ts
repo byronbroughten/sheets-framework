@@ -82,10 +82,13 @@ export function isNumberConditionType(
 }
 
 // The GUI saves a NUMBER_* rule holding text that updateConditionalFormatRule refuses; observed: docs/sheets-behaviour.md#reading-conditional-formats and #writing-conditional-formats.
-export function numberConditionHoldsText(
-  type: string,
-  userEnteredValue: string,
-): boolean {
+export function numberConditionHoldsText({
+  type,
+  userEnteredValue,
+}: {
+  type: string;
+  userEnteredValue: string;
+}): boolean {
   if (!isNumberConditionType(type)) return false;
   const trimmed = userEnteredValue.trim();
   return trimmed === "" || !Number.isFinite(Number(trimmed));

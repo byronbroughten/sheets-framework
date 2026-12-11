@@ -97,44 +97,73 @@ export class ApiColumnIdentities {
       if (intended.kind !== "column" || intended.trait !== trait) return [];
       const { table: tableKey, column, value } = intended;
       const identity = Val.assert(
-        identityNamed(identities, tableKey, column),
-        liveColumnLabel(tableKey, column),
+        identityNamed({ identities, tableKey, columnName: column }),
+        liveColumnLabel({ tableKey, columnName: column }),
       );
       return [{ ...identity, value }];
     });
   }
-  columnIdOf(tableKey: string, columnName: string): string {
+  columnIdOf({
+    tableKey,
+    columnName,
+  }: {
+    tableKey: string;
+    columnName: string;
+  }): string {
     return Val.assert(
-      this.identityNamed(tableKey, columnName),
-      liveColumnLabel(tableKey, columnName),
+      this.identityNamed({ tableKey, columnName }),
+      liveColumnLabel({ tableKey, columnName }),
     ).columnId;
   }
   // By previous names, as a `before` gives them.
-  identityNamed(
-    tableKey: string,
-    columnName: string,
-  ): NamedColumnIdentity | undefined {
-    return identityNamed(this.namedColumnIdentities(), tableKey, columnName);
+  identityNamed({
+    tableKey,
+    columnName,
+  }: {
+    tableKey: string;
+    columnName: string;
+  }): NamedColumnIdentity | undefined {
+    return identityNamed({
+      identities: this.namedColumnIdentities(),
+      tableKey,
+      columnName,
+    });
   }
-  colIndexOf(tableId: string, columnId: string): number {
+  colIndexOf({
+    tableId,
+    columnId,
+  }: {
+    tableId: string;
+    columnId: string;
+  }): number {
     return this.ss.raw.table(tableId).columnResolver.colIndexOf(columnId);
   }
   isFirstColumn({ tableId, columnId }: ColumnIdentity): boolean {
-    return this.colIndexOf(tableId, columnId) === 0;
+    return this.colIndexOf({ tableId, columnId }) === 0;
   }
 }
 
-function identityNamed(
-  identities: NamedColumnIdentity[],
-  tableKey: string,
-  columnName: string,
-): NamedColumnIdentity | undefined {
+function identityNamed({
+  identities,
+  tableKey,
+  columnName,
+}: {
+  identities: NamedColumnIdentity[];
+  tableKey: string;
+  columnName: string;
+}): NamedColumnIdentity | undefined {
   return identities.find(
     (identity) =>
       identity.tableKey === tableKey && identity.columnName === columnName,
   );
 }
 
-function liveColumnLabel(tableKey: string, columnName: string): string {
+function liveColumnLabel({
+  tableKey,
+  columnName,
+}: {
+  tableKey: string;
+  columnName: string;
+}): string {
   return `live column ${tableKey}.${columnName}`;
 }

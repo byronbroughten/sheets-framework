@@ -68,6 +68,9 @@ export class PackageConfigLoader {
   private async _importConfigIfPresent<CF extends ConfigFile>(
     base: CF,
   ): Promise<ConfigSetBase[CF] | undefined> {
-    return importExportIfPresent<ConfigSetBase[CF]>(this.filePath(base), base);
+    return importExportIfPresent<ConfigSetBase[CF]>({
+      modulePath: this.filePath(base),
+      exportName: base,
+    });
   }
 }

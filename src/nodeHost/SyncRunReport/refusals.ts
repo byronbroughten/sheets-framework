@@ -63,7 +63,7 @@ const refusalWords: {
       heading: `${noun} ${name}`,
       lines: [
         `no such ${noun}: adopt by removing the entry.`,
-        `${noMapEntryText(noun, name)}, so it is gone from the sheet or went by another name at the last sync.`,
+        `${noMapEntryText({ noun, name })}, so it is gone from the sheet or went by another name at the last sync.`,
       ],
     };
   },
@@ -86,20 +86,20 @@ const refusalWords: {
     const { table } = refusal;
     return tableRefusal(refusal, [
       `${table} has no API access, so sync has nothing to compare it against: grant \`hasApiAccess\` first.`,
-      ...grantRunLines(
+      ...grantRunLines({
         table,
-        `take this entry out, put hasApiAccess: true on ${table}`,
-      ),
+        steps: `take this entry out, put hasApiAccess: true on ${table}`,
+      }),
     ]);
   },
   besideGrant(refusal) {
     const { table } = refusal;
     return tableRefusal(refusal, [
       `${table} has no API access yet, so sync has nothing to compare its columns against.`,
-      ...grantRunLines(
+      ...grantRunLines({
         table,
-        `keep hasApiAccess: true on ${table}, take this entry out`,
-      ),
+        steps: `keep hasApiAccess: true on ${table}, take this entry out`,
+      }),
     ]);
   },
   malformedBrace(refusal) {
@@ -176,7 +176,7 @@ const refusalWords: {
   },
   unknownBraceTable(refusal) {
     return tableRefusal(refusal, [
-      `${refusal.brace} names no Table: ${noMapEntryText("Table", refusal.braceTable)}.`,
+      `${refusal.brace} names no Table: ${noMapEntryText({ noun: "Table", name: refusal.braceTable })}.`,
     ]);
   },
   unpairedRuleBrace(refusal) {
@@ -253,11 +253,23 @@ const newColumnNameOwnText =
   "Give each a header whose column name is its own, then rerun.";
 
 // The one phrase for a name the previous ID-name map lacks.
-function noMapEntryText(noun: string, name: string): string {
+function noMapEntryText({
+  noun,
+  name,
+}: {
+  noun: string;
+  name: string;
+}): string {
   return `idNameMap.ts holds no ${noun} named ${name}`;
 }
 
-function grantRunLines(table: string, steps: string): string[] {
+function grantRunLines({
+  table,
+  steps,
+}: {
+  table: string;
+  steps: string;
+}): string[] {
   return [
     `Granting access takes its own run: ${steps}, and run sync.`,
     "Other Tables' entries may share that run.",

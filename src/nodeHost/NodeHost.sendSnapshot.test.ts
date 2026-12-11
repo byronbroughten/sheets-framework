@@ -213,12 +213,17 @@ function confirmedSend(snapshotCase: SnapshotCase) {
   return { snapshot: host.sendSnapshot() };
 }
 
-function writeCell(
-  sheetId: number,
-  rowIndex: number,
-  colIndex: number,
-  value: GoogleAppsScript.Sheets.Schema.ExtendedValue,
-): GoogleRequest {
+function writeCell({
+  sheetId,
+  rowIndex,
+  colIndex,
+  value,
+}: {
+  sheetId: number;
+  rowIndex: number;
+  colIndex: number;
+  value: GoogleAppsScript.Sheets.Schema.ExtendedValue;
+}): GoogleRequest {
   return {
     updateCells: {
       range: {
@@ -234,11 +239,21 @@ function writeCell(
   };
 }
 
-const overwriteSprocket = writeCell(widget.gid, 4, widgetCol("amount"), {
-  numberValue: 900,
+const overwriteSprocket = writeCell({
+  sheetId: widget.gid,
+  rowIndex: 4,
+  colIndex: widgetCol("amount"),
+  value: {
+    numberValue: 900,
+  },
 });
-const noteSprocket = writeCell(widget.gid, 4, widgetCol("note"), {
-  stringValue: "memo",
+const noteSprocket = writeCell({
+  sheetId: widget.gid,
+  rowIndex: 4,
+  colIndex: widgetCol("note"),
+  value: {
+    stringValue: "memo",
+  },
 });
 const deleteNoteColumn: GoogleRequest = {
   deleteRange: {
@@ -263,8 +278,13 @@ const deleteNameColumn: GoogleRequest = {
 const replaceSprocket: GoogleRequest = {
   findReplace: { find: "Sprocket", replacement: "Cog", allSheets: true },
 };
-const overwriteScratch = writeCell(scratch.gid, 0, 0, {
-  stringValue: "gone",
+const overwriteScratch = writeCell({
+  sheetId: scratch.gid,
+  rowIndex: 0,
+  colIndex: 0,
+  value: {
+    stringValue: "gone",
+  },
 });
 
 // Gizmo's row with a blank ID, and a flush's write that fills it.
@@ -272,8 +292,13 @@ const gizmoWithoutId: FakeBodyRow<WidgetColumn>[] = [
   { id: "row-1", name: "Sprocket", amount: 1200 },
   { name: "Gizmo", amount: 50, note: "late" },
 ];
-const fillGizmoId = writeCell(widget.gid, 5, widgetCol("id"), {
-  stringValue: "row-filled",
+const fillGizmoId = writeCell({
+  sheetId: widget.gid,
+  rowIndex: 5,
+  colIndex: widgetCol("id"),
+  value: {
+    stringValue: "row-filled",
+  },
 });
 
 const formulaNoteRows: FakeBodyRow<WidgetColumn>[] = [
@@ -291,7 +316,13 @@ const lateSprocketRows: FakeBodyRow<WidgetColumn>[] = [
   { id: "row-2", name: "Gizmo", amount: 50 },
 ];
 
-function cellRange(rowIndex: number, colIndex: number) {
+function cellRange({
+  rowIndex,
+  colIndex,
+}: {
+  rowIndex: number;
+  colIndex: number;
+}) {
   return {
     sheetId: widget.gid,
     startRowIndex: rowIndex,
@@ -316,7 +347,10 @@ function insertRow(rowIndex: number): GoogleRequest {
 
 // The Widget Table's whole height, in one column of the grid.
 function tableColumnRange(colIndex: number) {
-  return { ...cellRange(0, colIndex), endRowIndex: widget.endRow };
+  return {
+    ...cellRange({ rowIndex: 0, colIndex }),
+    endRowIndex: widget.endRow,
+  };
 }
 
 // As a column move queues it: a gap inserted, the column cut into it, then its emptied place deleted.
@@ -412,8 +446,13 @@ describe("NodeHost.sendSnapshot", () => {
           flushes: [
             [
               noteSprocket,
-              writeCell(widget.gid, 5, widgetCol("note"), {
-                stringValue: "on time",
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 5,
+                colIndex: widgetCol("note"),
+                value: {
+                  stringValue: "on time",
+                },
               }),
             ],
           ],
@@ -426,8 +465,13 @@ describe("NodeHost.sendSnapshot", () => {
         writtenByHeader({
           flushes: [
             [
-              writeCell(widget.gid, 5, widgetCol("note"), {
-                stringValue: "on time",
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 5,
+                colIndex: widgetCol("note"),
+                value: {
+                  stringValue: "on time",
+                },
               }),
             ],
             [insertRow(5)],
@@ -444,7 +488,14 @@ describe("NodeHost.sendSnapshot", () => {
         writtenByHeader({
           flushes: [
             [overwriteSprocket],
-            [writeCell(widget.gid, 4, widgetCol("amount"), { numberValue: 1 })],
+            [
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 4,
+                colIndex: widgetCol("amount"),
+                value: { numberValue: 1 },
+              }),
+            ],
           ],
         }),
       ).toEqual({ Amount: { "row-1": 1 } });
@@ -453,7 +504,16 @@ describe("NodeHost.sendSnapshot", () => {
     it("holds a cleared cell as blank", () => {
       expect(
         writtenByHeader({
-          flushes: [[writeCell(widget.gid, 4, widgetCol("amount"), {})]],
+          flushes: [
+            [
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 4,
+                colIndex: widgetCol("amount"),
+                value: {},
+              }),
+            ],
+          ],
         }),
       ).toEqual({ Amount: { "row-1": "" } });
     });
@@ -463,11 +523,21 @@ describe("NodeHost.sendSnapshot", () => {
         writtenByHeader({
           flushes: [
             [
-              writeCell(widget.gid, 4, widgetCol("amount"), {
-                formulaValue: "=1+1",
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 4,
+                colIndex: widgetCol("amount"),
+                value: {
+                  formulaValue: "=1+1",
+                },
               }),
-              writeCell(widget.gid, 5, widgetCol("amount"), {
-                boolValue: false,
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 5,
+                colIndex: widgetCol("amount"),
+                value: {
+                  boolValue: false,
+                },
               }),
             ],
           ],
@@ -481,8 +551,13 @@ describe("NodeHost.sendSnapshot", () => {
           flushes: [
             [
               fillGizmoId,
-              writeCell(widget.gid, 5, widgetCol("amount"), {
-                numberValue: 60,
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 5,
+                colIndex: widgetCol("amount"),
+                value: {
+                  numberValue: 60,
+                },
               }),
             ],
           ],
@@ -498,11 +573,21 @@ describe("NodeHost.sendSnapshot", () => {
             [overwriteSprocket],
             [
               insertRow(5),
-              writeCell(widget.gid, 5, widgetCol("amount"), {
-                numberValue: 3,
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 5,
+                colIndex: widgetCol("amount"),
+                value: {
+                  numberValue: 3,
+                },
               }),
-              writeCell(widget.gid, 6, widgetCol("amount"), {
-                numberValue: 60,
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 6,
+                colIndex: widgetCol("amount"),
+                value: {
+                  numberValue: 60,
+                },
               }),
             ],
           ],
@@ -517,7 +602,12 @@ describe("NodeHost.sendSnapshot", () => {
             [
               overwriteSprocket,
               ...moveAmountBeforeName,
-              writeCell(widget.gid, 5, movedAmountCol, { numberValue: 60 }),
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 5,
+                colIndex: movedAmountCol,
+                value: { numberValue: 60 },
+              }),
             ],
           ],
         }),
@@ -531,7 +621,10 @@ describe("NodeHost.sendSnapshot", () => {
             [
               {
                 cutPaste: {
-                  source: cellRange(4, widgetCol("amount")),
+                  source: cellRange({
+                    rowIndex: 4,
+                    colIndex: widgetCol("amount"),
+                  }),
                   destination: {
                     sheetId: widget.gid,
                     rowIndex: 5,
@@ -548,8 +641,11 @@ describe("NodeHost.sendSnapshot", () => {
     it("holds none for a cell the plan can't tell: one a formula was copied to or one a findReplace may have changed", () => {
       const copyFormula: GoogleRequest = {
         copyPaste: {
-          source: cellRange(4, widgetCol("note")),
-          destination: cellRange(4, widgetCol("amount")),
+          source: cellRange({ rowIndex: 4, colIndex: widgetCol("note") }),
+          destination: cellRange({
+            rowIndex: 4,
+            colIndex: widgetCol("amount"),
+          }),
           pasteType: "PASTE_FORMULA",
         },
       };
@@ -587,8 +683,13 @@ describe("NodeHost.sendSnapshot", () => {
           flushes: [
             [overwriteSprocket, sortWidgets],
             [
-              writeCell(widget.gid, 4, widgetCol("amount"), {
-                numberValue: 60,
+              writeCell({
+                sheetId: widget.gid,
+                rowIndex: 4,
+                colIndex: widgetCol("amount"),
+                value: {
+                  numberValue: 60,
+                },
               }),
             ],
           ],
@@ -602,7 +703,12 @@ describe("NodeHost.sendSnapshot", () => {
           [overwriteSprocket],
           [
             noteSprocket,
-            writeCell(widget.gid, 5, widgetCol("amount"), { numberValue: 1 }),
+            writeCell({
+              sheetId: widget.gid,
+              rowIndex: 5,
+              colIndex: widgetCol("amount"),
+              value: { numberValue: 1 },
+            }),
             replaceSprocket,
           ],
         ],
@@ -640,7 +746,14 @@ describe("NodeHost.sendSnapshot", () => {
     const { snapshot } = confirmedSend({
       flushes: [
         [overwriteSprocket],
-        [writeCell(widget.gid, 5, widgetCol("amount"), { numberValue: 1 })],
+        [
+          writeCell({
+            sheetId: widget.gid,
+            rowIndex: 5,
+            colIndex: widgetCol("amount"),
+            value: { numberValue: 1 },
+          }),
+        ],
       ],
     });
 
@@ -700,7 +813,12 @@ describe("NodeHost.sendSnapshot", () => {
       flushes: [
         [
           overwriteSprocket,
-          writeCell(widget.gid, 5, widgetCol("id"), { stringValue: "row-1" }),
+          writeCell({
+            sheetId: widget.gid,
+            rowIndex: 5,
+            colIndex: widgetCol("id"),
+            value: { stringValue: "row-1" },
+          }),
         ],
       ],
       bodyRows: gizmoWithoutId,
@@ -720,7 +838,12 @@ describe("NodeHost.sendSnapshot", () => {
       flushes: [
         [
           fillGizmoId,
-          writeCell(widget.gid, 4, widgetCol("id"), { stringValue: "row-9" }),
+          writeCell({
+            sheetId: widget.gid,
+            rowIndex: 4,
+            colIndex: widgetCol("id"),
+            value: { stringValue: "row-9" },
+          }),
         ],
       ],
       bodyRows: gizmoWithoutId,
@@ -739,7 +862,14 @@ describe("NodeHost.sendSnapshot", () => {
     // The Amount column, one left of where it stands with the ID column.
     const snapshotCase = {
       flushes: [
-        [writeCell(widget.gid, 4, widgetCol("name"), { numberValue: 900 })],
+        [
+          writeCell({
+            sheetId: widget.gid,
+            rowIndex: 4,
+            colIndex: widgetCol("name"),
+            value: { numberValue: 900 },
+          }),
+        ],
       ],
       isIdColumnDeleted: true,
     } satisfies SnapshotCase;
@@ -764,8 +894,13 @@ describe("NodeHost.sendSnapshot", () => {
 
   it("saves a later flush's held cell under its row and column IDs once an earlier flush shifted columns", () => {
     // Gizmo's note, one column left of where the read saw it.
-    const overwriteShiftedNote = writeCell(widget.gid, 5, widgetCol("amount"), {
-      stringValue: "early",
+    const overwriteShiftedNote = writeCell({
+      sheetId: widget.gid,
+      rowIndex: 5,
+      colIndex: widgetCol("amount"),
+      value: {
+        stringValue: "early",
+      },
     });
 
     const { snapshot } = confirmedSend({
@@ -790,14 +925,14 @@ describe("NodeHost.sendSnapshot", () => {
 
   it("saves a later flush's held cell by its row's ID once an earlier flush inserted a row, the inserted row's blank cells read fresh", () => {
     // Gizmo's amount, one row down once a row is inserted above Sprocket.
-    const overwriteShiftedGizmo = writeCell(
-      widget.gid,
-      6,
-      widgetCol("amount"),
-      {
+    const overwriteShiftedGizmo = writeCell({
+      sheetId: widget.gid,
+      rowIndex: 6,
+      colIndex: widgetCol("amount"),
+      value: {
         numberValue: 7,
       },
-    );
+    });
 
     const { snapshot } = confirmedSend({
       flushes: [[insertRow(4)], [overwriteShiftedGizmo]],
@@ -830,8 +965,13 @@ describe("NodeHost.sendSnapshot", () => {
   });
 
   it("reads fresh a later flush's held column once an earlier flush ran a findReplace, so it saves the replaced value", () => {
-    const renameCog = writeCell(widget.gid, 4, widgetCol("name"), {
-      stringValue: "Cogwheel",
+    const renameCog = writeCell({
+      sheetId: widget.gid,
+      rowIndex: 4,
+      colIndex: widgetCol("name"),
+      value: {
+        stringValue: "Cogwheel",
+      },
     });
 
     const { snapshot } = confirmedSend({
@@ -878,8 +1018,13 @@ describe("NodeHost.sendSnapshot", () => {
 
   it("marks in the dry run a held column whose column ID is blank, and a deleted column, unrestorable, but not a held cell in a flush after a column shift, as the snapshot saves it", () => {
     // Gizmo's note, one column left of where the read saw it.
-    const overwriteShiftedNote = writeCell(widget.gid, 5, widgetCol("amount"), {
-      stringValue: "early",
+    const overwriteShiftedNote = writeCell({
+      sheetId: widget.gid,
+      rowIndex: 5,
+      colIndex: widgetCol("amount"),
+      value: {
+        stringValue: "early",
+      },
     });
     const snapshotCase = {
       flushes: [[overwriteSprocket, deleteNameColumn], [overwriteShiftedNote]],
@@ -968,8 +1113,13 @@ describe("NodeHost.sendSnapshot", () => {
 
   it("prints a column as one group when the snapshot saves its cells from flushes before and after a column shift", () => {
     // Gizmo's amount, one column left once the Name column is deleted.
-    const overwriteShiftedGizmo = writeCell(widget.gid, 5, widgetCol("name"), {
-      numberValue: 7,
+    const overwriteShiftedGizmo = writeCell({
+      sheetId: widget.gid,
+      rowIndex: 5,
+      colIndex: widgetCol("name"),
+      value: {
+        numberValue: 7,
+      },
     });
     const snapshotCase = {
       flushes: [[overwriteSprocket, deleteNameColumn], [overwriteShiftedGizmo]],
@@ -1006,7 +1156,12 @@ describe("NodeHost.sendSnapshot", () => {
     const otherAmountHeld = dryRunHeldList({
       flushes: [
         [
-          writeCell(widget.gid, 4, widgetCol("amount"), { numberValue: 7 }),
+          writeCell({
+            sheetId: widget.gid,
+            rowIndex: 4,
+            colIndex: widgetCol("amount"),
+            value: { numberValue: 7 },
+          }),
           replaceSprocket,
         ],
       ],

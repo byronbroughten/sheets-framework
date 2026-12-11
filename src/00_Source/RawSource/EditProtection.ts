@@ -94,14 +94,17 @@ export function editProtectionContentsEqual(
 }
 
 // A present lock need only include the declared editors: the code assumes Google may add its own; observed: docs/sheets-behaviour.md#lock-editors.
-export function editProtectionContentSatisfies(
-  present: EditProtectionContent,
-  declared: EditProtectionContent,
-): boolean {
+export function editProtectionContentSatisfies({
+  present,
+  declared,
+}: {
+  present: EditProtectionContent;
+  declared: EditProtectionContent;
+}): boolean {
   return (
     contentsBesidesEditorsEqual(present, declared) &&
-    stringListIncludesAll(present.users, declared.users) &&
-    stringListIncludesAll(present.groups, declared.groups)
+    stringListIncludesAll({ list: present.users, required: declared.users }) &&
+    stringListIncludesAll({ list: present.groups, required: declared.groups })
   );
 }
 
@@ -135,7 +138,13 @@ function contentsBesidesEditorsEqual(
   );
 }
 
-function stringListIncludesAll(list: string[], required: string[]): boolean {
+function stringListIncludesAll({
+  list,
+  required,
+}: {
+  list: string[];
+  required: string[];
+}): boolean {
   return required.every((value) => list.includes(value));
 }
 

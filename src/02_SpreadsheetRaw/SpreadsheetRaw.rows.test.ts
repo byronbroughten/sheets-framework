@@ -198,7 +198,9 @@ describe("SpreadsheetRaw add sheet and add Table", () => {
     });
     raw.batchUpdateGSheets();
 
-    expect(grid.sheet(555).cell(3, 1)).toEqual(formulaCell("=ROW()"));
+    expect(grid.sheet(555).cell({ rowIndex: 3, colIndex: 1 })).toEqual(
+      formulaCell("=ROW()"),
+    );
   });
 
   it("refuses a seeded formula that doesn't start with =", () => {
@@ -225,7 +227,7 @@ describe("SpreadsheetRaw add sheet and add Table", () => {
     raw.batchUpdateGSheets();
 
     expect(batchUpdateCount()).toBe(1);
-    expect(grid.sheet(555).cell(3, 1)).toBe("Example");
+    expect(grid.sheet(555).cell({ rowIndex: 3, colIndex: 1 })).toBe("Example");
     expect(grid.sheet(555).tables).toEqual([addedTable]);
   });
 
@@ -253,7 +255,7 @@ describe("SpreadsheetRaw add sheet and add Table", () => {
     raw.batchUpdateGSheets();
 
     expect(batchUpdateCount()).toBe(1);
-    expect(grid.sheet(555).cell(3, 1)).toEqual({
+    expect(grid.sheet(555).cell({ rowIndex: 3, colIndex: 1 })).toEqual({
       value: false,
       dataValidationConditionType: "BOOLEAN",
     });
@@ -700,9 +702,15 @@ describe("TableRaw head rows", () => {
     table.headRow("header").updateValue({ colIndex: 1, value: "Total" });
     raw.batchUpdateGSheets();
 
-    expect(grid.sheet(111).cell(sheetRow.action, 0)).toBe(false);
-    expect(grid.sheet(111).cell(sheetRow.action, 1)).toBe("Late");
-    expect(grid.sheet(111).cell(sheetRow.header, 1)).toBe("Total");
+    expect(
+      grid.sheet(111).cell({ rowIndex: sheetRow.action, colIndex: 0 }),
+    ).toBe(false);
+    expect(
+      grid.sheet(111).cell({ rowIndex: sheetRow.action, colIndex: 1 }),
+    ).toBe("Late");
+    expect(
+      grid.sheet(111).cell({ rowIndex: sheetRow.header, colIndex: 1 }),
+    ).toBe("Total");
   });
 
   it("finds the row at an index with every role it holds", () => {

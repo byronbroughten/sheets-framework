@@ -39,10 +39,13 @@ export function isWholeSheetGridRange(
 }
 
 // An unbounded side runs to the sheet's edge, as Sheets reads it.
-export function rangesShareCell(
-  left: GridRangeProps,
-  right: GridRangeProps,
-): boolean {
+export function rangesShareCell({
+  left,
+  right,
+}: {
+  left: GridRangeProps;
+  right: GridRangeProps;
+}): boolean {
   if (left.sheetId !== right.sheetId) return false;
   const isSharingRows =
     left.startRowIndex < (right.endRowIndex ?? Infinity) &&

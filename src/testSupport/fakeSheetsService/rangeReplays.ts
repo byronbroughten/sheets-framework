@@ -24,16 +24,18 @@ type CellPaste = (cell: FakeCell, source: FakeCell) => FakeCell;
 // Measured live (sheets-framework#61): a format paste carries no cell validation, and a validation paste no format.
 const cellPastes: Record<CopyPasteType, CellPaste> = {
   PASTE_FORMAT(cell, source) {
-    return fakeCells.withPastedFacts(cell, source, [
-      "backgroundColor",
-      "numberFormatType",
-      "numberFormatPattern",
-    ]);
+    return fakeCells.withPastedFacts({
+      cell,
+      source,
+      facts: ["backgroundColor", "numberFormatType", "numberFormatPattern"],
+    });
   },
   PASTE_DATA_VALIDATION(cell, source) {
-    return fakeCells.withPastedFacts(cell, source, [
-      "dataValidationConditionType",
-    ]);
+    return fakeCells.withPastedFacts({
+      cell,
+      source,
+      facts: ["dataValidationConditionType"],
+    });
   },
   PASTE_FORMULA: withPastedFormula,
 };
@@ -85,16 +87,21 @@ export const rangeReplays = {
     const sourceHeight = source.endRowIndex - source.startRowIndex;
     const sourceWidth = source.endColumnIndex - source.startColumnIndex;
     fakeGrid.forEachCell(destination, (rowIndex, colIndex) => {
-      const sourceCell = fakeGrid.cell(
+      const sourceCell = fakeGrid.cell({
         sheet,
-        source.startRowIndex +
+        rowIndex:
+          source.startRowIndex +
           ((rowIndex - destination.startRowIndex) % sourceHeight),
-        source.startColumnIndex +
+        colIndex:
+          source.startColumnIndex +
           ((colIndex - destination.startColumnIndex) % sourceWidth),
-      );
-      fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
-        cellPastes[pasteType](cell, sourceCell),
-      );
+      });
+      fakeGrid.updateCell({
+        sheet,
+        rowIndex,
+        colIndex,
+        change: (cell) => cellPastes[pasteType](cell, sourceCell),
+      });
     });
     if (pasteType === "PASTE_FORMAT") {
       extendConditionalFormats(sheet, { source, destination });
@@ -132,18 +139,19 @@ export const rangeReplays = {
     const lifted: FakeCell[][] = [];
     fakeGrid.forEachCell(source, (rowIndex, colIndex) => {
       const row = (lifted[rowIndex - source.startRowIndex] ??= []);
-      row.push(fakeGrid.cell(sheet, rowIndex, colIndex));
-      fakeGrid.setCell(sheet, rowIndex, colIndex, null);
+      row.push(fakeGrid.cell({ sheet, rowIndex, colIndex }));
+      fakeGrid.setCell({ sheet, rowIndex, colIndex, cell: null });
     });
     fakeGrid.forEachCell(destination, (rowIndex, colIndex) => {
-      fakeGrid.setCell(
+      fakeGrid.setCell({
         sheet,
         rowIndex,
         colIndex,
-        lifted[rowIndex - destination.startRowIndex]?.[
-          colIndex - destination.startColumnIndex
-        ] ?? null,
-      );
+        cell:
+          lifted[rowIndex - destination.startRowIndex]?.[
+            colIndex - destination.startColumnIndex
+          ] ?? null,
+      });
     });
     for (const table of tablesWithColumnsLifted(sheet, source)) {
       carryTableColumns({
@@ -442,7 +450,7 @@ function withPastedFormula(cell: FakeCell, source: FakeCell): FakeCell {
       `a formula paste of ${formula}, which holds a cell reference`,
     );
   }
-  return fakeCells.withValue(cell, formula, true);
+  return fakeCells.withValue({ cell, value: formula, isFormula: true });
 }
 
 function bandChange(

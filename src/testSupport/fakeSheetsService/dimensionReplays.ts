@@ -20,7 +20,10 @@ export const dimensionReplays = {
     spreadsheet: FakeSpreadsheet,
     request: GoogleAppsScript.Sheets.Schema.AppendCellsRequest,
   ): Response {
-    const fields = fakeCells.fields(request.fields, "appendCells");
+    const fields = fakeCells.fields({
+      fieldMask: request.fields,
+      requestKind: "appendCells",
+    });
     const rows = request.rows ?? [];
     const sheet = fakeSpreadsheet.sheet(spreadsheet, request.sheetId);
     let startRowIndex = fakeGrid.endOfData(sheet);
@@ -29,20 +32,27 @@ export const dimensionReplays = {
       const { table } = fakeSpreadsheet.table(spreadsheet, request.tableId);
       startRowIndex = table.endRowIndex;
       startColumnIndex = table.startColumnIndex;
-      fakeGrid.insert(
+      fakeGrid.insert({
         sheet,
-        { dimension: "ROWS", startIndex: startRowIndex, count: rows.length },
-        true,
-      );
+        change: {
+          dimension: "ROWS",
+          startIndex: startRowIndex,
+          count: rows.length,
+        },
+        isInheritingFromBefore: true,
+      });
     }
     for (const [rowOffset, row] of rows.entries()) {
       const rowIndex = startRowIndex + rowOffset;
       sheet.rowCount = Math.max(sheet.rowCount, rowIndex + 1);
       for (const [colOffset, data] of (row.values ?? []).entries()) {
         const colIndex = startColumnIndex + colOffset;
-        fakeGrid.updateCell(sheet, rowIndex, colIndex, (cell) =>
-          fakeCells.withCellData(cell, data, fields),
-        );
+        fakeGrid.updateCell({
+          sheet,
+          rowIndex,
+          colIndex,
+          change: (cell) => fakeCells.withCellData({ cell, data, fields }),
+        });
       }
     }
     return {};
@@ -72,11 +82,11 @@ export const dimensionReplays = {
     spreadsheet: FakeSpreadsheet,
     request: GoogleAppsScript.Sheets.Schema.InsertDimensionRequest,
   ): Response {
-    fakeGrid.insert(
-      fakeSpreadsheet.sheet(spreadsheet, request.range?.sheetId),
-      dimensionChange(request.range),
-      request.inheritFromBefore === true,
-    );
+    fakeGrid.insert({
+      sheet: fakeSpreadsheet.sheet(spreadsheet, request.range?.sheetId),
+      change: dimensionChange(request.range),
+      isInheritingFromBefore: request.inheritFromBefore === true,
+    });
     return {};
   },
   deleteDimension(
@@ -134,28 +144,30 @@ export const dimensionReplays = {
       (_, i) => range.startColumnIndex + i,
     );
     const rows = rowIndexes.map((rowIndex) =>
-      colIndexes.map((colIndex) => fakeGrid.cell(sheet, rowIndex, colIndex)),
+      colIndexes.map((colIndex) =>
+        fakeGrid.cell({ sheet, rowIndex, colIndex }),
+      ),
     );
     const sorted = [...rows].sort((a, b) => {
       for (const spec of specs) {
         const keyIndex = (spec.dimensionIndex ?? 0) - range.startColumnIndex;
-        const order = compareSortKeys(
-          a[keyIndex] ?? null,
-          b[keyIndex] ?? null,
-          spec.sortOrder === "DESCENDING",
-        );
+        const order = compareSortKeys({
+          a: a[keyIndex] ?? null,
+          b: b[keyIndex] ?? null,
+          isDescending: spec.sortOrder === "DESCENDING",
+        });
         if (order !== 0) return order;
       }
       return 0;
     });
     for (const [rowOffset, row] of sorted.entries()) {
       for (const [colOffset, cell] of row.entries()) {
-        fakeGrid.setCell(
+        fakeGrid.setCell({
           sheet,
-          range.startRowIndex + rowOffset,
-          range.startColumnIndex + colOffset,
+          rowIndex: range.startRowIndex + rowOffset,
+          colIndex: range.startColumnIndex + colOffset,
           cell,
-        );
+        });
       }
     }
     return {};
@@ -175,14 +187,22 @@ function growTablesOnGridEdge(sheet: FakeSheetState, length: number): void {
         colIndex < table.endColumnIndex;
         colIndex++
       ) {
-        const source = fakeGrid.cell(sheet, lastRowIndex, colIndex);
-        if (typeof source !== "object" || source?.isFormula !== true) continue;
-        fakeGrid.setCell(
+        const source = fakeGrid.cell({
           sheet,
-          lastRowIndex + offset,
+          rowIndex: lastRowIndex,
           colIndex,
-          fakeCells.withValue(null, source.value, true),
-        );
+        });
+        if (typeof source !== "object" || source?.isFormula !== true) continue;
+        fakeGrid.setCell({
+          sheet,
+          rowIndex: lastRowIndex + offset,
+          colIndex,
+          cell: fakeCells.withValue({
+            cell: null,
+            value: source.value,
+            isFormula: true,
+          }),
+        });
       }
     }
     table.endRowIndex += length;
@@ -210,19 +230,29 @@ function dimensionChange(range: DimensionRange | undefined): DimensionChange {
   };
 }
 
-function compareSortKeys(
-  a: FakeCell,
-  b: FakeCell,
-  isDescending: boolean,
-): number {
+function compareSortKeys({
+  a,
+  b,
+  isDescending,
+}: {
+  a: FakeCell;
+  b: FakeCell;
+  isDescending: boolean;
+}): number {
   const aIsBlank = fakeCells.isBlank(a);
   const bIsBlank = fakeCells.isBlank(b);
   if (aIsBlank || bIsBlank) return Number(aIsBlank) - Number(bIsBlank);
-  const order = compareValues(fakeCells.value(a), fakeCells.value(b));
+  const order = compareValues({ a: fakeCells.value(a), b: fakeCells.value(b) });
   return isDescending ? -order : order;
 }
 
-function compareValues(a: FakeCellValue, b: FakeCellValue): number {
+function compareValues({
+  a,
+  b,
+}: {
+  a: FakeCellValue;
+  b: FakeCellValue;
+}): number {
   if (a === null || b === null) return 0;
   const typeOrder =
     sortTypeRanks[typeof a as keyof typeof sortTypeRanks] -

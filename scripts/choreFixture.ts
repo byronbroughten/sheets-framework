@@ -51,11 +51,15 @@ export async function runChoreOver({
   now,
   writeSnapshotFile,
 }: ChoreRunProps): Promise<CapturedRun> {
-  const runner = ChoreRunner.init(sheetsConfig, argv, {
-    transport,
-    configs: appConfigs,
-    now,
-    writeSnapshotFile,
+  const runner = ChoreRunner.init({
+    sheetsConfig,
+    argv,
+    standIn: {
+      transport,
+      configs: appConfigs,
+      now,
+      writeSnapshotFile,
+    },
   });
   return capturedRun(() => runner.run());
 }
@@ -72,7 +76,11 @@ export async function runRestoreOver({
   transport,
   argv,
 }: RestoreRunProps): Promise<CapturedRun> {
-  const runner = RestoreRunner.init(sheetsConfig, argv, { transport });
+  const runner = RestoreRunner.init({
+    sheetsConfig,
+    argv,
+    standIn: { transport },
+  });
   return capturedRun(() => runner.run());
 }
 

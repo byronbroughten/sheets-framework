@@ -39,9 +39,12 @@ export const colIdRowIndex: number = expectedOrigin.sheetRowIndex(
 export const startTableColIndex: number = expectedOrigin.startColIndex;
 export const topDataRowIndex = tableHeaderRowIndex + 1;
 export const scratchGid = 999999;
-export const scratchTableId = defaultTableId(scratchGid, 0);
-export const tableId111 = defaultTableId(111, 0);
-export const tableId222 = defaultTableId(222, 0);
+export const scratchTableId = defaultTableId({
+  sheetId: scratchGid,
+  tableIndex: 0,
+});
+export const tableId111 = defaultTableId({ sheetId: 111, tableIndex: 0 });
+export const tableId222 = defaultTableId({ sheetId: 222, tableIndex: 0 });
 export const tableEndRowIndex = tableHeaderRowIndex + 3;
 export const gridRanges = {
   columnOneData: {

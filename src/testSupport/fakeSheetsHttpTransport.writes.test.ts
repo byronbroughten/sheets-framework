@@ -169,7 +169,9 @@ describe("fakeSheetsHttpTransport writes it doesn't model", () => {
 
     expect(() => post({ requests })).toThrow(`POST ${url}`);
     expect(() => post({ requests })).toThrow("autoResizeDimensions");
-    expect(fake.grid.sheet(widgetGid).cell(0, 0)).toBe("a");
+    expect(fake.grid.sheet(widgetGid).cell({ rowIndex: 0, colIndex: 0 })).toBe(
+      "a",
+    );
   });
 
   it("keeps Google's refusal text in the error", () => {

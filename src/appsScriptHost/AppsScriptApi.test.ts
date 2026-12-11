@@ -19,12 +19,17 @@ const resultColIndex = 1;
 const configs = installedConfigs();
 
 // Google's event rows and columns are 1-based.
-function onEditEvent(
-  sheetGid: number,
-  rowIndexBase0: number,
-  colIndexBase0: number,
-  value: string,
-): GoogleAppsScript.Events.SheetsOnEdit {
+function onEditEvent({
+  sheetGid,
+  rowIndexBase0,
+  colIndexBase0,
+  value,
+}: {
+  sheetGid: number;
+  rowIndexBase0: number;
+  colIndexBase0: number;
+  value: string;
+}): GoogleAppsScript.Events.SheetsOnEdit {
   return {
     range: {
       getSheet: () => ({ getSheetId: () => sheetGid }),
@@ -78,12 +83,12 @@ describe("AppsScriptApi.handleSheetEdit", () => {
           },
         },
       },
-      onEditEvent(
-        runItemGid,
-        expectedSheetLayout.actionRowIndex,
-        resultColIndex,
-        "TRUE",
-      ),
+      onEditEvent({
+        sheetGid: runItemGid,
+        rowIndexBase0: expectedSheetLayout.actionRowIndex,
+        colIndexBase0: resultColIndex,
+        value: "TRUE",
+      }),
     );
     expect(calls).toEqual(["result"]);
   });
@@ -114,12 +119,12 @@ describe("AppsScriptApi.handleSheetEdit", () => {
           },
         },
       },
-      onEditEvent(
-        runItemGid,
-        expectedSheetLayout.topDataRowIndex,
-        resultColIndex,
-        "TRUE",
-      ),
+      onEditEvent({
+        sheetGid: runItemGid,
+        rowIndexBase0: expectedSheetLayout.topDataRowIndex,
+        colIndexBase0: resultColIndex,
+        value: "TRUE",
+      }),
     );
     expect(calls).toEqual([]);
     expect(getByDataFilterCalls).toHaveLength(0);
@@ -134,12 +139,12 @@ describe("AppsScriptApi.handleSheetEdit, with no source installed", () => {
     expect(() =>
       fresh.AppsScriptApi.handleSheetEdit(
         { configs, endpoints: {} },
-        onEditEvent(
-          runItemGid,
-          expectedSheetLayout.actionRowIndex,
-          resultColIndex,
-          "TRUE",
-        ),
+        onEditEvent({
+          sheetGid: runItemGid,
+          rowIndexBase0: expectedSheetLayout.actionRowIndex,
+          colIndexBase0: resultColIndex,
+          value: "TRUE",
+        }),
       ),
     ).toThrow("bind the Apps Script project to its spreadsheet");
   });

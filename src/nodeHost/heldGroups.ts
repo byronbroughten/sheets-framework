@@ -58,13 +58,16 @@ export function heldGroups({
   }, new Map<string, FlaggedCells>());
   return [
     ...[...cellGroups.values()].map(cellGroup),
-    ...flushes
-      .flat()
-      .flatMap((item): HeldGroup[] =>
-        isHeldCellItem(item)
-          ? []
-          : [withUnrestorableFlag(otherGroup(item), unrestorable.has(item))],
-      ),
+    ...flushes.flat().flatMap((item): HeldGroup[] =>
+      isHeldCellItem(item)
+        ? []
+        : [
+            withUnrestorableFlag({
+              group: otherGroup(item),
+              isUnrestorable: unrestorable.has(item),
+            }),
+          ],
+    ),
   ];
 }
 
@@ -118,14 +121,17 @@ function cellGroup({ isUnrestorable, items }: FlaggedCells): HeldGroup {
     cells,
     lines,
   };
-  return withUnrestorableFlag(group, isUnrestorable);
+  return withUnrestorableFlag({ group, isUnrestorable });
 }
 
 // A restorable group carries no flag, so the field appears only where it changes the mark.
-function withUnrestorableFlag(
-  group: HeldGroup,
-  isUnrestorable: boolean,
-): HeldGroup {
+function withUnrestorableFlag({
+  group,
+  isUnrestorable,
+}: {
+  group: HeldGroup;
+  isUnrestorable: boolean;
+}): HeldGroup {
   if (!isUnrestorable) return group;
   return { ...group, isUnrestorable };
 }

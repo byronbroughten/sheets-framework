@@ -39,7 +39,13 @@ export const fakeCells = {
     return "=FAKE_FORMULA()";
   },
   // Throws on a path the replay doesn't model, so a write can't pass by changing nothing.
-  fields(fieldMask: string | undefined, requestKind: string): CellFields {
+  fields({
+    fieldMask,
+    requestKind,
+  }: {
+    fieldMask: string | undefined;
+    requestKind: string;
+  }): CellFields {
     if (fieldMask === undefined || fieldMask === "") {
       throw new Error(`${requestKind} needs a fields mask.`);
     }
@@ -54,11 +60,15 @@ export const fakeCells = {
     );
   },
   // Replaces only the facts the mask names, as the live API does.
-  withCellData(
-    cell: FakeCell,
-    data: GoogleCellData,
-    fields: CellFields,
-  ): FakeCell {
+  withCellData({
+    cell,
+    data,
+    fields,
+  }: {
+    cell: FakeCell;
+    data: GoogleCellData;
+    fields: CellFields;
+  }): FakeCell {
     const rich = toRich(cell);
     if (fields.has("value")) {
       Object.assign(rich, userEnteredToRich(data.userEnteredValue));
@@ -88,11 +98,15 @@ export const fakeCells = {
     return normalized({ value, ...facts });
   },
   // A format or validation paste replaces only its own facts, never the value.
-  withPastedFacts(
-    cell: FakeCell,
-    source: FakeCell,
-    facts: readonly PastedFact[],
-  ): FakeCell {
+  withPastedFacts({
+    cell,
+    source,
+    facts,
+  }: {
+    cell: FakeCell;
+    source: FakeCell;
+    facts: readonly PastedFact[];
+  }): FakeCell {
     const from = toRich(source);
     return normalized(
       Object.assign(
@@ -101,11 +115,15 @@ export const fakeCells = {
       ),
     );
   },
-  withValue(
-    cell: FakeCell,
-    value: FakeCellValue,
-    isFormula: boolean,
-  ): FakeCell {
+  withValue({
+    cell,
+    value,
+    isFormula,
+  }: {
+    cell: FakeCell;
+    value: FakeCellValue;
+    isFormula: boolean;
+  }): FakeCell {
     return normalized({ ...toRich(cell), value, isFormula });
   },
 };

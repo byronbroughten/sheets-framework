@@ -28,7 +28,13 @@ export interface FakeSheetView {
   protectedRanges: GoogleAppsScript.Sheets.Schema.ProtectedRange[];
   conditionalFormats: GoogleAppsScript.Sheets.Schema.ConditionalFormatRule[];
   tabProperties: FakeTabProperties;
-  cell(rowIndex: number, colIndex: number): FakeCell;
+  cell({
+    rowIndex,
+    colIndex,
+  }: {
+    rowIndex: number;
+    colIndex: number;
+  }): FakeCell;
   // A rectangle of cells, `null` where empty; with no range, row 0 and column 0 to the last cell holding anything.
   rows(range?: FakeGridRange): FakeCell[][];
   values(range?: FakeGridRange): FakeCellValue[][];
@@ -87,11 +93,11 @@ function sheetView(state: FakeSheetState): FakeSheetView {
         Array.from(
           { length: bounded.endColumnIndex - bounded.startColumnIndex },
           (_unused, colOffset) =>
-            fakeGrid.cell(
+            fakeGrid.cell({
               sheet,
-              bounded.startRowIndex + rowOffset,
-              bounded.startColumnIndex + colOffset,
-            ),
+              rowIndex: bounded.startRowIndex + rowOffset,
+              colIndex: bounded.startColumnIndex + colOffset,
+            }),
         ),
     );
   }
@@ -113,8 +119,8 @@ function sheetView(state: FakeSheetState): FakeSheetView {
       frozenRowCount: sheet.frozenRowCount ?? 0,
       frozenColumnCount: sheet.frozenColumnCount ?? 0,
     },
-    cell(rowIndex, colIndex) {
-      return fakeGrid.cell(sheet, rowIndex, colIndex);
+    cell({ rowIndex, colIndex }: { rowIndex: number; colIndex: number }) {
+      return fakeGrid.cell({ sheet, rowIndex, colIndex });
     },
     rows,
     values(range) {

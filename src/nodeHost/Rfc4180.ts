@@ -1,6 +1,12 @@
 export const Rfc4180 = {
   // Records split on newlines and fields on the delimiter, with RFC 4180 quoting.
-  records(data: string, delimiter: string): string[][] {
+  records({
+    data,
+    delimiter,
+  }: {
+    data: string;
+    delimiter: string;
+  }): string[][] {
     const records: string[][] = [];
     let record: string[] = [];
     let field = "";

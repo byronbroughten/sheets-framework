@@ -82,17 +82,22 @@ export class FlushClassifier {
       verb,
       dropdownStyleReset: this.dropdownStyleReset,
     });
-    judgeRequest(verb, request, judge, tracker);
+    judgeRequest({ verb, request, judge, tracker });
     return judge.heldItems;
   }
 }
 
-function judgeRequest<CV extends ClassifiedVerb>(
-  verb: CV,
-  request: GoogleRequest,
-  judge: RequestJudge,
-  tracker: FlushTracker,
-): void {
+function judgeRequest<CV extends ClassifiedVerb>({
+  verb,
+  request,
+  judge,
+  tracker,
+}: {
+  verb: CV;
+  request: GoogleRequest;
+  judge: RequestJudge;
+  tracker: FlushTracker;
+}): void {
   const inner = Val.assert<NonNullable<GoogleRequest[CV]>>(request[verb], verb);
   requestJudgements[verb](inner, judge, tracker);
 }

@@ -231,7 +231,10 @@ function numberRefusals({
   rule: { condition },
 }: NumberRefusalsProps): SyncRefusal[] {
   const value = condition.values?.[0];
-  if (value === undefined || !numberConditionHoldsText(condition.type, value)) {
+  if (
+    value === undefined ||
+    !numberConditionHoldsText({ type: condition.type, userEnteredValue: value })
+  ) {
     return [];
   }
   return [

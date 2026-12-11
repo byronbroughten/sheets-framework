@@ -56,10 +56,9 @@ describe("an overwriting chore's next step", () => {
     expect(dryRun.output).not.toContain("Token ");
     expect(dryRun.output).toContain("Re-run with `-- --send` to apply.");
     expect(sent.exitCode).toBeUndefined();
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Overwritten",
-      "Overwritten",
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Overwritten", "Overwritten"]);
   });
 
   it("is --confirm with the token when the send leaves cells to version history", async () => {
@@ -73,19 +72,19 @@ describe("an overwriting chore's next step", () => {
 describe("restore of an overwriting send's snapshot", () => {
   it("puts each saved column back on its rows, matched by row ID", async () => {
     const { fake, restore } = await overwritingSend(withRowIds);
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Overwritten",
-      "Overwritten",
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Overwritten", "Overwritten"]);
 
     const { output, exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Apple",
-      "Pear",
-    ]);
-    expect(columnValues(fake, withRowIds, "checkbox")).toEqual([true, true]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Apple", "Pear"]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "checkbox" }),
+    ).toEqual([true, true]);
     expect(output).toContain("restored:");
   });
 
@@ -96,14 +95,12 @@ describe("restore of an overwriting send's snapshot", () => {
     const { exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(columnValues(fake, withoutRowIds, "stringValue")).toEqual([
-      "Overwritten",
-      "Overwritten",
-    ]);
-    expect(columnValues(fake, withoutRowIds, "checkbox")).toEqual([
-      false,
-      false,
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withoutRowIds, name: "stringValue" }),
+    ).toEqual(["Overwritten", "Overwritten"]);
+    expect(
+      columnValues({ fake, tableCase: withoutRowIds, name: "checkbox" }),
+    ).toEqual([false, false]);
   });
 
   it("lists no recreated column when no column was deleted", async () => {
@@ -127,12 +124,13 @@ describe("restore of an overwriting send's snapshot", () => {
     const { output, exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Apple",
-      "Pear",
-    ]);
-    expect(columnValues(fake, withRowIds, "checkbox")).toEqual([true, true]);
-    expect(columnValues(fake, withRowIds, "id")).toEqual([
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Apple", "Pear"]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "checkbox" }),
+    ).toEqual([true, true]);
+    expect(columnValues({ fake, tableCase: withRowIds, name: "id" })).toEqual([
       "r:vty:apple",
       expect.stringMatching(/^r:vty:/),
     ]);
@@ -159,21 +157,17 @@ describe("restore when rows moved since the send", () => {
     const { output, exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(columnValues(fake, withRowIds, "id")).toEqual([
+    expect(columnValues({ fake, tableCase: withRowIds, name: "id" })).toEqual([
       null,
       "r:vty:quince",
       "r:vty:apple",
     ]);
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      null,
-      "Quince",
-      "Apple",
-    ]);
-    expect(columnValues(fake, withRowIds, "checkbox")).toEqual([
-      null,
-      false,
-      true,
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual([null, "Quince", "Apple"]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "checkbox" }),
+    ).toEqual([null, false, true]);
     expect(output).toContain("  Value Types › String value, row ID r:vty:pear");
     expect(output).not.toContain("RESTORE STOPPED");
   });
@@ -184,7 +178,9 @@ describe("restore when rows moved since the send", () => {
 
     const { output } = await restore();
 
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual(["Pear"]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Pear"]);
     expect(output).toContain(
       "left to the spreadsheet's version history, with no row to land on:",
     );
@@ -200,7 +196,11 @@ describe("restore when rows moved since the send", () => {
 
     const { output } = await restore();
 
-    const stringValues = columnValues(fake, withRowIds, "stringValue");
+    const stringValues = columnValues({
+      fake,
+      tableCase: withRowIds,
+      name: "stringValue",
+    });
     expect(stringValues[0]).toBe("Apple");
     expect(stringValues).not.toContain("Pear");
     expect(fake.grid.sheet(valueTypesGid).rowCount).toBe(rowCountBefore);

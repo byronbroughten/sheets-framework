@@ -52,10 +52,10 @@ const actionRowWithEntryTicked = [null, null, true, null];
 const selectionAsTicked = [true, false, true, false, false];
 
 // Rows 4 and 6 are ticked; 5, 7 and 8 are the rows a selective run must not touch.
-function stubRunItemSheet(
-  checkedRowIndexes: number[] = [4, 6],
-  timeZone?: string,
-) {
+function stubRunItemSheet({
+  checkedRowIndexes = [4, 6],
+  timeZone,
+}: { checkedRowIndexes?: number[]; timeZone?: string } = {}) {
   const dataRow = (rowIndex: number) => [
     `r:rit:row${rowIndex}`,
     checkedRowIndexes.includes(rowIndex),
@@ -160,7 +160,7 @@ function runEndpoint(
     endpoint,
   });
   run.table.identified.ensureColumnIdsAreFetched();
-  run.run(isChecked);
+  run.run({ isChecked });
 }
 
 function reportingEndpoint(
@@ -255,7 +255,9 @@ function dataRows(grid: FakeGridView): FakeCell[][] {
 }
 
 function entryCell(grid: FakeGridView): FakeCell {
-  return grid.sheet(runItemGid).cell(actionRowIndex, timeLastRanColIndex);
+  return grid
+    .sheet(runItemGid)
+    .cell({ rowIndex: actionRowIndex, colIndex: timeLastRanColIndex });
 }
 
 function stamp(value: string, backgroundColor: Color): FakeCell {
@@ -520,7 +522,9 @@ describe("EndpointRun.run, an endpoint with no selector", () => {
       }),
     );
     expect(
-      grid.sheet(runItemGid).cell(topDataRowIndex, runStatusColIndex),
+      grid
+        .sheet(runItemGid)
+        .cell({ rowIndex: topDataRowIndex, colIndex: runStatusColIndex }),
     ).toEqual(stamp("Succeeded", lightGreen));
     runEndpoint(reportingEndpoint(appendRow));
 
@@ -545,7 +549,9 @@ describe("EndpointRun.run, an endpoint with no selector", () => {
     );
     expect(statusesWhileRunning).toEqual([stamp("Running…", lightYellow)]);
     expect(
-      grid.sheet(runItemGid).cell(topDataRowIndex, runStatusColIndex),
+      grid
+        .sheet(runItemGid)
+        .cell({ rowIndex: topDataRowIndex, colIndex: runStatusColIndex }),
     ).toEqual(stamp("Succeeded", lightGreen));
     runEndpoint(reportingEndpoint(appendRow));
 
@@ -675,7 +681,10 @@ describe("EndpointRun.run, the two flushes", () => {
 describe("EndpointRun.run, the start time", () => {
   it("is the wall-clock time in the spreadsheet's own zone", () => {
     startClockAtRunStart();
-    const { grid } = stubRunItemSheet([4, 6], "Asia/Tokyo");
+    const { grid } = stubRunItemSheet({
+      checkedRowIndexes: [4, 6],
+      timeZone: "Asia/Tokyo",
+    });
 
     runEndpoint(selectiveEndpoint(noOp));
 
@@ -791,7 +800,9 @@ describe('EndpointRun.run, a column-type write refused under dropdownStyleReset:
     runEndpoint(reportingEndpoint(setRunStatusType));
 
     expect(
-      grid.sheet(runItemGid).cell(topDataRowIndex, runStatusColIndex),
+      grid
+        .sheet(runItemGid)
+        .cell({ rowIndex: topDataRowIndex, colIndex: runStatusColIndex }),
     ).toEqual({
       value: expect.stringMatching(
         /^Error: Refusing to set column types .*dropdownStyleReset: "ask"/,
@@ -816,7 +827,7 @@ describe('EndpointRun.run, a column-type write refused under dropdownStyleReset:
 
 describe("EndpointRun.run, an empty selection", () => {
   it("runs no action and stamps nothing", () => {
-    const { grid } = stubRunItemSheet([]);
+    const { grid } = stubRunItemSheet({ checkedRowIndexes: [] });
     const before = dataRows(grid);
     const calls: string[] = [];
 
@@ -877,7 +888,7 @@ describe("EndpointRun.run, a selector that requires one row", () => {
   });
 
   it("hands the action its one row when exactly one is ticked", () => {
-    stubRunItemSheet([6]);
+    stubRunItemSheet({ checkedRowIndexes: [6] });
     let received: number[] = [];
 
     runEndpoint(
@@ -890,7 +901,7 @@ describe("EndpointRun.run, a selector that requires one row", () => {
   });
 
   it("succeeds on that one row", () => {
-    const { grid } = stubRunItemSheet([6]);
+    const { grid } = stubRunItemSheet({ checkedRowIndexes: [6] });
 
     runEndpoint(oneRowEndpoint(noOp));
 

@@ -42,7 +42,7 @@ function recordRightsPairing(): void {
   } as typeof tableConfigs.layoutRight);
 }
 
-function runLayout(isSending: boolean): SyncRunResult {
+function runLayout({ isSending }: { isSending: boolean }): SyncRunResult {
   return SyncCoordinator.init().run({
     isSending,
     intendedState: { alterations: {} },
@@ -86,7 +86,7 @@ describe("SyncCoordinator.run over a recorded pair whose body row counts differ"
     (isSending) => {
       stubSheetsService({ sheets: [layoutSheet()] });
 
-      const result = runLayout(isSending);
+      const result = runLayout({ isSending });
 
       expect(result.outcome.kind).toBe(isSending ? "sent" : "ready");
       expect(driftNotices(result)).toEqual([rightDrift]);
@@ -98,7 +98,7 @@ describe("SyncCoordinator.run over a recorded pair whose body row counts differ"
     const { grid } = stubSheetsService({ sheets: [layoutSheet()] });
     const before = pairedEntries(grid);
 
-    runLayout(true);
+    runLayout({ isSending: true });
 
     expect(pairedEntries(grid)).toEqual(before);
     expect(before).toEqual({
@@ -117,12 +117,12 @@ describe("SyncCoordinator.run with no length drift to report", () => {
       sheets: [layoutSheet({ layoutLeft: { endRowIndex: startRowIndex + 3 } })],
     });
 
-    expect(driftNotices(runLayout(false))).toEqual([]);
+    expect(driftNotices(runLayout({ isSending: false }))).toEqual([]);
   });
 
   it("gives no notice where no pairing is recorded, whatever the counts", () => {
     stubSheetsService({ sheets: [layoutSheet()] });
 
-    expect(driftNotices(runLayout(false))).toEqual([]);
+    expect(driftNotices(runLayout({ isSending: false }))).toEqual([]);
   });
 });

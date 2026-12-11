@@ -46,11 +46,15 @@ export function colOf(
 }
 
 // One column's values on the Table's data rows, as the fake's grid holds them now.
-export function columnValues(
-  fake: FakeSheetsService,
-  tableCase: TableCase,
-  name: ValueTypesColumnName,
-): unknown[] {
+export function columnValues({
+  fake,
+  tableCase,
+  name,
+}: {
+  fake: FakeSheetsService;
+  tableCase: TableCase;
+  name: ValueTypesColumnName;
+}): unknown[] {
   return fake.grid
     .sheet(valueTypesGid)
     .values()
@@ -88,11 +92,15 @@ export const bodyRows: ValueTypesBodyRow[] = [
   { id: "r:vty:pear", stringValue: "Pear", checkbox: true },
 ];
 
-export function writeCell(
-  rowIndex: number,
-  colIndex: number,
-  userEnteredValue: GoogleAppsScript.Sheets.Schema.ExtendedValue,
-): GoogleRequest {
+export function writeCell({
+  rowIndex,
+  colIndex,
+  userEnteredValue,
+}: {
+  rowIndex: number;
+  colIndex: number;
+  userEnteredValue: GoogleAppsScript.Sheets.Schema.ExtendedValue;
+}): GoogleRequest {
   return writeSheetCell(
     { sheetGid: valueTypesGid, rowIndex, colIndex },
     userEnteredValue,
@@ -131,11 +139,19 @@ function overwriteChoreSource(
 ): string {
   const bodyIndexes = Array.from({ length: rowCount }, (_, index) => index);
   const requests = bodyIndexes.flatMap((bodyIndex) => [
-    writeCell(topDataRowIndex + bodyIndex, colOf(tableCase, "stringValue"), {
-      stringValue: text,
+    writeCell({
+      rowIndex: topDataRowIndex + bodyIndex,
+      colIndex: colOf(tableCase, "stringValue"),
+      userEnteredValue: {
+        stringValue: text,
+      },
     }),
-    writeCell(topDataRowIndex + bodyIndex, colOf(tableCase, "checkbox"), {
-      boolValue: false,
+    writeCell({
+      rowIndex: topDataRowIndex + bodyIndex,
+      colIndex: colOf(tableCase, "checkbox"),
+      userEnteredValue: {
+        boolValue: false,
+      },
     }),
   ]);
   return `

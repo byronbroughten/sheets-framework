@@ -39,10 +39,13 @@ describe("SyncCoordinator.run conditional-format rule replacement", () => {
   const firstColumn = Val.assert(columnNames[0], "first column");
   const secondColumn = Val.assert(columnNames[1], "second column");
 
-  function bodyRange(
-    colOffset: number,
+  function bodyRange({
+    colOffset,
     width = 1,
-  ): GoogleAppsScript.Sheets.Schema.GridRange {
+  }: {
+    colOffset: number;
+    width?: number;
+  }): GoogleAppsScript.Sheets.Schema.GridRange {
     return {
       sheetId: itemGid,
       startRowIndex: headerRowIndex + 1,
@@ -54,7 +57,7 @@ describe("SyncCoordinator.run conditional-format rule replacement", () => {
 
   function trueRule(colOffset: number): SheetsRule {
     return {
-      ranges: [bodyRange(colOffset)],
+      ranges: [bodyRange({ colOffset })],
       booleanRule: {
         condition: {
           type: "CUSTOM_FORMULA",
@@ -67,7 +70,7 @@ describe("SyncCoordinator.run conditional-format rule replacement", () => {
 
   // A gradient has no brace form, so the configs record it as unmodelable.
   const gradientRule: SheetsRule = {
-    ranges: [bodyRange(0)],
+    ranges: [bodyRange({ colOffset: 0 })],
     gradientRule: {
       minpoint: { type: "MIN", color: { red: 1, green: 1, blue: 1 } },
       maxpoint: { type: "MAX", color: { red: 0, green: 1, blue: 0 } },
@@ -129,7 +132,7 @@ describe("SyncCoordinator.run conditional-format rule replacement", () => {
     });
 
     expect(rulesLeft(service)).toEqual([
-      greenWhenFalseRule(bodyRange(0)),
+      greenWhenFalseRule(bodyRange({ colOffset: 0 })),
       gradientRule,
       trueRule(1),
     ]);
@@ -162,7 +165,7 @@ describe("SyncCoordinator.run conditional-format rule replacement", () => {
     });
 
     expect(rulesLeft(service)[2]).toEqual({
-      ranges: [bodyRange(0, columnNames.length)],
+      ranges: [bodyRange({ colOffset: 0, width: columnNames.length })],
       booleanRule: {
         condition: {
           type: "NUMBER_GREATER",
@@ -195,7 +198,7 @@ describe("SyncCoordinator.run conditional-format rule replacement", () => {
 
     expect(rulesLeft(service)).toEqual([
       gradientRule,
-      greenWhenFalseRule(bodyRange(0)),
+      greenWhenFalseRule(bodyRange({ colOffset: 0 })),
     ]);
     expect(result).toMatchObject({
       outcome: { kind: "sent" },
@@ -329,7 +332,7 @@ describe("SyncCoordinator.run conditional-format rule replacement", () => {
     expect(rulesLeft(service)).toEqual([
       trueRule(0),
       gradientRule,
-      greenWhenFalseRule(bodyRange(0)),
+      greenWhenFalseRule(bodyRange({ colOffset: 0 })),
     ]);
     expect(result).toMatchObject({
       outcome: { kind: "sent" },

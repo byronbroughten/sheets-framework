@@ -23,10 +23,9 @@ describe("ChoreIndex", () => {
       "generic/helpers/x.ts",
       "app/oneOff/fixUnits.ts",
     ]);
-    const index = ChoreIndex.init({
-      genericHome: join(root, "generic"),
-      packageHomes: [join(root, "app/oneOff")],
-    });
+    const index = ChoreIndex.init(join(root, "generic"), [
+      join(root, "app/oneOff"),
+    ]);
     expect(index.pathOf("fillMissingRowIds")).toBe(
       join(root, "generic", "fillMissingRowIds.ts"),
     );
@@ -43,20 +42,17 @@ describe("ChoreIndex", () => {
       "app/fillMissingRowIds.ts",
     ]);
     expect(() =>
-      ChoreIndex.init({
-        genericHome: join(root, "generic"),
-        packageHomes: [join(root, "app")],
-      }),
+      ChoreIndex.init(join(root, "generic"), [join(root, "app")]),
     ).toThrow(/shadows the generic chore/);
   });
 
   it("refuses one name in two package homes", () => {
     const root = homesWith(["app/a/fixUnits.ts", "app/b/fixUnits.ts"]);
     expect(() =>
-      ChoreIndex.init({
-        genericHome: join(root, "generic"),
-        packageHomes: [join(root, "app/a"), join(root, "app/b")],
-      }),
+      ChoreIndex.init(join(root, "generic"), [
+        join(root, "app/a"),
+        join(root, "app/b"),
+      ]),
     ).toThrow(/more than one chore home/);
   });
 });

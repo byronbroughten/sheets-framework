@@ -31,11 +31,15 @@ const dimensionKeys = {
 } as const;
 
 export const Grid = {
-  cellAt(
-    coordinate: GoogleGridCoordinate,
-    rowOffset: number,
-    colOffset: number,
-  ): GridCell {
+  cellAt({
+    coordinate,
+    rowOffset,
+    colOffset,
+  }: {
+    coordinate: GoogleGridCoordinate;
+    rowOffset: number;
+    colOffset: number;
+  }): GridCell {
     return {
       sheetGid: coordinate.sheetId ?? 0,
       rowIndex: (coordinate.rowIndex ?? 0) + rowOffset,
@@ -51,12 +55,24 @@ export const Grid = {
   isInSpan(index: number, span: IndexSpan): boolean {
     return index >= span.startIndex && index < span.endIndex;
   },
-  isSpanInside(inner: IndexSpan, outer: IndexSpan): boolean {
+  isSpanInside({
+    inner,
+    outer,
+  }: {
+    inner: IndexSpan;
+    outer: IndexSpan;
+  }): boolean {
     return (
       inner.startIndex >= outer.startIndex && inner.endIndex <= outer.endIndex
     );
   },
-  doSpansOverlap(first: IndexSpan, second: IndexSpan): boolean {
+  doSpansOverlap({
+    first,
+    second,
+  }: {
+    first: IndexSpan;
+    second: IndexSpan;
+  }): boolean {
     return (
       first.startIndex < second.endIndex && second.startIndex < first.endIndex
     );
@@ -64,18 +80,30 @@ export const Grid = {
   isSpanEmpty(span: IndexSpan): boolean {
     return span.endIndex <= span.startIndex;
   },
-  doRangesOverlap(first: BoundedRange, second: BoundedRange): boolean {
+  doRangesOverlap({
+    first,
+    second,
+  }: {
+    first: BoundedRange;
+    second: BoundedRange;
+  }): boolean {
     return (
       first.sheetGid === second.sheetGid &&
-      Grid.doSpansOverlap(first.rows, second.rows) &&
-      Grid.doSpansOverlap(first.cols, second.cols)
+      Grid.doSpansOverlap({ first: first.rows, second: second.rows }) &&
+      Grid.doSpansOverlap({ first: first.cols, second: second.cols })
     );
   },
-  isRangeInside(inner: BoundedRange, outer: BoundedRange): boolean {
+  isRangeInside({
+    inner,
+    outer,
+  }: {
+    inner: BoundedRange;
+    outer: BoundedRange;
+  }): boolean {
     return (
       inner.sheetGid === outer.sheetGid &&
-      Grid.isSpanInside(inner.rows, outer.rows) &&
-      Grid.isSpanInside(inner.cols, outer.cols)
+      Grid.isSpanInside({ inner: inner.rows, outer: outer.rows }) &&
+      Grid.isSpanInside({ inner: inner.cols, outer: outer.cols })
     );
   },
   // Undefined when an open bound meets a tab of unknown size.
@@ -127,11 +155,15 @@ export const Grid = {
   across(cell: GridCell, dimension: ShiftDimension): number {
     return cell[dimensionKeys[dimension].crossCellIndex];
   },
-  withAlong(
-    cell: GridCell,
-    dimension: ShiftDimension,
-    index: number,
-  ): GridCell {
+  withAlong({
+    cell,
+    dimension,
+    index,
+  }: {
+    cell: GridCell;
+    dimension: ShiftDimension;
+    index: number;
+  }): GridCell {
     return { ...cell, [dimensionKeys[dimension].cellIndex]: index };
   },
   spanAlong(range: BoundedRange, dimension: ShiftDimension): IndexSpan {
@@ -140,23 +172,39 @@ export const Grid = {
   spanAcross(range: BoundedRange, dimension: ShiftDimension): IndexSpan {
     return range[dimensionKeys[dimension].crossSpan];
   },
-  withSpanAlong(
-    range: BoundedRange,
-    dimension: ShiftDimension,
-    span: IndexSpan,
-  ): BoundedRange {
+  withSpanAlong({
+    range,
+    dimension,
+    span,
+  }: {
+    range: BoundedRange;
+    dimension: ShiftDimension;
+    span: IndexSpan;
+  }): BoundedRange {
     return { ...range, [dimensionKeys[dimension].span]: span };
   },
-  grown(size: GridSize, dimension: ShiftDimension, count: number): GridSize {
+  grown({
+    size,
+    dimension,
+    count,
+  }: {
+    size: GridSize;
+    dimension: ShiftDimension;
+    count: number;
+  }): GridSize {
     const sizeCount = dimensionKeys[dimension].sizeCount;
     return { ...size, [sizeCount]: size[sizeCount] + count };
   },
   // Whole rows or columns: the other dimension stays open.
-  dimensionRange(
-    sheetGid: number,
-    dimension: ShiftDimension,
-    span: IndexSpan,
-  ): GoogleGridRange {
+  dimensionRange({
+    sheetGid,
+    dimension,
+    span,
+  }: {
+    sheetGid: number;
+    dimension: ShiftDimension;
+    span: IndexSpan;
+  }): GoogleGridRange {
     const { rangeStart, rangeEnd } = dimensionKeys[dimension];
     return {
       sheetId: sheetGid,

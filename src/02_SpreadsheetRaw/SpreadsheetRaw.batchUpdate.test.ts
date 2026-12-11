@@ -311,7 +311,9 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
       raw.batchUpdateGSheets();
 
       expect(grid.sheet(111).rowCount).toBe(topDataRowIndex + 7);
-      expect(grid.sheet(111).cell(topDataRowIndex + 6, 0)).toBe("below");
+      expect(
+        grid.sheet(111).cell({ rowIndex: topDataRowIndex + 6, colIndex: 0 }),
+      ).toBe("below");
     });
 
     describe("formula columns", () => {

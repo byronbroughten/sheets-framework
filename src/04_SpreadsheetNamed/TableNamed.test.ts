@@ -60,12 +60,17 @@ const topIdCellRange = {
   endRowIndex: topDataRowIndex + 1,
 };
 
-function googleBooleanRule(
-  range: GoogleAppsScript.Sheets.Schema.GridRange,
-  type: string,
-  userEnteredValue: string,
-  backgroundColor: { red: number; green: number; blue: number },
-): GoogleAppsScript.Sheets.Schema.ConditionalFormatRule {
+function googleBooleanRule({
+  range,
+  type,
+  userEnteredValue,
+  backgroundColor,
+}: {
+  range: GoogleAppsScript.Sheets.Schema.GridRange;
+  type: string;
+  userEnteredValue: string;
+  backgroundColor: { red: number; green: number; blue: number };
+}): GoogleAppsScript.Sheets.Schema.ConditionalFormatRule {
   return {
     ranges: [range],
     booleanRule: {
@@ -118,7 +123,12 @@ describe("TableNamed conditional format rules", () => {
 
   it("prepends a column rule so it takes precedence over rules already on the sheet", () => {
     const { grid } = stubRunItemWithRules([
-      googleBooleanRule(sheetRange, "NUMBER_EQ", "1", grey),
+      googleBooleanRule({
+        range: sheetRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: grey,
+      }),
     ]);
     const { ss, sheet } = fetchedRunItem();
 
@@ -129,8 +139,18 @@ describe("TableNamed conditional format rules", () => {
     ss.batchUpdateGSheets();
 
     expect(runItemRules(grid)).toEqual([
-      googleBooleanRule(idColumnRange, "NUMBER_EQ", "1", pink),
-      googleBooleanRule(sheetRange, "NUMBER_EQ", "1", grey),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: pink,
+      }),
+      googleBooleanRule({
+        range: sheetRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: grey,
+      }),
     ]);
 
     sheet.sheet.prepFetchConditionalFormatRules();
@@ -147,10 +167,30 @@ describe("TableNamed conditional format rules", () => {
 
   it("removes every rule whose range exactly matches a column and leaves a sheet-wide rule alone", () => {
     const { grid } = stubRunItemWithRules([
-      googleBooleanRule(sheetRange, "NUMBER_EQ", "1", grey),
-      googleBooleanRule(idColumnRange, "NUMBER_EQ", "1", pink),
-      googleBooleanRule(selectColumnRange, "NUMBER_EQ", "1", green),
-      googleBooleanRule(idColumnRange, "NUMBER_NOT_EQ", "1", green),
+      googleBooleanRule({
+        range: sheetRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: grey,
+      }),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: pink,
+      }),
+      googleBooleanRule({
+        range: selectColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: green,
+      }),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_NOT_EQ",
+        userEnteredValue: "1",
+        backgroundColor: green,
+      }),
     ]);
     const { ss, sheet } = fetchedRunItem();
 
@@ -158,8 +198,18 @@ describe("TableNamed conditional format rules", () => {
     ss.batchUpdateGSheets();
 
     expect(runItemRules(grid)).toEqual([
-      googleBooleanRule(sheetRange, "NUMBER_EQ", "1", grey),
-      googleBooleanRule(selectColumnRange, "NUMBER_EQ", "1", green),
+      googleBooleanRule({
+        range: sheetRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: grey,
+      }),
+      googleBooleanRule({
+        range: selectColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: green,
+      }),
     ]);
 
     sheet.sheet.prepFetchConditionalFormatRules();
@@ -177,8 +227,18 @@ describe("TableNamed conditional format rules", () => {
 
   it("removes a single rule by exact content so a re-stamp can replace it", () => {
     const { grid } = stubRunItemWithRules([
-      googleBooleanRule(idColumnRange, "NUMBER_EQ", "1", pink),
-      googleBooleanRule(idColumnRange, "NUMBER_NOT_EQ", "1", green),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: pink,
+      }),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_NOT_EQ",
+        userEnteredValue: "1",
+        backgroundColor: green,
+      }),
     ]);
     const { ss, sheet } = fetchedRunItem();
     const toRemove = Val.assert(
@@ -190,13 +250,23 @@ describe("TableNamed conditional format rules", () => {
     ss.batchUpdateGSheets();
 
     expect(runItemRules(grid)).toEqual([
-      googleBooleanRule(idColumnRange, "NUMBER_NOT_EQ", "1", green),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_NOT_EQ",
+        userEnteredValue: "1",
+        backgroundColor: green,
+      }),
     ]);
   });
 
   it("sends no batch update when adding a rule identical to one already present", () => {
     const { batchUpdateCount } = stubRunItemWithRules([
-      googleBooleanRule(idColumnRange, "NUMBER_EQ", "1", pink),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: pink,
+      }),
     ]);
     const { ss, sheet } = fetchedRunItem();
 
@@ -211,10 +281,30 @@ describe("TableNamed conditional format rules", () => {
 
   it("removes several column rules at once and keeps the rule between them", () => {
     const { grid } = stubRunItemWithRules([
-      googleBooleanRule(idColumnRange, "NUMBER_EQ", "1", pink),
-      googleBooleanRule(sheetRange, "NUMBER_EQ", "1", grey),
-      googleBooleanRule(idColumnRange, "NUMBER_EQ", "2", green),
-      googleBooleanRule(idColumnRange, "NUMBER_EQ", "3", grey),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: pink,
+      }),
+      googleBooleanRule({
+        range: sheetRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: grey,
+      }),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "2",
+        backgroundColor: green,
+      }),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "3",
+        backgroundColor: grey,
+      }),
     ]);
     const { ss, sheet } = fetchedRunItem();
 
@@ -222,7 +312,12 @@ describe("TableNamed conditional format rules", () => {
     ss.batchUpdateGSheets();
 
     expect(runItemRules(grid)).toEqual([
-      googleBooleanRule(sheetRange, "NUMBER_EQ", "1", grey),
+      googleBooleanRule({
+        range: sheetRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: grey,
+      }),
     ]);
   });
 
@@ -251,8 +346,18 @@ describe("TableNamed conditional format rules", () => {
     });
     ss.batchUpdateGSheets();
     expect(runItemRules(grid)).toEqual([
-      googleBooleanRule(idColumnRange, "NUMBER_NOT_EQ", "1", green),
-      googleBooleanRule(idColumnRange, "NUMBER_EQ", "1", pink),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_NOT_EQ",
+        userEnteredValue: "1",
+        backgroundColor: green,
+      }),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "NUMBER_EQ",
+        userEnteredValue: "1",
+        backgroundColor: pink,
+      }),
     ]);
   });
 
@@ -293,7 +398,12 @@ describe("TableNamed conditional format rules", () => {
 
   it("replaces a column rule in one batch update, so a malformed add cannot leave the column bare", () => {
     const { batchUpdateCount, grid } = stubRunItemWithRules([
-      googleBooleanRule(idColumnRange, "CUSTOM_FORMULA", "=$B5=TRUE", green),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "CUSTOM_FORMULA",
+        userEnteredValue: "=$B5=TRUE",
+        backgroundColor: green,
+      }),
     ]);
     const { ss, sheet } = fetchedRunItem();
     const existing = Val.assert(
@@ -314,7 +424,12 @@ describe("TableNamed conditional format rules", () => {
 
     expect(batchUpdateCount()).toBe(1);
     expect(runItemRules(grid)).toEqual([
-      googleBooleanRule(idColumnRange, "CUSTOM_FORMULA", "=$B5=FALSE", pink),
+      googleBooleanRule({
+        range: idColumnRange,
+        type: "CUSTOM_FORMULA",
+        userEnteredValue: "=$B5=FALSE",
+        backgroundColor: pink,
+      }),
     ]);
   });
 });
@@ -880,7 +995,9 @@ describe("TableNamed.rowIdByName", () => {
     expect(match).toMatchObject({ found: "one", rowIndex: 0 });
     const rowId = match.found === "one" ? match.rowId : "";
     expect(rowId).toMatch(/^r:itm:/);
-    expect(grid.sheet(itemGid).cell(topDataRowIndex, 0)).toBe(rowId);
+    expect(
+      grid.sheet(itemGid).cell({ rowIndex: topDataRowIndex, colIndex: 0 }),
+    ).toBe(rowId);
   });
 
   it("refuses a blank name, which would match every unnamed row", () => {
@@ -957,8 +1074,8 @@ describe("Tables that share a sheet", () => {
     ss.table("layoutRight").row(0).updateValue("amount", 11);
     ss.batchUpdateGSheets();
 
-    expect(grid.sheet(layoutGid).cell(4, 4)).toBe(11);
-    expect(grid.sheet(layoutGid).cell(4, 1)).toBe(1);
+    expect(grid.sheet(layoutGid).cell({ rowIndex: 4, colIndex: 4 })).toBe(11);
+    expect(grid.sheet(layoutGid).cell({ rowIndex: 4, colIndex: 1 })).toBe(1);
   });
 
   it("pushes the Table below down intact when the one above it grows", () => {
@@ -1115,7 +1232,7 @@ describe("Tables that share a sheet", () => {
     ss.table("layoutRight").raw.row(0).updateValue({ colIndex: 1, value: 11 });
     ss.batchUpdateGSheets();
 
-    expect(grid.sheet(layoutGid).cell(4, 5)).toBe(11);
+    expect(grid.sheet(layoutGid).cell({ rowIndex: 4, colIndex: 5 })).toBe(11);
   });
 });
 

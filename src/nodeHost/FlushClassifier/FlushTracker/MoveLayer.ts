@@ -23,27 +23,35 @@ export class MoveLayer implements TrackerLayer {
     if (destinationIndex >= endIndex) {
       const landedStart = destinationIndex - movedCount;
       if (along >= landedStart && along < destinationIndex) {
-        return Grid.withAlong(
+        return Grid.withAlong({
           cell,
-          move.dimension,
-          startIndex + along - landedStart,
-        );
+          dimension: move.dimension,
+          index: startIndex + along - landedStart,
+        });
       }
       if (along >= startIndex && along < landedStart) {
-        return Grid.withAlong(cell, move.dimension, along + movedCount);
+        return Grid.withAlong({
+          cell,
+          dimension: move.dimension,
+          index: along + movedCount,
+        });
       }
       return cell;
     }
     if (destinationIndex <= startIndex) {
       if (along >= destinationIndex && along < destinationIndex + movedCount) {
-        return Grid.withAlong(
+        return Grid.withAlong({
           cell,
-          move.dimension,
-          startIndex + along - destinationIndex,
-        );
+          dimension: move.dimension,
+          index: startIndex + along - destinationIndex,
+        });
       }
       if (along >= destinationIndex + movedCount && along < endIndex) {
-        return Grid.withAlong(cell, move.dimension, along - movedCount);
+        return Grid.withAlong({
+          cell,
+          dimension: move.dimension,
+          index: along - movedCount,
+        });
       }
     }
     return cell;
@@ -61,7 +69,11 @@ export class MoveLayer implements TrackerLayer {
     const startIndex = Math.min(...indexes);
     const endIndex = Math.max(...indexes) + 1;
     if (endIndex - startIndex !== indexes.length) return undefined;
-    return Grid.withSpanAlong(range, move.dimension, { startIndex, endIndex });
+    return Grid.withSpanAlong({
+      range,
+      dimension: move.dimension,
+      span: { startIndex, endIndex },
+    });
   }
 
   // The inverse of back along the move's dimension.

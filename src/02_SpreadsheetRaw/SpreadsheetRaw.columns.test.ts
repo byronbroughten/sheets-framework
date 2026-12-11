@@ -207,7 +207,7 @@ describe("ColumnRaw.updateWorkingCells", () => {
       .updateWorkingCells({ backgroundColor: lightGreen });
     raw.batchUpdateGSheets();
 
-    expect(grid.sheet(111).cell(4, 1)).toEqual({
+    expect(grid.sheet(111).cell({ rowIndex: 4, colIndex: 1 })).toEqual({
       value: "old",
       backgroundColor: lightGreen,
     });
@@ -360,7 +360,9 @@ describe("ColumnRaw.updateAllFormulas", () => {
     cell.updateFormula("=2+1");
     raw.batchUpdateGSheets();
 
-    expect(grid.sheet(111).cell(4, 1)).toEqual(formulaCell("=2+1"));
+    expect(grid.sheet(111).cell({ rowIndex: 4, colIndex: 1 })).toEqual(
+      formulaCell("=2+1"),
+    );
   });
 
   it("lets a per-cell formula win over the formula fill", () => {

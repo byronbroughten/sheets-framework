@@ -101,10 +101,13 @@ export function seedFixture(
 }
 
 // Keyed by header, so a fixture names each column by what its sheet shows.
-export function columnsByHeader(
-  headers: readonly string[],
-  columnIds: readonly string[] = [],
-): Record<string, FakeTableColumn> {
+export function columnsByHeader({
+  headers,
+  columnIds = [],
+}: {
+  headers: readonly string[];
+  columnIds?: readonly string[];
+}): Record<string, FakeTableColumn> {
   return Object.fromEntries(
     headers.map((header, colIndex) => [
       header,
@@ -122,7 +125,7 @@ export function notesSheet(): FakeSheetProperties {
     title: "Notes",
     tableId: "notes",
     name: "Desk Notes",
-    columnConfigs: columnsByHeader(["Note"]),
+    columnConfigs: columnsByHeader({ headers: ["Note"] }),
     columnNames: ["Note"],
     bodyRows: [{}],
   });
@@ -299,19 +302,22 @@ function withUnmanagedTable(
     title: "Item",
     tableId: unmanagedTableId,
     name,
-    columnConfigs: columnsByHeader(["Amount"]),
+    columnConfigs: columnsByHeader({ headers: ["Amount"] }),
     columnNames: ["Amount"],
     bodyRows: [{ Amount: 1 }],
     startColumnIndex: Object.keys(itemColumns).length + 2,
   });
-  return withTablesOf(item, unmanaged);
+  return withTablesOf({ tab: item, other: unmanaged });
 }
 
 // Another fixture's Tables and cells added to a tab; a cell both hold keeps the tab's own.
-export function withTablesOf(
-  tab: FakeSheetProperties,
-  other: FakeSheetProperties,
-): FakeSheetProperties {
+export function withTablesOf({
+  tab,
+  other,
+}: {
+  tab: FakeSheetProperties;
+  other: FakeSheetProperties;
+}): FakeSheetProperties {
   const tabRows = tab.rows ?? [];
   const otherRows = other.rows ?? [];
   const rowCount = Math.max(tabRows.length, otherRows.length);

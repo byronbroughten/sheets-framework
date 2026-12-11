@@ -128,11 +128,13 @@ describe("restore of a deleting send's snapshot", () => {
     expect(
       fake.grid.sheet(valueTypesGid).values().slice(0, topDataRowIndex),
     ).toEqual(gridBefore.slice(0, topDataRowIndex));
-    expect(columnValues(fake, withRowIds, "id")).toEqual([null, null]);
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      "Apple",
-      "Pear",
+    expect(columnValues({ fake, tableCase: withRowIds, name: "id" })).toEqual([
+      null,
+      null,
     ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual(["Apple", "Pear"]);
     expect(tableColumnCount(fake)).toBe(withRowIds.columnNames.length);
     expect(output).toContain("  Value Types › ID, row ID r:vty:apple");
     expect(output).toContain("  Value Types › ID, row ID r:vty:pear");
@@ -209,16 +211,14 @@ describe("restore of a deleting send when a row was added since", () => {
     const { output, exitCode } = await restore();
 
     expect(exitCode).toBeUndefined();
-    expect(columnValues(fake, withRowIds, "id")).toEqual([
+    expect(columnValues({ fake, tableCase: withRowIds, name: "id" })).toEqual([
       null,
       "r:vty:apple",
       "r:vty:pear",
     ]);
-    expect(columnValues(fake, withRowIds, "stringValue")).toEqual([
-      null,
-      "Apple",
-      "Pear",
-    ]);
+    expect(
+      columnValues({ fake, tableCase: withRowIds, name: "stringValue" }),
+    ).toEqual([null, "Apple", "Pear"]);
     expect(tableColumnCount(fake)).toBe(withRowIds.columnNames.length);
     expect(output).not.toContain("with no row to land on");
   });

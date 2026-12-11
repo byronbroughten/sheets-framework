@@ -72,15 +72,27 @@ export class FlushTracker {
   }
   shift(shift: DimensionShift): this {
     if (shift.band === undefined || shift.count > 0) {
-      this.grow(shift.sheetGid, shift.dimension, shift.count);
+      this.grow({
+        sheetGid: shift.sheetGid,
+        dimension: shift.dimension,
+        count: shift.count,
+      });
     }
     this._pushLayer(new ShiftLayer(shift));
     return this;
   }
-  grow(sheetGid: number, dimension: ShiftDimension, count: number): this {
+  grow({
+    sheetGid,
+    dimension,
+    count,
+  }: {
+    sheetGid: number;
+    dimension: ShiftDimension;
+    count: number;
+  }): this {
     const size = this.gridSizes.get(sheetGid);
     if (size !== undefined) {
-      this.gridSizes.set(sheetGid, Grid.grown(size, dimension, count));
+      this.gridSizes.set(sheetGid, Grid.grown({ size, dimension, count }));
     }
     return this;
   }

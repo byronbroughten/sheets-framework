@@ -59,7 +59,11 @@ export class SheetEditProtectionsRaw extends SheetBaseRaw {
     queuedOnTable: EditProtectionContent[],
   ): boolean {
     return [...this._pendingEditProtectionContents(), ...queuedOnTable].some(
-      (pending) => editProtectionContentSatisfies(pending, protection),
+      (pending) =>
+        editProtectionContentSatisfies({
+          present: pending,
+          declared: protection,
+        }),
     );
   }
   removeEditProtectionsAt(range: ProtectionGridRange): void {

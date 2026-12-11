@@ -38,38 +38,42 @@ interface CellRun {
 
 export const cellDataRequests = {
   fillColumn(operation: FillColumnOperation): ModeledRequest[] {
-    return formulaAndCellDataRequests(
-      operation,
-      {
+    return formulaAndCellDataRequests({
+      change: operation,
+      run: {
         sheetId: operation.sheetId,
         rowIndex: operation.startRowIndex,
         columnIndex: operation.colIndex,
         rowCount: operation.endRowIndex - operation.startRowIndex,
       },
-      (parts) => ({ repeatCell: parts }),
-    );
+      cellRequest: (parts) => ({ repeatCell: parts }),
+    });
   },
   fillCell(operation: FillCellOperation): ModeledRequest[] {
-    return formulaAndCellDataRequests(
-      operation,
-      {
+    return formulaAndCellDataRequests({
+      change: operation,
+      run: {
         sheetId: operation.sheetId,
         rowIndex: operation.rowIndex,
         columnIndex: operation.colIndex,
         rowCount: 1,
       },
-      ({ range, cell, fields }) => ({
+      cellRequest: ({ range, cell, fields }) => ({
         updateCells: { range, rows: [{ values: [cell] }], fields },
       }),
-    );
+    });
   },
 };
 
-function formulaAndCellDataRequests(
-  change: CellDataChange & { formula?: string },
-  run: CellRun,
-  cellRequest: (parts: CellRequestParts) => ModeledRequest,
-): ModeledRequest[] {
+function formulaAndCellDataRequests({
+  change,
+  run,
+  cellRequest,
+}: {
+  change: CellDataChange & { formula?: string };
+  run: CellRun;
+  cellRequest: (parts: CellRequestParts) => ModeledRequest;
+}): ModeledRequest[] {
   const requests: ModeledRequest[] = [];
   if (change.formula !== undefined) {
     requests.push(formulaPasteDataRequest(run, change.formula));

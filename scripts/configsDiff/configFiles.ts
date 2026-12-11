@@ -54,7 +54,13 @@ export const configFiles = {
     if (!existsSync(path)) return undefined;
     return readFileSync(path, "utf8");
   },
-  readHeadFile(cwd: string, path: string): string | undefined {
+  readHeadFile({
+    cwd,
+    path,
+  }: {
+    cwd: string;
+    path: string;
+  }): string | undefined {
     const { status, stdout } = spawnSync(
       "git",
       ["show", `HEAD:./${relative(cwd, path)}`],

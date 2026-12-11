@@ -156,7 +156,7 @@ describe("TableRaw.queueDelete", () => {
     const raw = SpreadsheetRaw.init();
     raw.fetchAllSheetProperties();
     raw.table(tableId111).row(1).delete();
-    raw.table(defaultTableId(111, 1)).queueDelete();
+    raw.table(defaultTableId({ sheetId: 111, tableIndex: 1 })).queueDelete();
     raw.batchUpdateGSheets();
 
     expect(
@@ -675,10 +675,10 @@ describe("the last queued write wins between fills and cell writes", () => {
     const readBeforeFlush = raw.table(tableId111).row(1).valueOrEmpty(1);
     raw.batchUpdateGSheets();
 
-    expect([readBeforeFlush, grid.sheet(111).cell(5, 1)]).toEqual([
-      "filled",
-      "filled",
-    ]);
+    expect([
+      readBeforeFlush,
+      grid.sheet(111).cell({ rowIndex: 5, colIndex: 1 }),
+    ]).toEqual(["filled", "filled"]);
   });
 
   it("leaves a cell write on a row appended after the fill alone", () => {

@@ -152,7 +152,7 @@ export class NodeHost {
     this.flushCount += 1;
     this.sentRequests.push(...flushRequests);
     const gate = this.enteredDataGate;
-    gate?.classify(requests, fill);
+    gate?.classify({ requests, fill });
     if (this.isDryRun) return {};
     // The fill's replies come off the front, so the caller's line up with its own requests.
     if (gate === undefined) {

@@ -53,11 +53,15 @@ interface KeptSyncRun extends SyncRun {
 }
 
 export class SyncRunner {
-  static init(
-    sheetsConfig: SheetsConfig,
-    argv: string[],
-    standIn?: SyncStandIn,
-  ): SyncRunner {
+  static init({
+    sheetsConfig,
+    argv,
+    standIn,
+  }: {
+    sheetsConfig: SheetsConfig;
+    argv: string[];
+    standIn?: SyncStandIn;
+  }): SyncRunner {
     return new SyncRunner({
       sheetsConfig,
       isSending: argv.includes("--send"),
@@ -323,5 +327,5 @@ export async function runSync(
   sheetsConfig: SheetsConfig,
   argv: string[],
 ): Promise<void> {
-  await SyncRunner.init(sheetsConfig, argv).run();
+  await SyncRunner.init({ sheetsConfig, argv }).run();
 }

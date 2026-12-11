@@ -50,7 +50,13 @@ function numberRow(numberValue: number) {
   };
 }
 
-function cellRange(rowIndex: number, colIndex: number) {
+function cellRange({
+  rowIndex,
+  colIndex,
+}: {
+  rowIndex: number;
+  colIndex: number;
+}) {
   return {
     sheetId: gid,
     startRowIndex: rowIndex,
@@ -60,10 +66,16 @@ function cellRange(rowIndex: number, colIndex: number) {
   };
 }
 
-function writeAmount(rowIndex: number, numberValue: number): GoogleRequest {
+function writeAmount({
+  rowIndex,
+  numberValue,
+}: {
+  rowIndex: number;
+  numberValue: number;
+}): GoogleRequest {
   return {
     updateCells: {
-      range: cellRange(rowIndex, amountCol),
+      range: cellRange({ rowIndex, colIndex: amountCol }),
       rows: [{ values: [{ userEnteredValue: { numberValue } }] }],
       fields: "userEnteredValue",
     },
@@ -86,20 +98,23 @@ const replaceAll: GoogleRequest = {
 };
 const copyFirstAmountDown: GoogleRequest = {
   copyPaste: {
-    source: cellRange(4, amountCol),
-    destination: cellRange(5, amountCol),
+    source: cellRange({ rowIndex: 4, colIndex: amountCol }),
+    destination: cellRange({ rowIndex: 5, colIndex: amountCol }),
     pasteType: "PASTE_VALUES",
   },
 };
 const cutFirstAmountDown: GoogleRequest = {
   cutPaste: {
-    source: cellRange(4, amountCol),
+    source: cellRange({ rowIndex: 4, colIndex: amountCol }),
     destination: { sheetId: gid, rowIndex: 5, columnIndex: amountCol },
   },
 };
 const cutAmountColumnRight: GoogleRequest = {
   cutPaste: {
-    source: { ...cellRange(0, amountCol), endRowIndex: 6 },
+    source: {
+      ...cellRange({ rowIndex: 0, colIndex: amountCol }),
+      endRowIndex: 6,
+    },
     destination: { sheetId: gid, rowIndex: 0, columnIndex: spareCol },
   },
 };
@@ -130,11 +145,11 @@ function writtenAmounts({
   colIndex = amountCol,
 }: WrittenAmountsCase) {
   const dryRun = gateHolding(undefined);
-  for (const requests of flushes) dryRun.classify(requests);
+  for (const requests of flushes) dryRun.classify({ requests });
   const send = gateHolding(dryRun.heldList);
   const landedCounts = flushes.map((requests) => {
     const landedEventCount = send.cellWrites.landedEventCount;
-    send.classify(requests).flush(() => ({}));
+    send.classify({ requests }).flush(() => ({}));
     return landedEventCount;
   });
   const written = send.cellWrites.writtenIn({
@@ -154,18 +169,33 @@ describe("EnteredDataGate.cellWrites", () => {
     };
     expect(
       writtenAmounts({
-        flushes: [[writeAmount(4, 900), unmeasured, writeAmount(5, 60)]],
+        flushes: [
+          [
+            writeAmount({ rowIndex: 4, numberValue: 900 }),
+            unmeasured,
+            writeAmount({ rowIndex: 5, numberValue: 60 }),
+          ],
+        ],
       }),
     ).toEqual({});
   });
 
   it("gives no written value before or after a request of a kind it doesn't classify", () => {
     const unclassified: GoogleRequest = {
-      mergeCells: { range: cellRange(4, spareCol), mergeType: "MERGE_ALL" },
+      mergeCells: {
+        range: cellRange({ rowIndex: 4, colIndex: spareCol }),
+        mergeType: "MERGE_ALL",
+      },
     };
     expect(
       writtenAmounts({
-        flushes: [[writeAmount(4, 900), unclassified, writeAmount(5, 60)]],
+        flushes: [
+          [
+            writeAmount({ rowIndex: 4, numberValue: 900 }),
+            unclassified,
+            writeAmount({ rowIndex: 5, numberValue: 60 }),
+          ],
+        ],
       }),
     ).toEqual({});
   });
@@ -173,13 +203,21 @@ describe("EnteredDataGate.cellWrites", () => {
   it("gives none for a formula repeated over a range, whose references Google shifts", () => {
     const repeatFormula: GoogleRequest = {
       repeatCell: {
-        range: { ...cellRange(4, amountCol), endRowIndex: 6 },
+        range: {
+          ...cellRange({ rowIndex: 4, colIndex: amountCol }),
+          endRowIndex: 6,
+        },
         cell: { userEnteredValue: { formulaValue: "=A1" } },
         fields: "userEnteredValue",
       },
     };
     expect(
-      writtenAmounts({ flushes: [[writeAmount(4, 900)], [repeatFormula]] }),
+      writtenAmounts({
+        flushes: [
+          [writeAmount({ rowIndex: 4, numberValue: 900 })],
+          [repeatFormula],
+        ],
+      }),
     ).toEqual({});
   });
 
@@ -212,7 +250,10 @@ describe("EnteredDataGate.cellWrites", () => {
   it("gives what a cut of part of the column wrote before the capture", () => {
     expect(
       writtenAmounts({
-        flushes: [[cutFirstAmountDown], [writeAmount(4, 900)]],
+        flushes: [
+          [cutFirstAmountDown],
+          [writeAmount({ rowIndex: 4, numberValue: 900 })],
+        ],
         flushesBeforeCapture: 1,
       }),
     ).toEqual({ 4: 900, 5: 1200 });
@@ -227,7 +268,12 @@ describe("EnteredDataGate.cellWrites", () => {
   it("carries writes along when the whole column was cut before the capture", () => {
     expect(
       writtenAmounts({
-        flushes: [[writeAmount(4, 900), cutAmountColumnRight]],
+        flushes: [
+          [
+            writeAmount({ rowIndex: 4, numberValue: 900 }),
+            cutAmountColumnRight,
+          ],
+        ],
         flushesBeforeCapture: 1,
         colIndex: spareCol,
       }),
@@ -251,7 +297,7 @@ describe("EnteredDataGate, a Table renamed between a send's reads", () => {
               {
                 tableId: "tbl",
                 name,
-                range: cellRange(3, amountCol),
+                range: cellRange({ rowIndex: 3, colIndex: amountCol }),
                 columnProperties: [{ columnType: "DROPDOWN" }],
               },
             ],
@@ -271,9 +317,9 @@ describe("EnteredDataGate, a Table renamed between a send's reads", () => {
   it("names a held dropdown reset by the name the send first read", () => {
     const gate = gateHolding(undefined);
     gate.integrateRead(tableRead("Before"));
-    gate.classify([]);
+    gate.classify({ requests: [] });
     gate.integrateRead(tableRead("After"));
-    gate.classify([retype]);
+    gate.classify({ requests: [retype] });
 
     expect(gate.heldList.flushes[1]).toEqual([
       { kind: "dropdownReset", requestIndex: 0, table: "Before" },

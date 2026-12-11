@@ -88,7 +88,7 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
       .sentColumnTraits(sent, "isDeleted")
       .map(({ tableId, columnId }) => ({
         tableId,
-        colIndex: apiColumnIdentities.colIndexOf(tableId, columnId),
+        colIndex: apiColumnIdentities.colIndexOf({ tableId, columnId }),
       }));
     deletions.sort((first, second) => second.colIndex - first.colIndex);
     for (const { tableId, colIndex } of deletions) {
@@ -140,7 +140,13 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
     return this;
   }
   // Public for ColumnConfigsOperator's traitReadings, which reads each column's `before` from it.
-  _columnOrder(tableId: string, tableKey: string): TableColumnOrder {
+  _columnOrder({
+    tableId,
+    tableKey,
+  }: {
+    tableId: string;
+    tableKey: string;
+  }): TableColumnOrder {
     const table = this.ss.raw.table(tableId);
     return new TableColumnOrder(
       tableKey,
@@ -157,7 +163,10 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
   ): void {
     if (before === undefined) return;
     const { apiColumnIdentities } = this;
-    const columnId = apiColumnIdentities.columnIdOf(table, before);
+    const columnId = apiColumnIdentities.columnIdOf({
+      tableKey: table,
+      columnName: before,
+    });
     if (!apiColumnIdentities.isFirstColumn({ tableId, columnId })) return;
     throw new Error(beforeFirstColumnText({ table, header, before }));
   }
@@ -170,10 +179,13 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
     const inserts = minted.flatMap(
       ({ tableId, table, columnId, header, before }): ColumnInsert[] => {
         if (before === undefined) return [];
-        const beforeIndex = apiColumnIdentities.colIndexOf(
+        const beforeIndex = apiColumnIdentities.colIndexOf({
           tableId,
-          apiColumnIdentities.columnIdOf(table, before),
-        );
+          columnId: apiColumnIdentities.columnIdOf({
+            tableKey: table,
+            columnName: before,
+          }),
+        });
         const deletedLeft = deletions.filter(
           (deletion) =>
             deletion.tableId === tableId && deletion.colIndex < beforeIndex,
@@ -206,8 +218,14 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
       .reverse()
       .flatMap(({ column, before: target }): PlannedColumnMove[] => {
         const span = order.moveSpan({
-          columnId: apiColumnIdentities.columnIdOf(tableKey, column),
-          beforeColumnId: apiColumnIdentities.columnIdOf(tableKey, target),
+          columnId: apiColumnIdentities.columnIdOf({
+            tableKey,
+            columnName: column,
+          }),
+          beforeColumnId: apiColumnIdentities.columnIdOf({
+            tableKey,
+            columnName: target,
+          }),
           column,
           before: target,
         });
@@ -223,7 +241,7 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
     deleted,
     minted,
   }: ColumnOrderProps): TableColumnOrder {
-    const order = this._columnOrder(tableId, tableKey).without(deleted);
+    const order = this._columnOrder({ tableId, tableKey }).without(deleted);
     for (const {
       tableId: mintedTableId,
       table: key,
@@ -233,9 +251,12 @@ export class ColumnConfigsLayoutOperator extends ColumnConfigsBaseOperator {
       if (mintedTableId !== tableId) continue;
       let beforeColumnId: string | undefined;
       if (before !== undefined) {
-        beforeColumnId = this.apiColumnIdentities.columnIdOf(key, before);
+        beforeColumnId = this.apiColumnIdentities.columnIdOf({
+          tableKey: key,
+          columnName: before,
+        });
       }
-      order.insert(columnId, beforeColumnId);
+      order.insert({ columnId, beforeColumnId });
     }
     return order;
   }

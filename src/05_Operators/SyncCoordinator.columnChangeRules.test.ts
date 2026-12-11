@@ -57,7 +57,13 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
     };
   }
 
-  function rangeOver(colOffset: number, width: number): GridRange {
+  function rangeOver({
+    colOffset,
+    width,
+  }: {
+    colOffset: number;
+    width: number;
+  }): GridRange {
     return {
       sheetId: itemGid,
       startRowIndex: headerRowIndex + 1,
@@ -83,7 +89,7 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
   // Over every column, so the fake replays it across the change point.
   function wholeTableRule(names: string[]): SheetsRule {
     return formulaRule(
-      rangeOver(0, names.length),
+      rangeOver({ colOffset: 0, width: names.length }),
       BraceFormula.compileForRule({
         tableKey: "item",
         formula: wholeTableFormula,
@@ -94,17 +100,23 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
 
   // Left of the count column, reading it: unless the rule goes first, the delete leaves it naming the column that moves in.
   const countReadingRule = formulaRule(
-    rangeOver(noteColIndex, 1),
+    rangeOver({ colOffset: noteColIndex, width: 1 }),
     BraceFormula.compileForRule({
       tableKey: "item",
       formula: countFormula,
       layout: layoutOf(columnNames),
     }),
   );
-  const countOnlyRule = formulaRule(rangeOver(countColIndex, 1), "=TRUE");
+  const countOnlyRule = formulaRule(
+    rangeOver({ colOffset: countColIndex, width: 1 }),
+    "=TRUE",
+  );
   // From the header row, so it has no brace form.
   const handDrawnRule = formulaRule(
-    { ...rangeOver(noteColIndex, 1), startRowIndex: headerRowIndex },
+    {
+      ...rangeOver({ colOffset: noteColIndex, width: 1 }),
+      startRowIndex: headerRowIndex,
+    },
     "=TRUE",
   );
   const countReadingHandle = `optionalNote | ${countFormula} | background #ff0000`;
@@ -254,7 +266,7 @@ describe("SyncCoordinator.run rules after a column insert, append, delete or mov
       names: string[],
     ): SheetsRule {
       return formulaRule(
-        rangeOver(0, names.length),
+        rangeOver({ colOffset: 0, width: names.length }),
         BraceFormula.compileForRule({
           tableKey: "item",
           formula,

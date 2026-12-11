@@ -154,18 +154,30 @@ export class RunReads {
     return text === undefined || text === "";
   }
   private _heldRow(table: GoogleTable, cell: GridCell): HeldRow {
-    const rowId = this._textInColumn(table, cell, tableLayout.idHeader);
+    const rowId = this._textInColumn({
+      table,
+      cell,
+      header: tableLayout.idHeader,
+    });
     if (rowId !== undefined && rowId !== "") return { rowId };
     return {
       sheetRow: cell.rowIndex + 1,
-      nameValue: this._textInColumn(table, cell, tableLayout.nameHeader),
+      nameValue: this._textInColumn({
+        table,
+        cell,
+        header: tableLayout.nameHeader,
+      }),
     };
   }
-  private _textInColumn(
-    table: GoogleTable,
-    cell: GridCell,
-    header: string,
-  ): string | undefined {
+  private _textInColumn({
+    table,
+    cell,
+    header,
+  }: {
+    table: GoogleTable;
+    cell: GridCell;
+    header: string;
+  }): string | undefined {
     const colIndex = this._colIndexNamed(table, header);
     if (colIndex === undefined) return undefined;
     const data = this._cellData({ ...cell, colIndex });

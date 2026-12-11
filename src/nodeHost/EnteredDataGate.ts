@@ -71,7 +71,10 @@ export class EnteredDataGate {
     this.hash = props.hash;
     this.reads = [];
     this.sendCellWrites = new SendCellWrites();
-    this.judgedReads = judgedReadsOf([], this.sendCellWrites);
+    this.judgedReads = judgedReadsOf({
+      reads: [],
+      cellWrites: this.sendCellWrites,
+    });
     this.flushes = [];
     this.unrestorableFlushes = [];
     this.landedFlushes = 0;
@@ -114,13 +117,19 @@ export class EnteredDataGate {
     this.reads.push(read);
   }
   // A flush with no reads of its own is judged against the last ones, as docs/how-it-runs/sync.md's entered-data gate says.
-  classify(requests: GoogleRequest[], fill: GoogleRequest[] = []): this {
+  classify({
+    requests,
+    fill = [],
+  }: {
+    requests: GoogleRequest[];
+    fill?: GoogleRequest[];
+  }): this {
     if (this.reads.length > 0) {
-      this.judgedReads = judgedReadsOf(
-        this.reads,
-        this.sendCellWrites,
-        this.judgedReads.tableNames,
-      );
+      this.judgedReads = judgedReadsOf({
+        reads: this.reads,
+        cellWrites: this.sendCellWrites,
+        earlierNames: this.judgedReads.tableNames,
+      });
       this.reads = [];
     }
     const { judgedReads } = this;

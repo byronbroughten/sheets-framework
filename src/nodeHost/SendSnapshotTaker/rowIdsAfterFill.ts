@@ -98,7 +98,7 @@ function writtenIdsOf(
     (range.startColumnIndex ?? 0) !== idColIndex ||
     range.endColumnIndex !== idColIndex + 1 ||
     range.endRowIndex !== rowIndex + 1 ||
-    !fieldMask.masks(fields, "userEnteredValue")
+    !fieldMask.masks({ fields, field: "userEnteredValue" })
   ) {
     return [];
   }

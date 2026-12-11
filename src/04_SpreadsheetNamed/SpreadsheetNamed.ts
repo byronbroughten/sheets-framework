@@ -208,7 +208,11 @@ export class SpreadsheetNamed extends SpreadsheetBaseNamed {
       for (const columnName of columnNames) {
         const columnId = table.schema.columnByName(columnName).columnId;
         for (const specifier of specifiers) {
-          prepFetchRowSpecifier(identifiedTable, specifier, columnId);
+          prepFetchRowSpecifier({
+            table: identifiedTable,
+            rowSpecifier: specifier,
+            columnId,
+          });
         }
       }
     }
@@ -232,11 +236,15 @@ function sheetNamesFromReqProps<TN extends TableName>(
   return new Set(propsArr.flatMap((props) => Obj.keys(props.sheetColumnNames)));
 }
 
-function prepFetchRowSpecifier(
-  table: TableIdentified,
-  rowSpecifier: RowSpecifierName,
-  columnId: string,
-): void {
+function prepFetchRowSpecifier({
+  table,
+  rowSpecifier,
+  columnId,
+}: {
+  table: TableIdentified;
+  rowSpecifier: RowSpecifierName;
+  columnId: string;
+}): void {
   const schema = table.schema;
   const column = table.column(columnId);
   switch (rowSpecifier) {
@@ -262,7 +270,7 @@ function prepFetchRowSpecifier(
         "columnIds",
         "data",
       ] as const) {
-        prepFetchRowSpecifier(table, specifier, columnId);
+        prepFetchRowSpecifier({ table, rowSpecifier: specifier, columnId });
       }
       return;
   }

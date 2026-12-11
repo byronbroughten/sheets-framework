@@ -93,7 +93,7 @@ export class EndpointRun<
     return this.ss.table(this.tableName);
   }
 
-  run(isChecked: boolean): void {
+  run({ isChecked }: { isChecked: boolean }): void {
     this._prepSelectorFetch();
     this.ss.fetchAllPrepped();
     const selectedRowIndexes = this._selectedRowIndexes();
@@ -238,7 +238,7 @@ export class EndpointRun<
       message: report.message,
     });
     for (const { columnName, change } of changes) {
-      this._updateFeedbackCell(columnName, rowIndex, change);
+      this._updateFeedbackCell({ columnName, rowIndex, change });
     }
   }
   // A key outside the data rows is a reporting bug, and would write somewhere surprising.
@@ -248,11 +248,15 @@ export class EndpointRun<
       `This run cannot report into ${this.table.raw.rowLabel(rowIndex)}: it is not a data row of "${this.table.raw.sheet.title}".`,
     );
   }
-  private _updateFeedbackCell(
-    columnName: FeedbackColumnName<TN> | undefined,
-    rowIndex: number,
-    change: CellChange<"string">,
-  ): void {
+  private _updateFeedbackCell({
+    columnName,
+    rowIndex,
+    change,
+  }: {
+    columnName: FeedbackColumnName<TN> | undefined;
+    rowIndex: number;
+    change: CellChange<"string">;
+  }): void {
     if (columnName === undefined) return;
     this.table.columnIdentified(columnName).cell(rowIndex).update(change);
   }

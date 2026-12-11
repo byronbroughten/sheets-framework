@@ -82,11 +82,15 @@ function stubSideBySide(deleted: SideColumn): FakeSheetsService {
   });
 }
 
-function savedColumn(
-  column: SideColumn,
-  colIndex: number,
-  tableId: string,
-): SnapshotColumn {
+function savedColumn({
+  column,
+  colIndex,
+  tableId,
+}: {
+  column: SideColumn;
+  colIndex: number;
+  tableId: string;
+}): SnapshotColumn {
   return {
     sheetGid,
     tabTitle: "Side By Side",
@@ -111,7 +115,10 @@ function restoreOver(
     spreadsheetId: "spreadsheet-under-test",
     transport: fakeSheetsHttpTransport(fake),
     snapshot,
-  }).restore(false, { restorable: [], changed: [] });
+  }).restore({
+    shouldLeaveChanged: false,
+    fileTraits: { restorable: [], changed: [] },
+  });
   if (restore.kind !== "restored") {
     throw new Error(`The restore was refused: ${JSON.stringify(restore)}`);
   }
@@ -178,7 +185,11 @@ describe("restore of a column deleted on the shared edge of two side-by-side Tab
 
     const restore = restoreColumnOver(
       fake,
-      savedColumn(rightFirst, leftColumns.length, rightTableId),
+      savedColumn({
+        column: rightFirst,
+        colIndex: leftColumns.length,
+        tableId: rightTableId,
+      }),
     );
 
     expectBothTablesWhole(fake, rightFirst);
@@ -190,7 +201,11 @@ describe("restore of a column deleted on the shared edge of two side-by-side Tab
 
     const restore = restoreColumnOver(
       fake,
-      savedColumn(leftLast, leftColumns.length - 1, leftTableId),
+      savedColumn({
+        column: leftLast,
+        colIndex: leftColumns.length - 1,
+        tableId: leftTableId,
+      }),
     );
 
     expectBothTablesWhole(fake, leftLast);
@@ -200,11 +215,11 @@ describe("restore of a column deleted on the shared edge of two side-by-side Tab
   it("lists a column whose Table's ID is gone as not restored, recreating nothing", () => {
     const fake = stubSideBySide(rightFirst);
     const before = fake.grid.sheet(sheetGid).values();
-    const column = savedColumn(
-      rightFirst,
-      leftColumns.length,
-      "fake-table-gone",
-    );
+    const column = savedColumn({
+      column: rightFirst,
+      colIndex: leftColumns.length,
+      tableId: "fake-table-gone",
+    });
 
     const restore = restoreColumnOver(fake, column);
 

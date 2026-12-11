@@ -50,7 +50,7 @@ const gadgetsPayload = {
   ],
 };
 
-function seedHost(isDryRun: boolean) {
+function seedHost({ isDryRun }: { isDryRun: boolean }) {
   const transport = vi.fn((_request: SheetsHttpRequest) => gadgetsPayload);
   const host = NodeHost.init({
     configs: installedConfigs(),
@@ -72,7 +72,7 @@ function writeOneCell(): SpreadsheetRaw {
 
 describe("NodeHost.ensureGlobals", () => {
   it("runs the framework's read against the live spreadsheet while a dry run is armed", () => {
-    const { transport } = seedHost(true);
+    const { transport } = seedHost({ isDryRun: true });
 
     SpreadsheetRaw.init().fetchAllSheetProperties();
 
@@ -82,7 +82,7 @@ describe("NodeHost.ensureGlobals", () => {
   });
 
   it("puts no write on the wire while a dry run is armed, whoever calls the flush", () => {
-    const { host, transport } = seedHost(true);
+    const { host, transport } = seedHost({ isDryRun: true });
 
     writeOneCell();
 
@@ -94,7 +94,7 @@ describe("NodeHost.ensureGlobals", () => {
   });
 
   it("sends the write once the dry run is not armed", () => {
-    const { host, transport } = seedHost(false);
+    const { host, transport } = seedHost({ isDryRun: false });
 
     writeOneCell();
 
@@ -107,7 +107,7 @@ describe("NodeHost.ensureGlobals", () => {
   });
 
   it("reads the spreadsheet it was given", () => {
-    const { transport } = seedHost(true);
+    const { transport } = seedHost({ isDryRun: true });
 
     SpreadsheetRaw.init().fetchAllSheetProperties();
 
@@ -115,7 +115,7 @@ describe("NodeHost.ensureGlobals", () => {
   });
 
   it("installs Logger only, not a Sheets or PropertiesService global", () => {
-    seedHost(true);
+    seedHost({ isDryRun: true });
 
     const globals = globalThis as {
       Sheets?: unknown;
@@ -732,7 +732,7 @@ describe("NodeHost with an entered-data gate", () => {
   });
 
   it("classifies nothing without a gate, so every write goes out", () => {
-    const { host, transport } = seedHost(false);
+    const { host, transport } = seedHost({ isDryRun: false });
 
     writeOneCell();
 

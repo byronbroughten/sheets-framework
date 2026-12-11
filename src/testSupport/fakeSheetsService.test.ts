@@ -64,7 +64,13 @@ function values(
   };
 }
 
-function rowRange(startIndex: number, endIndex: number) {
+function rowRange({
+  startIndex,
+  endIndex,
+}: {
+  startIndex: number;
+  endIndex: number;
+}) {
   return { sheetId: widgetGid, dimension: "ROWS", startIndex, endIndex };
 }
 
@@ -115,8 +121,18 @@ describe("stubSheetsService replays row and column changes", () => {
     const { grid } = stubSheetsService({ sheets: [widgetSheet()] });
 
     send(
-      { insertDimension: { range: rowRange(4, 5), inheritFromBefore: false } },
-      { insertDimension: { range: rowRange(2, 3), inheritFromBefore: false } },
+      {
+        insertDimension: {
+          range: rowRange({ startIndex: 4, endIndex: 5 }),
+          inheritFromBefore: false,
+        },
+      },
+      {
+        insertDimension: {
+          range: rowRange({ startIndex: 2, endIndex: 3 }),
+          inheritFromBefore: false,
+        },
+      },
     );
 
     const sheet = grid.sheet(widgetGid);
@@ -231,7 +247,9 @@ describe("stubSheetsService replays row and column changes", () => {
   it("drops a deleted row and shrinks the Table around it", () => {
     const { grid } = stubSheetsService({ sheets: [widgetSheet()] });
 
-    send({ deleteDimension: { range: rowRange(1, 2) } });
+    send({
+      deleteDimension: { range: rowRange({ startIndex: 1, endIndex: 2 }) },
+    });
 
     const sheet = grid.sheet(widgetGid);
     expect(sheet.values({ endRowIndex: 3 })).toEqual([
@@ -248,14 +266,14 @@ describe("stubSheetsService replays row and column changes", () => {
     send(
       {
         updateDimensionProperties: {
-          range: rowRange(1, 4),
+          range: rowRange({ startIndex: 1, endIndex: 4 }),
           properties: { hiddenByUser: true },
           fields: "hiddenByUser",
         },
       },
       {
         updateDimensionProperties: {
-          range: rowRange(2, 3),
+          range: rowRange({ startIndex: 2, endIndex: 3 }),
           properties: { hiddenByUser: false },
           fields: "hiddenByUser",
         },
@@ -1029,7 +1047,9 @@ describe("stubSheetsService replays Table-bounded inserts and deletes", () => {
       },
     });
 
-    expect(grid.sheet(bandGid).cell(8, 0)).toBe("belowA");
+    expect(grid.sheet(bandGid).cell({ rowIndex: 8, colIndex: 0 })).toBe(
+      "belowA",
+    );
     expect(grid.sheet(bandGid).rowCount).toBe(9);
   });
 
@@ -1048,7 +1068,9 @@ describe("stubSheetsService replays Table-bounded inserts and deletes", () => {
       },
     });
 
-    expect(grid.sheet(bandGid).cell(7, 0)).toBe("belowA");
+    expect(grid.sheet(bandGid).cell({ rowIndex: 7, colIndex: 0 })).toBe(
+      "belowA",
+    );
     expect(grid.sheet(bandGid).rowCount).toBe(8);
   });
 
@@ -1096,7 +1118,7 @@ describe("stubSheetsService replays Table-bounded inserts and deletes", () => {
       startColumnIndex: 0,
       endColumnIndex: 1,
     });
-    expect(grid.sheet(bandGid).cell(9, 0)).toBe("c:1");
+    expect(grid.sheet(bandGid).cell({ rowIndex: 9, colIndex: 0 })).toBe("c:1");
   });
 
   it("refuses, as live, a row insert that would split a wider Table below", () => {
@@ -1117,7 +1139,9 @@ describe("stubSheetsService replays Table-bounded inserts and deletes", () => {
         },
       }),
     ).toThrowError(`Invalid requests[0].insertRange: ${partOfTable}`);
-    expect(grid.sheet(bandGid).cell(6, 0)).toBe("belowA");
+    expect(grid.sheet(bandGid).cell({ rowIndex: 6, colIndex: 0 })).toBe(
+      "belowA",
+    );
   });
 
   it("shifts a column range right past a Table without widening it, carrying a side Table no taller", () => {
@@ -1149,7 +1173,7 @@ describe("stubSheetsService replays Table-bounded inserts and deletes", () => {
     expect(sheet.values({ startRowIndex: 3, endRowIndex: 4 })).toEqual([
       ["One", "Two", "Three", null, null, null, "Left", "Right"],
     ]);
-    expect(sheet.cell(6, 4)).toBe("beside");
+    expect(sheet.cell({ rowIndex: 6, colIndex: 4 })).toBe("beside");
   });
 
   it("refuses, as live, a column insert beside a taller Table", () => {
@@ -1304,10 +1328,10 @@ function measuredRuleSheet(): FakeSheetProperties {
       },
     ],
     conditionalFormats: [
-      formulaRule("A5:E7", '=$C5="x"'),
-      formulaRule("D5:D7", "=D5>0"),
-      formulaRule("B4:B7", "=LEN(B4)>5"),
-      formulaRule("E5:E7", "=D5>2"),
+      formulaRule({ a1: "A5:E7", formula: '=$C5="x"' }),
+      formulaRule({ a1: "D5:D7", formula: "=D5>0" }),
+      formulaRule({ a1: "B4:B7", formula: "=LEN(B4)>5" }),
+      formulaRule({ a1: "E5:E7", formula: "=D5>2" }),
     ],
   };
 }
@@ -1332,10 +1356,13 @@ function a1GridRange(
   };
 }
 
-function formulaRule(
-  a1: string,
-  formula: string,
-): GoogleAppsScript.Sheets.Schema.ConditionalFormatRule {
+function formulaRule({
+  a1,
+  formula,
+}: {
+  a1: string;
+  formula: string;
+}): GoogleAppsScript.Sheets.Schema.ConditionalFormatRule {
   return {
     ranges: [measuredRange(a1)],
     booleanRule: {
@@ -1381,10 +1408,10 @@ describe("stubSheetsService replays rules under Table-bounded column inserts and
     });
 
     expect(measuredRules(grid)).toEqual([
-      formulaRule("A5:F7", '=$C5="x"'),
-      formulaRule("E5:E7", "=E5>0"),
-      formulaRule("B4:B7", "=LEN(B4)>5"),
-      formulaRule("F5:F7", "=E5>2"),
+      formulaRule({ a1: "A5:F7", formula: '=$C5="x"' }),
+      formulaRule({ a1: "E5:E7", formula: "=E5>0" }),
+      formulaRule({ a1: "B4:B7", formula: "=LEN(B4)>5" }),
+      formulaRule({ a1: "F5:F7", formula: "=E5>2" }),
     ]);
   });
 
@@ -1399,9 +1426,9 @@ describe("stubSheetsService replays rules under Table-bounded column inserts and
     });
 
     expect(measuredRules(grid)).toEqual([
-      formulaRule("A5:E7", '=$C5="x"'),
-      formulaRule("B4:B7", "=LEN(B4)>5"),
-      formulaRule("D5:D7", "=D5>2"),
+      formulaRule({ a1: "A5:E7", formula: '=$C5="x"' }),
+      formulaRule({ a1: "B4:B7", formula: "=LEN(B4)>5" }),
+      formulaRule({ a1: "D5:D7", formula: "=D5>2" }),
     ]);
   });
 
@@ -1416,10 +1443,10 @@ describe("stubSheetsService replays rules under Table-bounded column inserts and
     });
 
     expect(measuredRules(grid)).toEqual([
-      formulaRule("A5:E7", '=$C5="x"'),
-      formulaRule("C5:C7", "=C5>0"),
-      formulaRule("B4:B7", "=LEN(B4)>5"),
-      formulaRule("D5:D7", "=C5>2"),
+      formulaRule({ a1: "A5:E7", formula: '=$C5="x"' }),
+      formulaRule({ a1: "C5:C7", formula: "=C5>0" }),
+      formulaRule({ a1: "B4:B7", formula: "=LEN(B4)>5" }),
+      formulaRule({ a1: "D5:D7", formula: "=C5>2" }),
     ]);
   });
 
@@ -1428,7 +1455,7 @@ describe("stubSheetsService replays rules under Table-bounded column inserts and
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("B5:D7", "=$B5>0")],
+          conditionalFormats: [formulaRule({ a1: "B5:D7", formula: "=$B5>0" })],
         },
       ],
     });
@@ -1450,7 +1477,7 @@ describe("stubSheetsService replays rules under Table-bounded column inserts and
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("D5:D7", "=$D5>0")],
+          conditionalFormats: [formulaRule({ a1: "D5:D7", formula: "=$D5>0" })],
         },
       ],
     });
@@ -1478,7 +1505,7 @@ describe("stubSheetsService replays rules under Table-bounded column inserts and
         sheets: [
           {
             ...measuredRuleSheet(),
-            conditionalFormats: [formulaRule("D5:D7", formula)],
+            conditionalFormats: [formulaRule({ a1: "D5:D7", formula })],
           },
         ],
       });
@@ -1501,7 +1528,7 @@ describe("stubSheetsService replays rules under Table-bounded column inserts and
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("D5:E7", "=D5>0")],
+          conditionalFormats: [formulaRule({ a1: "D5:E7", formula: "=D5>0" })],
         },
       ],
     });
@@ -1544,10 +1571,10 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
     send(...moveFirstColumnBeforeLast);
 
     expect(measuredRules(grid)).toEqual([
-      formulaRule("A5:F7", '=$C5="x"'),
-      formulaRule("C5:C7", "=C5>0"),
-      formulaRule("A4:A7", "=LEN(A4)>5"),
-      formulaRule("E5:E7", "=C5>2"),
+      formulaRule({ a1: "A5:F7", formula: '=$C5="x"' }),
+      formulaRule({ a1: "C5:C7", formula: "=C5>0" }),
+      formulaRule({ a1: "A4:A7", formula: "=LEN(A4)>5" }),
+      formulaRule({ a1: "E5:E7", formula: "=C5>2" }),
     ]);
   });
 
@@ -1563,14 +1590,16 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
         sheets: [
           {
             ...measuredRuleSheet(),
-            conditionalFormats: [formulaRule("A5:E7", formula)],
+            conditionalFormats: [formulaRule({ a1: "A5:E7", formula })],
           },
         ],
       });
 
       send(...moveFirstColumnBeforeLast);
 
-      expect(measuredRules(grid)).toEqual([formulaRule("A5:F7", formulaAfter)]);
+      expect(measuredRules(grid)).toEqual([
+        formulaRule({ a1: "A5:F7", formula: formulaAfter }),
+      ]);
     },
   );
 
@@ -1580,7 +1609,9 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("A5:E7", '=$E5="x"')],
+          conditionalFormats: [
+            formulaRule({ a1: "A5:E7", formula: '=$E5="x"' }),
+          ],
         },
       ],
     });
@@ -1614,7 +1645,9 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
       ["M", "B4:E7"],
       ["Table2", "A4:A7"],
     ]);
-    expect(measuredRules(grid)).toEqual([formulaRule("A5:E7", '=$E5="x"')]);
+    expect(measuredRules(grid)).toEqual([
+      formulaRule({ a1: "A5:E7", formula: '=$E5="x"' }),
+    ]);
   });
 
   it("moves a whole-Table rule with its Table under an insert at its first column, its anchored reference as written, and throws on a relative one", () => {
@@ -1625,18 +1658,24 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("A5:E7", '=$E5="x"')],
+          conditionalFormats: [
+            formulaRule({ a1: "A5:E7", formula: '=$E5="x"' }),
+          ],
         },
       ],
     });
     send(insertAtFirstColumn);
-    expect(measuredRules(grid)).toEqual([formulaRule("B5:F7", '=$E5="x"')]);
+    expect(measuredRules(grid)).toEqual([
+      formulaRule({ a1: "B5:F7", formula: '=$E5="x"' }),
+    ]);
 
     stubSheetsService({
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("A5:E7", '=E5="x"')],
+          conditionalFormats: [
+            formulaRule({ a1: "A5:E7", formula: '=E5="x"' }),
+          ],
         },
       ],
     });
@@ -1650,7 +1689,9 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("A5:E7", '=$E5="x"')],
+          conditionalFormats: [
+            formulaRule({ a1: "A5:E7", formula: '=$E5="x"' }),
+          ],
         },
       ],
     });
@@ -1679,7 +1720,9 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("A5:E7", '=$E5="x"')],
+          conditionalFormats: [
+            formulaRule({ a1: "A5:E7", formula: '=$E5="x"' }),
+          ],
         },
       ],
     });
@@ -1708,7 +1751,9 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("A5:E7", '=E5="x"')],
+          conditionalFormats: [
+            formulaRule({ a1: "A5:E7", formula: '=E5="x"' }),
+          ],
         },
       ],
     });
@@ -1725,7 +1770,7 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
         sheets: [
           {
             ...measuredRuleSheet(),
-            conditionalFormats: [formulaRule("B5:B7", formula)],
+            conditionalFormats: [formulaRule({ a1: "B5:B7", formula })],
           },
         ],
       });
@@ -1741,14 +1786,16 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
       sheets: [
         {
           ...measuredRuleSheet(),
-          conditionalFormats: [formulaRule("B5:B7", "=C5>0")],
+          conditionalFormats: [formulaRule({ a1: "B5:B7", formula: "=C5>0" })],
         },
       ],
     });
 
     send(cutFirstColumnOntoLast);
 
-    expect(measuredRules(grid)).toEqual([formulaRule("B5:B7", "=C5>0")]);
+    expect(measuredRules(grid)).toEqual([
+      formulaRule({ a1: "B5:B7", formula: "=C5>0" }),
+    ]);
   });
 
   it("leaves all four rules matching the columns' new places once the whole-row rule is updated at its index (Scratch217K)", () => {
@@ -1758,15 +1805,15 @@ describe("stubSheetsService replays rules under a Table-bounded column move as m
       updateConditionalFormatRule: {
         sheetId: measuredGid,
         index: 0,
-        rule: formulaRule("A5:E7", '=$B5="x"'),
+        rule: formulaRule({ a1: "A5:E7", formula: '=$B5="x"' }),
       },
     });
 
     expect(measuredRules(grid)).toEqual([
-      formulaRule("A5:E7", '=$B5="x"'),
-      formulaRule("C5:C7", "=C5>0"),
-      formulaRule("A4:A7", "=LEN(A4)>5"),
-      formulaRule("E5:E7", "=C5>2"),
+      formulaRule({ a1: "A5:E7", formula: '=$B5="x"' }),
+      formulaRule({ a1: "C5:C7", formula: "=C5>0" }),
+      formulaRule({ a1: "A4:A7", formula: "=LEN(A4)>5" }),
+      formulaRule({ a1: "E5:E7", formula: "=C5>2" }),
     ]);
   });
 });
@@ -1803,10 +1850,10 @@ describe("stubSheetsService replays rules outside a Table-bounded column change 
     const { grid } = stubSheetsService({
       sheets: [
         outsideRuleSheet([
-          formulaRule("A5:A7", '=$D5="x"'),
-          formulaRule("A5:A7", '=D5="x"'),
-          formulaRule("A10:A12", '=$D$5="x"'),
-          formulaRule("A10:A12", '=E5="x"'),
+          formulaRule({ a1: "A5:A7", formula: '=$D5="x"' }),
+          formulaRule({ a1: "A5:A7", formula: '=D5="x"' }),
+          formulaRule({ a1: "A10:A12", formula: '=$D$5="x"' }),
+          formulaRule({ a1: "A10:A12", formula: '=E5="x"' }),
         ]),
       ],
     });
@@ -1814,10 +1861,10 @@ describe("stubSheetsService replays rules outside a Table-bounded column change 
     send(bandChangeAtD("insertRange"));
 
     expect(measuredRules(grid)).toEqual([
-      formulaRule("A5:A7", '=$E5="x"'),
-      formulaRule("A5:A7", '=E5="x"'),
-      formulaRule("A10:A12", '=$E$5="x"'),
-      formulaRule("A10:A12", '=F5="x"'),
+      formulaRule({ a1: "A5:A7", formula: '=$E5="x"' }),
+      formulaRule({ a1: "A5:A7", formula: '=E5="x"' }),
+      formulaRule({ a1: "A10:A12", formula: '=$E$5="x"' }),
+      formulaRule({ a1: "A10:A12", formula: '=F5="x"' }),
     ]);
   });
 
@@ -1825,10 +1872,10 @@ describe("stubSheetsService replays rules outside a Table-bounded column change 
     const { grid } = stubSheetsService({
       sheets: [
         outsideRuleSheet([
-          formulaRule("A5:A7", '=$E5="x"'),
-          formulaRule("A5:A7", '=$D5="x"'),
-          formulaRule("A10:A12", '=$E$5="x"'),
-          formulaRule("A10:A12", '=E5="x"'),
+          formulaRule({ a1: "A5:A7", formula: '=$E5="x"' }),
+          formulaRule({ a1: "A5:A7", formula: '=$D5="x"' }),
+          formulaRule({ a1: "A10:A12", formula: '=$E$5="x"' }),
+          formulaRule({ a1: "A10:A12", formula: '=E5="x"' }),
         ]),
       ],
     });
@@ -1836,17 +1883,17 @@ describe("stubSheetsService replays rules outside a Table-bounded column change 
     send(bandChangeAtD("deleteRange"));
 
     expect(measuredRules(grid)).toEqual([
-      formulaRule("A5:A7", '=$D5="x"'),
-      formulaRule("A5:A7", '=$D5="x"'),
-      formulaRule("A10:A12", '=$D$5="x"'),
-      formulaRule("A10:A12", '=D5="x"'),
+      formulaRule({ a1: "A5:A7", formula: '=$D5="x"' }),
+      formulaRule({ a1: "A5:A7", formula: '=$D5="x"' }),
+      formulaRule({ a1: "A10:A12", formula: '=$D$5="x"' }),
+      formulaRule({ a1: "A10:A12", formula: '=D5="x"' }),
     ]);
   });
 
   it("leaves a reference outside the band's rows, or left of the change, as written", () => {
     const rules = [
-      formulaRule("A10:A12", '=$E$20="x"'),
-      formulaRule("A5:A7", '=$B5="x"'),
+      formulaRule({ a1: "A10:A12", formula: '=$E$20="x"' }),
+      formulaRule({ a1: "A5:A7", formula: '=$B5="x"' }),
     ];
     const { grid } = stubSheetsService({ sheets: [outsideRuleSheet(rules)] });
 
@@ -1863,7 +1910,7 @@ describe("stubSheetsService replays rules outside a Table-bounded column change 
     "throws on a rule over %s, reaching the band with %s, a shape not measured",
     (a1, formula, reference) => {
       stubSheetsService({
-        sheets: [outsideRuleSheet([formulaRule(a1, formula)])],
+        sheets: [outsideRuleSheet([formulaRule({ a1, formula })])],
       });
 
       expect(() => send(bandChangeAtD("insertRange"))).toThrowError(
@@ -2674,7 +2721,9 @@ describe("stubSheetsService as a whole", () => {
     const shared = widgetSheet();
     stubSheetsService({ sheets: [shared] });
 
-    send({ deleteDimension: { range: rowRange(1, 2) } });
+    send({
+      deleteDimension: { range: rowRange({ startIndex: 1, endIndex: 2 }) },
+    });
 
     expect(shared).toEqual(widgetSheet());
   });

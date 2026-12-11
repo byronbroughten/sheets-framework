@@ -262,7 +262,7 @@ describe("SyncCoordinator send with no alterations ID prefix", () => {
       title: options.title,
       tableId: widgetTableId,
       name: options.tableName ?? options.title,
-      columnConfigs: columnsByHeader(headers, options.columnIds),
+      columnConfigs: columnsByHeader({ headers, columnIds: options.columnIds }),
       columnNames: headers,
       bodyRows: [{}],
     });

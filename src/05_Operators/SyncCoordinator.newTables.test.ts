@@ -503,10 +503,13 @@ describe("SyncCoordinator.run new tabs and Tables", () => {
       conditionalFormats: { add: [overThree] },
     };
 
-    function overThreeRule(
-      sheetId: number,
-      startColumnIndex: number,
-    ): GoogleAppsScript.Sheets.Schema.ConditionalFormatRule {
+    function overThreeRule({
+      sheetId,
+      startColumnIndex,
+    }: {
+      sheetId: number;
+      startColumnIndex: number;
+    }): GoogleAppsScript.Sheets.Schema.ConditionalFormatRule {
       return {
         ranges: [
           {
@@ -539,7 +542,10 @@ describe("SyncCoordinator.run new tabs and Tables", () => {
 
       const gid = tabGidOf(mapOf(files), "Payments");
       expect(service.grid.sheet(gid).conditionalFormats).toEqual([
-        overThreeRule(gid, startTableColIndex + 1),
+        overThreeRule({
+          sheetId: gid,
+          startColumnIndex: startTableColIndex + 1,
+        }),
       ]);
       expect(result).toMatchObject({
         outcome: { kind: "sent" },
@@ -569,7 +575,10 @@ describe("SyncCoordinator.run new tabs and Tables", () => {
         startColumnIndex: newTableStart,
       });
       expect(service.grid.sheet(itemGid).conditionalFormats).toContainEqual(
-        overThreeRule(itemGid, newTableStart + 1),
+        overThreeRule({
+          sheetId: itemGid,
+          startColumnIndex: newTableStart + 1,
+        }),
       );
       expect(result).toMatchObject({
         outcome: { kind: "sent" },

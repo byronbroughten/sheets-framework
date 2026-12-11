@@ -111,7 +111,7 @@ async function exitCodeOf({
   run,
   isTscPassing = true,
 }: ScriptRun): Promise<number | string | null | undefined> {
-  const runner = SyncRunner.init(runSheetsConfig, []);
+  const runner = SyncRunner.init({ sheetsConfig: runSheetsConfig, argv: [] });
   vi.spyOn(runner, "_sync").mockResolvedValue(run);
   vi.spyOn(runner, "_runTsc").mockReturnValue(isTscPassing);
   await runner.run();
@@ -340,15 +340,20 @@ describe("the held file", () => {
   ].join("\n");
 
   function runner(argv: string[]): SyncRunner {
-    return SyncRunner.init(heldSheetsConfig, argv);
+    return SyncRunner.init({ sheetsConfig: heldSheetsConfig, argv });
   }
   // The gate's held list and the flushes that landed; every item unrestorable unless the test names fewer, every flush landed unless it names how many.
-  function heldGate(
-    token: string,
-    held: HeldItem[][],
-    unrestorableFlushes: HeldItem[][] = held,
+  function heldGate({
+    token,
+    held,
+    unrestorableFlushes = held,
     landedFlushes = held.length,
-  ): Pick<NodeHost, "heldList" | "landedHeld"> {
+  }: {
+    token: string;
+    held: HeldItem[][];
+    unrestorableFlushes?: HeldItem[][];
+    landedFlushes?: number;
+  }): Pick<NodeHost, "heldList" | "landedHeld"> {
     return {
       heldList: { token, flushes: held, unrestorableFlushes },
       landedHeld: {
@@ -371,7 +376,11 @@ describe("the held file", () => {
     const unrestorable = [[], [titleItem]];
     const result = await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldGate("7f3a9c", flushes, unrestorable),
+      heldGate({
+        token: "7f3a9c",
+        held: flushes,
+        unrestorableFlushes: unrestorable,
+      }),
     );
 
     expect(JSON.parse(readFileSync(heldFilePath, "utf8"))).toEqual({
@@ -398,7 +407,11 @@ describe("the held file", () => {
   it("points a dry run holding only restorable items at a plain --send, with no token", async () => {
     const result = await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldGate("7f3a9c", flushes, [[], []]),
+      heldGate({
+        token: "7f3a9c",
+        held: flushes,
+        unrestorableFlushes: [[], []],
+      }),
     );
 
     const text = SyncRunReport.init(result).text;
@@ -413,7 +426,7 @@ describe("the held file", () => {
   it("gives the dry run's report its held list, capped at 20 lines per column, and its path", async () => {
     const result = await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldGate("7f3a9c", flushes),
+      heldGate({ token: "7f3a9c", held: flushes }),
     );
 
     expect(result).toMatchObject({
@@ -440,7 +453,7 @@ describe("the held file", () => {
   it("is left alone by a dry run that holds nothing", async () => {
     const result = await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldGate("e3b0c4", [[], []]),
+      heldGate({ token: "e3b0c4", held: [[], []] }),
     );
 
     expect(result).not.toHaveProperty("held");
@@ -450,7 +463,7 @@ describe("the held file", () => {
   it("is left alone by a --force dry run that holds nothing, which prints the forced trait and no held block", async () => {
     const result = await runner(forceArgv)._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldGate("e3b0c4", [[], []]),
+      heldGate({ token: "e3b0c4", held: [[], []] }),
     );
 
     const text = SyncRunReport.init(result).text;
@@ -464,7 +477,7 @@ describe("the held file", () => {
   it("prints a --force dry run's forced trait beside the held block, outside its count", async () => {
     const result = await runner(forceArgv)._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldGate("7f3a9c", flushes),
+      heldGate({ token: "7f3a9c", held: flushes }),
     );
 
     const text = SyncRunReport.init(result).text;
@@ -484,7 +497,11 @@ describe("the held file", () => {
   it("is left alone by a send, which lists its landed held items, each marked", async () => {
     const result = await runner(["--send"])._withHeld(
       { ...sendResult, outcome: { kind: "sent", summary: "1 sent" } },
-      heldGate("7f3a9c", flushes, [[], [titleItem]]),
+      heldGate({
+        token: "7f3a9c",
+        held: flushes,
+        unrestorableFlushes: [[], [titleItem]],
+      }),
     );
 
     const text = SyncRunReport.init(result).text;
@@ -506,7 +523,12 @@ describe("the held file", () => {
   it("lists only the held items of the flushes a send stopped after", async () => {
     const result = await runner(["--send"])._withHeld(
       { ...sendResult, outcome: { kind: "sent", summary: "1 sent" } },
-      heldGate("7f3a9c", [[titleItem], notesItems], [[titleItem], []], 1),
+      heldGate({
+        token: "7f3a9c",
+        held: [[titleItem], notesItems],
+        unrestorableFlushes: [[titleItem], []],
+        landedFlushes: 1,
+      }),
     );
 
     const text = SyncRunReport.init(result).text;
@@ -517,7 +539,12 @@ describe("the held file", () => {
   it("prints no held list for a send whose first flush didn't land", async () => {
     const result = await runner(["--send"])._withHeld(
       { ...sendResult, outcome: { kind: "sent", summary: "1 sent" } },
-      heldGate("7f3a9c", flushes, flushes, 0),
+      heldGate({
+        token: "7f3a9c",
+        held: flushes,
+        unrestorableFlushes: flushes,
+        landedFlushes: 0,
+      }),
     );
 
     expect(result).not.toHaveProperty("held");
@@ -526,7 +553,7 @@ describe("the held file", () => {
   it("is read back by a send with --confirm, and passed with the token", async () => {
     await runner([])._withHeld(
       { ...dryRunResult, outcome: { kind: "ready" } },
-      heldGate("7f3a9c", flushes),
+      heldGate({ token: "7f3a9c", held: flushes }),
     );
 
     expect(

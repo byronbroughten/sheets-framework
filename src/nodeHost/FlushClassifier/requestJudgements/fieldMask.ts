@@ -1,6 +1,12 @@
 export const fieldMask = {
   // An absent mask is held rather than read as touching nothing.
-  masks(fields: string | undefined, field: string): boolean {
+  masks({
+    fields,
+    field,
+  }: {
+    fields: string | undefined;
+    field: string;
+  }): boolean {
     if (fields === undefined) return true;
     return topLevelFields(fields).some((path) => {
       const root = path.split(/[.(]/, 1)[0]?.trim();

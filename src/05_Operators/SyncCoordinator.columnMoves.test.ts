@@ -48,11 +48,15 @@ describe("SyncCoordinator.run column moves", () => {
     return headerRow.filter((cell) => cell !== "");
   }
 
-  function cellUnder(
-    rows: FakeCellValue[][],
-    header: string,
-    rowOffset: number,
-  ): FakeCellValue | undefined {
+  function cellUnder({
+    rows,
+    header,
+    rowOffset,
+  }: {
+    rows: FakeCellValue[][];
+    header: string;
+    rowOffset: number;
+  }): FakeCellValue | undefined {
     const { tableHeaderRowIndex, colIdRowIndex } = expectedSheetLayout;
     const colIndex = rows[tableHeaderRowIndex]?.indexOf(header) ?? -1;
     if (rowOffset < 0) return rows[colIdRowIndex]?.[colIndex];
@@ -76,10 +80,13 @@ describe("SyncCoordinator.run column moves", () => {
     return { tables: { item: { moves } } };
   }
 
-  function moveAlterations(
-    column: ItemColumnName,
-    before: ItemColumnName,
-  ): PendingAlterations {
+  function moveAlterations({
+    column,
+    before,
+  }: {
+    column: ItemColumnName;
+    before: ItemColumnName;
+  }): PendingAlterations {
     return groupAlterations([{ columns: [column], before }]);
   }
 
@@ -92,7 +99,10 @@ describe("SyncCoordinator.run column moves", () => {
 
     const { result, files } = runItem({
       isSending: true,
-      alterations: moveAlterations(nameAt(moved), nameAt(1)),
+      alterations: moveAlterations({
+        column: nameAt(moved),
+        before: nameAt(1),
+      }),
     });
 
     const after = itemSheetRows(service);
@@ -101,10 +111,12 @@ describe("SyncCoordinator.run column moves", () => {
     expected.splice(1, 0, movedHeader);
     expect(headersOf(after)).toEqual(expected);
     expect(itemTableColumns(service)).toBe(tableColumns);
-    expect(cellUnder(after, movedHeader, -1)).toBe(
+    expect(cellUnder({ rows: after, header: movedHeader, rowOffset: -1 })).toBe(
       itemColumns[nameAt(moved)].columnId,
     );
-    expect(cellUnder(after, noteHeader, 1)).toBe("kept");
+    expect(cellUnder({ rows: after, header: noteHeader, rowOffset: 1 })).toBe(
+      "kept",
+    );
     expect(files?.alterations).toContain("makePendingAlterations({})");
     expect(result).toMatchObject({
       outcome: { kind: "sent" },
@@ -124,7 +136,7 @@ describe("SyncCoordinator.run column moves", () => {
 
     const { result } = runItem({
       isSending: true,
-      alterations: moveAlterations(nameAt(1), nameAt(0)),
+      alterations: moveAlterations({ column: nameAt(1), before: nameAt(0) }),
     });
 
     const [first, second, ...rest] = headers;
@@ -169,7 +181,7 @@ describe("SyncCoordinator.run column moves", () => {
 
     const { result } = runItem({
       isSending: true,
-      alterations: moveAlterations(nameAt(0), nameAt(1)),
+      alterations: moveAlterations({ column: nameAt(0), before: nameAt(1) }),
     });
 
     expect(itemSheetRows(service)).toEqual(before);
@@ -442,7 +454,10 @@ describe("SyncCoordinator.run column moves", () => {
     expect(() =>
       runItem({
         isSending: true,
-        alterations: moveAlterations(nameAt(columnNames.length - 1), nameAt(0)),
+        alterations: moveAlterations({
+          column: nameAt(columnNames.length - 1),
+          before: nameAt(0),
+        }),
       }),
     ).toThrow(/its last column to the front/);
     expect(service.batchUpdateCount()).toBe(0);

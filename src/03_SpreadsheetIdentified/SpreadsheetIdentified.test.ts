@@ -383,8 +383,12 @@ describe("Identified head rows", () => {
     table.headRow("groupHeading2").updateValue(valueTypesIdColumnId, "Late");
     ssi.raw.batchUpdateGSheets();
 
-    expect(grid.sheet(valueTypesGid).cell(actionSheetRow, 0)).toBe("Late");
-    expect(grid.sheet(valueTypesGid).cell(actionSheetRow, 1)).toBe(false);
+    expect(
+      grid.sheet(valueTypesGid).cell({ rowIndex: actionSheetRow, colIndex: 0 }),
+    ).toBe("Late");
+    expect(
+      grid.sheet(valueTypesGid).cell({ rowIndex: actionSheetRow, colIndex: 1 }),
+    ).toBe(false);
   });
 
   it("reads a checkbox column's blank head cell as blank text", () => {
@@ -428,10 +432,12 @@ describe("TableIdentified.addMissingColumnIds", () => {
     ssi.raw.batchUpdateGSheets();
 
     expect(addedCount).toBe(1);
-    expect(grid.sheet(valueTypesGid).cell(0, 0)).toBe(valueTypesIdColumnId);
-    expect(grid.sheet(valueTypesGid).cell(0, 1)).toMatch(
-      new RegExp(`^c:${table.schema.idPrefix}:`),
+    expect(grid.sheet(valueTypesGid).cell({ rowIndex: 0, colIndex: 0 })).toBe(
+      valueTypesIdColumnId,
     );
+    expect(
+      grid.sheet(valueTypesGid).cell({ rowIndex: 0, colIndex: 1 }),
+    ).toMatch(new RegExp(`^c:${table.schema.idPrefix}:`));
   });
 });
 

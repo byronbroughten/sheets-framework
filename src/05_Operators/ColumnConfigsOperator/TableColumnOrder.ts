@@ -32,7 +32,13 @@ export class TableColumnOrder {
     return this;
   }
   // As TableRaw.insertColumn leaves it before the named column, or appendColumn at the end.
-  insert(columnId: string, beforeColumnId: string | undefined): this {
+  insert({
+    columnId,
+    beforeColumnId,
+  }: {
+    columnId: string;
+    beforeColumnId: string | undefined;
+  }): this {
     if (beforeColumnId === undefined) {
       this.columnIds.push(columnId);
       return this;

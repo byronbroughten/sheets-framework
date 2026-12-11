@@ -123,10 +123,13 @@ export function sheetsSrcBlocks(platformIgnores: string[]): Linter.Config[] {
 
 // App code reaches the framework only through its package name, and a relative import never leaves the app's src/.
 const appEntryMessage = `App code imports the framework only from "${frameworkPackage}", and "${frameworkPackage}/testing" only from *.test.ts (#140).`;
-function appImportPatterns(
-  depth: number,
-  isTestingAllowed: boolean,
-): ImportPattern[] {
+function appImportPatterns({
+  depth,
+  isTestingAllowed,
+}: {
+  depth: number;
+  isTestingAllowed: boolean;
+}): ImportPattern[] {
   return [
     {
       regex: `^(\\.\\./){${depth + 1}}`,
@@ -154,11 +157,15 @@ export function appEslintPreset({
 }: AppEslintPresetOptions): Linter.Config[] {
   const appImportBlocks = [0, 1, 2, 3, 4, 5].flatMap((depth) => {
     const files = [`src/${"*/".repeat(depth)}*.ts`];
-    function restrict(isTestingAllowed: boolean): Linter.RulesRecord {
+    function restrict({
+      isTestingAllowed,
+    }: {
+      isTestingAllowed: boolean;
+    }): Linter.RulesRecord {
       return {
         "no-restricted-imports": [
           "error",
-          { patterns: appImportPatterns(depth, isTestingAllowed) },
+          { patterns: appImportPatterns({ depth, isTestingAllowed }) },
         ],
       };
     }
@@ -166,14 +173,14 @@ export function appEslintPreset({
       {
         files,
         ignores: ["**/*.test.ts", ...testSetupFiles],
-        rules: restrict(false),
+        rules: restrict({ isTestingAllowed: false }),
       },
       {
         files: files.flatMap((glob) => [
           [glob, "**/*.test.ts"],
           ...(depth === 0 ? testSetupFiles : []),
         ]),
-        rules: restrict(true),
+        rules: restrict({ isTestingAllowed: true }),
       },
     ];
   });

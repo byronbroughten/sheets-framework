@@ -45,19 +45,20 @@ interface ChoreRunnerProps {
 }
 
 export class ChoreRunner {
-  static init(
-    sheetsConfig: SheetsConfig,
-    argv: string[],
-    standIn?: HostStandIn,
-  ): ChoreRunner {
+  static init({
+    sheetsConfig,
+    argv,
+    standIn,
+  }: {
+    sheetsConfig: SheetsConfig;
+    argv: string[];
+    standIn?: HostStandIn;
+  }): ChoreRunner {
     const confirmToken = parseConfirmToken(argv);
     const isSending = argv.includes("--send");
     return new ChoreRunner({
       sheetsConfig,
-      index: ChoreIndex.init({
-        genericHome,
-        packageHomes: sheetsConfig.choreHomes,
-      }),
+      index: ChoreIndex.init(genericHome, sheetsConfig.choreHomes),
       // A flag's value, the token after --confirm among them, is no chore name.
       choreName: argv.find(
         (arg, index) =>
@@ -144,10 +145,10 @@ export class ChoreRunner {
     // Resolved before the host starts, so a typo costs no setup.
     const modulePath = this._choreModulePath(this.choreName);
     const host = await this._startHost();
-    const chore = await importConstNamedAfterFile<Chore>(
+    const chore = await importConstNamedAfterFile<Chore>({
       modulePath,
-      "A chore file",
-    );
+      fileKind: "A chore file",
+    });
     console.log(`chore: ${this.choreName} — ${chore.description}\n`);
     const { SpreadsheetNamed } =
       await import("../src/04_SpreadsheetNamed/SpreadsheetNamed.ts");
@@ -358,5 +359,5 @@ export async function runChore(
   sheetsConfig: SheetsConfig,
   argv: string[],
 ): Promise<void> {
-  await ChoreRunner.init(sheetsConfig, argv).run();
+  await ChoreRunner.init({ sheetsConfig, argv }).run();
 }

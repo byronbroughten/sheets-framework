@@ -43,11 +43,6 @@ export interface SnapshotCurrentTabsProps {
   formatTabs?: ColumnFormatTabs;
 }
 
-export interface SnapshotCurrentTabsReadProps {
-  spreadsheet: HttpSpreadsheet;
-  snapshot: SendSnapshot;
-}
-
 // The tabs as the recreated columns leave them, and the requests that recreate them.
 interface TabsRecreation {
   tabs: SnapshotCurrentTabs;
@@ -81,10 +76,10 @@ export class SnapshotCurrentTabs {
   }
 
   // One GET for the tabs' sizes and Tables, then one values:batchGet of each affected tab whole, then, where the snapshot holds number formats, one read of them.
-  static read({
-    spreadsheet,
-    snapshot,
-  }: SnapshotCurrentTabsReadProps): SnapshotCurrentTabs {
+  static read(
+    spreadsheet: HttpSpreadsheet,
+    snapshot: SendSnapshot,
+  ): SnapshotCurrentTabs {
     const sheetGids = new Set(
       [...snapshot.columns, ...snapshot.traits].map(({ sheetGid }) => sheetGid),
     );
@@ -106,10 +101,10 @@ export class SnapshotCurrentTabs {
         { grid, columns: values[index] ?? [] },
       ]),
     );
-    const formatTabs = ColumnFormatTabs.fetch({
+    const formatTabs = ColumnFormatTabs.fetch(
       spreadsheet,
-      places: formatPlaces(snapshot, grids),
-    });
+      formatPlaces(snapshot, grids),
+    );
     return SnapshotCurrentTabs.init({ snapshot, tabs, formatTabs });
   }
   // A deleted column comes back first, so its values are written as an overwritten column's are.
@@ -121,8 +116,11 @@ export class SnapshotCurrentTabs {
       const deleted = this.snapshot.columns.filter(
         (column) =>
           column.sheetGid === sheetGid &&
-          colIndexOf(tab, column.columnIdRowIndex, column.columnId) ===
-            undefined,
+          colIndexOf({
+            tab,
+            columnIdRowIndex: column.columnIdRowIndex,
+            columnId: column.columnId,
+          }) === undefined,
       );
       if (deleted.length === 0) continue;
       const recreation = SnapshotColumnRecreator.init({
@@ -177,7 +175,7 @@ export class SnapshotCurrentTabs {
       table,
       colIndex,
       // None for a recreated column, or where the Table's ID column is gone.
-      formatRowsNow: this.formatTabs.rows({ place: trait }) ?? [],
+      formatRowsNow: this.formatTabs.rows(trait) ?? [],
     });
   }
   // One column-properties update per Table with a restored column type, naming a header restored beside it.
@@ -252,7 +250,11 @@ export class SnapshotCurrentTabs {
     const tab = this.tabs.get(place.sheetGid);
     if (tab === undefined) return undefined;
     const table = tableOf(tab, place);
-    const colIndex = colIndexOf(tab, place.columnIdRowIndex, place.columnId);
+    const colIndex = colIndexOf({
+      tab,
+      columnIdRowIndex: place.columnIdRowIndex,
+      columnId: place.columnId,
+    });
     if (table === undefined || colIndex === undefined) return undefined;
     return { tab, table, colIndex };
   }
@@ -260,7 +262,11 @@ export class SnapshotCurrentTabs {
   private _columnAsRead(column: SnapshotColumn): SheetValue[] | undefined {
     const tab = this.tabsAsRead.get(column.sheetGid);
     if (tab === undefined) return undefined;
-    const colIndex = colIndexOf(tab, column.columnIdRowIndex, column.columnId);
+    const colIndex = colIndexOf({
+      tab,
+      columnIdRowIndex: column.columnIdRowIndex,
+      columnId: column.columnId,
+    });
     if (colIndex === undefined) return undefined;
     return tab.columns[colIndex] ?? [];
   }
@@ -286,11 +292,15 @@ function tabRange({ title, rowCount, columnCount }: TabGrid): string {
   return `${quotedTabTitle(title)}!A1:${lastColumn}${rowCount}`;
 }
 
-function colIndexOf(
-  tab: CurrentTab,
-  columnIdRowIndex: number,
-  columnId: string,
-): number | undefined {
+function colIndexOf({
+  tab,
+  columnIdRowIndex,
+  columnId,
+}: {
+  tab: CurrentTab;
+  columnIdRowIndex: number;
+  columnId: string;
+}): number | undefined {
   const colIndex = tab.columns.findIndex(
     (values) => values[columnIdRowIndex] === columnId,
   );
@@ -322,7 +332,7 @@ function idColumnNow(
   }: Pick<SnapshotColumn, "idColumnId" | "columnIdRowIndex">,
 ): SheetValue[] {
   if (idColumnId === undefined) return [];
-  const colIndex = colIndexOf(tab, columnIdRowIndex, idColumnId);
+  const colIndex = colIndexOf({ tab, columnIdRowIndex, columnId: idColumnId });
   if (colIndex === undefined) return [];
   return tab.columns[colIndex] ?? [];
 }

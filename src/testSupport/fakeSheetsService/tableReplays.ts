@@ -49,10 +49,10 @@ export const tableReplays = {
       spreadsheet,
       request.tableId,
     );
-    rewriteReferencesToRanges(spreadsheet, sheet, table);
+    rewriteReferencesToRanges({ spreadsheet, sheet, table });
     sheet.tables = sheet.tables.filter((each) => each !== table);
     fakeGrid.forEachCell(table, (rowIndex, colIndex) => {
-      fakeGrid.setCell(sheet, rowIndex, colIndex, null);
+      fakeGrid.setCell({ sheet, rowIndex, colIndex, cell: null });
     });
     if (sheet.conditionalFormats !== undefined) {
       sheet.conditionalFormats = sheet.conditionalFormats.filter(
@@ -68,32 +68,43 @@ export const tableReplays = {
   ): Response {
     const update = request.table ?? {};
     const { sheet, table } = fakeSpreadsheet.table(spreadsheet, update.tableId);
-    fieldMasks.replay(request.fields, "updateTable", {
-      name() {
-        table.name = update.name;
-      },
-      range() {
-        Object.assign(table, fakeGrid.boundedRange(sheet, update.range ?? {}));
-      },
-      columnProperties() {
-        replaceColumnProperties(sheet, table, update);
+    fieldMasks.replay({
+      fieldMask: request.fields,
+      requestKind: "updateTable",
+      fieldReplays: {
+        name() {
+          table.name = update.name;
+        },
+        range() {
+          Object.assign(
+            table,
+            fakeGrid.boundedRange(sheet, update.range ?? {}),
+          );
+        },
+        columnProperties() {
+          replaceColumnProperties({ sheet, table, update });
+        },
       },
     });
     return {};
   },
 };
 
-function rewriteReferencesToRanges(
-  spreadsheet: FakeSpreadsheet,
-  sheet: FakeSheetState,
-  table: FakeTableState,
-): void {
+function rewriteReferencesToRanges({
+  spreadsheet,
+  sheet,
+  table,
+}: {
+  spreadsheet: FakeSpreadsheet;
+  sheet: FakeSheetState;
+  table: FakeTableState;
+}): void {
   if (table.name === undefined) return;
   const sheetPrefix = a1Notation.sheetName(sheet.title);
   const rangesByHeader = new Map<string, string>();
   for (let col = table.startColumnIndex; col < table.endColumnIndex; col++) {
     const header = fakeCells.value(
-      fakeGrid.cell(sheet, table.startRowIndex, col),
+      fakeGrid.cell({ sheet, rowIndex: table.startRowIndex, colIndex: col }),
     );
     const letters = a1Notation.columnLetters(col);
     rangesByHeader.set(
@@ -109,7 +120,9 @@ function rewriteReferencesToRanges(
       for (const [colIndex, cell] of row.entries()) {
         if (typeof cell !== "object" || cell?.isFormula !== true) continue;
         // The Table's own cells are blanked next, so what they read doesn't matter.
-        if (each === sheet && isInTable(table, rowIndex, colIndex)) continue;
+        if (each === sheet && isInTable({ table, rowIndex, colIndex })) {
+          continue;
+        }
         const rewritten = String(cell.value).replace(
           reference,
           (whole, header: string) => rangesByHeader.get(header) ?? whole,
@@ -120,21 +133,30 @@ function rewriteReferencesToRanges(
           );
         }
         if (rewritten === cell.value) continue;
-        fakeGrid.setCell(each, rowIndex, colIndex, {
-          ...cell,
-          value: rewritten,
-          ...(cell.formula !== undefined ? { formula: rewritten } : {}),
+        fakeGrid.setCell({
+          sheet: each,
+          rowIndex,
+          colIndex,
+          cell: {
+            ...cell,
+            value: rewritten,
+            ...(cell.formula !== undefined ? { formula: rewritten } : {}),
+          },
         });
       }
     }
   }
 }
 
-function isInTable(
-  table: FakeTableState,
-  rowIndex: number,
-  colIndex: number,
-): boolean {
+function isInTable({
+  table,
+  rowIndex,
+  colIndex,
+}: {
+  table: FakeTableState;
+  rowIndex: number;
+  colIndex: number;
+}): boolean {
   return (
     rowIndex >= table.startRowIndex &&
     rowIndex < table.endRowIndex &&
@@ -144,11 +166,15 @@ function isInTable(
 }
 
 // Measured live: the sent list replaces the Table's, so an unsent column keeps its header but loses its type.
-function replaceColumnProperties(
-  sheet: FakeSheetState,
-  table: FakeTableState,
-  update: Table,
-): void {
+function replaceColumnProperties({
+  sheet,
+  table,
+  update,
+}: {
+  sheet: FakeSheetState;
+  table: FakeTableState;
+  update: Table;
+}): void {
   const columnProperties = update.columnProperties ?? [];
   for (const column of columnProperties) validateColumn(column);
   table.columnTypes = {};
@@ -161,12 +187,12 @@ function replaceColumnProperties(
   } = table;
   for (const column of columnProperties) {
     const colIndex = table.startColumnIndex + (column.columnIndex ?? 0);
-    fakeGrid.setCell(
+    fakeGrid.setCell({
       sheet,
-      table.startRowIndex,
+      rowIndex: table.startRowIndex,
       colIndex,
-      column.columnName ?? null,
-    );
+      cell: column.columnName ?? null,
+    });
     if (column.columnType !== undefined) {
       columnTypes[colIndex] = column.columnType;
     }

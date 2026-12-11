@@ -86,12 +86,14 @@ function diffTables({ before, after }: BeforeAfter<ConfigSnapshot>): Section[] {
     if (pairing.kind === "removed") {
       const columns = before.columnConfigs[pairing.key] ?? {};
       const lines = diffCols({ before: columns, after: {} });
-      return [tableSection(pairing.key, ["removed"], lines)];
+      return [
+        tableSection({ label: pairing.key, changes: ["removed"], lines }),
+      ];
     }
     if (pairing.kind === "added") {
       const columns = after.columnConfigs[pairing.key] ?? {};
       const lines = diffCols({ before: {}, after: columns });
-      return [tableSection(pairing.key, ["added"], lines)];
+      return [tableSection({ label: pairing.key, changes: ["added"], lines })];
     }
     const changes = entryChanges(pairing, "tableId");
     const lines = diffCols({
@@ -99,7 +101,7 @@ function diffTables({ before, after }: BeforeAfter<ConfigSnapshot>): Section[] {
       after: after.columnConfigs[pairing.afterKey] ?? {},
     });
     if (changes.length + lines.length === 0) return [];
-    return [tableSection(renameLabel(pairing), changes, lines)];
+    return [tableSection({ label: renameLabel(pairing), changes, lines })];
   });
 }
 
@@ -181,11 +183,15 @@ function renameLabel({ beforeKey, afterKey }: Matched<object>): string {
   return beforeKey === afterKey ? beforeKey : `${beforeKey} → ${afterKey}`;
 }
 
-function tableSection(
-  label: string,
-  changes: string[],
-  lines: string[],
-): Section {
+function tableSection({
+  label,
+  changes,
+  lines,
+}: {
+  label: string;
+  changes: string[];
+  lines: string[];
+}): Section {
   return { header: `${ownerWords.tables} ${label}`, changes, lines };
 }
 

@@ -132,7 +132,7 @@ function toModelableRule(
   if (type === undefined || !isModelledConditionType(type)) return null;
   const userEnteredValue = booleanRule.condition?.values?.[0]?.userEnteredValue;
   if (userEnteredValue === undefined) return null;
-  if (numberConditionHoldsText(type, userEnteredValue)) return null;
+  if (numberConditionHoldsText({ type, userEnteredValue })) return null;
   const condition = googleBooleanCondition.toCondition(type, userEnteredValue);
   return {
     kind: "boolean",

@@ -7,10 +7,13 @@ import { AppLinter } from "./AppLinter.ts";
 
 const appLinter = new AppLinter();
 
-async function restrictedImports(
-  filePath: string,
-  importPath: string,
-): Promise<string[]> {
+async function restrictedImports({
+  filePath,
+  importPath,
+}: {
+  filePath: string;
+  importPath: string;
+}): Promise<string[]> {
   return appLinter.ruleMessages({
     ruleId: "no-restricted-imports",
     filePath,
@@ -133,28 +136,34 @@ describe("appEslintPreset's collaborator-test rule", () => {
 describe("appEslintPreset's generated/ boundary", () => {
   it("reports a config file imported from outside generated/", async () => {
     expect(
-      await restrictedImports(
-        "src/deep/app.ts",
-        "../generated/columnConfigs.ts",
-      ),
+      await restrictedImports({
+        filePath: "src/deep/app.ts",
+        importPath: "../generated/columnConfigs.ts",
+      }),
     ).toEqual([expect.stringContaining("import only generated/appConfigs")]);
   });
 
   it("allows generated/appConfigs from outside generated/", async () => {
     expect(
-      await restrictedImports("src/index.ts", "./generated/appConfigs.ts"),
+      await restrictedImports({
+        filePath: "src/index.ts",
+        importPath: "./generated/appConfigs.ts",
+      }),
     ).toEqual([]);
     expect(
-      await restrictedImports("src/app.test.ts", "./generated/appConfigs.ts"),
+      await restrictedImports({
+        filePath: "src/app.test.ts",
+        importPath: "./generated/appConfigs.ts",
+      }),
     ).toEqual([]);
   });
 
   it("lets a file inside generated/ import its siblings", async () => {
     expect(
-      await restrictedImports(
-        "src/generated/appConfigs.ts",
-        "./columnConfigs.ts",
-      ),
+      await restrictedImports({
+        filePath: "src/generated/appConfigs.ts",
+        importPath: "./columnConfigs.ts",
+      }),
     ).toEqual([]);
   });
 });

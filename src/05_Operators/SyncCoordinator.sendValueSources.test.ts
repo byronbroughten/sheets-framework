@@ -83,7 +83,7 @@ describe("SyncCoordinator send with no alterations value sources", () => {
       title: props.title,
       tableId: props.tableId,
       name: props.title,
-      columnConfigs: columnsByHeader(headers),
+      columnConfigs: columnsByHeader({ headers }),
       columnNames: headers,
       bodyRows,
       headRows: {

@@ -178,7 +178,7 @@ describe("SyncCoordinator.run with no duplicate row IDs on an API-access Table",
       title: "Notes",
       tableId: "notes",
       name: "Desk Notes",
-      columnConfigs: columnsByHeader(["ID", "Note"]),
+      columnConfigs: columnsByHeader({ headers: ["ID", "Note"] }),
       columnNames: ["ID", "Note"],
       bodyRows: [{ ID: notesId }, { ID: notesId }],
     });

@@ -44,7 +44,11 @@ describe("SyncCoordinator.run entered-data gate", () => {
     });
   }
 
-  function dryRun(isHostWithholding: boolean): SyncRun {
+  function dryRun({
+    isHostWithholding,
+  }: {
+    isHostWithholding: boolean;
+  }): SyncRun {
     return SyncCoordinator.init().run({
       isSending: false,
       intendedState: { alterations: {} },
@@ -67,7 +71,7 @@ describe("SyncCoordinator.run entered-data gate", () => {
   it("flushes an unstopped dry run's apply after its files are built when the host withholds", () => {
     const { batchUpdateCount, grid } = seedWithExtra({ isDryRun: true });
 
-    const { result, files } = dryRun(true);
+    const { result, files } = dryRun({ isHostWithholding: true });
 
     const emitted = Val.assert(files, "emitted files");
     expect(batchUpdateCount()).toBe(1);
@@ -84,7 +88,7 @@ describe("SyncCoordinator.run entered-data gate", () => {
   it("sends nothing on a dry run without the withholding flag", () => {
     const { batchUpdateCount } = seedWithExtra();
 
-    dryRun(false);
+    dryRun({ isHostWithholding: false });
 
     expect(batchUpdateCount()).toBe(0);
   });

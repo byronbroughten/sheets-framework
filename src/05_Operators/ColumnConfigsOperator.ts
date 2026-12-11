@@ -107,7 +107,9 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
       table.headRow("groupHeading1").gatherFetchFull();
       table.topRow.gatherFetchFull();
     }
-    this.ss.identified.fetchAllGathered(true);
+    this.ss.identified.fetchAllGathered({
+      shouldIncludeProgrammaticFacts: true,
+    });
     return this;
   }
   addMissingColumnIds(): this {
@@ -157,7 +159,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           actionRowCell,
         } = apiColumnIdentities.describedColumn(identity);
         const next = this.layoutOperator
-          ._columnOrder(tableId, tableKey)
+          ._columnOrder({ tableId, tableKey })
           .columnIdAfter(columnId);
         reading.columns[columnName] = {
           header,
@@ -200,7 +202,9 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
         if (formula === undefined) return [];
         const cell = this.ss.raw
           .table(tableId)
-          .columnBodyA1(this.apiColumnIdentities.colIndexOf(tableId, columnId));
+          .columnBodyA1(
+            this.apiColumnIdentities.colIndexOf({ tableId, columnId }),
+          );
         return [{ tableKey, cell, formula }];
       });
   }
@@ -358,7 +362,10 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     return newColumns.flatMap(
       ({ table, beforePath, header, before }): SyncBeforeFirstColumnStop[] => {
         if (before === undefined) return [];
-        const placedBefore = apiColumnIdentities.identityNamed(table, before);
+        const placedBefore = apiColumnIdentities.identityNamed({
+          tableKey: table,
+          columnName: before,
+        });
         if (placedBefore === undefined) return [];
         if (!apiColumnIdentities.isFirstColumn(placedBefore)) return [];
         return [

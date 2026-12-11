@@ -58,13 +58,10 @@ export class ColumnFormatsTaker {
     traits: SnapshotColumnTypeTrait[],
     flushRequests: GoogleRequest[],
   ): FormatsByTrait {
-    const tabs = ColumnFormatTabs.fetch({
-      spreadsheet: this.spreadsheet,
-      places: traits,
-    });
+    const tabs = ColumnFormatTabs.fetch(this.spreadsheet, traits);
     return new Map(
       traits.flatMap((trait) => {
-        const rows = tabs.rows({ place: trait, flushRequests });
+        const rows = tabs.rows(trait, flushRequests);
         return rows === undefined ? [] : [[trait, numberFormatsByRowId(rows)]];
       }),
     );

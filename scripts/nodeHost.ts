@@ -115,10 +115,10 @@ function accessTokenOf(body: string): string | undefined {
 }
 
 // The agent credential file when `clasp_config_auth` names one, else the developer's own clasp login.
-export function claspCredential(
-  env: NodeJS.ProcessEnv = process.env,
-  homeDir: string = homedir(),
-): ClaspCredential {
+export function claspCredential({
+  env = process.env,
+  homeDir = homedir(),
+}: { env?: NodeJS.ProcessEnv; homeDir?: string } = {}): ClaspCredential {
   const namedFile = env[claspAuth.fileEnvVar];
   // An empty `clasp_config_auth` counts as unset.
   const agentFile = namedFile === "" ? undefined : namedFile;

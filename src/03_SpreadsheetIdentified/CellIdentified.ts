@@ -117,7 +117,7 @@ export class CellIdentified<
     return this;
   }
   anchoredA1(colIndex = this.column.colIndex): string {
-    return this.column.table.anchoredA1(colIndex, this.rowIndex);
+    return this.column.table.anchoredA1({ colIndex, rowIndex: this.rowIndex });
   }
   updateToDefault(): this {
     if (!this.schema.isFormula) {

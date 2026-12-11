@@ -58,14 +58,17 @@ const checkboxValidationOperation: AddCheckboxValidationOperation = {
 type BatchUpdateRequest =
   GoogleAppsScript.Sheets.Schema.BatchUpdateSpreadsheetRequest;
 
-function recordingSheets(
-  payload: GoogleAppsScript.Sheets.Schema.Spreadsheet = {
+function recordingSheets({
+  payload = {
     sheets: [],
   },
-  batchUpdateResponse: (
+  batchUpdateResponse = () => ({}),
+}: {
+  payload?: GoogleAppsScript.Sheets.Schema.Spreadsheet;
+  batchUpdateResponse?: (
     resource: BatchUpdateRequest,
-  ) => GoogleAppsScript.Sheets.Schema.BatchUpdateSpreadsheetResponse = () => ({}),
-) {
+  ) => GoogleAppsScript.Sheets.Schema.BatchUpdateSpreadsheetResponse;
+} = {}) {
   const batchUpdateCalls: BatchUpdateRequest[] = [];
   const getByDataFilterCalls: object[] = [];
   const getByDataFilterFields: (string | undefined)[] = [];
@@ -899,54 +902,58 @@ describe("GoogleSheetsAPI Table-bounded write mapping", () => {
 describe("GoogleSheetsAPI payload mapping", () => {
   it("maps a Google spreadsheet payload onto the Raw-facing snapshot", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 111, title: "Records" },
-          tables: [
-            {
-              tableId: "tbl",
-              range: {
-                startRowIndex: 3,
-                endRowIndex: 11,
-                startColumnIndex: 0,
-                endColumnIndex: 5,
-              },
-              columnProperties: [
-                {
-                  columnIndex: 1,
-                  columnType: "CURRENCY",
-                  dataValidationRule: {
-                    condition: {
-                      type: "ONE_OF_LIST",
-                      values: [{ userEnteredValue: "Open" }],
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 111, title: "Records" },
+            tables: [
+              {
+                tableId: "tbl",
+                range: {
+                  startRowIndex: 3,
+                  endRowIndex: 11,
+                  startColumnIndex: 0,
+                  endColumnIndex: 5,
+                },
+                columnProperties: [
+                  {
+                    columnIndex: 1,
+                    columnType: "CURRENCY",
+                    dataValidationRule: {
+                      condition: {
+                        type: "ONE_OF_LIST",
+                        values: [{ userEnteredValue: "Open" }],
+                      },
                     },
                   },
-                },
-              ],
-            },
-          ],
-          data: [
-            {
-              startColumn: 0,
-              startRow: 4,
-              columnMetadata: [{}, {}],
-              rowData: [
-                {
-                  values: [
-                    { effectiveValue: { stringValue: "id-1" } },
-                    {
-                      effectiveValue: { numberValue: 12 },
-                      userEnteredValue: { formulaValue: "=A4" },
-                      effectiveFormat: { numberFormat: { type: "CURRENCY" } },
-                      dataValidation: { condition: { type: "NUMBER_GREATER" } },
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
+                ],
+              },
+            ],
+            data: [
+              {
+                startColumn: 0,
+                startRow: 4,
+                columnMetadata: [{}, {}],
+                rowData: [
+                  {
+                    values: [
+                      { effectiveValue: { stringValue: "id-1" } },
+                      {
+                        effectiveValue: { numberValue: 12 },
+                        userEnteredValue: { formulaValue: "=A4" },
+                        effectiveFormat: { numberFormat: { type: "CURRENCY" } },
+                        dataValidation: {
+                          condition: { type: "NUMBER_GREATER" },
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
     });
 
     expect(api.fetchSheetProperties()).toEqual({
@@ -1012,10 +1019,12 @@ describe("GoogleSheetsAPI payload mapping", () => {
 
   it("reads a sheet's row count from its grid properties, and leaves it out when Google does", () => {
     const { api } = recordingSheets({
-      sheets: [
-        { properties: { sheetId: 111, gridProperties: { rowCount: 514 } } },
-        { properties: { sheetId: 222 } },
-      ],
+      payload: {
+        sheets: [
+          { properties: { sheetId: 111, gridProperties: { rowCount: 514 } } },
+          { properties: { sheetId: 222 } },
+        ],
+      },
     });
 
     expect(
@@ -1025,23 +1034,25 @@ describe("GoogleSheetsAPI payload mapping", () => {
 
   it("reads a tab's colour, hidden flag and frozen counts, defaulting what Google leaves out", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: {
-            sheetId: 111,
-            hidden: true,
-            tabColorStyle: { rgbColor: { red: 1, blue: 0.5 } },
-            gridProperties: { frozenRowCount: 4, frozenColumnCount: 1 },
+      payload: {
+        sheets: [
+          {
+            properties: {
+              sheetId: 111,
+              hidden: true,
+              tabColorStyle: { rgbColor: { red: 1, blue: 0.5 } },
+              gridProperties: { frozenRowCount: 4, frozenColumnCount: 1 },
+            },
           },
-        },
-        {
-          properties: {
-            sheetId: 222,
-            tabColorStyle: { themeColor: "ACCENT1" },
+          {
+            properties: {
+              sheetId: 222,
+              tabColorStyle: { themeColor: "ACCENT1" },
+            },
           },
-        },
-        { properties: { sheetId: 333 } },
-      ],
+          { properties: { sheetId: 333 } },
+        ],
+      },
     });
 
     expect(
@@ -1070,26 +1081,28 @@ describe("GoogleSheetsAPI payload mapping", () => {
 
   it("reads a Table column with no columnIndex as index 0", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 111, title: "Records" },
-          tables: [
-            {
-              tableId: "tbl",
-              range: {
-                startRowIndex: 3,
-                endRowIndex: 11,
-                startColumnIndex: 2,
-                endColumnIndex: 4,
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 111, title: "Records" },
+            tables: [
+              {
+                tableId: "tbl",
+                range: {
+                  startRowIndex: 3,
+                  endRowIndex: 11,
+                  startColumnIndex: 2,
+                  endColumnIndex: 4,
+                },
+                columnProperties: [
+                  { columnName: "Name", columnType: "TEXT" },
+                  { columnIndex: 1, columnName: "Amount" },
+                ],
               },
-              columnProperties: [
-                { columnName: "Name", columnType: "TEXT" },
-                { columnIndex: 1, columnName: "Amount" },
-              ],
-            },
-          ],
-        },
-      ],
+            ],
+          },
+        ],
+      },
     });
 
     const columns =
@@ -1100,78 +1113,80 @@ describe("GoogleSheetsAPI payload mapping", () => {
   it("maps a boolean rule, a multi-range rule and an unmodelable rule in list order", () => {
     const pink = { red: 0.95686275, green: 0.8, blue: 0.8 };
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 111, title: "Records" },
-          conditionalFormats: [
-            {
-              ranges: [
-                {
-                  sheetId: 111,
-                  startRowIndex: 4,
-                  endRowIndex: 11,
-                  startColumnIndex: 0,
-                  endColumnIndex: 5,
-                },
-              ],
-              booleanRule: {
-                condition: {
-                  type: "CUSTOM_FORMULA",
-                  values: [{ userEnteredValue: "=$A5" }],
-                },
-                format: {
-                  backgroundColor: pink,
-                  backgroundColorStyle: { rgbColor: pink },
-                  textFormat: {
-                    foregroundColor: { red: 0.4 },
-                    foregroundColorStyle: { rgbColor: { red: 0.4 } },
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 111, title: "Records" },
+            conditionalFormats: [
+              {
+                ranges: [
+                  {
+                    sheetId: 111,
+                    startRowIndex: 4,
+                    endRowIndex: 11,
+                    startColumnIndex: 0,
+                    endColumnIndex: 5,
+                  },
+                ],
+                booleanRule: {
+                  condition: {
+                    type: "CUSTOM_FORMULA",
+                    values: [{ userEnteredValue: "=$A5" }],
+                  },
+                  format: {
+                    backgroundColor: pink,
+                    backgroundColorStyle: { rgbColor: pink },
+                    textFormat: {
+                      foregroundColor: { red: 0.4 },
+                      foregroundColorStyle: { rgbColor: { red: 0.4 } },
+                    },
                   },
                 },
               },
-            },
-            {
-              ranges: [
-                {
-                  sheetId: 111,
-                  startRowIndex: 4,
-                  endRowIndex: 6,
-                  startColumnIndex: 0,
-                  endColumnIndex: 1,
+              {
+                ranges: [
+                  {
+                    sheetId: 111,
+                    startRowIndex: 4,
+                    endRowIndex: 6,
+                    startColumnIndex: 0,
+                    endColumnIndex: 1,
+                  },
+                  {
+                    sheetId: 111,
+                    startRowIndex: 4,
+                    endRowIndex: 6,
+                    startColumnIndex: 3,
+                    endColumnIndex: 4,
+                  },
+                ],
+                booleanRule: {
+                  condition: {
+                    type: "NUMBER_EQ",
+                    values: [{ userEnteredValue: "1" }],
+                  },
+                  format: { backgroundColor: { red: 0, green: 1, blue: 0 } },
                 },
-                {
-                  sheetId: 111,
-                  startRowIndex: 4,
-                  endRowIndex: 6,
-                  startColumnIndex: 3,
-                  endColumnIndex: 4,
-                },
-              ],
-              booleanRule: {
-                condition: {
-                  type: "NUMBER_EQ",
-                  values: [{ userEnteredValue: "1" }],
-                },
-                format: { backgroundColor: { red: 0, green: 1, blue: 0 } },
               },
-            },
-            {
-              ranges: [
-                {
-                  sheetId: 111,
-                  startRowIndex: 4,
-                  endRowIndex: 11,
-                  startColumnIndex: 2,
-                  endColumnIndex: 3,
+              {
+                ranges: [
+                  {
+                    sheetId: 111,
+                    startRowIndex: 4,
+                    endRowIndex: 11,
+                    startColumnIndex: 2,
+                    endColumnIndex: 3,
+                  },
+                ],
+                gradientRule: {
+                  minpoint: { color: { red: 1 }, type: "MIN" },
+                  maxpoint: { color: { red: 0 }, type: "MAX" },
                 },
-              ],
-              gradientRule: {
-                minpoint: { color: { red: 1 }, type: "MIN" },
-                maxpoint: { color: { red: 0 }, type: "MAX" },
               },
-            },
-          ],
-        },
-      ],
+            ],
+          },
+        ],
+      },
     });
 
     const rules = api.fetchConditionalFormatRules()[0]?.rules;
@@ -1255,7 +1270,7 @@ describe("GoogleSheetsAPI.fetchSheetProperties conditional-format rules", () => 
   };
 
   it("reads each sheet's rules on the one get when asked, a sheet Google left the list off reading as none", () => {
-    const { api, getCalls } = recordingSheets(payload);
+    const { api, getCalls } = recordingSheets({ payload });
 
     const { sheets } = api.fetchSheetProperties({
       shouldIncludeConditionalFormats: true,
@@ -1284,7 +1299,7 @@ describe("GoogleSheetsAPI.fetchSheetProperties conditional-format rules", () => 
   });
 
   it("leaves rules unread and unasked by default", () => {
-    const { api, getCalls } = recordingSheets(payload);
+    const { api, getCalls } = recordingSheets({ payload });
 
     const { sheets } = api.fetchSheetProperties();
 
@@ -1346,22 +1361,26 @@ describe("GoogleSheetsAPI time zone read", () => {
 
   it("maps the payload's time zone onto the snapshot", () => {
     const { api } = recordingSheets({
-      properties: { timeZone: "Europe/Paris" },
-      sheets: [],
+      payload: {
+        properties: { timeZone: "Europe/Paris" },
+        sheets: [],
+      },
     });
 
     expect(api.fetchSheetProperties().timeZone).toBe("Europe/Paris");
   });
 
   it("maps a payload with no time zone to null", () => {
-    const { api } = recordingSheets({ sheets: [] });
+    const { api } = recordingSheets({ payload: { sheets: [] } });
 
     expect(api.fetchSheetProperties().timeZone).toBeNull();
   });
 
   it("fetches the time zone alone with a plain get masking only that field", () => {
     const { api, getCalls } = recordingSheets({
-      properties: { timeZone: "Asia/Tokyo" },
+      payload: {
+        properties: { timeZone: "Asia/Tokyo" },
+      },
     });
 
     expect(api.fetchTimeZone()).toBe("Asia/Tokyo");
@@ -1369,7 +1388,7 @@ describe("GoogleSheetsAPI time zone read", () => {
   });
 
   it("answers null when the lone time zone fetch comes back without it", () => {
-    const { api } = recordingSheets({});
+    const { api } = recordingSheets({ payload: {} });
 
     expect(api.fetchTimeZone()).toBeNull();
   });
@@ -1378,7 +1397,9 @@ describe("GoogleSheetsAPI time zone read", () => {
 describe("GoogleSheetsAPI conditional format read", () => {
   it("reads rules with a plain get, never getByDataFilter", () => {
     const { api, getCalls, getByDataFilterCalls } = recordingSheets({
-      sheets: [{ properties: { sheetId: 111 } }],
+      payload: {
+        sheets: [{ properties: { sheetId: 111 } }],
+      },
     });
 
     api.fetchConditionalFormatRules();
@@ -1394,17 +1415,19 @@ describe("GoogleSheetsAPI conditional format read", () => {
 
   it("reads omitted zero fields in a rule range as zero", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 0 },
-          conditionalFormats: [
-            {
-              ranges: [{ endRowIndex: 11, endColumnIndex: 1 }],
-              gradientRule: {},
-            },
-          ],
-        },
-      ],
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 0 },
+            conditionalFormats: [
+              {
+                ranges: [{ endRowIndex: 11, endColumnIndex: 1 }],
+                gradientRule: {},
+              },
+            ],
+          },
+        ],
+      },
     });
 
     expect(api.fetchConditionalFormatRules()[0]?.rules[0]?.ranges).toEqual([
@@ -1431,21 +1454,23 @@ describe("GoogleSheetsAPI conditional format read", () => {
       },
     });
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 111 },
-          conditionalFormats: [
-            rule({
-              backgroundColor: green,
-              backgroundColorStyle: { themeColor: "ACCENT1" },
-            }),
-            rule({
-              backgroundColor: green,
-              backgroundColorStyle: { rgbColor: { red: 1 } },
-            }),
-          ],
-        },
-      ],
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 111 },
+            conditionalFormats: [
+              rule({
+                backgroundColor: green,
+                backgroundColorStyle: { themeColor: "ACCENT1" },
+              }),
+              rule({
+                backgroundColor: green,
+                backgroundColorStyle: { rgbColor: { red: 1 } },
+              }),
+            ],
+          },
+        ],
+      },
     });
 
     expect(
@@ -1454,27 +1479,35 @@ describe("GoogleSheetsAPI conditional format read", () => {
   });
 
   it("reads a NUMBER_* rule holding text as unmodelable with its raw content, and one holding any number form as boolean", () => {
-    const numberRule = (type: string, userEnteredValue: string) => ({
+    const numberRule = ({
+      type,
+      userEnteredValue,
+    }: {
+      type: string;
+      userEnteredValue: string;
+    }) => ({
       ranges: [{ sheetId: 111, startRowIndex: 4 }],
       booleanRule: {
         condition: { type, values: [{ userEnteredValue }] },
         format: { backgroundColor: { red: 1, green: 0, blue: 0 } },
       },
     });
-    const textRule = numberRule("NUMBER_EQ", "Yes");
+    const textRule = numberRule({ type: "NUMBER_EQ", userEnteredValue: "Yes" });
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 111 },
-          conditionalFormats: [
-            textRule,
-            numberRule("NUMBER_GREATER", "FALSE"),
-            numberRule("NUMBER_EQ", "1.50"),
-            numberRule("NUMBER_LESS", "-2"),
-            numberRule("TEXT_EQ", "Yes"),
-          ],
-        },
-      ],
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 111 },
+            conditionalFormats: [
+              textRule,
+              numberRule({ type: "NUMBER_GREATER", userEnteredValue: "FALSE" }),
+              numberRule({ type: "NUMBER_EQ", userEnteredValue: "1.50" }),
+              numberRule({ type: "NUMBER_LESS", userEnteredValue: "-2" }),
+              numberRule({ type: "TEXT_EQ", userEnteredValue: "Yes" }),
+            ],
+          },
+        ],
+      },
     });
 
     const rules = api.fetchConditionalFormatRules()[0]?.rules ?? [];
@@ -1495,7 +1528,9 @@ describe("GoogleSheetsAPI conditional format read", () => {
 
   it("reads a sheet whose rule list Google omitted as having no rules", () => {
     const { api } = recordingSheets({
-      sheets: [{ properties: { sheetId: 111 } }],
+      payload: {
+        sheets: [{ properties: { sheetId: 111 } }],
+      },
     });
 
     expect(api.fetchConditionalFormatRules()).toEqual([
@@ -1507,7 +1542,9 @@ describe("GoogleSheetsAPI conditional format read", () => {
 describe("GoogleSheetsAPI protected range read", () => {
   it("reads protections with a plain get, never getByDataFilter", () => {
     const { api, getCalls, getByDataFilterCalls } = recordingSheets({
-      sheets: [{ properties: { sheetId: 111 } }],
+      payload: {
+        sheets: [{ properties: { sheetId: 111 } }],
+      },
     });
 
     api.fetchEditProtections();
@@ -1523,7 +1560,9 @@ describe("GoogleSheetsAPI protected range read", () => {
 
   it("reads a sheet whose protection list Google omitted as having none", () => {
     const { api } = recordingSheets({
-      sheets: [{ properties: { sheetId: 111 } }],
+      payload: {
+        sheets: [{ properties: { sheetId: 111 } }],
+      },
     });
 
     expect(api.fetchEditProtections()).toEqual([
@@ -1533,18 +1572,20 @@ describe("GoogleSheetsAPI protected range read", () => {
 
   it("reads omitted zero fields in a protection range as zero", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 0 },
-          protectedRanges: [
-            {
-              protectedRangeId: 3,
-              range: { endRowIndex: 11, endColumnIndex: 1 },
-              warningOnly: true,
-            },
-          ],
-        },
-      ],
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 0 },
+            protectedRanges: [
+              {
+                protectedRangeId: 3,
+                range: { endRowIndex: 11, endColumnIndex: 1 },
+                warningOnly: true,
+              },
+            ],
+          },
+        ],
+      },
     });
 
     expect(api.fetchEditProtections()[0]?.protections[0]).toEqual({
@@ -1567,31 +1608,33 @@ describe("GoogleSheetsAPI protected range read", () => {
 
   it("reads a warning's editors as none, since Google lists them but a warning ignores them", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 111 },
-          protectedRanges: [
-            {
-              protectedRangeId: 5,
-              range: {
-                sheetId: 111,
-                startRowIndex: 4,
-                endRowIndex: 16,
-                startColumnIndex: 1,
-                endColumnIndex: 2,
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 111 },
+            protectedRanges: [
+              {
+                protectedRangeId: 5,
+                range: {
+                  sheetId: 111,
+                  startRowIndex: 4,
+                  endRowIndex: 16,
+                  startColumnIndex: 1,
+                  endColumnIndex: 2,
+                },
+                warningOnly: true,
+                editors: {
+                  users: [
+                    "service@example.iam.gserviceaccount.com",
+                    "owner@example.com",
+                  ],
+                  groups: ["team@example.com"],
+                },
               },
-              warningOnly: true,
-              editors: {
-                users: [
-                  "service@example.iam.gserviceaccount.com",
-                  "owner@example.com",
-                ],
-                groups: ["team@example.com"],
-              },
-            },
-          ],
-        },
-      ],
+            ],
+          },
+        ],
+      },
     });
 
     const protection = api.fetchEditProtections()[0]?.protections[0];
@@ -1604,19 +1647,21 @@ describe("GoogleSheetsAPI protected range read", () => {
 
   it("reads a named-range-backed protection as unmodelable and still carries its id", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 111 },
-          protectedRanges: [
-            {
-              protectedRangeId: 9,
-              namedRangeId: "named-1",
-              range: { sheetId: 111, startRowIndex: 4, endRowIndex: 11 },
-              warningOnly: true,
-            },
-          ],
-        },
-      ],
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 111 },
+            protectedRanges: [
+              {
+                protectedRangeId: 9,
+                namedRangeId: "named-1",
+                range: { sheetId: 111, startRowIndex: 4, endRowIndex: 11 },
+                warningOnly: true,
+              },
+            ],
+          },
+        ],
+      },
     });
 
     expect(api.fetchEditProtections()[0]?.protections[0]).toEqual({
@@ -1627,22 +1672,24 @@ describe("GoogleSheetsAPI protected range read", () => {
 
   it("reads a protection with column bounds and no row bounds as a whole-column range, not a whole sheet", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 111 },
-          protectedRanges: [
-            {
-              protectedRangeId: 8,
-              range: {
-                sheetId: 111,
-                startColumnIndex: 4,
-                endColumnIndex: 5,
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 111 },
+            protectedRanges: [
+              {
+                protectedRangeId: 8,
+                range: {
+                  sheetId: 111,
+                  startColumnIndex: 4,
+                  endColumnIndex: 5,
+                },
+                warningOnly: true,
               },
-              warningOnly: true,
-            },
-          ],
-        },
-      ],
+            ],
+          },
+        ],
+      },
     });
 
     expect(api.fetchEditProtections()[0]?.protections[0]).toEqual({
@@ -1787,15 +1834,18 @@ describe("GoogleSheetsAPI protected range write", () => {
   });
 
   it("reads the new protected range id from the add reply", () => {
-    const { api } = recordingSheets({ sheets: [] }, () => ({
-      replies: [
-        {
-          addProtectedRange: {
-            protectedRange: { protectedRangeId: 42 },
+    const { api } = recordingSheets({
+      payload: { sheets: [] },
+      batchUpdateResponse: () => ({
+        replies: [
+          {
+            addProtectedRange: {
+              protectedRange: { protectedRangeId: 42 },
+            },
           },
-        },
-      ],
-    }));
+        ],
+      }),
+    });
 
     expect(() =>
       api.flush([
@@ -1815,9 +1865,12 @@ describe("GoogleSheetsAPI protected range write", () => {
   });
 
   it("throws when an add reply omits the id", () => {
-    const { api } = recordingSheets({ sheets: [] }, () => ({
-      replies: [{ addProtectedRange: { protectedRange: {} } }],
-    }));
+    const { api } = recordingSheets({
+      payload: { sheets: [] },
+      batchUpdateResponse: () => ({
+        replies: [{ addProtectedRange: { protectedRange: {} } }],
+      }),
+    });
 
     expect(() =>
       api.flush([
@@ -1859,28 +1912,30 @@ describe("GoogleSheetsAPI colour mapping", () => {
 
   it("maps Google Color back to the RGB record", () => {
     const { api } = recordingSheets({
-      sheets: [
-        {
-          properties: { sheetId: 1, title: "Records" },
-          data: [
-            {
-              startColumn: 0,
-              startRow: 0,
-              columnMetadata: [{}],
-              rowData: [
-                {
-                  values: [
-                    {
-                      effectiveValue: { stringValue: "x" },
-                      userEnteredFormat: { backgroundColor: lightGreen },
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
+      payload: {
+        sheets: [
+          {
+            properties: { sheetId: 1, title: "Records" },
+            data: [
+              {
+                startColumn: 0,
+                startRow: 0,
+                columnMetadata: [{}],
+                rowData: [
+                  {
+                    values: [
+                      {
+                        effectiveValue: { stringValue: "x" },
+                        userEnteredFormat: { backgroundColor: lightGreen },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
     });
 
     expect(

@@ -38,8 +38,8 @@ export class CutLayer implements TrackerLayer {
   // A cut lifting the whole range carries it to the destination; one lifting only part splits it, and one pasting over it leaves it in place.
   forward(range: BoundedRange): BoundedRange | undefined {
     const { source, destination } = this.cut;
-    if (!Grid.doRangesOverlap(range, source)) return range;
-    if (!Grid.isRangeInside(range, source)) return undefined;
+    if (!Grid.doRangesOverlap({ first: range, second: source })) return range;
+    if (!Grid.isRangeInside({ inner: range, outer: source })) return undefined;
     const rowOffset = destination.rowIndex - source.rows.startIndex;
     const colOffset = destination.colIndex - source.cols.startIndex;
     return {

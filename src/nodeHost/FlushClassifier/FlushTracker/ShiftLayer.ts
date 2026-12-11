@@ -26,7 +26,11 @@ export class ShiftLayer implements TrackerLayer {
     }
     if (along < shift.startIndex) return cell;
     if (along < shift.startIndex + shift.count) return { kind: "created" };
-    return Grid.withAlong(cell, shift.dimension, along - shift.count);
+    return Grid.withAlong({
+      cell,
+      dimension: shift.dimension,
+      index: along - shift.count,
+    });
   }
   // A range shift over only part of the range splits it; one wholly beside or wholly past it leaves it be.
   forward(range: BoundedRange): BoundedRange | undefined {
@@ -35,10 +39,19 @@ export class ShiftLayer implements TrackerLayer {
     const along = Grid.spanAlong(range, shift.dimension);
     const across = Grid.spanAcross(range, shift.dimension);
     if (shift.startIndex >= along.endIndex) return range;
-    if (shift.band !== undefined && !Grid.isSpanInside(across, shift.band)) {
-      return Grid.doSpansOverlap(across, shift.band) ? undefined : range;
+    if (
+      shift.band !== undefined &&
+      !Grid.isSpanInside({ inner: across, outer: shift.band })
+    ) {
+      return Grid.doSpansOverlap({ first: across, second: shift.band })
+        ? undefined
+        : range;
     }
-    return Grid.withSpanAlong(range, shift.dimension, this._shiftedSpan(along));
+    return Grid.withSpanAlong({
+      range,
+      dimension: shift.dimension,
+      span: this._shiftedSpan(along),
+    });
   }
 
   // An insert at a span's first index moves the whole span; a delete takes the part it covers.
@@ -56,17 +69,29 @@ export class ShiftLayer implements TrackerLayer {
     }
     const deletedEnd = startIndex - count;
     return {
-      startIndex: deletedOn(span.startIndex, startIndex, deletedEnd),
-      endIndex: deletedOn(span.endIndex, startIndex, deletedEnd),
+      startIndex: deletedOn({
+        index: span.startIndex,
+        deletedStart: startIndex,
+        deletedEnd,
+      }),
+      endIndex: deletedOn({
+        index: span.endIndex,
+        deletedStart: startIndex,
+        deletedEnd,
+      }),
     };
   }
 }
 
-function deletedOn(
-  index: number,
-  deletedStart: number,
-  deletedEnd: number,
-): number {
+function deletedOn({
+  index,
+  deletedStart,
+  deletedEnd,
+}: {
+  index: number;
+  deletedStart: number;
+  deletedEnd: number;
+}): number {
   if (index < deletedStart) return index;
   if (index < deletedEnd) return deletedStart;
   return index - (deletedEnd - deletedStart);

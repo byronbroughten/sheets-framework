@@ -62,10 +62,10 @@ const paymentsRows: GoogleCellData[][] = [
   [text("Deposit"), empty, empty, formula("=C7*2", 0)],
 ];
 
-function paymentsRead(
-  rows: GoogleCellData[][] = paymentsRows,
+function paymentsRead({
+  rows = paymentsRows,
   amountType = "DOUBLE",
-): FlushRead {
+}: { rows?: GoogleCellData[][]; amountType?: string } = {}): FlushRead {
   return {
     gridRanges: [
       {
@@ -131,7 +131,7 @@ function heldItems(
   { reads = [paymentsRead()], ...props }: HeldItemsProps = {},
 ): HeldItem[] {
   return FlushClassifier.init({
-    judgedReads: judgedReadsOf(reads),
+    judgedReads: judgedReadsOf({ reads }),
     requests,
     dropdownStyleReset: "ask",
     forcedTraits: [],
@@ -139,7 +139,13 @@ function heldItems(
   }).heldItems();
 }
 
-function cellRange(rowIndex: number, colIndex: number) {
+function cellRange({
+  rowIndex,
+  colIndex,
+}: {
+  rowIndex: number;
+  colIndex: number;
+}) {
   return {
     sheetId: gid,
     startRowIndex: rowIndex,
@@ -149,15 +155,20 @@ function cellRange(rowIndex: number, colIndex: number) {
   };
 }
 
-function writeCell(
-  rowIndex: number,
-  colIndex: number,
-  userEnteredValue: GoogleAppsScript.Sheets.Schema.ExtendedValue,
+function writeCell({
+  rowIndex,
+  colIndex,
+  userEnteredValue,
   fields = "userEnteredValue",
-): GoogleRequest {
+}: {
+  rowIndex: number;
+  colIndex: number;
+  userEnteredValue: GoogleAppsScript.Sheets.Schema.ExtendedValue;
+  fields?: string;
+}): GoogleRequest {
   return {
     updateCells: {
-      range: cellRange(rowIndex, colIndex),
+      range: cellRange({ rowIndex, colIndex }),
       rows: [{ values: [{ userEnteredValue }] }],
       fields,
     },
@@ -177,7 +188,13 @@ const [rentRow, depositRow, emptyRow] = payments.bodyRows;
 const { name, id, amount, total } = payments.cols;
 const rentId = { rowId: "pay-0001" };
 
-function rowRange(startRowIndex: number, endRowIndex: number) {
+function rowRange({
+  startRowIndex,
+  endRowIndex,
+}: {
+  startRowIndex: number;
+  endRowIndex: number;
+}) {
   return {
     sheetId: gid,
     startRowIndex,
@@ -187,11 +204,15 @@ function rowRange(startRowIndex: number, endRowIndex: number) {
   };
 }
 
-function updateTable(
-  tableId: string,
-  columnType: string,
+function updateTable({
+  tableId,
+  columnType,
   fields = "columnProperties",
-): GoogleRequest {
+}: {
+  tableId: string;
+  columnType: string;
+  fields?: string;
+}): GoogleRequest {
   return {
     updateTable: {
       table: {
@@ -205,7 +226,13 @@ function updateTable(
   };
 }
 
-function insertColumns(startIndex: number, endIndex: number): GoogleRequest {
+function insertColumns({
+  startIndex,
+  endIndex,
+}: {
+  startIndex: number;
+  endIndex: number;
+}): GoogleRequest {
   return {
     insertDimension: {
       range: { sheetId: gid, dimension: "COLUMNS", startIndex, endIndex },
@@ -432,7 +459,13 @@ describe("FlushClassifier.heldItems", () => {
   describe("entered data", () => {
     it("holds an overwrite of an entered value, by Table, column and row ID, before → after", () => {
       expect(
-        heldItems([writeCell(rentRow, amount, { numberValue: 900 })]),
+        heldItems([
+          writeCell({
+            rowIndex: rentRow,
+            colIndex: amount,
+            userEnteredValue: { numberValue: 900 },
+          }),
+        ]),
       ).toEqual([
         {
           kind: "enteredData",
@@ -453,7 +486,10 @@ describe("FlushClassifier.heldItems", () => {
       const held = heldItems([
         {
           deleteRange: {
-            range: rowRange(rentRow, rentRow + 1),
+            range: rowRange({
+              startRowIndex: rentRow,
+              endRowIndex: rentRow + 1,
+            }),
             shiftDimension: "ROWS",
           },
         },
@@ -513,7 +549,11 @@ describe("FlushClassifier.heldItems", () => {
     it("frees a write after a deleteTable into a cell it blanked", () => {
       const held = heldItems([
         { deleteTable: { tableId: "tbl-pay" } },
-        writeCell(rentRow, amount, { numberValue: 1 }),
+        writeCell({
+          rowIndex: rentRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
       ]);
       expect(held.filter((item) => item.kind !== "enteredData")).toEqual([]);
       expect(
@@ -574,7 +614,11 @@ describe("FlushClassifier.heldItems", () => {
 
     it("names a row with no ID by its sheet row and Name value", () => {
       const held = heldItems([
-        writeCell(depositRow, name, { stringValue: "Bond" }),
+        writeCell({
+          rowIndex: depositRow,
+          colIndex: name,
+          userEnteredValue: { stringValue: "Bond" },
+        }),
       ]);
       expect(cellChanges(held)).toEqual([
         {
@@ -590,7 +634,7 @@ describe("FlushClassifier.heldItems", () => {
       const held = heldItems([
         {
           cutPaste: {
-            source: cellRange(rentRow, amount),
+            source: cellRange({ rowIndex: rentRow, colIndex: amount }),
             destination: {
               sheetId: gid,
               rowIndex: depositRow,
@@ -614,7 +658,7 @@ describe("FlushClassifier.heldItems", () => {
       const held = heldItems([
         {
           cutPaste: {
-            source: cellRange(rentRow, amount),
+            source: cellRange({ rowIndex: rentRow, colIndex: amount }),
             destination: {
               sheetId: gid,
               rowIndex: emptyRow,
@@ -658,36 +702,50 @@ describe("FlushClassifier.heldItems", () => {
     });
 
     it("holds a dropdown reset under ask", () => {
-      expect(heldItems([updateTable("tbl-pay", "DROPDOWN")])).toEqual([
+      expect(
+        heldItems([
+          updateTable({ tableId: "tbl-pay", columnType: "DROPDOWN" }),
+        ]),
+      ).toEqual([
         { kind: "dropdownReset", requestIndex: 0, table: "Payments" },
       ]);
     });
 
     it("frees a dropdown reset under allow", () => {
       expect(
-        heldItems([updateTable("tbl-pay", "DROPDOWN")], {
-          dropdownStyleReset: "allow",
-        }),
+        heldItems(
+          [updateTable({ tableId: "tbl-pay", columnType: "DROPDOWN" })],
+          {
+            dropdownStyleReset: "allow",
+          },
+        ),
       ).toEqual([]);
     });
 
     it("frees a column-properties update on a Table with no dropdown, as read or as sent", () => {
-      expect(heldItems([updateTable("tbl-pay", "DOUBLE")])).toEqual([]);
+      expect(
+        heldItems([updateTable({ tableId: "tbl-pay", columnType: "DOUBLE" })]),
+      ).toEqual([]);
     });
 
     it("frees a column-properties update removing the only dropdown read", () => {
       expect(
-        heldItems([updateTable("tbl-pay", "DOUBLE")], {
-          reads: [paymentsRead(paymentsRows, "DROPDOWN")],
+        heldItems([updateTable({ tableId: "tbl-pay", columnType: "DOUBLE" })], {
+          reads: [paymentsRead({ rows: paymentsRows, amountType: "DROPDOWN" })],
         }),
       ).toEqual([]);
     });
 
     it("holds a dropdown reset when a read dropdown survives the update", () => {
       expect(
-        heldItems([updateTable("tbl-pay", "DROPDOWN")], {
-          reads: [paymentsRead(paymentsRows, "DROPDOWN")],
-        }),
+        heldItems(
+          [updateTable({ tableId: "tbl-pay", columnType: "DROPDOWN" })],
+          {
+            reads: [
+              paymentsRead({ rows: paymentsRows, amountType: "DROPDOWN" }),
+            ],
+          },
+        ),
       ).toEqual([
         { kind: "dropdownReset", requestIndex: 0, table: "Payments" },
       ]);
@@ -701,11 +759,11 @@ describe("FlushClassifier.heldItems", () => {
               table: {
                 tableId: "tbl-new",
                 name: "New",
-                range: rowRange(10, 12),
+                range: rowRange({ startRowIndex: 10, endRowIndex: 12 }),
               },
             },
           },
-          updateTable("tbl-new", "DROPDOWN"),
+          updateTable({ tableId: "tbl-new", columnType: "DROPDOWN" }),
         ]),
       ).toEqual([]);
     });
@@ -713,15 +771,30 @@ describe("FlushClassifier.heldItems", () => {
     it("holds each forced trait ahead of the requests", () => {
       const trait = { table: "Payments", column: "Amount", trait: "currency" };
       expect(
-        heldItems([writeCell(rentRow, amount, { numberValue: 1 })], {
-          forcedTraits: [trait],
-        })[0],
+        heldItems(
+          [
+            writeCell({
+              rowIndex: rentRow,
+              colIndex: amount,
+              userEnteredValue: { numberValue: 1 },
+            }),
+          ],
+          {
+            forcedTraits: [trait],
+          },
+        )[0],
       ).toEqual({ kind: "forcedTrait", trait });
     });
 
     it("holds a request verb with no classification", () => {
       expect(
-        heldItems([{ mergeCells: { range: cellRange(rentRow, amount) } }]),
+        heldItems([
+          {
+            mergeCells: {
+              range: cellRange({ rowIndex: rentRow, colIndex: amount }),
+            },
+          },
+        ]),
       ).toEqual([
         { kind: "unclassified", requestIndex: 0, verb: "mergeCells" },
       ]);
@@ -732,7 +805,10 @@ describe("FlushClassifier.heldItems", () => {
         heldItems([
           {
             updateCells: {
-              range: { ...cellRange(rentRow, amount), sheetId: 99 },
+              range: {
+                ...cellRange({ rowIndex: rentRow, colIndex: amount }),
+                sheetId: 99,
+              },
               rows: [{ values: [{ userEnteredValue: { numberValue: 1 } }] }],
               fields: "userEnteredValue",
             },
@@ -756,9 +832,22 @@ describe("FlushClassifier.heldItems", () => {
     it("holds a Table cell outside every range a read asked for", () => {
       const read = paymentsRead();
       const held = heldItems(
-        [writeCell(emptyRow, amount, { numberValue: 1 })],
+        [
+          writeCell({
+            rowIndex: emptyRow,
+            colIndex: amount,
+            userEnteredValue: { numberValue: 1 },
+          }),
+        ],
         {
-          reads: [{ ...read, gridRanges: [rowRange(0, emptyRow)] }],
+          reads: [
+            {
+              ...read,
+              gridRanges: [
+                rowRange({ startRowIndex: 0, endRowIndex: emptyRow }),
+              ],
+            },
+          ],
         },
       );
       expect(held).toEqual([
@@ -794,7 +883,7 @@ describe("FlushClassifier.heldItems", () => {
               table: {
                 tableId: "tbl-new",
                 name: "New",
-                range: rowRange(10, 12),
+                range: rowRange({ startRowIndex: 10, endRowIndex: 12 }),
               },
             },
           },
@@ -807,11 +896,18 @@ describe("FlushClassifier.heldItems", () => {
       const held = heldItems([
         {
           sortRange: {
-            range: rowRange(rentRow, payments.endRow),
+            range: rowRange({
+              startRowIndex: rentRow,
+              endRowIndex: payments.endRow,
+            }),
             sortSpecs: [{ dimensionIndex: amount, sortOrder: "ASCENDING" }],
           },
         },
-        writeCell(depositRow, amount, { numberValue: 1 }),
+        writeCell({
+          rowIndex: depositRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
       ]);
       expect(held).toEqual([
         expect.objectContaining({
@@ -873,23 +969,46 @@ describe("FlushClassifier.heldItems", () => {
     it("frees writes into empty, formula and trimmed cells", () => {
       expect(
         heldItems([
-          writeCell(depositRow, amount, { numberValue: 5 }),
-          writeCell(rentRow, total, { numberValue: 5 }),
-          writeCell(emptyRow, amount, { numberValue: 5 }),
+          writeCell({
+            rowIndex: depositRow,
+            colIndex: amount,
+            userEnteredValue: { numberValue: 5 },
+          }),
+          writeCell({
+            rowIndex: rentRow,
+            colIndex: total,
+            userEnteredValue: { numberValue: 5 },
+          }),
+          writeCell({
+            rowIndex: emptyRow,
+            colIndex: amount,
+            userEnteredValue: { numberValue: 5 },
+          }),
         ]),
       ).toEqual([]);
     });
 
     it("frees a write equal to what the cell holds", () => {
       expect(
-        heldItems([writeCell(rentRow, amount, { numberValue: 1200 })]),
+        heldItems([
+          writeCell({
+            rowIndex: rentRow,
+            colIndex: amount,
+            userEnteredValue: { numberValue: 1200 },
+          }),
+        ]),
       ).toEqual([]);
     });
 
     it("frees a mask that leaves userEnteredValue alone", () => {
       expect(
         heldItems([
-          writeCell(rentRow, amount, { numberValue: 9 }, "userEnteredFormat"),
+          writeCell({
+            rowIndex: rentRow,
+            colIndex: amount,
+            userEnteredValue: { numberValue: 9 },
+            fields: "userEnteredFormat",
+          }),
         ]),
       ).toEqual([]);
     });
@@ -897,8 +1016,16 @@ describe("FlushClassifier.heldItems", () => {
     it("frees head rows and the header row", () => {
       expect(
         heldItems([
-          writeCell(0, name, { stringValue: "c:pay:label" }),
-          writeCell(payments.headerRow, amount, { stringValue: "Sum" }),
+          writeCell({
+            rowIndex: 0,
+            colIndex: name,
+            userEnteredValue: { stringValue: "c:pay:label" },
+          }),
+          writeCell({
+            rowIndex: payments.headerRow,
+            colIndex: amount,
+            userEnteredValue: { stringValue: "Sum" },
+          }),
         ]),
       ).toEqual([]);
     });
@@ -910,7 +1037,9 @@ describe("FlushClassifier.heldItems", () => {
             updateConditionalFormatRule: {
               sheetId: gid,
               index: 0,
-              rule: { ranges: [rowRange(1, 3)] },
+              rule: {
+                ranges: [rowRange({ startRowIndex: 1, endRowIndex: 3 })],
+              },
             },
           },
         ]),
@@ -942,7 +1071,9 @@ describe("FlushClassifier.heldItems", () => {
           {
             addConditionalFormatRule: {
               index: 0,
-              rule: { ranges: [rowRange(1, 3)] },
+              rule: {
+                ranges: [rowRange({ startRowIndex: 1, endRowIndex: 3 })],
+              },
             },
           },
         ]),
@@ -979,14 +1110,22 @@ describe("FlushClassifier.heldItems", () => {
               },
             },
           },
-          writeCell(rentRow, amount, { numberValue: 1 }),
+          writeCell({
+            rowIndex: rentRow,
+            colIndex: amount,
+            userEnteredValue: { numberValue: 1 },
+          }),
           {
             insertRange: {
-              range: cellRange(rentRow, id),
+              range: cellRange({ rowIndex: rentRow, colIndex: id }),
               shiftDimension: "ROWS",
             },
           },
-          writeCell(rentRow, id, { stringValue: "pay-0002" }),
+          writeCell({
+            rowIndex: rentRow,
+            colIndex: id,
+            userEnteredValue: { stringValue: "pay-0002" },
+          }),
         ]),
       ).toEqual([]);
     });
@@ -1037,7 +1176,7 @@ describe("FlushClassifier.heldItems", () => {
           },
           {
             cutPaste: {
-              source: cellRange(rentRow, name),
+              source: cellRange({ rowIndex: rentRow, colIndex: name }),
               destination: {
                 sheetId: gid,
                 rowIndex: emptyRow,
@@ -1064,7 +1203,11 @@ describe("FlushClassifier.heldItems", () => {
             },
           },
         },
-        writeCell(rentRow + 2, amount, { numberValue: 1 }),
+        writeCell({
+          rowIndex: rentRow + 2,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
       ]);
       expect(cellChanges(held)).toEqual([
         {
@@ -1088,7 +1231,11 @@ describe("FlushClassifier.heldItems", () => {
             },
           },
         },
-        writeCell(rentRow, name, { stringValue: "Bond" }),
+        writeCell({
+          rowIndex: rentRow,
+          colIndex: name,
+          userEnteredValue: { stringValue: "Bond" },
+        }),
       ]);
       expect(cellChanges(held).filter((c) => c.requestIndex === 1)).toEqual([
         {
@@ -1113,8 +1260,16 @@ describe("FlushClassifier.heldItems", () => {
             destinationIndex: depositRow + 1,
           },
         },
-        writeCell(rentRow, amount, { numberValue: 1 }),
-        writeCell(depositRow, amount, { numberValue: 1 }),
+        writeCell({
+          rowIndex: rentRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
+        writeCell({
+          rowIndex: depositRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
       ]);
       expect(cellChanges(held)).toEqual([
         {
@@ -1139,8 +1294,16 @@ describe("FlushClassifier.heldItems", () => {
             destinationIndex: rentRow,
           },
         },
-        writeCell(rentRow, amount, { numberValue: 1 }),
-        writeCell(depositRow, amount, { numberValue: 1 }),
+        writeCell({
+          rowIndex: rentRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
+        writeCell({
+          rowIndex: depositRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
       ]);
       expect(cellChanges(held)).toEqual([
         {
@@ -1164,8 +1327,16 @@ describe("FlushClassifier.heldItems", () => {
             },
           },
         },
-        writeCell(rentRow, name, { stringValue: "Lease" }),
-        writeCell(rentRow, amount + 1, { numberValue: 1 }),
+        writeCell({
+          rowIndex: rentRow,
+          colIndex: name,
+          userEnteredValue: { stringValue: "Lease" },
+        }),
+        writeCell({
+          rowIndex: rentRow,
+          colIndex: amount + 1,
+          userEnteredValue: { numberValue: 1 },
+        }),
       ]);
       expect(cellChanges(held)).toEqual([
         {
@@ -1181,7 +1352,7 @@ describe("FlushClassifier.heldItems", () => {
       const held = heldItems([
         {
           cutPaste: {
-            source: cellRange(rentRow, amount),
+            source: cellRange({ rowIndex: rentRow, colIndex: amount }),
             destination: {
               sheetId: gid,
               rowIndex: emptyRow,
@@ -1190,8 +1361,16 @@ describe("FlushClassifier.heldItems", () => {
             pasteType: "PASTE_NORMAL",
           },
         },
-        writeCell(emptyRow, amount, { numberValue: 1 }),
-        writeCell(rentRow, amount, { numberValue: 1 }),
+        writeCell({
+          rowIndex: emptyRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
+        writeCell({
+          rowIndex: rentRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
       ]);
       expect(cellChanges(held)).toEqual([
         {
@@ -1207,13 +1386,25 @@ describe("FlushClassifier.heldItems", () => {
       const held = heldItems([
         {
           insertRange: {
-            range: cellRange(rentRow, amount),
+            range: cellRange({ rowIndex: rentRow, colIndex: amount }),
             shiftDimension: "ROWS",
           },
         },
-        writeCell(depositRow, amount, { numberValue: 1 }),
-        writeCell(depositRow, id, { stringValue: "pay-0002" }),
-        writeCell(rentRow, id, { stringValue: "pay-0003" }),
+        writeCell({
+          rowIndex: depositRow,
+          colIndex: amount,
+          userEnteredValue: { numberValue: 1 },
+        }),
+        writeCell({
+          rowIndex: depositRow,
+          colIndex: id,
+          userEnteredValue: { stringValue: "pay-0002" },
+        }),
+        writeCell({
+          rowIndex: rentRow,
+          colIndex: id,
+          userEnteredValue: { stringValue: "pay-0003" },
+        }),
       ]);
       expect(cellChanges(held)).toEqual([
         {
@@ -1237,14 +1428,14 @@ describe("FlushClassifier.heldItems", () => {
 
     it("judges a deleteTable after a column insert at the cells the insert moved the Table to", () => {
       const held = heldItems([
-        insertColumns(name, name + 2),
+        insertColumns({ startIndex: name, endIndex: name + 2 }),
         { deleteTable: { tableId: "tbl-pay" } },
       ]);
       expect(cellChanges(held)).toEqual(tableDeletedChanges(1));
     });
 
     it("judges a deleteTable in a later flush at the cells an earlier flush's column insert moved the Table to", () => {
-      const judgedReads = judgedReadsOf([paymentsRead()]);
+      const judgedReads = judgedReadsOf({ reads: [paymentsRead()] });
       const flush = (requests: GoogleRequest[]) =>
         FlushClassifier.init({
           judgedReads,
@@ -1252,7 +1443,9 @@ describe("FlushClassifier.heldItems", () => {
           dropdownStyleReset: "ask",
           forcedTraits: [],
         }).heldItems();
-      expect(flush([insertColumns(name, name + 2)])).toEqual([]);
+      expect(
+        flush([insertColumns({ startIndex: name, endIndex: name + 2 })]),
+      ).toEqual([]);
       expect(
         cellChanges(flush([{ deleteTable: { tableId: "tbl-pay" } }])),
       ).toEqual(tableDeletedChanges(0));
@@ -1284,8 +1477,13 @@ describe("FlushClassifier.heldItems", () => {
 
     it("holds a dropdown reset whose read dropdown a column insert moved out of the sent column", () => {
       const held = heldItems(
-        [insertColumns(id, id + 1), updateTable("tbl-pay", "DOUBLE")],
-        { reads: [paymentsRead(paymentsRows, "DROPDOWN")] },
+        [
+          insertColumns({ startIndex: id, endIndex: id + 1 }),
+          updateTable({ tableId: "tbl-pay", columnType: "DOUBLE" }),
+        ],
+        {
+          reads: [paymentsRead({ rows: paymentsRows, amountType: "DROPDOWN" })],
+        },
       );
       expect(held).toEqual([
         { kind: "dropdownReset", requestIndex: 1, table: "Payments" },
@@ -1295,7 +1493,7 @@ describe("FlushClassifier.heldItems", () => {
     it("frees a column-properties update retyping the read dropdown where a column insert moved it", () => {
       const held = heldItems(
         [
-          insertColumns(id, id + 1),
+          insertColumns({ startIndex: id, endIndex: id + 1 }),
           {
             updateTable: {
               table: {
@@ -1312,7 +1510,9 @@ describe("FlushClassifier.heldItems", () => {
             },
           },
         ],
-        { reads: [paymentsRead(paymentsRows, "DROPDOWN")] },
+        {
+          reads: [paymentsRead({ rows: paymentsRows, amountType: "DROPDOWN" })],
+        },
       );
       expect(held).toEqual([]);
     });

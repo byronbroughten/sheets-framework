@@ -65,10 +65,10 @@ declare module "@byronbroughten/sheets-framework" {
 
   // Intended state is the pending alterations alone until claims arrive; a package with no alterations.ts has none pending.
   async loadIntendedState(): Promise<SyncIntendedState> {
-    const pendingAlterations = await importExportIfPresent<PendingAlterations>(
-      this.path.alterations,
-      "pendingAlterations",
-    );
+    const pendingAlterations = await importExportIfPresent<PendingAlterations>({
+      modulePath: this.path.alterations,
+      exportName: "pendingAlterations",
+    });
     return { alterations: pendingAlterations ?? {} };
   }
 

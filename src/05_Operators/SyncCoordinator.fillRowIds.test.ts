@@ -122,7 +122,7 @@ describe("SyncCoordinator.run Fill Row IDs", () => {
           title: "Notes",
           tableId: "notes",
           name: "Desk Notes",
-          columnConfigs: columnsByHeader(["ID", "Note"]),
+          columnConfigs: columnsByHeader({ headers: ["ID", "Note"] }),
           columnNames: ["ID", "Note"],
           bodyRows: [{ Note: "blank ID" }, { ID: keptId }],
         }),

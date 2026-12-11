@@ -321,7 +321,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
       return map;
     }
 
-    function runGrant(isSending: boolean): SyncRun {
+    function runGrant({ isSending }: { isSending: boolean }): SyncRun {
       return SyncCoordinator.init().run({
         isSending,
         intendedState: {
@@ -355,7 +355,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
     it("stops a grant whose head rows would sit on another Table on a dry run, naming both", () => {
       const { batchUpdateCount } = seedRecords([tenants, notesUnderHeadRows]);
 
-      const { result } = runGrant(false);
+      const { result } = runGrant({ isSending: false });
 
       expect(batchUpdateCount()).toBe(0);
       expect(result).toMatchObject({
@@ -371,7 +371,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
       ]);
       const before = grid.sheet(recordsGid).values();
 
-      const { result, files } = runGrant(true);
+      const { result, files } = runGrant({ isSending: true });
 
       expect(batchUpdateCount()).toBe(0);
       expect(grid.sheet(recordsGid).values()).toEqual(before);
@@ -396,7 +396,7 @@ describe("SyncCoordinator send with no alterations head-row overlap", () => {
         },
       ]);
 
-      const { result } = runGrant(false);
+      const { result } = runGrant({ isSending: false });
 
       expect(result).toMatchObject({
         outcome: { kind: "ready" },

@@ -236,7 +236,11 @@ describe("ColumnConfigsOperator.traitReadings", () => {
       ],
     });
     // The live fixture sets no column types or head cells, so each live column reads Automatic and unheaded.
-    function expectedColumns(isLive: boolean): TableReading["columns"] {
+    function expectedColumns({
+      isLive,
+    }: {
+      isLive: boolean;
+    }): TableReading["columns"] {
       return Object.fromEntries(
         Object.entries(columnConfigs.item).map(
           ([columnName, { header, canBeEmpty, columnType, actionRowCell }]) => [
@@ -270,11 +274,11 @@ describe("ColumnConfigsOperator.traitReadings", () => {
 
     expect(previous.tables.item).toEqual({
       traits: { name: getTableTraitByName("item", "tableName") },
-      columns: expectedColumns(false),
+      columns: expectedColumns({ isLive: false }),
     });
     expect(live.tables.item).toEqual({
       traits: { name: "Widget" },
-      columns: withLiveOrder(expectedColumns(true)),
+      columns: withLiveOrder(expectedColumns({ isLive: true })),
     });
     expect(Object.keys(live.tables)).toEqual(["item"]);
   });

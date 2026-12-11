@@ -310,7 +310,7 @@ function replayBatch(
   try {
     return {
       replies: requests.map((request, index) =>
-        replayRequest(spreadsheet, request, index),
+        replayRequest({ spreadsheet, request, index }),
       ),
     };
   } catch (error) {
@@ -319,11 +319,15 @@ function replayBatch(
   }
 }
 
-function replayRequest(
-  spreadsheet: FakeSpreadsheet,
-  request: Request,
-  index: number,
-): Response {
+function replayRequest({
+  spreadsheet,
+  request,
+  index,
+}: {
+  spreadsheet: FakeSpreadsheet;
+  request: Request;
+  index: number;
+}): Response {
   const kinds = Obj.keys(request).filter((kind) => request[kind] !== undefined);
   const [kind] = kinds;
   if (kinds.length !== 1 || kind === undefined) {

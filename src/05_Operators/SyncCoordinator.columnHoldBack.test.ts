@@ -35,7 +35,13 @@ const rightEndRowIndex =
   right.startRowIndex + 1 + layoutBodyRows.layoutRight.length;
 
 // Over every column of Right from `startColumnIndex`; reading no column, since the fake can't replay a left neighbour's insert under an anchored reference.
-function rightRule(startColumnIndex: number, columnCount: number): SheetsRule {
+function rightRule({
+  startColumnIndex,
+  columnCount,
+}: {
+  startColumnIndex: number;
+  columnCount: number;
+}): SheetsRule {
   return {
     ranges: [
       {
@@ -103,7 +109,9 @@ const leftIdInsertPlan = [
 
 describe("SyncCoordinator.run holds back a Table's own column changes a left neighbour's column change shifts", () => {
   it("sends the left Table's insert, holds back the right Table's insert and its rule rewrite, and keeps the insert pending", () => {
-    const service = seedWith([rightRule(right.startColumnIndex, 2)]);
+    const service = seedWith([
+      rightRule({ startColumnIndex: right.startColumnIndex, columnCount: 2 }),
+    ]);
 
     const { result, files } = runLayout({
       tables: { ...insertOnLeft.tables, ...insertOnRight.tables },
@@ -127,7 +135,10 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
     ]);
     // Left's insert and its ID column shifted Right two columns; Right's own layout is unchanged.
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 2, 2),
+      rightRule({
+        startColumnIndex: right.startColumnIndex + 2,
+        columnCount: 2,
+      }),
     ]);
     const alterations = Val.assert(files, "emitted files").alterations;
     expect(alterations).toContain("Memo");
@@ -135,7 +146,9 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
   });
 
   it("holds back the right Table's column delete beside a left Table's insert", () => {
-    seedWith([rightRule(right.startColumnIndex, 2)]);
+    seedWith([
+      rightRule({ startColumnIndex: right.startColumnIndex, columnCount: 2 }),
+    ]);
 
     const { result, files } = runLayout({
       tables: { ...insertOnLeft.tables, ...deleteOnRight.tables },
@@ -157,7 +170,9 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
   });
 
   it("sends the held-back insert and its rule rewrite on the next run, on the shifted origin", () => {
-    const service = seedWith([rightRule(right.startColumnIndex, 2)]);
+    const service = seedWith([
+      rightRule({ startColumnIndex: right.startColumnIndex, columnCount: 2 }),
+    ]);
     runLayout({ tables: { ...insertOnLeft.tables, ...insertOnRight.tables } });
 
     const { result } = runLayout(insertOnRight);
@@ -169,12 +184,17 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
     });
     // Right's held ID column lands with its insert.
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 2, 4),
+      rightRule({
+        startColumnIndex: right.startColumnIndex + 2,
+        columnCount: 4,
+      }),
     ]);
   });
 
   it("sends the held-back column delete and its rule rewrite on the next run, on the shifted origin", () => {
-    const service = seedWith([rightRule(right.startColumnIndex, 2)]);
+    const service = seedWith([
+      rightRule({ startColumnIndex: right.startColumnIndex, columnCount: 2 }),
+    ]);
     runLayout({ tables: { ...insertOnLeft.tables, ...deleteOnRight.tables } });
 
     const { result } = runLayout(deleteOnRight);
@@ -186,12 +206,17 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
     });
     // Right's held ID column lands at its rule's right edge, past the rule.
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 2, 1),
+      rightRule({
+        startColumnIndex: right.startColumnIndex + 2,
+        columnCount: 1,
+      }),
     ]);
   });
 
   it("holds back the right Table's column move beside a left Table's insert", () => {
-    seedWith([rightRule(right.startColumnIndex, 2)]);
+    seedWith([
+      rightRule({ startColumnIndex: right.startColumnIndex, columnCount: 2 }),
+    ]);
 
     const { result, files } = runLayout({
       tables: { ...insertOnLeft.tables, ...moveOnRight.tables },
@@ -215,7 +240,9 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
   });
 
   it("holds back the right Table's append and its rule's widening beside a left Table's insert", () => {
-    const service = seedWith([rightRule(right.startColumnIndex, 2)]);
+    const service = seedWith([
+      rightRule({ startColumnIndex: right.startColumnIndex, columnCount: 2 }),
+    ]);
 
     const { result, files } = runLayout({
       tables: {
@@ -239,25 +266,35 @@ describe("SyncCoordinator.run holds back a Table's own column changes a left nei
       ...leftIdInsertPlan,
     ]);
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 2, 2),
+      rightRule({
+        startColumnIndex: right.startColumnIndex + 2,
+        columnCount: 2,
+      }),
     ]);
     expect(Val.assert(files, "emitted files").alterations).toContain("Memo");
   });
 
   it("sends a Table's insert and its rule rewrite in the same run when no left neighbour shifts it", () => {
-    const service = seedWith([rightRule(right.startColumnIndex, 2)]);
+    const service = seedWith([
+      rightRule({ startColumnIndex: right.startColumnIndex, columnCount: 2 }),
+    ]);
 
     const { result } = runLayout(insertOnRight);
 
     expect(result).toMatchObject({ outcome: { kind: "sent" }, notSent: [] });
     // Left's ID column shifts Right, which takes its own with its insert: an ID insert shifts no neighbour's held changes, since it flushes after every rule write.
     expect(tabRules(service)).toEqual([
-      rightRule(right.startColumnIndex + 1, 4),
+      rightRule({
+        startColumnIndex: right.startColumnIndex + 1,
+        columnCount: 4,
+      }),
     ]);
   });
 
   it("names the held-back insert in a dry run's notices and leaves it off the plan", () => {
-    seedWith([rightRule(right.startColumnIndex, 2)]);
+    seedWith([
+      rightRule({ startColumnIndex: right.startColumnIndex, columnCount: 2 }),
+    ]);
 
     const { result } = SyncCoordinator.init().run({
       isSending: false,

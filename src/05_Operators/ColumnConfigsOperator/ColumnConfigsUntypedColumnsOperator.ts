@@ -59,14 +59,20 @@ export class ColumnConfigsUntypedColumnsOperator extends ColumnConfigsBaseOperat
         valueSourcesOperator._sourceColumn(describedColumn) === undefined &&
         describedColumn.declaredValueTitle() === undefined
       ) {
-        this._recordUntypedColumn(
-          this.ss.raw.table(identity.tableId).name,
-          describedColumn.header,
-        );
+        this._recordUntypedColumn({
+          tableName: this.ss.raw.table(identity.tableId).name,
+          header: describedColumn.header,
+        });
       }
     }
   }
-  private _recordUntypedColumn(tableName: string, header: string): void {
+  private _recordUntypedColumn({
+    tableName,
+    header,
+  }: {
+    tableName: string;
+    header: string;
+  }): void {
     const headers = this.untypedHeadersByTableName.get(tableName) ?? [];
     headers.push(header);
     this.untypedHeadersByTableName.set(tableName, headers);

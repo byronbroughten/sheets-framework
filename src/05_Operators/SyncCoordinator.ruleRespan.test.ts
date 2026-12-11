@@ -63,7 +63,13 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
     };
   }
 
-  function bodyRange(colOffset: number, rangeEndRowIndex: number): GridRange {
+  function bodyRange({
+    colOffset,
+    rangeEndRowIndex,
+  }: {
+    colOffset: number;
+    rangeEndRowIndex: number;
+  }): GridRange {
     return {
       sheetId: itemGid,
       startRowIndex: headerRowIndex + 1,
@@ -88,7 +94,7 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
 
   function duplicateRuleEndingAt(ruleEndRowIndex: number): SheetsRule {
     return formulaRule(
-      bodyRange(0, ruleEndRowIndex),
+      bodyRange({ colOffset: 0, rangeEndRowIndex: ruleEndRowIndex }),
       BraceFormula.compileForRule({
         tableKey: "item",
         formula: duplicateFormula,
@@ -97,7 +103,10 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
     );
   }
 
-  const trueRule = formulaRule(bodyRange(1, endRowIndex), "=TRUE");
+  const trueRule = formulaRule(
+    bodyRange({ colOffset: 1, rangeEndRowIndex: endRowIndex }),
+    "=TRUE",
+  );
   const duplicateHandle = `${firstColumn} | ${duplicateFormula} | background #ff0000`;
   const trueHandle = `${secondColumn} | =TRUE | background #ff0000`;
 
@@ -173,7 +182,7 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
 
     expect(rulesLeft(service)).toEqual([
       {
-        ranges: [bodyRange(1, endRowIndex)],
+        ranges: [bodyRange({ colOffset: 1, rangeEndRowIndex: endRowIndex })],
         booleanRule: {
           condition: {
             type: "CUSTOM_FORMULA",
@@ -192,7 +201,10 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
   });
 
   it("leaves a short rule with no brace form as it is", () => {
-    const outsideRule = formulaRule(bodyRange(0, shortEndRowIndex), "=$Z$1>0");
+    const outsideRule = formulaRule(
+      bodyRange({ colOffset: 0, rangeEndRowIndex: shortEndRowIndex }),
+      "=$Z$1>0",
+    );
     const service = seedWith([outsideRule]);
 
     const { result } = runWith();
@@ -202,11 +214,15 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
     expect(result.plan).toEqual([]);
   });
 
-  function numberRule(
-    type: string,
-    range: GridRange,
-    userEnteredValue: string,
-  ): SheetsRule {
+  function numberRule({
+    type,
+    range,
+    userEnteredValue,
+  }: {
+    type: string;
+    range: GridRange;
+    userEnteredValue: string;
+  }): SheetsRule {
     return {
       ranges: [range],
       booleanRule: {
@@ -224,11 +240,11 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
   ])(
     "leaves a short %s rule holding %s as it is, since Google refuses to rewrite it",
     (type, userEnteredValue) => {
-      const textRule = numberRule(
+      const textRule = numberRule({
         type,
-        bodyRange(1, shortEndRowIndex),
+        range: bodyRange({ colOffset: 1, rangeEndRowIndex: shortEndRowIndex }),
         userEnteredValue,
-      );
+      });
       const service = seedWith([textRule]);
 
       const { result } = runWith();
@@ -243,17 +259,24 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
     "still re-spans a short NUMBER_EQ rule holding %s",
     (userEnteredValue) => {
       const service = seedWith([
-        numberRule(
-          "NUMBER_EQ",
-          bodyRange(1, shortEndRowIndex),
+        numberRule({
+          type: "NUMBER_EQ",
+          range: bodyRange({
+            colOffset: 1,
+            rangeEndRowIndex: shortEndRowIndex,
+          }),
           userEnteredValue,
-        ),
+        }),
       ]);
 
       const { result } = runWith();
 
       expect(rulesLeft(service)).toEqual([
-        numberRule("NUMBER_EQ", bodyRange(1, endRowIndex), userEnteredValue),
+        numberRule({
+          type: "NUMBER_EQ",
+          range: bodyRange({ colOffset: 1, rangeEndRowIndex: endRowIndex }),
+          userEnteredValue,
+        }),
       ]);
       expect(result).toMatchObject({
         outcome: { kind: "sent" },
@@ -349,7 +372,7 @@ describe("SyncCoordinator.run conditional-format rule re-span", () => {
 
     expect(rulesLeft(service)).toEqual([
       {
-        ranges: [bodyRange(0, endRowIndex)],
+        ranges: [bodyRange({ colOffset: 0, rangeEndRowIndex: endRowIndex })],
         booleanRule: {
           condition: {
             type: "CUSTOM_FORMULA",

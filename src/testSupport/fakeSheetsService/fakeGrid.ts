@@ -36,16 +36,29 @@ const partOfTableRefusal =
   "You cannot insert or delete cells over part of a table.";
 
 export const fakeGrid = {
-  cell(sheet: FakeSheetState, rowIndex: number, colIndex: number): FakeCell {
+  cell({
+    sheet,
+    rowIndex,
+    colIndex,
+  }: {
+    sheet: FakeSheetState;
+    rowIndex: number;
+    colIndex: number;
+  }): FakeCell {
     return sheet.rows[rowIndex]?.[colIndex] ?? null;
   },
   // The live grid refuses a write past its edge; the fake grows, so thin fixtures stay usable.
-  setCell(
-    sheet: FakeSheetState,
-    rowIndex: number,
-    colIndex: number,
-    cell: FakeCell,
-  ): void {
+  setCell({
+    sheet,
+    rowIndex,
+    colIndex,
+    cell,
+  }: {
+    sheet: FakeSheetState;
+    rowIndex: number;
+    colIndex: number;
+    cell: FakeCell;
+  }): void {
     while (sheet.rows.length <= rowIndex) sheet.rows.push([]);
     const row = sheet.rows[rowIndex] ?? [];
     while (row.length < colIndex) row.push(null);
@@ -53,18 +66,23 @@ export const fakeGrid = {
     sheet.rowCount = Math.max(sheet.rowCount, rowIndex + 1);
     sheet.columnCount = Math.max(sheet.columnCount, colIndex + 1);
   },
-  updateCell(
-    sheet: FakeSheetState,
-    rowIndex: number,
-    colIndex: number,
-    change: (cell: FakeCell) => FakeCell,
-  ): void {
-    fakeGrid.setCell(
+  updateCell({
+    sheet,
+    rowIndex,
+    colIndex,
+    change,
+  }: {
+    sheet: FakeSheetState;
+    rowIndex: number;
+    colIndex: number;
+    change: (cell: FakeCell) => FakeCell;
+  }): void {
+    fakeGrid.setCell({
       sheet,
       rowIndex,
       colIndex,
-      change(fakeGrid.cell(sheet, rowIndex, colIndex)),
-    );
+      cell: change(fakeGrid.cell({ sheet, rowIndex, colIndex })),
+    });
   },
   boundedRange(sheet: FakeSheetState, range: GridRange): BoundedRange {
     return {
@@ -109,11 +127,15 @@ export const fakeGrid = {
     return lastIndex + 1;
   },
   // Measured live: an insert inside a Table grows it; at its end, only when it inherits from before.
-  insert(
-    sheet: FakeSheetState,
-    change: DimensionChange,
-    isInheritingFromBefore: boolean,
-  ): void {
+  insert({
+    sheet,
+    change,
+    isInheritingFromBefore,
+  }: {
+    sheet: FakeSheetState;
+    change: DimensionChange;
+    isInheritingFromBefore: boolean;
+  }): void {
     const { dimension, startIndex, count } = change;
     if (dimension === "ROWS") {
       sheet.rows.splice(
@@ -139,12 +161,12 @@ export const fakeGrid = {
     }
     const shift = insertShift(change, isInheritingFromBefore);
     for (const table of sheet.tables) {
-      const hasGrown = shiftTable(table, dimension, shift);
+      const hasGrown = shiftTable({ table, dimension, shift });
       if (hasGrown && dimension === "COLUMNS") {
         nameNewColumns(sheet, table, change);
       }
     }
-    shiftSheetRanges(sheet, dimension, shift);
+    shiftSheetRanges({ sheet, dimension, shift });
   },
   remove(sheet: FakeSheetState, change: DimensionChange): void {
     const { dimension, startIndex, count } = change;
@@ -157,24 +179,32 @@ export const fakeGrid = {
     }
     const shift = removeShift(change);
     for (const table of sheet.tables) {
-      shiftTable(table, dimension, shift);
+      shiftTable({ table, dimension, shift });
     }
-    shiftSheetRanges(sheet, dimension, shift);
+    shiftSheetRanges({ sheet, dimension, shift });
   },
   // Measured live: only the band's cells move, and a Table it would split is refused (sheets-framework#53, #56, #59).
   insertBand(sheet: FakeSheetState, change: BandChange): void {
     const shift = insertShift(change, false);
     validateBandTables(sheet, change);
-    moveBandCells(sheet, change, (line) => {
-      line.splice(
-        Math.min(change.startIndex, line.length),
-        0,
-        ...Array.from({ length: change.count }, (): FakeCell => null),
-      );
+    moveBandCells({
+      sheet,
+      change,
+      edit: (line) => {
+        line.splice(
+          Math.min(change.startIndex, line.length),
+          0,
+          ...Array.from({ length: change.count }, (): FakeCell => null),
+        );
+      },
     });
     shiftBandRanges(sheet, { change, shift, kind: "insert" });
     for (const table of bandTables(sheet, change)) {
-      const hasGrown = shiftTable(table, change.dimension, shift);
+      const hasGrown = shiftTable({
+        table,
+        dimension: change.dimension,
+        shift,
+      });
       if (hasGrown && change.dimension === "COLUMNS") {
         nameNewColumns(sheet, table, change);
       }
@@ -185,13 +215,17 @@ export const fakeGrid = {
   removeBand(sheet: FakeSheetState, change: BandChange): void {
     validateBandTables(sheet, change);
     validateNoHeaderRemoved(sheet, change);
-    moveBandCells(sheet, change, (line) => {
-      line.splice(change.startIndex, change.count);
+    moveBandCells({
+      sheet,
+      change,
+      edit: (line) => {
+        line.splice(change.startIndex, change.count);
+      },
     });
     const shift = removeShift(change);
     shiftBandRanges(sheet, { change, shift, kind: "remove" });
     for (const table of bandTables(sheet, change)) {
-      shiftTable(table, change.dimension, shift);
+      shiftTable({ table, dimension: change.dimension, shift });
     }
   },
 };
@@ -201,7 +235,7 @@ function validateBandTables(sheet: FakeSheetState, change: BandChange): void {
     const [, end] = tableSpan(table, change.dimension);
     const [crossStart, crossEnd] = tableSpan(table, crossDimension(change));
     const isReached = end > change.startIndex;
-    if (isReached && bandOverlap(change, crossStart, crossEnd) === "part") {
+    if (isReached && bandOverlap({ change, crossStart, crossEnd }) === "part") {
       throw new FakeGoogleRefusal(partOfTableRefusal);
     }
   }
@@ -231,7 +265,7 @@ function bandTables(
 ): FakeTableState[] {
   return sheet.tables.filter((table) => {
     const [crossStart, crossEnd] = tableSpan(table, crossDimension(change));
-    return bandOverlap(change, crossStart, crossEnd) === "whole";
+    return bandOverlap({ change, crossStart, crossEnd }) === "whole";
   });
 }
 
@@ -247,11 +281,15 @@ function crossDimension(change: BandChange): Dimension {
   return change.dimension === "ROWS" ? "COLUMNS" : "ROWS";
 }
 
-function bandOverlap(
-  change: BandChange,
-  crossStart: number,
-  crossEnd: number,
-): "none" | "part" | "whole" {
+function bandOverlap({
+  change,
+  crossStart,
+  crossEnd,
+}: {
+  change: BandChange;
+  crossStart: number;
+  crossEnd: number;
+}): "none" | "part" | "whole" {
   if (crossEnd <= change.crossStartIndex) return "none";
   if (crossStart >= change.crossEndIndex) return "none";
   if (
@@ -264,32 +302,46 @@ function bandOverlap(
 }
 
 // Each line runs along the shift, one per index across the band.
-function moveBandCells(
-  sheet: FakeSheetState,
-  change: BandChange,
-  edit: (line: FakeCell[]) => void,
-): void {
-  for (const cross of indexes(change.crossStartIndex, change.crossEndIndex)) {
-    const line = bandLine(sheet, change.dimension, cross);
+function moveBandCells({
+  sheet,
+  change,
+  edit,
+}: {
+  sheet: FakeSheetState;
+  change: BandChange;
+  edit: (line: FakeCell[]) => void;
+}): void {
+  for (const cross of indexes({
+    start: change.crossStartIndex,
+    end: change.crossEndIndex,
+  })) {
+    const line = bandLine({ sheet, dimension: change.dimension, cross });
     const lineLength = line.length;
     edit(line);
-    for (const along of indexes(0, Math.max(lineLength, line.length))) {
+    for (const along of indexes({
+      start: 0,
+      end: Math.max(lineLength, line.length),
+    })) {
       const [rowIndex, colIndex] =
         change.dimension === "ROWS" ? [along, cross] : [cross, along];
-      placeCell(sheet, rowIndex, colIndex, line[along] ?? null);
+      placeCell({ sheet, rowIndex, colIndex, cell: line[along] ?? null });
     }
   }
 }
 
-function indexes(start: number, end: number): number[] {
+function indexes({ start, end }: { start: number; end: number }): number[] {
   return Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
 }
 
-function bandLine(
-  sheet: FakeSheetState,
-  dimension: Dimension,
-  cross: number,
-): FakeCell[] {
+function bandLine({
+  sheet,
+  dimension,
+  cross,
+}: {
+  sheet: FakeSheetState;
+  dimension: Dimension;
+  cross: number;
+}): FakeCell[] {
   if (dimension === "ROWS") {
     return sheet.rows.map((row) => row[cross] ?? null);
   }
@@ -297,12 +349,17 @@ function bandLine(
 }
 
 // Unlike setCell, it leaves the grid's size alone; growGridToContent settles that after the move.
-function placeCell(
-  sheet: FakeSheetState,
-  rowIndex: number,
-  colIndex: number,
-  cell: FakeCell,
-): void {
+function placeCell({
+  sheet,
+  rowIndex,
+  colIndex,
+  cell,
+}: {
+  sheet: FakeSheetState;
+  rowIndex: number;
+  colIndex: number;
+  cell: FakeCell;
+}): void {
   const row = sheet.rows[rowIndex];
   if (cell === null && (row === undefined || row.length <= colIndex)) return;
   while (sheet.rows.length <= rowIndex) sheet.rows.push([]);
@@ -333,7 +390,7 @@ function growGridToContent(sheet: FakeSheetState, dimension: Dimension): void {
 
 // Where a dimension change moves a span, and a single index (undefined once removed).
 export interface DimensionShift {
-  span(start: number, end: number): [number, number];
+  span({ start, end }: { start: number; end: number }): [number, number];
   index(index: number): number | undefined;
 }
 
@@ -342,7 +399,7 @@ function insertShift(
   isInheritingFromBefore: boolean,
 ): DimensionShift {
   return {
-    span(start, end) {
+    span({ start, end }: { start: number; end: number }) {
       const isInside = isInheritingFromBefore
         ? start < startIndex && startIndex <= end
         : start < startIndex && startIndex < end;
@@ -361,7 +418,7 @@ function removeShift({ startIndex, count }: DimensionChange): DimensionShift {
     return Math.min(Math.max(index - startIndex, 0), count);
   }
   return {
-    span(start, end) {
+    span({ start, end }: { start: number; end: number }) {
       return [start - removedBefore(start), end - removedBefore(end)];
     },
     index(index) {
@@ -373,19 +430,29 @@ function removeShift({ startIndex, count }: DimensionChange): DimensionShift {
 }
 
 // Returns whether the Table grew along the changed dimension.
-function shiftTable(
-  table: FakeTableState,
-  dimension: Dimension,
-  shift: DimensionShift,
-): boolean {
+function shiftTable({
+  table,
+  dimension,
+  shift,
+}: {
+  table: FakeTableState;
+  dimension: Dimension;
+  shift: DimensionShift;
+}): boolean {
   if (dimension === "ROWS") {
-    const [start, end] = shift.span(table.startRowIndex, table.endRowIndex);
+    const [start, end] = shift.span({
+      start: table.startRowIndex,
+      end: table.endRowIndex,
+    });
     const hasGrown = end - start > table.endRowIndex - table.startRowIndex;
     table.startRowIndex = start;
     table.endRowIndex = end;
     return hasGrown;
   }
-  const [start, end] = shift.span(table.startColumnIndex, table.endColumnIndex);
+  const [start, end] = shift.span({
+    start: table.startColumnIndex,
+    end: table.endColumnIndex,
+  });
   const hasGrown = end - start > table.endColumnIndex - table.startColumnIndex;
   table.startColumnIndex = start;
   table.endColumnIndex = end;
@@ -427,20 +494,24 @@ function nameNewColumns(
     { length: count },
     (_, offset) => startIndex + offset,
   )) {
-    fakeGrid.setCell(
+    fakeGrid.setCell({
       sheet,
-      table.startRowIndex,
+      rowIndex: table.startRowIndex,
       colIndex,
-      `Column ${colIndex - table.startColumnIndex + 1}`,
-    );
+      cell: `Column ${colIndex - table.startColumnIndex + 1}`,
+    });
   }
 }
 
-function shiftSheetRanges(
-  sheet: FakeSheetState,
-  dimension: Dimension,
-  shift: DimensionShift,
-): void {
+function shiftSheetRanges({
+  sheet,
+  dimension,
+  shift,
+}: {
+  sheet: FakeSheetState;
+  dimension: Dimension;
+  shift: DimensionShift;
+}): void {
   if (dimension === "ROWS") {
     sheet.hiddenRowIndexes = shiftIndexes(sheet.hiddenRowIndexes, shift);
   } else {
@@ -450,12 +521,12 @@ function shiftSheetRanges(
     const range =
       protection.range === undefined
         ? undefined
-        : shiftGridRange(protection.range, dimension, shift);
+        : shiftGridRange({ range: protection.range, dimension, shift });
     return range === undefined ? [] : [{ ...protection, range }];
   });
   sheet.conditionalFormats = sheet.conditionalFormats?.flatMap((rule) => {
     const ranges = (rule.ranges ?? []).flatMap((range) => {
-      const shifted = shiftGridRange(range, dimension, shift);
+      const shifted = shiftGridRange({ range, dimension, shift });
       return shifted === undefined ? [] : [shifted];
     });
     return ranges.length === 0 ? [] : [{ ...rule, ranges }];
@@ -466,8 +537,8 @@ function shiftSheetRanges(
 function shiftBandRanges(sheet: FakeSheetState, bandShift: BandShift): void {
   const { change, shift } = bandShift;
   function shifted(range: GridRange, owner: string): GridRange | undefined {
-    if (!isBandHeld(range, change, owner)) return range;
-    return shiftGridRange(range, change.dimension, shift);
+    if (!isBandHeld({ range, change, owner })) return range;
+    return shiftGridRange({ range, dimension: change.dimension, shift });
   }
   sheet.protectedRanges = sheet.protectedRanges?.flatMap((protection) => {
     const range =
@@ -500,7 +571,9 @@ function shiftBandColumnRules(
   sheet.conditionalFormats = sheet.conditionalFormats?.flatMap((rule) => {
     const ranges = rule.ranges ?? [];
     const isHeld = ranges
-      .map((range) => isBandHeld(range, bandShift.change, ruleOwner))
+      .map((range) =>
+        isBandHeld({ range, change: bandShift.change, owner: ruleOwner }),
+      )
       .some(Boolean);
     if (!isHeld) return [bandColumnRules.shiftOutside({ ...bandShift, rule })];
     const [range] = ranges;
@@ -519,15 +592,19 @@ function shiftBandColumnRules(
 }
 
 // Whether a band change reaches a range it holds whole; one it cuts across is beyond what was measured.
-function isBandHeld(
-  range: GridRange,
-  change: BandChange,
-  owner: string,
-): boolean {
+function isBandHeld({
+  range,
+  change,
+  owner,
+}: {
+  range: GridRange;
+  change: BandChange;
+  owner: string;
+}): boolean {
   if (isWholeSheetRange(range)) return false;
   const [crossStart, crossEnd] = gridRangeSpan(range, crossDimension(change));
   const [, end] = gridRangeSpan(range, change.dimension);
-  const overlap = bandOverlap(change, crossStart, crossEnd);
+  const overlap = bandOverlap({ change, crossStart, crossEnd });
   if (overlap === "none") return false;
   if (overlap === "whole") return true;
   if (end <= change.startIndex) return false;
@@ -568,20 +645,24 @@ function shiftIndexes(indexes: number[], shift: DimensionShift): number[] {
 }
 
 // An unbounded side stays unbounded; a range the change empties is dropped.
-function shiftGridRange(
-  range: GridRange,
-  dimension: Dimension,
-  shift: DimensionShift,
-): GridRange | undefined {
+function shiftGridRange({
+  range,
+  dimension,
+  shift,
+}: {
+  range: GridRange;
+  dimension: Dimension;
+  shift: DimensionShift;
+}): GridRange | undefined {
   const [startKey, endKey] =
     dimension === "ROWS"
       ? (["startRowIndex", "endRowIndex"] as const)
       : (["startColumnIndex", "endColumnIndex"] as const);
   const end = range[endKey];
-  const [start, shiftedEnd] = shift.span(
-    range[startKey] ?? 0,
-    end ?? Number.MAX_SAFE_INTEGER,
-  );
+  const [start, shiftedEnd] = shift.span({
+    start: range[startKey] ?? 0,
+    end: end ?? Number.MAX_SAFE_INTEGER,
+  });
   if (end !== undefined && shiftedEnd <= start) return undefined;
   return {
     ...range,

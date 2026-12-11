@@ -299,12 +299,15 @@ function ownerTable(
 
 function touchesTable(range: GridRangeProps, table: RuleRecordsTable): boolean {
   const { startCol, endCol } = tableColumnBounds(table);
-  return rangesShareCell(range, {
-    sheetId: range.sheetId,
-    startRowIndex: table.layout.headerTopLeft.rowIndex,
-    endRowIndex: table.layout.endRowIndex,
-    startColumnIndex: SheetIndex.col(startCol),
-    endColumnIndex: SheetIndex.col(endCol),
+  return rangesShareCell({
+    left: range,
+    right: {
+      sheetId: range.sheetId,
+      startRowIndex: table.layout.headerTopLeft.rowIndex,
+      endRowIndex: table.layout.endRowIndex,
+      startColumnIndex: SheetIndex.col(startCol),
+      endColumnIndex: SheetIndex.col(endCol),
+    },
   });
 }
 

@@ -142,7 +142,7 @@ describe("loadSheetsConfig, the folder defaults", () => {
 });
 
 describe("loadSheetsConfig, the endpoint module", () => {
-  function withFile(root: string, path: string): string {
+  function withFile({ root, path }: { root: string; path: string }): string {
     mkdirSync(join(root, path, ".."), { recursive: true });
     writeFileSync(join(root, path), "");
     return join(root, path);
@@ -150,7 +150,7 @@ describe("loadSheetsConfig, the endpoint module", () => {
 
   it("finds the endpoint module at the conventional path with no key", () => {
     const root = repoWith({ ".": app });
-    const path = withFile(root, "src/businessEndpoints.ts");
+    const path = withFile({ root, path: "src/businessEndpoints.ts" });
     expect(loadSheetsConfig(root).endpointModule).toBe(path);
   });
 
@@ -163,8 +163,8 @@ describe("loadSheetsConfig, the endpoint module", () => {
     const root = repoWith({
       ".": { ...app, endpointModule: "src/api/myEndpoints.ts" },
     });
-    withFile(root, "src/businessEndpoints.ts");
-    const path = withFile(root, "src/api/myEndpoints.ts");
+    withFile({ root, path: "src/businessEndpoints.ts" });
+    const path = withFile({ root, path: "src/api/myEndpoints.ts" });
     expect(loadSheetsConfig(root).endpointModule).toBe(path);
   });
 

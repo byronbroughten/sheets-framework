@@ -62,16 +62,22 @@ export class ColumnCellWrites {
     const beforeCapture = events.slice(0, landedEventCount);
     const headLifts = cutsLifting(headOf(this.column), beforeCapture);
     for (const event of beforeCapture) {
-      this._replayEvent(event, headLifts.has(event));
+      this._replayEvent({ event, isHeadLift: headLifts.has(event) });
     }
     this.isCaptured = true;
     for (const event of events.slice(landedEventCount)) {
-      this._replayEvent(event, isCutLifting(this.head, event));
+      this._replayEvent({ event, isHeadLift: isCutLifting(this.head, event) });
     }
     return this;
   }
 
-  private _replayEvent(event: SendGridEvent, isHeadLift: boolean): void {
+  private _replayEvent({
+    event,
+    isHeadLift,
+  }: {
+    event: SendGridEvent;
+    isHeadLift: boolean;
+  }): void {
     switch (event.kind) {
       case "write":
         this._replayWrites(event.writes);

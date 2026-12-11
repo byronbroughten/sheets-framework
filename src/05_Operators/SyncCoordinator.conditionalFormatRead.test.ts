@@ -103,7 +103,9 @@ describe("SyncCoordinator conditional-format rule read", () => {
             tableId: widgetTableId,
             name: "Widget",
             // With an ID column, so the send inserts none under the rule's $B5.
-            columnConfigs: columnsByHeader(["Name", "Score", "ID"]),
+            columnConfigs: columnsByHeader({
+              headers: ["Name", "Score", "ID"],
+            }),
             columnNames: ["Name", "Score", "ID"],
             bodyRows: [{}],
           }),

@@ -83,12 +83,16 @@ export function syncRunner({
   argv,
   writeSnapshotFile,
 }: SyncRunProps): SyncRunner {
-  return SyncRunner.init(sheetsConfig, argv, {
-    transport,
-    configs: appConfigs,
-    now: () => clock,
-    runTsc: () => true,
-    writeSnapshotFile,
+  return SyncRunner.init({
+    sheetsConfig,
+    argv,
+    standIn: {
+      transport,
+      configs: appConfigs,
+      now: () => clock,
+      runTsc: () => true,
+      writeSnapshotFile,
+    },
   });
 }
 

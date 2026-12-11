@@ -122,7 +122,13 @@ export class TableIdentified extends TableCommonIdentified {
     this.raw.removeEditProtections();
     return this;
   }
-  anchoredA1(colIndex: number, rowIndex = 0): string {
+  anchoredA1({
+    colIndex,
+    rowIndex = 0,
+  }: {
+    colIndex: number;
+    rowIndex?: number;
+  }): string {
     const origin = this.raw.tableOrigin();
     return this.schema.anchoredA1(
       origin.sheetColIndex(colIndex),
