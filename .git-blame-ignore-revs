@@ -14,3 +14,6 @@ c9179ca1130a62fe7849ab86929a668495e8dcc5
 
 # Rewrite callers of the utils functions params:object converted to one object, a sweep
 a54711bae584d4362dcc45cb5602028b6dcaffeb
+
+# Convert the Schema and Raw tiers' functions across ADR 0002's line, a sweep
+fca333043d32d999d833f5cc9c28bd85ab50d564
