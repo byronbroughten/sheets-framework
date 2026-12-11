@@ -103,11 +103,8 @@ export default defineConfig(
     "src/TypeDeclarations/**",
   ]),
   ...layerImportBlocks,
-  // The parameter sweep converted every function in the Schema and Raw tiers.
-  {
-    files: ["src/01_SpreadsheetSchema/**", "src/02_SpreadsheetRaw/**"],
-    rules: { "style/parameter-shape": "error" },
-  },
+  // The parameter sweep converted every function in the framework.
+  { files: ["**/*.ts"], rules: { "style/parameter-shape": "error" } },
   // These face the Sheets JSON, whose absent values are null and whose keys keep Google's spelling.
   {
     files: [
