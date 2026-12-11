@@ -151,7 +151,11 @@ export class DeletionRefuser {
         touchedBy: `${at}.${path}`,
       })),
       ...newColumnsOf(entry).flatMap(({ newColumn, path }) =>
-        this._formulaTouches(table, newColumn, `${at}.${path}`),
+        this._formulaTouches({
+          table,
+          entry: newColumn,
+          at: `${at}.${path}`,
+        }),
       ),
       ...this._moveTouches(table, entry.moves ?? []),
       ...this._ruleTouches({ table, entry, tableAt: at }),
@@ -194,7 +198,7 @@ export class DeletionRefuser {
     }
     return [
       { targets: this._columnTargets({ table, column }), touchedBy: at },
-      ...this._formulaTouches(table, entry, at),
+      ...this._formulaTouches({ table, entry, at }),
     ];
   }
   // A Table or column deletion touches only its tab, whose deletion already takes the Table.
@@ -209,15 +213,19 @@ export class DeletionRefuser {
     if (targets.length === 0) return [];
     return [{ targets, touchedBy, takenTable: table }];
   }
-  private _formulaTouches(
-    table: string,
-    { formula }: WideColumnEntry,
-    at: string,
-  ): Touch[] {
-    if (formula === undefined) return [];
+  private _formulaTouches({
+    table,
+    entry,
+    at,
+  }: {
+    table: string;
+    entry: WideColumnEntry;
+    at: string;
+  }): Touch[] {
+    if (entry.formula === undefined) return [];
     return this._braceTouches({
       tableKey: table,
-      formula,
+      formula: entry.formula,
       touchedBy: `${at}.formula`,
     });
   }

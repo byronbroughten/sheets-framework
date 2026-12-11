@@ -85,7 +85,9 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
         })),
       ],
     });
-    this._fillFormulas(placement.sheetGid, origin, {
+    this._fillFormulas({
+      sheetId: placement.sheetGid,
+      origin,
       columns,
       bodyRowCount: size.bodyRowCount,
     });
@@ -188,11 +190,17 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
     }
   }
   // Every body row, as a Table copies a uniform column formula into the rows it grows by.
-  private _fillFormulas(
-    sheetId: number,
-    origin: TableOrigin,
-    { columns, bodyRowCount }: FormulaFill,
-  ): void {
+  private _fillFormulas({
+    sheetId,
+    origin,
+    columns,
+    bodyRowCount,
+  }: {
+    sheetId: number;
+    origin: TableOrigin;
+    columns: CreatedTableColumn[];
+    bodyRowCount: number;
+  }): void {
     for (const [colIndex, { formula }] of columns.entries()) {
       if (formula === undefined) continue;
       for (let bodyRow = 0; bodyRow < bodyRowCount; bodyRow++) {
@@ -205,11 +213,6 @@ export class SpreadsheetTableCreatorRaw extends SpreadsheetBaseRaw {
       }
     }
   }
-}
-
-interface FormulaFill {
-  columns: CreatedTableColumn[];
-  bodyRowCount: number;
 }
 
 export function randomTableId(): string {

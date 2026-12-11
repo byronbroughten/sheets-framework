@@ -86,20 +86,20 @@ export class BraceRefuser {
       formula,
     }).flatMap(({ brace, tableKey, columnName }): SyncRefusal[] => {
       const columnNames = this.columnNamesByTable.get(tableKey);
-      return namedColumnRefusals(
-        { table, path, column: columnName },
-        {
+      return namedColumnRefusals({
+        at: { table, path, column: columnName },
+        columns: {
           names: columnNames,
           renamedColumns: this.renamedColumnsByTable.get(tableKey),
         },
-        () => {
+        unknown: () => {
           const braceSite = { table, path, brace, braceTable: tableKey };
           if (columnNames === undefined) {
             return { kind: "unknownBraceTable", ...braceSite };
           }
           return { kind: "unknownBrace", ...braceSite, columns: columnNames };
         },
-      );
+      });
     });
     return [...malformed, ...unknown];
   }

@@ -224,7 +224,11 @@ export function layoutSheet(
   return {
     sheetId: layoutGid,
     title: "Layout",
-    rows: gridRowsOf(placedTables.flatMap(headerAndBodyCells)),
+    rows: gridRowsOf(
+      placedTables.flatMap(({ tableName, table }) =>
+        headerAndBodyCells(tableName, table),
+      ),
+    ),
     tables: placedTables.map(({ table }) => table),
   };
 }
@@ -262,13 +266,10 @@ interface PlacedCell {
   cell: FakeCell;
 }
 
-function headerAndBodyCells({
-  tableName,
-  table,
-}: {
-  tableName: LayoutTableName;
-  table: FakeTable;
-}): PlacedCell[] {
+function headerAndBodyCells(
+  tableName: LayoutTableName,
+  table: FakeTable,
+): PlacedCell[] {
   const headerRowIndex = Val.assert(table.startRowIndex, "layout header row");
   const startColIndex = Val.assert(
     table.startColumnIndex,

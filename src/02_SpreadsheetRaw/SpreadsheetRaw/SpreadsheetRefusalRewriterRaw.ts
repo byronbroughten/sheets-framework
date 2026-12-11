@@ -93,25 +93,28 @@ function isPartlyShiftedBy(
   if (shiftDimension === "ROWS") {
     return (
       table.endRowIndex > range.startRowIndex &&
-      coversPartOf(
-        [range.startColumnIndex, range.endColumnIndex],
-        [table.startColumnIndex, table.endColumnIndex],
-      )
+      coversPartOf({
+        band: [range.startColumnIndex, range.endColumnIndex],
+        span: [table.startColumnIndex, table.endColumnIndex],
+      })
     );
   }
   return (
     table.endColumnIndex > range.startColumnIndex &&
-    coversPartOf(
-      [range.startRowIndex, range.endRowIndex],
-      [table.startRowIndex, table.endRowIndex],
-    )
+    coversPartOf({
+      band: [range.startRowIndex, range.endRowIndex],
+      span: [table.startRowIndex, table.endRowIndex],
+    })
   );
 }
 
-function coversPartOf(
-  [bandStart, bandEnd]: [number, number],
-  [start, end]: [number, number],
-): boolean {
+function coversPartOf({
+  band: [bandStart, bandEnd],
+  span: [start, end],
+}: {
+  band: [number, number];
+  span: [number, number];
+}): boolean {
   const isOverlapping = bandStart < end && start < bandEnd;
   const isCoveringAll = bandStart <= start && end <= bandEnd;
   return isOverlapping && !isCoveringAll;

@@ -529,11 +529,11 @@ export class TableRaw extends TableCommonRaw {
     insert: InsertRangeOperation;
     neighbourName: string;
   }): string {
-    return this.columnQueuer.columnChangeSplitting(
+    return this.columnQueuer.columnChangeSplitting({
       change,
       insert,
       neighbourName,
-    );
+    });
   }
   gatherInsertTableEndColumnsOperation(): void {
     this.columnQueuer.gatherInsertTableEndColumnsOperation();

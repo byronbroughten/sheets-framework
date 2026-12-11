@@ -160,14 +160,18 @@ export class RuleRefuser {
   }
 
   private _columnRefusals(at: ColumnNamedAt): SyncRefusal[] {
-    return namedColumnRefusals(
+    return namedColumnRefusals({
       at,
-      {
+      columns: {
         names: this.columnNames,
         renamedColumns: this.renamedColumns,
       },
-      () => ({ kind: "unknownColumn", ...at, columns: this.columnNames }),
-    );
+      unknown: () => ({
+        kind: "unknownColumn",
+        ...at,
+        columns: this.columnNames,
+      }),
+    });
   }
   // A rule reaches another Table only by A1 address on its own rows, which only a pairing lines up; a Table no map holds is the brace refuser's.
   private _unpairedBraceRefusals({

@@ -120,11 +120,16 @@ export class TableColumnQueuerRaw extends TableBaseRaw {
     });
   }
   // A move's gap is the insert its cutPaste follows, as _columnMoveOperations orders them.
-  columnChangeSplitting(
-    { operations }: ChangeTableColumns,
-    insert: InsertRangeOperation,
-    neighbourName: string,
-  ): string {
+  columnChangeSplitting({
+    change,
+    insert,
+    neighbourName,
+  }: {
+    change: ChangeTableColumns;
+    insert: InsertRangeOperation;
+    neighbourName: string;
+  }): string {
+    const { operations } = change;
     const next = operations[operations.indexOf(insert) + 1];
     const changeKind =
       next?.kind === "cutPaste" ? "moveColumns" : "insertColumn";

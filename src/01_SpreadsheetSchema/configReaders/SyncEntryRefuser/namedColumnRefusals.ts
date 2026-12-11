@@ -14,13 +14,17 @@ export interface NameableColumns {
 }
 
 // Only an unknown name is checked against the run's renames before `unknown` refuses it.
-export function namedColumnRefusals(
-  at: ColumnNamedAt,
-  { names, renamedColumns }: NameableColumns,
-  unknown: () => SyncRefusal,
-): SyncRefusal[] {
-  if (names?.includes(at.column)) return [];
-  const renamed = renamedColumns?.refusals(at) ?? [];
+export function namedColumnRefusals({
+  at,
+  columns,
+  unknown,
+}: {
+  at: ColumnNamedAt;
+  columns: NameableColumns;
+  unknown: () => SyncRefusal;
+}): SyncRefusal[] {
+  if (columns.names?.includes(at.column)) return [];
+  const renamed = columns.renamedColumns?.refusals(at) ?? [];
   if (renamed.length > 0) return renamed;
   return [unknown()];
 }
