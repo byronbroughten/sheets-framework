@@ -1122,7 +1122,9 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   const staleRowIndexes =
     'Row indexes are stale for Table "" on "Records" (gid 111): a flush has moved its rows, so it needs a refetch';
 
-  function sheetAfterFlushedDataRowDelete(shouldFetchKeptRow = false) {
+  function sheetAfterFlushedDataRowDelete({
+    shouldFetchKeptRow = false,
+  }: { shouldFetchKeptRow?: boolean } = {}) {
     stubSheetsService({
       sheets: [
         {
@@ -1198,7 +1200,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   });
 
   it("throws on per-cell value, formula, and colour writes after a flushed row delete", () => {
-    const raw = sheetAfterFlushedDataRowDelete(true);
+    const raw = sheetAfterFlushedDataRowDelete({ shouldFetchKeptRow: true });
     const cell = raw.table(tableId111).row(0).cell(0);
 
     expect(() => cell.updateValue("painted")).toThrow(staleRowIndexes);
@@ -1210,7 +1212,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   });
 
   it("throws on working-row and whole-column fills after a flushed row delete", () => {
-    const raw = sheetAfterFlushedDataRowDelete(true);
+    const raw = sheetAfterFlushedDataRowDelete({ shouldFetchKeptRow: true });
     const column = raw.table(tableId111).column(0);
 
     expect(() => column.updateWorkingCells({ value: "fill" })).toThrow(
@@ -1252,7 +1254,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   });
 
   it("still reads an already-fetched cell after a flushed row delete", () => {
-    const raw = sheetAfterFlushedDataRowDelete(true);
+    const raw = sheetAfterFlushedDataRowDelete({ shouldFetchKeptRow: true });
 
     expect(raw.table(tableId111).row(0).cell(0).valueOrEmpty()).toBe("kept");
   });
@@ -1266,7 +1268,7 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
   });
 
   it("clears row-index stale only when clearRowIndexStale is called, and then a write is allowed again", () => {
-    const raw = sheetAfterFlushedDataRowDelete(true);
+    const raw = sheetAfterFlushedDataRowDelete({ shouldFetchKeptRow: true });
     const cell = raw.table(tableId111).row(0).cell(0);
     expect(() => cell.updateValue("painted")).toThrow(staleRowIndexes);
 
