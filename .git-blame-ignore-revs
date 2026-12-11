@@ -11,3 +11,6 @@ c9179ca1130a62fe7849ab86929a668495e8dcc5
 
 # Apply ESLint's fixes for no-else-return, no-lonely-if, object-shorthand, curly across framework
 936ae9d134bfb17dacf803b575856aa670253994
+
+# Rewrite callers of the utils functions params:object converted to one object, a sweep
+a54711bae584d4362dcc45cb5602028b6dcaffeb
