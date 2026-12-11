@@ -8,6 +8,19 @@ Vitest, as plain Node against fakes, so `npm test` is always safe. The test-writ
 
 Tests run on [Vitest](https://vitest.dev), from the framework's own `vitest.config.ts`; `package.json` names the scripts. None of them touches the live spreadsheet or Apps Script.
 
+## A worker out of memory printing a failure diff
+
+**A failed assertion on an object holding a public `state` graph can run the test worker out of memory while Vitest prints the diff, and the run then fails without naming the test.** If a run ends with `Worker exited unexpectedly` after V8's `JavaScript heap out of memory`, rerun it with `--reporter=json` and look for the test left `pending`. Compare a plain value, such as a name, an ID or an `instanceof` result, so a failure has no graph to print. Judge the run by its exit code, not by the JSON reporter's `success`.
+
+Observed: Vitest 4.1.11 on Node 26.13.1, a fork worker capped at `--max-old-space-size=256`, a failing `toEqual` between two cyclic graphs of 200,000 nodes, each node holding the shared `state`; 2026-12-11:
+
+- The assertion threw, then the worker died with `FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory`.
+- Vitest reported `Error: [vitest-pool]: Worker forks emitted error.`, caused by `Worker exited unexpectedly`, as an unhandled error that named no test file, and exited 1.
+- The summary counted the file as neither passed nor failed: `Test Files  1 passed (2)`, beside a passing file.
+- The JSON reporter gave the test as `pending`, its file as `passed` and the run as `"success":true`.
+- In a whole-suite run in the workspace that holds this package, every other file passed and the workspace's check still failed.
+- The same comparison at 50,000 nodes failed as an ordinary assertion, its diff printed.
+
 ## Co-located tests
 
 A test is co-located with what it tests — `Foo.ts` → `Foo.test.ts` in the same folder. What it may import: [the house style's Tests section](./code-style.md#tests).
