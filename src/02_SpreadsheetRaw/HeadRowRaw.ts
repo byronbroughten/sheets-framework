@@ -24,6 +24,7 @@ export class HeadRowRaw<
     return this.cell<HeadRowValueName<HR>>(colIndex).valueOrEmpty();
   }
 
+  // eslint-disable-next-line style/parameter-shape -- it keeps `RowCommonRaw.updateValue`'s shape, which takes an object since a call could pass a number value and a column index in the wrong order and compile.
   updateValue({
     colIndex,
     value,

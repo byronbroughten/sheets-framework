@@ -89,6 +89,7 @@ export class CellNamed<
     return this;
   }
 
+  // eslint-disable-next-line style/parameter-shape -- the pair is assignable one way only, yet `Value` includes string, so a call could pass a value name and a value in the wrong order and compile.
   setValueType({
     valueName,
     value,

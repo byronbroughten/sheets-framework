@@ -67,6 +67,7 @@ export abstract class RowCommonRaw extends RowBaseRaw {
     this.rowStates.delete(this.rowIndex);
   }
 
+  // eslint-disable-next-line style/parameter-shape -- the pair is assignable one way only, yet `CellValue` includes number, so a call could pass a value and a column index in the wrong order and compile.
   updateValue({
     colIndex,
     value,
