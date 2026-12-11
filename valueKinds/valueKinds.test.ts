@@ -65,14 +65,17 @@ describe("a fixed-list column", () => {
     const { widget } = fetchedWidget([{ status: "Open" }]);
     const status = widget.row(0).cell("status");
 
-    expect(() => status.setValueType("widgetStatus", "Archived")).toThrow(
-      /widgetStatus/,
-    );
+    expect(() =>
+      status.setValueType({ valueName: "widgetStatus", value: "Archived" }),
+    ).toThrow(/widgetStatus/);
   });
 
   it("writes a member that isn't a string", () => {
     const { ss, widget, grid } = fetchedWidget([{ status: "Open" }]);
-    widget.row(0).cell("status").setValueType("widgetStatus", 3);
+    widget
+      .row(0)
+      .cell("status")
+      .setValueType({ valueName: "widgetStatus", value: 3 });
     ss.batchUpdateGSheets();
 
     expect(topBodyRow(grid)?.[0]).toBe(3);
@@ -96,16 +99,19 @@ describe("a live-reference column", () => {
     const { widget } = fetchedWidget([{ itemName: "Item A" }]);
 
     expect(() =>
-      widget.row(0).cell("itemName").setValueType("itemName", 3),
+      widget
+        .row(0)
+        .cell("itemName")
+        .setValueType({ valueName: "itemName", value: 3 }),
     ).toThrow(/string/i);
   });
 
   it("accepts a string no list declares", () => {
     const { ss, widget, grid } = fetchedWidget([{ itemName: "Item A" }]);
-    widget
-      .row(0)
-      .cell("itemName")
-      .setValueType("itemName", "A row added after the build");
+    widget.row(0).cell("itemName").setValueType({
+      valueName: "itemName",
+      value: "A row added after the build",
+    });
     ss.batchUpdateGSheets();
 
     expect(topBodyRow(grid)?.[1]).toBe("A row added after the build");

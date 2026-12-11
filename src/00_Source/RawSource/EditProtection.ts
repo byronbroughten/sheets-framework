@@ -87,7 +87,7 @@ export function editProtectionContentsEqual(
   right: EditProtectionContent,
 ): boolean {
   return (
-    contentsEqualBesidesEditors(left, right) &&
+    contentsBesidesEditorsEqual(left, right) &&
     stringListsEqual(left.users, right.users) &&
     stringListsEqual(left.groups, right.groups)
   );
@@ -99,7 +99,7 @@ export function editProtectionContentSatisfies(
   declared: EditProtectionContent,
 ): boolean {
   return (
-    contentsEqualBesidesEditors(present, declared) &&
+    contentsBesidesEditorsEqual(present, declared) &&
     stringListIncludesAll(present.users, declared.users) &&
     stringListIncludesAll(present.groups, declared.groups)
   );
@@ -123,7 +123,7 @@ export function protectionRangesEqual(
   );
 }
 
-function contentsEqualBesidesEditors(
+function contentsBesidesEditorsEqual(
   left: EditProtectionContent,
   right: EditProtectionContent,
 ): boolean {

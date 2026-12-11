@@ -23,7 +23,14 @@ export class HeadRowRaw<
   valueOrEmpty(colIndex: number): CellValue<HeadRowValueName<HR>> | "" {
     return this.cell<HeadRowValueName<HR>>(colIndex).valueOrEmpty();
   }
-  updateValue(colIndex: number, value: HeadRowValue<HR>): this {
+
+  updateValue({
+    colIndex,
+    value,
+  }: {
+    colIndex: number;
+    value: HeadRowValue<HR>;
+  }): this {
     this.cell(colIndex).updateValue(value);
     return this;
   }

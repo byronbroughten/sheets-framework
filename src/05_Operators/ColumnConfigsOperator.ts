@@ -121,7 +121,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
       for (const colIndex of colIndexes) {
         table
           .headRow("columnId")
-          .updateValue(colIndex, dimensionIds.col(idPrefix));
+          .updateValue({ colIndex, value: dimensionIds.col(idPrefix) });
       }
       idsAdded += colIndexes.length;
     }

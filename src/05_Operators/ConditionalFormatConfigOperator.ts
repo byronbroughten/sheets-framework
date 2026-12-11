@@ -355,7 +355,7 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
     removals: PlannedRuleRemoval[],
     replacements: PlannedRuleReplacement[],
   ): SyncNoSuchRuleStop[] {
-    const entries = handleEntries(removals, replacements);
+    const entries = handleEntries({ removals, replacements });
     const rulesByTable = this._tableRulesByTable(entries);
     return entries.flatMap(({ table, handle, path }): SyncNoSuchRuleStop[] => {
       // A Table a person deleted took its rules with it, so the planner drops the entry.
@@ -1318,10 +1318,13 @@ function addedFirstEffectsOf(
   return [{ kind: "addedFirst", outranks }];
 }
 
-function handleEntries(
-  removals: PlannedRuleRemoval[],
-  replacements: PlannedRuleReplacement[],
-): HandleEntry[] {
+function handleEntries({
+  removals,
+  replacements,
+}: {
+  removals: PlannedRuleRemoval[];
+  replacements: PlannedRuleReplacement[];
+}): HandleEntry[] {
   return [
     ...removals.map(({ table, handle }) => ({
       table,

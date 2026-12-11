@@ -50,8 +50,8 @@ export class SnapshotColumnTypeRestorer {
   restore(): TraitRestoreResult {
     const { before, after } = this.trait;
     const now = liveColumnType(this.table, this.colIndex);
-    const isTypeBack = isSameColumnType(now, before);
-    if (!isTypeBack && !isSameColumnType(now, after)) {
+    const isTypeBack = columnTypesEqual(now, before);
+    if (!isTypeBack && !columnTypesEqual(now, after)) {
       return { kind: "changed" };
     }
     const { requests, sharedRowIds, hasChanged } = this._formatRestore();
@@ -74,7 +74,7 @@ export class SnapshotColumnTypeRestorer {
       if (before === undefined) continue;
       const after = numberFormats?.after?.[rowId];
       const [differing] = rows.filter(
-        ({ numberFormat }) => !isSameNumberFormat(numberFormat, before),
+        ({ numberFormat }) => !numberFormatsEqual(numberFormat, before),
       );
       if (differing === undefined) continue;
       const { rowIndex, numberFormat } = differing;
@@ -83,7 +83,7 @@ export class SnapshotColumnTypeRestorer {
         sharedRowIds.push({ rowId, sheetRows });
       } else if (
         after !== undefined &&
-        !isSameNumberFormat(numberFormat, after)
+        !numberFormatsEqual(numberFormat, after)
       ) {
         hasChanged = true;
       } else {
@@ -103,21 +103,21 @@ function rowsById(rows: ColumnFormatRow[]): Map<string, ColumnFormatRow[]> {
   );
 }
 
-function isSameColumnType(
+function columnTypesEqual(
   one: ColumnTypeBaseline,
   other: ColumnTypeBaseline,
 ): boolean {
-  return one.type === other.type && isSameRule(one.rule, other.rule);
+  return one.type === other.type && rulesEqual(one.rule, other.rule);
 }
 
-function isSameNumberFormat(
+function numberFormatsEqual(
   one: EnteredNumberFormat | null,
   other: EnteredNumberFormat | null,
 ): boolean {
   return one?.type === other?.type && one?.pattern === other?.pattern;
 }
 
-function isSameRule(
+function rulesEqual(
   one: ColumnValidationRule | null,
   other: ColumnValidationRule | null,
 ): boolean {

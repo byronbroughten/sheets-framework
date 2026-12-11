@@ -5,7 +5,7 @@ let installed: FeedbackColumnIds | undefined;
 
 // Mirrors installConfigs, so two spreadsheets in one program can't disagree about a blank row.
 export function installFeedbackColumnIds(ids: FeedbackColumnIds): void {
-  if (installed !== undefined && !isSameFeedbackColumnIds(installed, ids)) {
+  if (installed !== undefined && !feedbackColumnIdsEqual(installed, ids)) {
     throw new Error(
       "A different set of feedback columns is already installed. A program installs one set of endpoints, once.",
     );
@@ -22,7 +22,7 @@ export function installedFeedbackColumnIds(): FeedbackColumnIds {
   return installed ?? new Map();
 }
 
-function isSameFeedbackColumnIds(
+function feedbackColumnIdsEqual(
   a: FeedbackColumnIds,
   b: FeedbackColumnIds,
 ): boolean {

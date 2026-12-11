@@ -486,7 +486,7 @@ describe("SpreadsheetRaw.findReplace", () => {
     const raw = SpreadsheetRaw.init();
     raw.fetchAllSheetProperties();
     raw.table("lower").findReplace({ find: "x", replacement: "z" });
-    raw.table("top").appendDataRow().updateValue(1, "x");
+    raw.table("top").appendDataRow().updateValue({ colIndex: 1, value: "x" });
     raw.batchUpdateGSheets();
 
     expect(

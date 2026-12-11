@@ -271,7 +271,10 @@ export const columnGroupMoveLines = {
   ): boolean {
     const liveColumns = live.tables[table]?.columns ?? {};
     return columns.every((column, index) =>
-      isSameValue(liveColumns[column]?.before, columns[index + 1] ?? before),
+      traitValuesEqual(
+        liveColumns[column]?.before,
+        columns[index + 1] ?? before,
+      ),
     );
   },
 };
@@ -571,7 +574,7 @@ export class SyncPlanner {
         });
       }
       if (isOrderTrait(intended)) {
-        if (isSameValue(intended.value, sides.live)) {
+        if (traitValuesEqual(intended.value, sides.live)) {
           meet();
         } else {
           send(`set to ${valueText(intended.value)}`);
@@ -999,11 +1002,11 @@ function stopOf(
 ): StopContext | undefined {
   const base = { intended, agreed, live, isColumnGone };
   if (isColumnGone) return { ...base, ...stopWords.columnDeleted };
-  if (isSameValue(live, agreed)) return undefined;
-  if (isSameValue(intended.value, agreed)) {
+  if (traitValuesEqual(live, agreed)) return undefined;
+  if (traitValuesEqual(intended.value, agreed)) {
     return { ...base, ...stopWords.personChanged };
   }
-  if (isSameValue(intended.value, live)) return undefined;
+  if (traitValuesEqual(intended.value, live)) return undefined;
   return { ...base, ...stopWords.bothChanged };
 }
 
@@ -1012,14 +1015,14 @@ function isMetOnBothSides(
   value: TraitValue,
   { agreed, live }: ComparedSides,
 ): boolean {
-  return isSameValue(value, agreed) && isSameValue(value, live);
+  return traitValuesEqual(value, agreed) && traitValuesEqual(value, live);
 }
 
 function sendsIntended(
   value: TraitValue,
   { agreed, live }: ComparedSides,
 ): boolean {
-  return !isSameValue(value, agreed) && isSameValue(live, agreed);
+  return !traitValuesEqual(value, agreed) && traitValuesEqual(live, agreed);
 }
 
 function conflictOf(stop: StopContext): SyncConflict {
@@ -1066,7 +1069,7 @@ export function valueText(value: TraitValue | undefined): string {
   return `${type} ${value.rule.condition} [${value.rule.values.join(", ")}]`;
 }
 
-export function isSameValue(
+export function traitValuesEqual(
   first: TraitValue | undefined,
   second: TraitValue | undefined,
 ): boolean {

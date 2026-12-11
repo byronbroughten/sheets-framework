@@ -48,7 +48,10 @@ export class HeadRowIdentified<
     return this.raw.valueOrEmpty(this.table.column(columnId).colIndex);
   }
   updateValue(columnId: string, value: HeadRowValue<HR>): this {
-    this.raw.updateValue(this.table.column(columnId).colIndex, value);
+    this.raw.updateValue({
+      colIndex: this.table.column(columnId).colIndex,
+      value,
+    });
     return this;
   }
   addEditWarning(declaration: EditWarningDeclaration = {}): this {

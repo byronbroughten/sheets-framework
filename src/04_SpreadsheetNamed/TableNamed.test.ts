@@ -1096,7 +1096,7 @@ describe("Tables that share a sheet", () => {
       columnId: "c:lyl:note",
       header: "Note",
     });
-    ss.table("layoutRight").raw.row(0).updateValue(1, 11);
+    ss.table("layoutRight").raw.row(0).updateValue({ colIndex: 1, value: 11 });
     ss.batchUpdateGSheets();
 
     expect(grid.sheet(layoutGid).cell(4, 5)).toBe(11);

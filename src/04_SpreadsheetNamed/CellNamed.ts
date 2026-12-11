@@ -88,7 +88,14 @@ export class CellNamed<
     this.identified.updateToDefault();
     return this;
   }
-  setValueType(valueName: ValueName, value: Value): this {
+
+  setValueType({
+    valueName,
+    value,
+  }: {
+    valueName: ValueName;
+    value: Value;
+  }): this {
     if (this.schema.valueName !== valueName) {
       throw new Error(
         `Value name ${valueName} does not match varb value name ${this.schema.valueName}`,

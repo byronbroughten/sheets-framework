@@ -201,7 +201,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
       const raw = SpreadsheetRaw.init();
       raw.fetchAllSheetProperties();
-      raw.table(tableId111).appendDataRow().updateValue(0, "r2");
+      raw
+        .table(tableId111)
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "r2" });
       raw.table(tableId111).appendDataRow().cell(1).updateFormula("=1+1");
       raw.batchUpdateGSheets();
 
@@ -245,8 +248,14 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
       const raw = SpreadsheetRaw.init();
       raw.fetchAllSheetProperties();
-      raw.table(tableId111).appendDataRow().updateValue(0, "r2");
-      raw.table(tableId111).appendDataRow().updateValue(0, "r3");
+      raw
+        .table(tableId111)
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "r2" });
+      raw
+        .table(tableId111)
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "r3" });
       raw.fetchAllSheetProperties();
       raw.batchUpdateGSheets();
 
@@ -267,8 +276,11 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
       const deleted = raw
         .table(tableId111)
         .appendDataRow()
-        .updateValue(0, "gone");
-      raw.table(tableId111).appendDataRow().updateValue(0, "r2");
+        .updateValue({ colIndex: 0, value: "gone" });
+      raw
+        .table(tableId111)
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "r2" });
       deleted.delete();
       raw.batchUpdateGSheets();
 
@@ -448,7 +460,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
       const raw = SpreadsheetRaw.init();
       raw.fetchAllSheetProperties();
-      raw.table("left").appendDataRow().updateValue(0, "r3");
+      raw
+        .table("left")
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "r3" });
       raw.batchUpdateGSheets();
 
       expect(
@@ -469,7 +484,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
       const raw = SpreadsheetRaw.init();
       raw.fetchAllSheetProperties();
-      raw.table("left").appendDataRow().updateValue(0, "r3");
+      raw
+        .table("left")
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "r3" });
       raw.batchUpdateGSheets();
 
       expect(
@@ -488,7 +506,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
     describe("a second append to a neighbour the grid grew", () => {
       const neighbourEnd = rightStart + 2;
       function appendToRight(raw: SpreadsheetRaw): void {
-        raw.table("right").appendDataRow().updateValue(0, "c3");
+        raw
+          .table("right")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "c3" });
         raw.batchUpdateGSheets();
       }
 
@@ -497,7 +518,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
         const raw = SpreadsheetRaw.init();
         raw.fetchAllSheetProperties();
-        raw.table("left").appendDataRow().updateValue(0, "r3");
+        raw
+          .table("left")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "r3" });
         raw.batchUpdateGSheets();
         appendToRight(raw);
 
@@ -585,7 +609,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
         const raw = SpreadsheetRaw.init();
         raw.fetchAllSheetProperties();
-        raw.table("left").appendDataRow().updateValue(0, "r3");
+        raw
+          .table("left")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "r3" });
         raw.batchUpdateGSheets();
 
         expect(raw.table("right").dataRowCount).toBe(2);
@@ -626,7 +653,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
         raw.table("right").row(0).gatherFetchFull();
         raw.table("right").row(1).gatherFetchFull();
         raw.fetchAllGathered();
-        raw.table("left").appendDataRow().updateValue(0, "r3");
+        raw
+          .table("left")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "r3" });
         raw.batchUpdateGSheets();
 
         expect(
@@ -649,9 +679,18 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
       const raw = SpreadsheetRaw.init();
       raw.fetchAllSheetProperties();
-      raw.table("right").appendDataRow().updateValue(0, "c3");
-      raw.table("left").appendDataRow().updateValue(0, "r3");
-      raw.table("right").appendDataRow().updateValue(0, "c4");
+      raw
+        .table("right")
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "c3" });
+      raw
+        .table("left")
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "r3" });
+      raw
+        .table("right")
+        .appendDataRow()
+        .updateValue({ colIndex: 0, value: "c4" });
       raw.batchUpdateGSheets();
 
       expect(tableEndRowIndexes(grid)).toEqual([
@@ -744,7 +783,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
         const raw = SpreadsheetRaw.init();
         raw.fetchAllSheetProperties();
-        raw.table("top").appendDataRow().updateValue(0, "t3");
+        raw
+          .table("top")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "t3" });
         raw.table("lower").row(1).cell(1).updateValue("z");
         raw.batchUpdateGSheets();
 
@@ -770,8 +812,14 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
         const raw = SpreadsheetRaw.init();
         raw.fetchAllSheetProperties();
-        raw.table("lower").appendDataRow().updateValue(0, "b3");
-        raw.table("top").appendDataRow().updateValue(0, "t3");
+        raw
+          .table("lower")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "b3" });
+        raw
+          .table("top")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "t3" });
         raw.batchUpdateGSheets();
 
         expect(tableRows(grid)).toMatchObject({
@@ -791,7 +839,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
         const raw = SpreadsheetRaw.init();
         raw.fetchAllSheetProperties();
-        raw.table("top").appendDataRow().updateValue(0, "t3");
+        raw
+          .table("top")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "t3" });
         raw.table("lower").row(0).delete();
         raw.batchUpdateGSheets();
 
@@ -808,7 +859,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
         const raw = SpreadsheetRaw.init();
         raw.fetchAllSheetProperties();
-        raw.table("top").appendDataRow().updateValue(0, "t3");
+        raw
+          .table("top")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "t3" });
         const lower = raw.table("lower");
         lower.row(1).cell(1).addCheckboxValidation();
         lower.column(0).addConditionalFormatRule({
@@ -994,7 +1048,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
         const { grid } = stubStackedTables();
         const raw = SpreadsheetRaw.init();
         raw.fetchAllSheetProperties();
-        raw.table("top").appendDataRow().updateValue(0, "new");
+        raw
+          .table("top")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "new" });
         raw.batchUpdateGSheets();
         return { raw, grid };
       }
@@ -1027,7 +1084,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
       it("grows the grown Table again in a later flush, pushing the Table below down again", () => {
         const { raw, grid } = flushedGrowthOfTop();
 
-        raw.table("top").appendDataRow().updateValue(0, "again");
+        raw
+          .table("top")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "again" });
         raw.table("lower").row(1).cell(1).updateValue("z");
         raw.batchUpdateGSheets();
 
@@ -1106,7 +1166,10 @@ describe("SpreadsheetRaw.batchUpdateGSheets", () => {
 
         const raw = SpreadsheetRaw.init();
         raw.fetchAllSheetProperties();
-        raw.table("top").appendDataRow().updateValue(0, "t2");
+        raw
+          .table("top")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "t2" });
 
         expect(() => raw.batchUpdateGSheets()).toThrow(
           'Growing Table "Top" on sheet "Records" would insert cells over part of Table "Wide" below it. Make the lower Table, "Wide", no wider than "Top", or move it.',

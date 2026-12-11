@@ -696,8 +696,8 @@ describe("TableRaw head rows", () => {
     const table = raw.table(tableId111);
 
     table.column(0).headCell("action").updateValue(false);
-    table.headRow("groupHeading2").updateValue(1, "Late");
-    table.headRow("header").updateValue(1, "Total");
+    table.headRow("groupHeading2").updateValue({ colIndex: 1, value: "Late" });
+    table.headRow("header").updateValue({ colIndex: 1, value: "Total" });
     raw.batchUpdateGSheets();
 
     expect(grid.sheet(111).cell(sheetRow.action, 0)).toBe(false);

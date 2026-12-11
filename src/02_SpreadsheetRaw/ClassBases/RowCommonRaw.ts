@@ -66,7 +66,14 @@ export abstract class RowCommonRaw extends RowBaseRaw {
   remove(): void {
     this.rowStates.delete(this.rowIndex);
   }
-  updateValue(colIndex: number, value: CellValue): this {
+
+  updateValue({
+    colIndex,
+    value,
+  }: {
+    colIndex: number;
+    value: CellValue;
+  }): this {
     this.cell(colIndex).updateValue(value);
     return this;
   }

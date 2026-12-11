@@ -659,7 +659,7 @@ describe("SpreadsheetRaw fetch integration routes each cell to its Table", () =>
     raw.fetchSheetUsedGrid(scratchGid);
     raw.table("left").column(1).updateAllCells({ value: "x" });
     raw.table("right").column(1).updateAllCells({ value: 0 });
-    raw.table("right").row(0).updateValue(0, "c9");
+    raw.table("right").row(0).updateValue({ colIndex: 0, value: "c9" });
     raw.batchUpdateGSheets();
 
     expect(
@@ -690,7 +690,7 @@ describe("SpreadsheetRaw fetch integration routes each cell to its Table", () =>
 
     const raw = SpreadsheetRaw.init();
     raw.fetchSheetUsedGrid(scratchGid);
-    raw.table("right").row(0).updateValue(0, "c9");
+    raw.table("right").row(0).updateValue({ colIndex: 0, value: "c9" });
     stubSideBySideTables(["left"]);
     // The same run now reads a spreadsheet where the right Table is gone.
     raw.spreadsheetRawProps.spreadsheetStateRaw.rawSource =
@@ -896,7 +896,7 @@ describe("several managed Tables on one sheet", () => {
 
     const raw = SpreadsheetRaw.init();
     raw.fetchAllSheetProperties();
-    raw.table(rightId).row(0).updateValue(1, 11);
+    raw.table(rightId).row(0).updateValue({ colIndex: 1, value: 11 });
     raw.table(leftId).row(0).gatherFetchFull();
     raw.fetchAllGathered();
     raw.batchUpdateGSheets();

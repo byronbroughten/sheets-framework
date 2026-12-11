@@ -91,9 +91,10 @@ export class TableIdentified extends TableCommonIdentified {
   addMissingColumnIds(): number {
     const colIndexes = this.raw.columnResolver.colIndexesWithoutColumnId;
     for (const colIndex of colIndexes) {
-      this.raw
-        .headRow("columnId")
-        .updateValue(colIndex, dimensionIds.col(this.schema.idPrefix));
+      this.raw.headRow("columnId").updateValue({
+        colIndex,
+        value: dimensionIds.col(this.schema.idPrefix),
+      });
     }
     return colIndexes.length;
   }

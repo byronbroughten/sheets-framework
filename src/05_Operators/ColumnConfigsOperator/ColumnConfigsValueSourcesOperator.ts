@@ -25,7 +25,7 @@ export class ColumnConfigsValueSourcesOperator extends ColumnConfigsBaseOperator
       );
       if (source === undefined) continue;
       const claimed = sourcesByValueName.get(source.valueName);
-      if (claimed !== undefined && !isSameSourceColumn(claimed, source)) {
+      if (claimed !== undefined && !sourceColumnsEqual(claimed, source)) {
         throw new Error(
           `Value sources ${this._sourceLabel(claimed)} and ${this._sourceLabel(source)} ` +
             `both take the value name "${source.valueName}". Rename a Table or a header.`,
@@ -72,7 +72,7 @@ export class ColumnConfigsValueSourcesOperator extends ColumnConfigsBaseOperator
   }
 }
 
-function isSameSourceColumn(a: SourceColumn, b: SourceColumn): boolean {
+function sourceColumnsEqual(a: SourceColumn, b: SourceColumn): boolean {
   return a.tableId === b.tableId && a.header === b.header;
 }
 

@@ -1229,7 +1229,10 @@ describe("TableRaw.appendColumn, insertColumn and deleteColumn", () => {
           }),
         );
         operator.batchUpdateGSheets();
-        raw.table("top").appendDataRow().updateValue(0, "t2");
+        raw
+          .table("top")
+          .appendDataRow()
+          .updateValue({ colIndex: 0, value: "t2" });
         raw
           .table("left")
           .appendColumn({ columnId: "c:lft:new", header: "New" });

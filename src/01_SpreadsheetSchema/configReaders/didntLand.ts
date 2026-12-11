@@ -2,7 +2,6 @@ import {
   columnGroupMoveLines,
   type IntendedTrait,
   isColumnDeletion,
-  isSameValue,
   isSheetTrait,
   isTabDeletion,
   isTableDeletion,
@@ -10,6 +9,7 @@ import {
   subjectOf,
   type TraitReadings,
   type TraitValue,
+  traitValuesEqual,
   valueText,
 } from "./SyncPlanner.ts";
 import type {
@@ -47,7 +47,7 @@ export function didntLandOf({
   );
   return sentTraits.filter(isSheetTrait).flatMap((intended): SyncSendLine[] => {
     const kept = keptValue(intended, live);
-    if (isSameValue(intended.value, kept)) return [];
+    if (traitValuesEqual(intended.value, kept)) return [];
     const subject = subjectOf(intended);
     const what = whatBySubject.get(subjectKey(subject));
     if (what === undefined) return [];

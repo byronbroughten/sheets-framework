@@ -178,10 +178,10 @@ export class TableRaw extends TableCommonRaw {
     return this.queueTableWrite({ action: "deleteTable" });
   }
   updateHeader(columnId: string, header: string): this {
-    this.headRow("header").updateValue(
-      this.columnResolver.colIndexOf(columnId),
-      header,
-    );
+    this.headRow("header").updateValue({
+      colIndex: this.columnResolver.colIndexOf(columnId),
+      value: header,
+    });
     return this;
   }
   invalidateCellState(): void {
@@ -572,7 +572,7 @@ export class TableRaw extends TableCommonRaw {
   appendDataRowValues(colValues: Map<number, CellValue>): RowRaw {
     const row = this.appendDataRow();
     for (const [colIndex, value] of colValues.entries()) {
-      row.updateValue(colIndex, value);
+      row.updateValue({ colIndex, value });
     }
     return row;
   }
