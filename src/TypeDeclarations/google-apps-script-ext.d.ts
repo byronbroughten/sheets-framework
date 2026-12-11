@@ -2,6 +2,7 @@ declare namespace GoogleAppsScript {
   namespace Sheets {
     namespace Collection {
       interface SpreadsheetsCollection {
+        // eslint-disable-next-line style/parameter-shape -- Apps Script's Advanced Sheets service fixes this signature.
         getByDataFilter(
           resource: Schema.GetSpreadsheetByDataFilterRequest,
           spreadsheetId: string,

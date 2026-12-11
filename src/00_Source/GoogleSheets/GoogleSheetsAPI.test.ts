@@ -81,6 +81,7 @@ function recordingSheets({
         getCalls.push({ spreadsheetId, fields: optionalArgs?.fields });
         return payload;
       },
+      // eslint-disable-next-line style/parameter-shape -- a fake of Apps Script's Advanced Sheets service, whose signature it keeps.
       getByDataFilter: (
         resource: object,
         spreadsheetId: string,

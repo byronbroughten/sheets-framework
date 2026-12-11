@@ -232,6 +232,7 @@ export function stubSheetsService(
         getCalls.push(params ?? {});
         return sheetsResponse({ kind: "get" }, params?.fields);
       },
+      // eslint-disable-next-line style/parameter-shape -- a fake of Apps Script's Advanced Sheets service, whose signature it keeps.
       getByDataFilter: (
         resource: object,
         _spreadsheetId: string,

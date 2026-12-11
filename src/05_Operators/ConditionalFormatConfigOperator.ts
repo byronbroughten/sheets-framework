@@ -1322,6 +1322,7 @@ function addedFirstEffectsOf(
   return [{ kind: "addedFirst", outranks }];
 }
 
+// eslint-disable-next-line style/parameter-shape -- the pair is assignable one way only, yet the removal and replacement types are structurally related, so a call could pass the two lists in the wrong order and compile.
 function handleEntries({
   removals,
   replacements,

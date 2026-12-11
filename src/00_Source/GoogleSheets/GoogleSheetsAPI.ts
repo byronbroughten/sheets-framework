@@ -174,6 +174,7 @@ export interface GoogleSheetsAPIHttpProps {
 export interface SheetsAdvancedTransport {
   Spreadsheets: {
     get: (spreadsheetId: string, optionalArgs?: FieldsArg) => GoogleSpreadsheet;
+    // eslint-disable-next-line style/parameter-shape -- Apps Script's Advanced Sheets service fixes this signature, which the transport mirrors.
     getByDataFilter: (
       resource: GetByDataFilterRequest,
       spreadsheetId: string,

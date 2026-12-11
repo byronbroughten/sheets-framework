@@ -71,6 +71,7 @@ function nameOf(node: Identifier | Literal): string {
 function keepEntryFunctionsAsGlobals(): Plugin {
   return {
     name: "keep-entry-functions-as-globals",
+    // eslint-disable-next-line style/parameter-shape -- Rollup's Plugin type fixes the transform hook's signature.
     transform(code, id) {
       if (!this.getModuleInfo(id)?.isEntry) return null;
       return { code: exportEntryFunctions(code), map: null };
