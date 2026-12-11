@@ -331,9 +331,13 @@ async function reportDuplicateRowIds({
     "\nThe send stopped before its first flush: nothing was written.",
   );
   for (const [index, stop] of duplicates.entries()) {
-    const block = duplicateRowIdsStopBlock(stop, index + 1, {
-      why: "the send writes to its tab",
-      next: [`${keepOne}; ${choreBlankGetsOne}.`],
+    const block = duplicateRowIdsStopBlock({
+      stop,
+      number: index + 1,
+      words: {
+        why: "the send writes to its tab",
+        next: [`${keepOne}; ${choreBlankGetsOne}.`],
+      },
     });
     console.log(`\n${block.join("\n")}`);
   }

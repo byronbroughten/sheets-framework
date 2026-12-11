@@ -99,7 +99,7 @@ export class NodeHost {
   }
   // Every request the run produced, sent or withheld by the dry run.
   get summary(): UpdateRequestSummary {
-    return new UpdateRequestSummary({ requests: this.sentRequests });
+    return new UpdateRequestSummary(this.sentRequests);
   }
   // Every flush's held items and their token; undefined when the host has no gate.
   get heldList(): HeldList | undefined {

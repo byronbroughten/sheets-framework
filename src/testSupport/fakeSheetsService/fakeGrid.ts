@@ -111,11 +111,17 @@ export const fakeGrid = {
   },
   forEachCell(
     range: BoundedRange,
-    visit: (rowIndex: number, colIndex: number) => void,
+    visit: ({
+      rowIndex,
+      colIndex,
+    }: {
+      rowIndex: number;
+      colIndex: number;
+    }) => void,
   ): void {
     for (let r = range.startRowIndex; r < range.endRowIndex; r++) {
       for (let c = range.startColumnIndex; c < range.endColumnIndex; c++) {
-        visit(r, c);
+        visit({ rowIndex: r, colIndex: c });
       }
     }
   },
@@ -159,11 +165,11 @@ export const fakeGrid = {
       }
       sheet.columnCount += count;
     }
-    const shift = insertShift(change, isInheritingFromBefore);
+    const shift = insertShift({ change, isInheritingFromBefore });
     for (const table of sheet.tables) {
       const hasGrown = shiftTable({ table, dimension, shift });
       if (hasGrown && dimension === "COLUMNS") {
-        nameNewColumns(sheet, table, change);
+        nameNewColumns({ sheet, table, change });
       }
     }
     shiftSheetRanges({ sheet, dimension, shift });
@@ -185,7 +191,7 @@ export const fakeGrid = {
   },
   // Measured live: only the band's cells move, and a Table it would split is refused (sheets-framework#53, #56, #59).
   insertBand(sheet: FakeSheetState, change: BandChange): void {
-    const shift = insertShift(change, false);
+    const shift = insertShift({ change, isInheritingFromBefore: false });
     validateBandTables(sheet, change);
     moveBandCells({
       sheet,
@@ -206,7 +212,7 @@ export const fakeGrid = {
         shift,
       });
       if (hasGrown && change.dimension === "COLUMNS") {
-        nameNewColumns(sheet, table, change);
+        nameNewColumns({ sheet, table, change });
       }
     }
     growGridToContent(sheet, change.dimension);
@@ -394,10 +400,14 @@ export interface DimensionShift {
   index(index: number): number | undefined;
 }
 
-function insertShift(
-  { startIndex, count }: DimensionChange,
-  isInheritingFromBefore: boolean,
-): DimensionShift {
+function insertShift({
+  change,
+  isInheritingFromBefore,
+}: {
+  change: DimensionChange;
+  isInheritingFromBefore: boolean;
+}): DimensionShift {
+  const { startIndex, count } = change;
   return {
     span({ start, end }: { start: number; end: number }) {
       const isInside = isInheritingFromBefore
@@ -485,11 +495,16 @@ function rekeyColumns<FT>(
 }
 
 // Measured live: a column a Table grows by is headed "Column <n>", n its 1-based place.
-function nameNewColumns(
-  sheet: FakeSheetState,
-  table: FakeTableState,
-  { startIndex, count }: DimensionChange,
-): void {
+function nameNewColumns({
+  sheet,
+  table,
+  change,
+}: {
+  sheet: FakeSheetState;
+  table: FakeTableState;
+  change: DimensionChange;
+}): void {
+  const { startIndex, count } = change;
   for (const colIndex of Array.from(
     { length: count },
     (_, offset) => startIndex + offset,

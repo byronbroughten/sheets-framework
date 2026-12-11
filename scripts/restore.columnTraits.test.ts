@@ -94,10 +94,10 @@ interface SyncSend {
   // Each URL requested, the restore's too.
   requestUrls: string[];
   // The send runs on no dropdownStyleReset setting; the restore runs on the one given, or none.
-  restore: (
-    argv?: string[],
-    dropdownStyleReset?: DropdownStyleReset,
-  ) => Promise<CapturedRun>;
+  restore: (options?: {
+    argv?: string[];
+    dropdownStyleReset?: DropdownStyleReset;
+  }) => Promise<CapturedRun>;
 }
 
 async function syncSend({
@@ -127,7 +127,10 @@ async function syncSend({
     columnConfigsPath: join(sheetsConfig.generatedDir, "columnConfigs.ts"),
     sent,
     requestUrls,
-    restore: (restoreArgv = [], dropdownStyleReset = undefined) =>
+    restore: ({
+      argv: restoreArgv = [],
+      dropdownStyleReset = undefined,
+    } = {}) =>
       runRestoreOver({
         sheetsConfig: withDropdownStyleReset(sheetsConfig, dropdownStyleReset),
         transport,
@@ -384,7 +387,7 @@ describe("restore when a header changed since the send", () => {
       text: "Later",
     });
 
-    const { output, exitCode } = await restore(["--leave-changed"]);
+    const { output, exitCode } = await restore({ argv: ["--leave-changed"] });
 
     expect(exitCode, output).toBeUndefined();
     expect(headerOf(fake, countColIndex)).toBe("Later");
@@ -560,7 +563,7 @@ describe("restore when a canBeEmpty changed in the column configs since the send
       await overwriteAndRequire();
     const leftText = editFile(columnConfigsPath, withoutNoteLine);
 
-    const { output, exitCode } = await restore(["--leave-changed"]);
+    const { output, exitCode } = await restore({ argv: ["--leave-changed"] });
 
     expect(exitCode, output).toBeUndefined();
     expect(itemGrid(fake)[notedRowIndex]).toEqual(before[notedRowIndex]);
@@ -749,7 +752,7 @@ describe("restore of a sync send's column type change", () => {
     });
     retypeCount(fake, "DATE");
 
-    const { output, exitCode } = await restore(["--leave-changed"]);
+    const { output, exitCode } = await restore({ argv: ["--leave-changed"] });
 
     expect(exitCode, output).toBeUndefined();
     expect(itemColumnProperties(fake)[countColIndex]).toMatchObject({
@@ -852,7 +855,7 @@ describe("restore of a column type change beside a dropdown", () => {
     const { fake, restore } = await retypeThenDropdown();
     const columnsLeft = itemColumnProperties(fake);
 
-    const { output, exitCode } = await restore([], "ask");
+    const { output, exitCode } = await restore({ dropdownStyleReset: "ask" });
 
     expect(exitCode).toBe(1);
     expect(output).toContain(refused);
@@ -864,7 +867,10 @@ describe("restore of a column type change beside a dropdown", () => {
   it('leaves and names it under "ask" with --leave-changed', async () => {
     const { fake, restore } = await retypeThenDropdown();
 
-    const { output, exitCode } = await restore(["--leave-changed"], "ask");
+    const { output, exitCode } = await restore({
+      argv: ["--leave-changed"],
+      dropdownStyleReset: "ask",
+    });
 
     expect(exitCode, output).toBeUndefined();
     expect(itemColumnProperties(fake)[countColIndex]).toMatchObject({
@@ -879,7 +885,7 @@ describe("restore of a column type change beside a dropdown", () => {
   it('puts the type back under "allow"', async () => {
     const { fake, restore } = await retypeThenDropdown();
 
-    const { output, exitCode } = await restore([], "allow");
+    const { output, exitCode } = await restore({ dropdownStyleReset: "allow" });
 
     expect(exitCode, output).toBeUndefined();
     expect(itemColumnProperties(fake)[countColIndex]).toMatchObject({
@@ -1058,7 +1064,7 @@ describe("restore of the number formats a sync send's column type change could c
     });
     reformatSecondCount(fake);
 
-    const { output, exitCode } = await restore(["--leave-changed"]);
+    const { output, exitCode } = await restore({ argv: ["--leave-changed"] });
 
     expect(exitCode, output).toBeUndefined();
     expect(countFormats(fake)).toEqual(["CURRENCY", "DATE"]);
@@ -1126,7 +1132,7 @@ describe("restore of the number formats a sync send's column type change could c
     const columnsLeft = itemColumnProperties(fake);
 
     for (const argv of [[], ["--leave-changed"]]) {
-      const { output, exitCode } = await restore(argv);
+      const { output, exitCode } = await restore({ argv });
 
       expect(exitCode).toBe(1);
       expect(output).toContain(refused);
@@ -1324,7 +1330,7 @@ describe("restore of a sync send's formula fill", () => {
       text: "typed",
     });
 
-    const { output, exitCode } = await restore(["--leave-changed"]);
+    const { output, exitCode } = await restore({ argv: ["--leave-changed"] });
 
     expect(exitCode, output).toBeUndefined();
     expect(noteAt(fake, topRowIndex)).toBe('="top"');
@@ -1379,7 +1385,7 @@ describe("a sync send's trait records", () => {
       isHeld: true,
       alterations: renameAndDelete,
       fake: itemWithCount(),
-      writeSnapshotFile: (path, text) => {
+      writeSnapshotFile: ({ path, text }) => {
         writeCount += 1;
         if (writeCount === 2) throw new Error("disk full");
         writeFileSync(path, text);
@@ -1400,7 +1406,7 @@ describe("a sync send's trait records", () => {
       alterations: renameAndDelete,
       fake: itemWithCount(),
       // Only the report the run prints names the deletion this way.
-      writeSnapshotFile: (path, text) => {
+      writeSnapshotFile: ({ path, text }) => {
         if (text.includes("delete the column")) throw new Error("disk full");
         writeFileSync(path, text);
       },

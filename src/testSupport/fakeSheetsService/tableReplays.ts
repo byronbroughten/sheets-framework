@@ -51,7 +51,7 @@ export const tableReplays = {
     );
     rewriteReferencesToRanges({ spreadsheet, sheet, table });
     sheet.tables = sheet.tables.filter((each) => each !== table);
-    fakeGrid.forEachCell(table, (rowIndex, colIndex) => {
+    fakeGrid.forEachCell(table, ({ rowIndex, colIndex }) => {
       fakeGrid.setCell({ sheet, rowIndex, colIndex, cell: null });
     });
     if (sheet.conditionalFormats !== undefined) {

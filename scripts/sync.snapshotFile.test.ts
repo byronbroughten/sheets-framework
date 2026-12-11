@@ -355,7 +355,7 @@ describe("a sync's held send whose snapshot or generated files fail", () => {
       transport: answer,
       argv: [...argv, ...namedFolderArgs(folder)],
       // Only the report the run prints names the deletion this way.
-      writeSnapshotFile: (path, text) => {
+      writeSnapshotFile: ({ path, text }) => {
         if (text.includes("delete the column")) throw new Error("disk full");
         writeFileSync(path, text);
       },
@@ -494,7 +494,7 @@ describe("a sync's send of several flushes", () => {
     const { output, exitCode } = await runSyncOver({
       ...props,
       argv: [...argv, ...namedFolderArgs(folder)],
-      writeSnapshotFile: (path, text) => {
+      writeSnapshotFile: ({ path, text }) => {
         writes.push({
           snapshot: JSON.stringify(JSON.parse(text).snapshot),
           grid: itemValues(fake),
@@ -525,7 +525,7 @@ describe("a sync's send of several flushes", () => {
     const { output, exitCode } = await runSyncOver({
       ...props,
       argv: [...argv, ...namedFolderArgs(folder)],
-      writeSnapshotFile: (path, text) => {
+      writeSnapshotFile: ({ path, text }) => {
         writeCount += 1;
         if (writeCount === 2) throw new Error("disk full");
         writeFileSync(path, text);

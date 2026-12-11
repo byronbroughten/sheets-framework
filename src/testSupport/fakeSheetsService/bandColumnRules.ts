@@ -178,15 +178,17 @@ function referenceFollowingBand(
 ): string {
   const { change, shift, range } = placed;
   const colIndex = a1Notation.columnIndex(letters);
-  const [firstCol, endCol] = referencedSpan(colIndex, anchor === "$", [
-    range.startColumnIndex,
-    range.endColumnIndex,
-  ]);
+  const [firstCol, endCol] = referencedSpan({
+    index: colIndex,
+    isAnchored: anchor === "$",
+    span: [range.startColumnIndex, range.endColumnIndex],
+  });
   const rowIndex = Number(row.replace("$", "")) - 1;
-  const [firstRow, endRow] = referencedSpan(rowIndex, row.startsWith("$"), [
-    range.startRowIndex,
-    range.endRowIndex,
-  ]);
+  const [firstRow, endRow] = referencedSpan({
+    index: rowIndex,
+    isAnchored: row.startsWith("$"),
+    span: [range.startRowIndex, range.endRowIndex],
+  });
   const isLeftOfChange = endCol <= change.startIndex;
   const isOutsideBandRows =
     endRow <= change.crossStartIndex || change.crossEndIndex <= firstRow;
@@ -203,11 +205,16 @@ function referenceFollowingBand(
 }
 
 // The indexes a reference reads across the rule's range: one if anchored, else one per row or column.
-function referencedSpan(
-  index: number,
-  isAnchored: boolean,
-  [start, end]: [number | undefined, number | undefined],
-): [number, number] {
+function referencedSpan({
+  index,
+  isAnchored,
+  span,
+}: {
+  index: number;
+  isAnchored: boolean;
+  span: [number | undefined, number | undefined];
+}): [number, number] {
+  const [start, end] = span;
   if (isAnchored) return [index, index + 1];
   if (start === undefined || end === undefined) {
     return [index, Number.MAX_SAFE_INTEGER];

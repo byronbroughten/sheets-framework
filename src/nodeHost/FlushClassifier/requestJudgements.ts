@@ -24,11 +24,15 @@ type DimensionRange = GoogleAppsScript.Sheets.Schema.DimensionRange;
 // moveDimension isn't built, but is judged ahead of any builder.
 export type ClassifiedVerb = ModeledRequestVerb | "moveDimension";
 
-type RequestJudgement<CV extends ClassifiedVerb> = (
-  inner: NonNullable<GoogleRequest[CV]>,
-  judge: RequestJudge,
-  tracker: FlushTracker,
-) => void;
+type RequestJudgement<CV extends ClassifiedVerb> = ({
+  inner,
+  judge,
+  tracker,
+}: {
+  inner: NonNullable<GoogleRequest[CV]>;
+  judge: RequestJudge;
+  tracker: FlushTracker;
+}) => void;
 
 // Pastes that carry values; the rest carry formats, validation or rules only.
 const valuePasteTypes: ReadonlySet<string> = new Set([
@@ -43,19 +47,19 @@ export const requestJudgements: {
   [CV in ClassifiedVerb]: RequestJudgement<CV>;
 } = {
   appendCells(): void {},
-  appendDimension(append, _judge, tracker): void {
+  appendDimension({ inner: append, tracker }): void {
     tracker.grow({
       sheetGid: append.sheetId ?? 0,
       dimension: shiftDimension(append.dimension),
       count: append.length ?? 0,
     });
   },
-  insertDimension(insert, judge, tracker): void {
+  insertDimension({ inner: insert, judge, tracker }): void {
     const range = dimensionSpan(insert.range, judge);
     if (range === undefined) return;
     tracker.shift({ ...range, band: undefined });
   },
-  deleteDimension(remove, judge, tracker): void {
+  deleteDimension({ inner: remove, judge, tracker }): void {
     const range = dimensionSpan(remove.range, judge);
     if (range === undefined) return;
     judge.delete(
@@ -72,18 +76,18 @@ export const requestJudgements: {
     );
     tracker.shift({ ...range, count: -range.count, band: undefined });
   },
-  insertRange(insert, judge, tracker): void {
+  insertRange({ inner: insert, judge, tracker }): void {
     const measured = rangeShiftOf(insert, judge);
     if (measured === undefined) return;
     tracker.shift(measured.shift);
   },
-  deleteRange(remove, judge, tracker): void {
+  deleteRange({ inner: remove, judge, tracker }): void {
     const measured = rangeShiftOf(remove, judge);
     if (measured === undefined) return;
     judge.delete(Grid.cells(measured.bounded));
     tracker.shift({ ...measured.shift, count: -measured.shift.count });
   },
-  copyPaste(copy, judge, tracker): void {
+  copyPaste({ inner: copy, judge, tracker }): void {
     if (!valuePasteTypes.has(copy.pasteType ?? "PASTE_NORMAL")) return;
     if (!copy.source || !copy.destination) {
       judge.holdUnmeasured("a copy without a source or destination");
@@ -117,7 +121,7 @@ export const requestJudgements: {
       }),
     );
   },
-  cutPaste(cut, judge, tracker): void {
+  cutPaste({ inner: cut, judge, tracker }): void {
     const coordinate = cut.destination;
     if (!cut.source || !coordinate) {
       judge.holdUnmeasured("a cut without a source or destination");
@@ -154,7 +158,7 @@ export const requestJudgements: {
       ],
     });
   },
-  moveDimension(move, judge, tracker): void {
+  moveDimension({ inner: move, judge, tracker }): void {
     const range = dimensionSpan(move.source, judge);
     if (range === undefined) return;
     if (move.destinationIndex === undefined) {
@@ -169,13 +173,13 @@ export const requestJudgements: {
       destinationIndex: move.destinationIndex,
     });
   },
-  findReplace(findReplace, judge): void {
+  findReplace({ inner: findReplace, judge }): void {
     judge.holdFindReplace({
       find: findReplace.find ?? "",
       replacement: findReplace.replacement ?? "",
     });
   },
-  sortRange(sort, _judge, tracker): void {
+  sortRange({ inner: sort, tracker }): void {
     if (sort.range) tracker.reorder(sort.range);
   },
   updateDimensionProperties(): void {},
@@ -184,7 +188,7 @@ export const requestJudgements: {
   deleteConditionalFormatRule(): void {},
   addProtectedRange(): void {},
   deleteProtectedRange(): void {},
-  addSheet(add, _judge, tracker): void {
+  addSheet({ inner: add, tracker }): void {
     const properties = add.properties;
     // A tab Google numbers itself can't be named by a later request in the same flush.
     if (properties?.sheetId === undefined) return;
@@ -193,32 +197,32 @@ export const requestJudgements: {
       columnCount: properties.gridProperties?.columnCount ?? 26,
     });
   },
-  deleteSheet(remove, judge): void {
+  deleteSheet({ inner: remove, judge }): void {
     judge.deleteSheet(remove.sheetId ?? 0);
   },
-  addTable(add, _judge, tracker): void {
+  addTable({ inner: add, tracker }): void {
     if (add.table?.tableId !== undefined) {
       tracker.addTable(add.table.tableId);
     }
   },
-  deleteTable(remove, judge): void {
+  deleteTable({ inner: remove, judge }): void {
     if (remove.tableId === undefined) {
       judge.holdUnmeasured("a Table delete without a tableId");
       return;
     }
     judge.deleteTable(remove.tableId);
   },
-  updateSheetProperties(update, judge): void {
+  updateSheetProperties({ inner: update, judge }): void {
     if (fieldMask.masks({ fields: update.fields, field: "gridProperties" })) {
       judge.holdSheetResize();
     }
   },
-  updateTable(update, judge): void {
+  updateTable({ inner: update, judge }): void {
     if (fieldMask.masks({ fields: update.fields, field: "columnProperties" })) {
       judge.judgeDropdownReset(update.table ?? {});
     }
   },
-  updateCells(update, judge): void {
+  updateCells({ inner: update, judge }): void {
     if (
       !fieldMask.masks({ fields: update.fields, field: "userEnteredValue" })
     ) {
@@ -228,9 +232,12 @@ export const requestJudgements: {
     if (update.range) {
       // A range cell past the rows given is cleared.
       judge.write(
-        rangeWrites(update.range, judge, (rowOffset, colOffset) =>
-          cellAfter.written(rows[rowOffset]?.values?.[colOffset]),
-        ),
+        rangeWrites({
+          range: update.range,
+          judge,
+          afterAt: ({ rowOffset, colOffset }) =>
+            cellAfter.written(rows[rowOffset]?.values?.[colOffset]),
+        }),
       );
       return;
     }
@@ -249,7 +256,7 @@ export const requestJudgements: {
     );
   },
   setDataValidation(): void {},
-  repeatCell(repeat, judge): void {
+  repeatCell({ inner: repeat, judge }): void {
     if (
       !fieldMask.masks({ fields: repeat.fields, field: "userEnteredValue" })
     ) {
@@ -263,13 +270,15 @@ export const requestJudgements: {
     // Google shifts a repeated formula's relative references at each cell.
     const isValueUntold = cellAfter.isFormula(after);
     judge.write(
-      rangeWrites(repeat.range, judge, () => after).map((write) => ({
-        ...write,
-        isValueUntold,
-      })),
+      rangeWrites({ range: repeat.range, judge, afterAt: () => after }).map(
+        (write) => ({
+          ...write,
+          isValueUntold,
+        }),
+      ),
     );
   },
-  pasteData(paste, judge): void {
+  pasteData({ inner: paste, judge }): void {
     if (!valuePasteTypes.has(paste.type ?? "PASTE_NORMAL")) return;
     const coordinate = paste.coordinate;
     if (paste.html || paste.delimiter === undefined || !coordinate) {
@@ -358,17 +367,27 @@ function rangeShiftOf(
   };
 }
 
-function rangeWrites(
-  range: GoogleGridRange,
-  judge: RequestJudge,
-  afterAt: (rowOffset: number, colOffset: number) => CellAfter,
-): CellWrite[] {
+function rangeWrites({
+  range,
+  judge,
+  afterAt,
+}: {
+  range: GoogleGridRange;
+  judge: RequestJudge;
+  afterAt: ({
+    rowOffset,
+    colOffset,
+  }: {
+    rowOffset: number;
+    colOffset: number;
+  }) => CellAfter;
+}): CellWrite[] {
   return judge.cellsIn(range).map((cell) => ({
     cell,
-    after: afterAt(
-      cell.rowIndex - (range.startRowIndex ?? 0),
-      cell.colIndex - (range.startColumnIndex ?? 0),
-    ),
+    after: afterAt({
+      rowOffset: cell.rowIndex - (range.startRowIndex ?? 0),
+      colOffset: cell.colIndex - (range.startColumnIndex ?? 0),
+    }),
   }));
 }
 

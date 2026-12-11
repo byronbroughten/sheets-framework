@@ -29,19 +29,15 @@ const findReplaceFlags = [
 
 type RequestVerb = keyof GoogleUpdateRequest;
 
-export interface UpdateRequestSummaryProps {
-  requests: GoogleUpdateRequest[];
-}
-
 // One line per request, so the preview is read rather than waved through.
 export class UpdateRequestSummary {
   static init(requests: GoogleUpdateRequest[]): UpdateRequestSummary {
-    return new UpdateRequestSummary({ requests });
+    return new UpdateRequestSummary(requests);
   }
 
   private requests: GoogleUpdateRequest[];
 
-  constructor({ requests }: UpdateRequestSummaryProps) {
+  constructor(requests: GoogleUpdateRequest[]) {
     this.requests = requests;
   }
 

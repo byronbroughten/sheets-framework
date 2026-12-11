@@ -123,14 +123,14 @@ describe("Api.handleSheetEdit, the entry call", () => {
     const fresh = await import("./Api.ts");
     const installSource = vi.fn();
     expect(() =>
-      fresh.Api.handleSheetEdit(
-        { configs, endpoints: {} },
-        {
+      fresh.Api.handleSheetEdit({
+        setup: { configs, endpoints: {} },
+        edit: {
           ...actionRowEdit(twoWayColIndex, "TRUE"),
           rowIndexBase0: SheetIndex.row(endRowIndex),
         },
         installSource,
-      ),
+      }),
     ).not.toThrow();
     expect(installSource).not.toHaveBeenCalled();
   });
@@ -138,11 +138,11 @@ describe("Api.handleSheetEdit, the entry call", () => {
     stubRunItemSheet();
     const calls: string[] = [];
     const installSource = vi.fn();
-    Api.handleSheetEdit(
-      { configs, endpoints: trackingEndpoints(calls) },
-      actionRowEdit(buttonColIndex, "TRUE"),
+    Api.handleSheetEdit({
+      setup: { configs, endpoints: trackingEndpoints(calls) },
+      edit: actionRowEdit(buttonColIndex, "TRUE"),
       installSource,
-    );
+    });
     expect(installSource).toHaveBeenCalledOnce();
     expect(calls).toEqual(["button"]);
   });
@@ -198,11 +198,11 @@ describe("Api.handleSheetEdit, a tick the trigger doesn't match", () => {
       ...actionRowEdit(twoWayColIndex, "TRUE"),
       rowIndexBase0: expectedSheetLayout.topDataRowIndex,
     };
-    Api.handleSheetEdit(
-      { configs, endpoints: trackingEndpoints(calls) },
+    Api.handleSheetEdit({
+      setup: { configs, endpoints: trackingEndpoints(calls) },
       edit,
       installSource,
-    );
+    });
     Api.init(trackingEndpoints(calls)).handleSheetEdit(edit);
 
     expect(calls).toEqual([]);
@@ -559,16 +559,16 @@ describe("Api.handleSheetEdit, the endpoints it installs", () => {
       ],
     });
     const unkeyedResultColIndex = 1;
-    fresh.Api.handleSheetEdit(
-      {
+    fresh.Api.handleSheetEdit({
+      setup: {
         configs,
         endpoints: {
           runItem_selected: { action: vi.fn(), runStatus: "runStatus" },
         },
       },
-      actionRowEdit(unkeyedResultColIndex, "TRUE"),
-      vi.fn(),
-    );
+      edit: actionRowEdit(unkeyedResultColIndex, "TRUE"),
+      installSource: vi.fn(),
+    });
 
     const ss = SpreadsheetNamed.init();
     const sheet = ss.table("runItem");

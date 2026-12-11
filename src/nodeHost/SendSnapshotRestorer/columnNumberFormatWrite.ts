@@ -8,9 +8,11 @@ export function columnNumberFormatWrite(
   cell: GridCell,
   numberFormat: EnteredNumberFormat | null,
 ): GoogleRequest {
-  return columnUpdateCells(
-    cell,
-    [numberFormat === null ? {} : { userEnteredFormat: { numberFormat } }],
-    "userEnteredFormat.numberFormat",
-  );
+  return columnUpdateCells({
+    topCell: cell,
+    cells: [
+      numberFormat === null ? {} : { userEnteredFormat: { numberFormat } },
+    ],
+    fields: "userEnteredFormat.numberFormat",
+  });
 }

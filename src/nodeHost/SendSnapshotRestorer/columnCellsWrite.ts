@@ -11,11 +11,11 @@ export function columnCellsWrite(
   topCell: GridCell,
   values: SheetValue[],
 ): GoogleRequest {
-  return columnUpdateCells(
+  return columnUpdateCells({
     topCell,
-    values.map(enteredCell),
-    "userEnteredValue",
-  );
+    cells: values.map(enteredCell),
+    fields: "userEnteredValue",
+  });
 }
 
 // A value as values:batchGet gave it under FORMULA, entered again; a blank clears the cell.

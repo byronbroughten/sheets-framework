@@ -135,7 +135,7 @@ describe("AppsScriptApi.handleSheetEdit, with no source installed", () => {
   it("reaches for the Google Sheets source on an action-row tick", async () => {
     vi.resetModules();
     const fresh = await import("./AppsScriptApi.ts");
-    stubScriptAndSpreadsheetApp({ spreadsheetId: null });
+    stubScriptAndSpreadsheetApp(null);
     expect(() =>
       fresh.AppsScriptApi.handleSheetEdit(
         { configs, endpoints: {} },

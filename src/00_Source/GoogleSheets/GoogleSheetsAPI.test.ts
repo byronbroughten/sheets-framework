@@ -2085,7 +2085,7 @@ describe("GoogleSheetsAPI spreadsheet binding", () => {
   });
 
   it("asks for a bound script when Apps Script has no active spreadsheet", () => {
-    stubScriptAndSpreadsheetApp({ spreadsheetId: null });
+    stubScriptAndSpreadsheetApp(null);
     vi.stubGlobal("Sheets", { Spreadsheets: {} });
 
     expect(() => GoogleSheetsAPI.forAppsScript("ask")).toThrowError(

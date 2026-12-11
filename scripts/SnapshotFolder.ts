@@ -30,7 +30,13 @@ const dayMilliseconds = 24 * 60 * 60 * 1000;
 const ownRestoreScript = "restore";
 
 // Writes a whole file's text to a path; a test's stand-in fails it.
-export type SnapshotFileWriter = (path: string, text: string) => void;
+export type SnapshotFileWriter = ({
+  path,
+  text,
+}: {
+  path: string;
+  text: string;
+}) => void;
 
 export interface SnapshotFolderProps {
   dir: string;
@@ -94,7 +100,11 @@ export class SnapshotFolder {
     this.dir = dir;
     this.restoreScript = restoreScript;
     this.now = now;
-    this.writeFile = writeFile ?? writeFileSync;
+    this.writeFile =
+      writeFile ??
+      (({ path, text }) => {
+        writeFileSync(path, text);
+      });
     this.written = undefined;
     this.hasPruned = false;
   }
@@ -195,7 +205,10 @@ export class SnapshotFolder {
     };
     const partial = join(this.dir, `.${basename(path)}.partial`);
     try {
-      this.writeFile(partial, `${JSON.stringify(contents, null, 2)}\n`);
+      this.writeFile({
+        path: partial,
+        text: `${JSON.stringify(contents, null, 2)}\n`,
+      });
       if (written === undefined) {
         linkSync(partial, path);
       } else {

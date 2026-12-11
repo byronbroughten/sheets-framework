@@ -12,7 +12,15 @@ export const ReportText = {
   formatCount(count: number): string {
     return count.toLocaleString("en-US");
   },
-  counted(count: number, one: string, many: string): string {
+  counted({
+    count,
+    one,
+    many,
+  }: {
+    count: number;
+    one: string;
+    many: string;
+  }): string {
     return `${ReportText.formatCount(count)} ${count === 1 ? one : many}`;
   },
   subjectLabel(subject: SyncSubject): string {

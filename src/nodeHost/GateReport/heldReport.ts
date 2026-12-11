@@ -102,13 +102,13 @@ function heldTitle(groups: HeldGroup[], titleClause: string): string {
   );
   const count = blockCount({ groups });
   if (cellCounts.length < groups.length) {
-    return `${gateSectionTitles.held}: ${counted(count, "item", "items")}, ${titleClause}`;
+    return `${gateSectionTitles.held}: ${counted({ count, one: "item", many: "items" })}, ${titleClause}`;
   }
   let sum = "";
   if (cellCounts.length > 1) {
     sum = `: ${cellCounts.map(formatCount).join(" + ")}`;
   }
-  return `${gateSectionTitles.held}: ${counted(count, "cell", "cells")}${sum}, ${titleClause}`;
+  return `${gateSectionTitles.held}: ${counted({ count, one: "cell", many: "cells" })}${sum}, ${titleClause}`;
 }
 
 function blockCount({ groups }: Pick<HeldBlock, "groups">): number {

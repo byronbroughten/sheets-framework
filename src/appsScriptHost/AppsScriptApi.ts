@@ -13,9 +13,11 @@ export class AppsScriptApi {
     app: AppSetup,
     e: GoogleAppsScript.Events.SheetsOnEdit,
   ): void {
-    Api.handleSheetEdit(app, AppsScript.sheetEdit(e), () =>
-      installGoogleSheets(app.dropdownStyleReset),
-    );
+    Api.handleSheetEdit({
+      setup: app,
+      edit: AppsScript.sheetEdit(e),
+      installSource: () => installGoogleSheets(app.dropdownStyleReset),
+    });
   }
 }
 

@@ -56,14 +56,18 @@ export class ColumnFormatTabs {
     const range = tab?.tables.find((table) => table.tableId === tableId)?.range;
     if (tab === undefined || range === undefined) return undefined;
     const { endRowIndex } = range;
-    const colIndex = colIndexIn(tab.cells[columnIdRowIndex], range, columnId);
+    const colIndex = colIndexIn({
+      row: tab.cells[columnIdRowIndex],
+      range,
+      value: columnId,
+    });
     const headerRowIndex =
       columnIdRowIndex + tableLayout.headRowOffsets.columnId;
-    const idColIndex = colIndexIn(
-      tab.cells[headerRowIndex],
+    const idColIndex = colIndexIn({
+      row: tab.cells[headerRowIndex],
       range,
-      tableLayout.idHeader,
-    );
+      value: tableLayout.idHeader,
+    });
     if (colIndex === undefined || idColIndex === undefined) return undefined;
     const topDataRowIndex = topDataRowIndexOf(columnIdRowIndex);
     const rowIds = rowIdsAfterFill({
@@ -102,11 +106,16 @@ function tabFormatReads(places: SnapshotColumnPlace[]): TabFormatRead[] {
 }
 
 // The Table's column whose cell on that row holds the value.
-function colIndexIn(
-  row: FormatCell[] | undefined,
-  { startColumnIndex, endColumnIndex }: TableRange,
-  value: string,
-): number | undefined {
+function colIndexIn({
+  row,
+  range,
+  value,
+}: {
+  row: FormatCell[] | undefined;
+  range: TableRange;
+  value: string;
+}): number | undefined {
+  const { startColumnIndex, endColumnIndex } = range;
   const colIndex = (row ?? []).findIndex(
     (cell, index) =>
       index >= startColumnIndex &&

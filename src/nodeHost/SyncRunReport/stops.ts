@@ -75,7 +75,7 @@ const stopWords: { [SK in StopKind]: StopWords<SK> } = {
   conflict: {
     name: "conflict",
     reason({ length }) {
-      return counted(length, "conflict", "conflicts");
+      return counted({ count: length, one: "conflict", many: "conflicts" });
     },
     block: conflictBlock,
   },
@@ -84,63 +84,63 @@ const stopWords: { [SK in StopKind]: StopWords<SK> } = {
     // A grant stops once per Table its head rows would sit on, but counts as one Table.
     reason(stops) {
       const tables = new Set(stops.map(({ table }) => table));
-      return `${counted(tables.size, "Table", "Tables")} can't take head rows`;
+      return `${counted({ count: tables.size, one: "Table", many: "Tables" })} can't take head rows`;
     },
     block: headRowsBlock,
   },
   duplicateRowIds: {
     name: "stop",
     reason({ length }) {
-      return `${counted(length, "Table", "Tables")} with duplicate row IDs`;
+      return `${counted({ count: length, one: "Table", many: "Tables" })} with duplicate row IDs`;
     },
     block: duplicateRowIdsBlock,
   },
   headerTaken: {
     name: "stop",
     reason({ length }) {
-      return `${counted(length, "new column", "new columns")} taken`;
+      return `${counted({ count: length, one: "new column", many: "new columns" })} taken`;
     },
     block: headerTakenBlock,
   },
   beforeFirstColumn: {
     name: "stop",
     reason({ length }) {
-      return `${counted(length, "new column", "new columns")} before a first column`;
+      return `${counted({ count: length, one: "new column", many: "new columns" })} before a first column`;
     },
     block: beforeFirstColumnBlock,
   },
   tableNameTaken: {
     name: "stop",
     reason({ length }) {
-      return `${counted(length, "new Table name", "new Table names")} taken`;
+      return `${counted({ count: length, one: "new Table name", many: "new Table names" })} taken`;
     },
     block: tableNameTakenBlock,
   },
   tabTitleTaken: {
     name: "stop",
     reason({ length }) {
-      return `${counted(length, "new tab title", "new tab titles")} taken`;
+      return `${counted({ count: length, one: "new tab title", many: "new tab titles" })} taken`;
     },
     block: tabTitleTakenBlock,
   },
   tabTitleRepeated: {
     name: "stop",
     reason({ length }) {
-      return `${counted(length, "new tab title", "new tab titles")} repeated`;
+      return `${counted({ count: length, one: "new tab title", many: "new tab titles" })} repeated`;
     },
     block: tabTitleRepeatedBlock,
   },
   noSuchRule: {
     name: "stop",
     reason({ length }) {
-      return `${counted(length, "rule", "rules")} not found`;
+      return `${counted({ count: length, one: "rule", many: "rules" })} not found`;
     },
     block: noSuchRuleBlock,
   },
   unmodelableRule: {
     name: "stop",
     reason({ length }) {
-      return `${counted(length, "unmodelable rule", "unmodelable rules")} to replace`;
+      return `${counted({ count: length, one: "unmodelable rule", many: "unmodelable rules" })} to replace`;
     },
     block: unmodelableRuleBlock,
   },
@@ -208,9 +208,13 @@ function duplicateRowIdsBlock(
   number: number,
 ): string[] {
   const { keepOne, blankGetsOne } = duplicateRowIdWords;
-  return duplicateRowIdsStopBlock(stop, number, {
-    why: "this run deletes the Table, its tab or one of its columns",
-    next: [`${keepOne}, then rerun: ${blankGetsOne}.`, entryStaysText],
+  return duplicateRowIdsStopBlock({
+    stop,
+    number,
+    words: {
+      why: "this run deletes the Table, its tab or one of its columns",
+      next: [`${keepOne}, then rerun: ${blankGetsOne}.`, entryStaysText],
+    },
   });
 }
 
@@ -221,11 +225,17 @@ export interface DuplicateRowIdsStopWords {
 }
 
 // One duplicate-row-ID stop's block, for sync's report or a chore's send.
-export function duplicateRowIdsStopBlock(
-  { table, shared }: SyncDuplicateRowIds,
-  number: number,
-  { why, next }: DuplicateRowIdsStopWords,
-): string[] {
+export function duplicateRowIdsStopBlock({
+  stop,
+  number,
+  words,
+}: {
+  stop: SyncDuplicateRowIds;
+  number: number;
+  words: DuplicateRowIdsStopWords;
+}): string[] {
+  const { table, shared } = stop;
+  const { why, next } = words;
   return [
     `STOP ${number} · ${table}`,
     ...indent(2, [

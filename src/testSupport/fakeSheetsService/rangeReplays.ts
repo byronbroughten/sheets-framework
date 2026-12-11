@@ -19,18 +19,24 @@ type GridRange = GoogleAppsScript.Sheets.Schema.GridRange;
 type ConditionalFormatRule =
   GoogleAppsScript.Sheets.Schema.ConditionalFormatRule;
 
-type CellPaste = (cell: FakeCell, source: FakeCell) => FakeCell;
+type CellPaste = ({
+  cell,
+  source,
+}: {
+  cell: FakeCell;
+  source: FakeCell;
+}) => FakeCell;
 
 // Measured live (sheets-framework#61): a format paste carries no cell validation, and a validation paste no format.
 const cellPastes: Record<CopyPasteType, CellPaste> = {
-  PASTE_FORMAT(cell, source) {
+  PASTE_FORMAT({ cell, source }) {
     return fakeCells.withPastedFacts({
       cell,
       source,
       facts: ["backgroundColor", "numberFormatType", "numberFormatPattern"],
     });
   },
-  PASTE_DATA_VALIDATION(cell, source) {
+  PASTE_DATA_VALIDATION({ cell, source }) {
     return fakeCells.withPastedFacts({
       cell,
       source,
@@ -94,7 +100,7 @@ export const rangeReplays = {
     const destination = fakeGrid.rangeInGrid(sheet, request.destination ?? {});
     const sourceHeight = source.endRowIndex - source.startRowIndex;
     const sourceWidth = source.endColumnIndex - source.startColumnIndex;
-    fakeGrid.forEachCell(destination, (rowIndex, colIndex) => {
+    fakeGrid.forEachCell(destination, ({ rowIndex, colIndex }) => {
       const sourceCell = fakeGrid.cell({
         sheet,
         rowIndex:
@@ -108,7 +114,7 @@ export const rangeReplays = {
         sheet,
         rowIndex,
         colIndex,
-        change: (cell) => cellPastes[pasteType](cell, sourceCell),
+        change: (cell) => cellPastes[pasteType]({ cell, source: sourceCell }),
       });
     });
     if (pasteType === "PASTE_FORMAT") {
@@ -145,12 +151,12 @@ export const rangeReplays = {
     }
     sheet.conditionalFormats = cutRules(sheet, { source, destination });
     const lifted: FakeCell[][] = [];
-    fakeGrid.forEachCell(source, (rowIndex, colIndex) => {
+    fakeGrid.forEachCell(source, ({ rowIndex, colIndex }) => {
       const row = (lifted[rowIndex - source.startRowIndex] ??= []);
       row.push(fakeGrid.cell({ sheet, rowIndex, colIndex }));
       fakeGrid.setCell({ sheet, rowIndex, colIndex, cell: null });
     });
-    fakeGrid.forEachCell(destination, (rowIndex, colIndex) => {
+    fakeGrid.forEachCell(destination, ({ rowIndex, colIndex }) => {
       fakeGrid.setCell({
         sheet,
         rowIndex,
@@ -461,7 +467,13 @@ function isInColumns(range: BoundedRange, colIndex: number): boolean {
 }
 
 // Refuses a plain value or a cell reference rather than guess what Sheets would paste.
-function withPastedFormula(cell: FakeCell, source: FakeCell): FakeCell {
+function withPastedFormula({
+  cell,
+  source,
+}: {
+  cell: FakeCell;
+  source: FakeCell;
+}): FakeCell {
   const formula = fakeCells.value(source);
   const isFormula = typeof source === "object" && source?.isFormula === true;
   if (!isFormula || typeof formula !== "string") {

@@ -22,17 +22,12 @@ export interface SentColumnTrait extends NamedColumnIdentity {
   value: IntendedTrait["value"];
 }
 
-interface ApiColumnIdentitiesProps {
-  ss: SpreadsheetNamed;
-  tableConfigOperator: TableConfigsOperator;
-}
-
 // The columns of every API-access Table, by ID and by previous name, which each ColumnConfigsOperator collaborator reads.
 export class ApiColumnIdentities {
   private readonly ss: SpreadsheetNamed;
   private readonly tableConfigOperator: TableConfigsOperator;
 
-  constructor({ ss, tableConfigOperator }: ApiColumnIdentitiesProps) {
+  constructor(ss: SpreadsheetNamed, tableConfigOperator: TableConfigsOperator) {
     this.ss = ss;
     this.tableConfigOperator = tableConfigOperator;
   }

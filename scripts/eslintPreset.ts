@@ -147,14 +147,8 @@ function appImportPatterns({
   ];
 }
 
-interface AppEslintPresetOptions {
-  testSetupFiles: string[];
-}
-
 // Layered on @byronbroughten/code-style's eslintPreset, which the app spreads first.
-export function appEslintPreset({
-  testSetupFiles,
-}: AppEslintPresetOptions): Linter.Config[] {
+export function appEslintPreset(testSetupFiles: string[]): Linter.Config[] {
   const appImportBlocks = [0, 1, 2, 3, 4, 5].flatMap((depth) => {
     const files = [`src/${"*/".repeat(depth)}*.ts`];
     function restrict({

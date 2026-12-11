@@ -24,7 +24,7 @@ export class AppLinter {
     overrideConfig: defineConfig(
       // Its JS literals infer rule levels as string, which Linter's types reject.
       ...(eslintPreset as Linter.Config[]),
-      ...appEslintPreset({ testSetupFiles: [] }),
+      ...appEslintPreset([]),
       // The linted text has no file on disk for a tsconfig to hold, so it lints without the project service or the rules that need it.
       {
         languageOptions: { parserOptions: { projectService: false } },

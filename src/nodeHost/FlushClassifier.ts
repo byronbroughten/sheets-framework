@@ -99,5 +99,5 @@ function judgeRequest<CV extends ClassifiedVerb>({
   tracker: FlushTracker;
 }): void {
   const inner = Val.assert<NonNullable<GoogleRequest[CV]>>(request[verb], verb);
-  requestJudgements[verb](inner, judge, tracker);
+  requestJudgements[verb]({ inner, judge, tracker });
 }

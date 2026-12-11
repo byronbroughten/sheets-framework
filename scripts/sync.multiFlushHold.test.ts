@@ -78,11 +78,16 @@ async function dryRunOutput({ alterations, seed, extra }: HoldCase) {
 }
 
 // The dry run over a count of 1, then its confirmed send over a count of sendCount.
-async function confirmedSend(
-  { alterations, seed, extra }: HoldCase,
-  sendCount: number,
-  folderArgs: string[] = [],
-) {
+async function confirmedSend({
+  holdCase,
+  sendCount,
+  folderArgs = [],
+}: {
+  holdCase: HoldCase;
+  sendCount: number;
+  folderArgs?: string[];
+}) {
+  const { alterations, seed, extra } = holdCase;
   const sheetsConfig = syncSheetsConfig(alterations);
   const argv = await confirmedArgv(
     { sheetsConfig, transport: fakeSheetsHttpTransport(seed(1)) },
@@ -108,7 +113,10 @@ describe("a sync whose deletion flush follows a non-empty flush", () => {
       });
 
       it("stops a send whose value changed since the dry run", async () => {
-        const { output, exitCode, fake } = await confirmedSend(holdCase, 2);
+        const { output, exitCode, fake } = await confirmedSend({
+          holdCase,
+          sendCount: 2,
+        });
 
         expect(exitCode, output).toBe(1);
         expect(output).toContain("STOPPED PARTWAY");
@@ -116,7 +124,10 @@ describe("a sync whose deletion flush follows a non-empty flush", () => {
       });
 
       it("lands a send whose value is unchanged", async () => {
-        const { output, exitCode, fake } = await confirmedSend(holdCase, 1);
+        const { output, exitCode, fake } = await confirmedSend({
+          holdCase,
+          sendCount: 1,
+        });
 
         expect(exitCode, output).toBe(0);
         expect(itemValues(fake)).toContain("Mine");
@@ -128,7 +139,11 @@ describe("a sync whose deletion flush follows a non-empty flush", () => {
   it("snapshots the deleted column's entered values on a forced send", async () => {
     const folder = snapshotsFolder();
 
-    await confirmedSend(forcedPair, 1, ["--snapshots", folder]);
+    await confirmedSend({
+      holdCase: forcedPair,
+      sendCount: 1,
+      folderArgs: ["--snapshots", folder],
+    });
 
     const [name] = snapshotFiles(folder);
     const file = readJson(join(folder, `${name}`));
@@ -253,10 +268,10 @@ describe("a sync holding items of both tiers", () => {
   });
 
   it("sends both with the token, which covers only the unrestorable items", async () => {
-    const { output, exitCode, fake } = await confirmedSend(
-      noteOverwriteWithCountDeletion,
-      1,
-    );
+    const { output, exitCode, fake } = await confirmedSend({
+      holdCase: noteOverwriteWithCountDeletion,
+      sendCount: 1,
+    });
 
     expect(exitCode, output).toBe(0);
     expect(itemValues(fake)).not.toContain("kept");
@@ -270,7 +285,10 @@ describe("a sync whose only flush deletes a column", () => {
   });
 
   it("stops a send whose value changed since the dry run", async () => {
-    const { output, exitCode, fake } = await confirmedSend(deletionAlone, 2);
+    const { output, exitCode, fake } = await confirmedSend({
+      holdCase: deletionAlone,
+      sendCount: 2,
+    });
 
     expect(exitCode, output).toBe(1);
     expect(itemValues(fake)).toContain(2);

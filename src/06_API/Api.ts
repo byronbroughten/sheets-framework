@@ -50,11 +50,16 @@ export class Api extends SpreadsheetBaseNamed {
     return new SpreadsheetIdentified(this.spreadsheetIdentifiedProps);
   }
 
-  static handleSheetEdit(
-    { configs, endpoints }: AppSetup,
-    edit: SheetEdit,
-    installSource: () => void,
-  ): void {
+  static handleSheetEdit({
+    setup,
+    edit,
+    installSource,
+  }: {
+    setup: AppSetup;
+    edit: SheetEdit;
+    installSource: () => void;
+  }): void {
+    const { configs, endpoints } = setup;
     installConfigs(configs);
     if (!Api.isSuspectedApiCall(edit)) return;
     installEndpoints(endpoints);

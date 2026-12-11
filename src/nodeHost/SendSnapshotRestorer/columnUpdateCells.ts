@@ -5,11 +5,16 @@ import type {
 } from "../FlushClassifier/flushClassifierTypes.ts";
 
 // One column's cells written down from its top cell, only the facts the fields mask names.
-export function columnUpdateCells(
-  { sheetGid, rowIndex, colIndex }: GridCell,
-  cells: GoogleCellData[],
-  fields: string,
-): GoogleRequest {
+export function columnUpdateCells({
+  topCell,
+  cells,
+  fields,
+}: {
+  topCell: GridCell;
+  cells: GoogleCellData[];
+  fields: string;
+}): GoogleRequest {
+  const { sheetGid, rowIndex, colIndex } = topCell;
   return {
     updateCells: {
       range: {

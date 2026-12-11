@@ -20,7 +20,11 @@ export const planLines = {
 function effectLine(effect: SyncPlanEffect): string {
   if (effect.kind === "dropdownReset") {
     const { columns, setting } = effect;
-    const dropdowns = counted(columns.length, "dropdown", "dropdowns");
+    const dropdowns = counted({
+      count: columns.length,
+      one: "dropdown",
+      many: "dropdowns",
+    });
     const why =
       setting === "ask"
         ? 'dropdownStyleReset: "ask", so held, above'
@@ -32,7 +36,7 @@ function effectLine(effect: SyncPlanEffect): string {
     if (outranks.length === 0) {
       return "Added first; it outranks no rule on these cells.";
     }
-    return `Added first; it outranks ${counted(outranks.length, "rule", "rules")} on these cells: ${outranks.join(", ")}.`;
+    return `Added first; it outranks ${counted({ count: outranks.length, one: "rule", many: "rules" })} on these cells: ${outranks.join(", ")}.`;
   }
   if (effect.kind === "rulesRewritten" && effect.after === "append") {
     return `Widens ${ruleCount(effect.count)} over ${effect.table} after the append, since Sheets leaves them short of the new columns.`;
@@ -53,9 +57,13 @@ function effectLine(effect: SyncPlanEffect): string {
   if (effect.kind === "outsideReferences") {
     return checkLines.outsideReferencesEffect(effect.count, effect.effect);
   }
-  return `Overwrites ${counted(effect.cells, "cell", "cells")} of entered data (held, above); the other ${formatCount(effect.blank)} are blank.`;
+  return `Overwrites ${counted({ count: effect.cells, one: "cell", many: "cells" })} of entered data (held, above); the other ${formatCount(effect.blank)} are blank.`;
 }
 
 function ruleCount(count: number): string {
-  return counted(count, "conditional-format rule", "conditional-format rules");
+  return counted({
+    count,
+    one: "conditional-format rule",
+    many: "conditional-format rules",
+  });
 }

@@ -25,7 +25,7 @@ export const cellReplays = {
     const sheetId = request.range?.sheetId ?? request.start?.sheetId;
     const sheet = fakeSpreadsheet.sheet(spreadsheet, sheetId);
     const range = updateCellsRange(request, rows);
-    fakeGrid.forEachCell(range, (rowIndex, colIndex) => {
+    fakeGrid.forEachCell(range, ({ rowIndex, colIndex }) => {
       const data =
         rows[rowIndex - range.startRowIndex]?.values?.[
           colIndex - range.startColumnIndex
@@ -49,7 +49,7 @@ export const cellReplays = {
     });
     const sheet = fakeSpreadsheet.sheet(spreadsheet, request.range?.sheetId);
     const range = fakeGrid.boundedRange(sheet, request.range ?? {});
-    fakeGrid.forEachCell(range, (rowIndex, colIndex) => {
+    fakeGrid.forEachCell(range, ({ rowIndex, colIndex }) => {
       fakeGrid.updateCell({
         sheet,
         rowIndex,
@@ -109,7 +109,7 @@ export const cellReplays = {
       fieldMask: "dataValidation",
       requestKind: "setDataValidation",
     });
-    fakeGrid.forEachCell(range, (rowIndex, colIndex) => {
+    fakeGrid.forEachCell(range, ({ rowIndex, colIndex }) => {
       fakeGrid.updateCell({
         sheet,
         rowIndex,
@@ -137,7 +137,7 @@ export const cellReplays = {
     let occurrencesChanged = 0;
     let valuesChanged = 0;
     for (const { sheet, range } of findReplaceScopes(spreadsheet, request)) {
-      fakeGrid.forEachCell(range, (rowIndex, colIndex) => {
+      fakeGrid.forEachCell(range, ({ rowIndex, colIndex }) => {
         const cell = fakeGrid.cell({ sheet, rowIndex, colIndex });
         const value = fakeCells.value(cell);
         const isFormula = typeof cell === "object" && cell?.isFormula === true;

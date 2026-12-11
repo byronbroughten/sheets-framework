@@ -22,9 +22,9 @@ export interface FakeTrigger {
  * and so is every toast's message.
  * A null `spreadsheetId` stands in for a standalone script, which has no active spreadsheet.
  */
-export function stubScriptAndSpreadsheetApp({
-  spreadsheetId = "fake-bound-spreadsheet",
-}: { spreadsheetId?: string | null } = {}): {
+export function stubScriptAndSpreadsheetApp(
+  spreadsheetId: string | null = "fake-bound-spreadsheet",
+): {
   triggers: FakeTrigger[];
   toasts: string[];
 } {

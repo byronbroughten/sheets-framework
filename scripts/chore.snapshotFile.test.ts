@@ -297,7 +297,7 @@ describe("a chore's send stopped after a held flush landed", () => {
       ],
       now: () => clock,
       // Only the file written before the second flush holds its find.
-      writeSnapshotFile: (path, text) => {
+      writeSnapshotFile: ({ path, text }) => {
         if (text.includes("Charge")) throw new Error("disk full");
         writeFileSync(path, text);
       },

@@ -18,10 +18,7 @@ export class ColumnConfigsBaseOperator extends SpreadsheetBaseOperator {
     return new TableConfigsOperator(this.operatorProps);
   }
   get apiColumnIdentities(): ApiColumnIdentities {
-    return new ApiColumnIdentities({
-      ss: this.ss,
-      tableConfigOperator: this.tableConfigOperator,
-    });
+    return new ApiColumnIdentities(this.ss, this.tableConfigOperator);
   }
   get installedBraceConfigs(): InstalledBraceConfigs {
     return new InstalledBraceConfigs();

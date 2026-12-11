@@ -5,12 +5,12 @@ import { AppsScript } from "./AppsScript.ts";
 
 describe("AppsScript.boundSpreadsheetId", () => {
   it("reads the ID of the spreadsheet the script is bound to", () => {
-    stubScriptAndSpreadsheetApp({ spreadsheetId: "abc123" });
+    stubScriptAndSpreadsheetApp("abc123");
     expect(AppsScript.boundSpreadsheetId()).toBe("abc123");
   });
 
   it("throws asking for a bound script when there is no active spreadsheet", () => {
-    stubScriptAndSpreadsheetApp({ spreadsheetId: null });
+    stubScriptAndSpreadsheetApp(null);
     expect(() => AppsScript.boundSpreadsheetId()).toThrowError(
       "bind the Apps Script project to its spreadsheet",
     );

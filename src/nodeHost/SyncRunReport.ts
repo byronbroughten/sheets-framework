@@ -31,19 +31,15 @@ interface OutcomeText {
   next: string;
 }
 
-export interface SyncRunReportProps {
-  result: SyncRunResult;
-}
-
 // Plain text for an agent, in the shape sheets-framework#216 tested: one result line, then sections in a fixed order.
 export class SyncRunReport {
   static init(result: SyncRunResult): SyncRunReport {
-    return new SyncRunReport({ result });
+    return new SyncRunReport(result);
   }
 
   private result: SyncRunResult;
 
-  constructor({ result }: SyncRunReportProps) {
+  constructor(result: SyncRunResult) {
     this.result = result;
   }
 
@@ -107,7 +103,11 @@ export class SyncRunReport {
   }
   private get _refusedText(): OutcomeText {
     const { refusals, command } = this.result;
-    const entries = counted(refusals.length, "entry", "entries");
+    const entries = counted({
+      count: refusals.length,
+      one: "entry",
+      many: "entries",
+    });
     return {
       resultLine: `REFUSED BEFORE READING: ${entries} can't be planned. Nothing was read or sent; alterations.ts is unchanged.`,
       planTitle: planTitles.dryRun,
@@ -159,7 +159,7 @@ export class SyncRunReport {
   private get _checkClause(): string {
     const { checks } = this.result;
     if (checks.length === 0) return "";
-    return `; ${counted(checks.length, "thing", "things")} to check (see ${checkSectionName})`;
+    return `; ${counted({ count: checks.length, one: "thing", many: "things" })} to check (see ${checkSectionName})`;
   }
   private get _sendSections(): string[] {
     const { result } = this;

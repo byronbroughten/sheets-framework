@@ -18,7 +18,7 @@ export const checkLines = {
       const words = outsideReferenceWords[effect];
       const after = count === 1 ? words.afterOne : words.afterMany;
       return [
-        `${subjectLabel(subject)}: ${counted(count, "formula", "formulas")} ${words.where} ${readsVerb(count)} it. After the deletion ${after}:`,
+        `${subjectLabel(subject)}: ${counted({ count, one: "formula", many: "formulas" })} ${words.where} ${readsVerb(count)} it. After the deletion ${after}:`,
         ...indent(
           2,
           references.map(
@@ -45,7 +45,7 @@ export const checkLines = {
     count: number,
     effect: SyncOutsideReferenceEffect,
   ): string {
-    const formulas = counted(count, "formula", "formulas");
+    const formulas = counted({ count, one: "formula", many: "formulas" });
     const after = outsideReferenceWords[effect].inPlan;
     return `${formulas} elsewhere ${readsVerb(count)} it and will ${after} after the deletion (see ${checkSectionName}).`;
   },
