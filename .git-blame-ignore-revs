@@ -17,3 +17,7 @@ a54711bae584d4362dcc45cb5602028b6dcaffeb
 
 # Convert the Schema and Raw tiers' functions across ADR 0002's line, a sweep
 fca333043d32d999d833f5cc9c28bd85ab50d564
+
+# Convert the rest of the framework's functions across ADR 0002's line, a sweep, and the functions its batches set aside, one at a time
+16faf5e31417c9bde7e09f597d9f426a568daa6a
+7a58423117dc49f3f263d934bbba88d6b122d574
