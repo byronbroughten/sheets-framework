@@ -119,7 +119,7 @@ function sheetView(state: FakeSheetState): FakeSheetView {
       frozenRowCount: sheet.frozenRowCount ?? 0,
       frozenColumnCount: sheet.frozenColumnCount ?? 0,
     },
-    cell({ rowIndex, colIndex }: { rowIndex: number; colIndex: number }) {
+    cell({ rowIndex, colIndex }) {
       return fakeGrid.cell({ sheet, rowIndex, colIndex });
     },
     rows,

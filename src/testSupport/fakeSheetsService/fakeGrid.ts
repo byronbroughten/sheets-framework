@@ -409,7 +409,7 @@ function insertShift({
 }): DimensionShift {
   const { startIndex, count } = change;
   return {
-    span({ start, end }: { start: number; end: number }) {
+    span({ start, end }) {
       const isInside = isInheritingFromBefore
         ? start < startIndex && startIndex <= end
         : start < startIndex && startIndex < end;
@@ -428,7 +428,7 @@ function removeShift({ startIndex, count }: DimensionChange): DimensionShift {
     return Math.min(Math.max(index - startIndex, 0), count);
   }
   return {
-    span({ start, end }: { start: number; end: number }) {
+    span({ start, end }) {
       return [start - removedBefore(start), end - removedBefore(end)];
     },
     index(index) {
