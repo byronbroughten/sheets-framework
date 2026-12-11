@@ -49,6 +49,7 @@ export class ColumnFormatTabs {
   // The column's body rows that have a row ID; undefined where its tab wasn't read, or its Table, the column or the Table's ID column is missing.
   rows(
     place: SnapshotColumnPlace,
+    // The flush about to go out, whose filled row IDs key rows read before it; none where no flush follows the read.
     flushRequests: GoogleRequest[] = [],
   ): ColumnFormatRow[] | undefined {
     const { sheetGid, tableId, columnId, columnIdRowIndex } = place;
