@@ -9,11 +9,31 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
+      # utils and code-style come from their repos' master, never from npm: their npm copies are old and get no releases. All three sit under packages/ as workspaces of a root written here, which carries the framework's overrides and typescript range, since npm reads overrides only from the root.
       - uses: actions/checkout@v5
+        with:
+          path: packages/framework
+      - uses: actions/checkout@v5
+        with:
+          repository: byronbroughten/utils
+          path: packages/utils
+      - uses: actions/checkout@v5
+        with:
+          repository: byronbroughten/code-style
+          path: packages/code-style
       - uses: actions/setup-node@v5
         with:
-          node-version-file: .nvmrc
+          node-version-file: packages/framework/.nvmrc
+      - run: >-
+          node -e 'const framework = require("./packages/framework/package.json");
+          const root = { private: true, workspaces: ["packages/*"], devDependencies: { typescript: framework.devDependencies.typescript }, overrides: framework.overrides };
+          require("node:fs").writeFileSync("package.json", JSON.stringify(root, null, 2));'
       - run: npm install
+      # Each is a workspace link, and no registry copy sits anywhere in the tree.
+      - run: test -L node_modules/@byronbroughten/utils -a -L node_modules/@byronbroughten/code-style -a -z "$(find . -path '*/node_modules/@byronbroughten/*' -prune ! -type l -print)"
       - run: npm run tsc
+        working-directory: packages/framework
       - run: npm run test:coverage
+        working-directory: packages/framework
       - run: npm run lint
+        working-directory: packages/framework
