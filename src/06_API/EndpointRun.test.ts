@@ -13,6 +13,7 @@ import {
   buildGridRows,
   type FakeCell,
   type FakeCellValue,
+  type FakeSheetProperties,
   stubSheetsService,
 } from "../testSupport/fakeSheetsService.ts";
 import type { FakeGridView } from "../testSupport/fakeSheetsService/gridView.ts";
@@ -55,7 +56,12 @@ const selectionAsTicked = [true, false, true, false, false];
 function stubRunItemSheet({
   checkedRowIndexes = [4, 6],
   timeZone,
-}: { checkedRowIndexes?: number[]; timeZone?: string } = {}) {
+  otherSheets = [],
+}: {
+  checkedRowIndexes?: number[];
+  timeZone?: string;
+  otherSheets?: FakeSheetProperties[];
+} = {}) {
   const dataRow = (rowIndex: number) => [
     `r:rit:row${rowIndex}`,
     checkedRowIndexes.includes(rowIndex),
@@ -80,6 +86,7 @@ function stubRunItemSheet({
         }),
         table: { endRowIndex },
       },
+      ...otherSheets,
     ],
   });
 }
@@ -380,6 +387,87 @@ describe("EndpointRun.run, an endpoint with a selector", () => {
     runEndpoint(selectiveEndpoint(noOp));
 
     expect(getByDataFilterCalls).toHaveLength(2);
+  });
+});
+
+describe("EndpointRun.run, a selector endpoint whose action fetches", () => {
+  const computedSheet: FakeSheetProperties = {
+    sheetId: getTableTraitByName("computed", "sheetGid"),
+    title: "Computed",
+    rows: buildGridRows({
+      0: [
+        getColumnTraitByName({
+          tableName: "computed",
+          columnName: "amount",
+          key: "columnId",
+        }),
+      ],
+      4: [10],
+      5: [20],
+    }),
+    table: { endRowIndex: 6 },
+  };
+  function fetchOwnColumns(ss: SpreadsheetNamed): void {
+    ss.table("runItem").prepFetchColumnsFull("id", "runStatus");
+    ss.fetchAllPrepped();
+  }
+  function fetchOtherSheet(ss: SpreadsheetNamed): void {
+    ss.table("computed").prepFetchColumnsFull("amount");
+    ss.fetchAllPrepped();
+  }
+
+  it.each([
+    { fetched: "its own Table", fetch: fetchOwnColumns },
+    { fetched: "another sheet", fetch: fetchOtherSheet },
+  ])(
+    "reports on the selected rows only after a fetch of $fetched",
+    ({ fetch }) => {
+      const { grid } = stubRunItemSheet({ otherSheets: [computedSheet] });
+      const before = dataRows(grid);
+
+      runEndpoint(selectiveEndpoint(fetch));
+
+      expect(columnCells(grid, runStatusColIndex)).toEqual(
+        onSelectedRows(stamp("Succeeded", lightGreen)),
+      );
+      expect(unselectedRows(dataRows(grid))).toEqual(unselectedRows(before));
+    },
+  );
+
+  it("still lands a row's own report on that row", () => {
+    const { grid } = stubRunItemSheet();
+
+    runEndpoint(
+      selectiveEndpoint((ss) => {
+        fetchOwnColumns(ss);
+        return {
+          rows: new Map([[2, { runState: "warning", message: "Look here" }]]),
+        };
+      }),
+    );
+
+    expect(columnCells(grid, runStatusColIndex)).toEqual([
+      stamp("Succeeded", lightGreen),
+      "",
+      stamp("Look here", lightOrange),
+      "",
+      "",
+    ]);
+  });
+
+  it("keeps a row the action appended before the fetch in the working view", () => {
+    stubRunItemSheet();
+    let workingRowIndexes: number[] = [];
+
+    runEndpoint(
+      selectiveEndpoint((ss) => {
+        ss.table("runItem").appendRowWithVals({ selected: false });
+        fetchOwnColumns(ss);
+        ({ workingRowIndexes } = ss.table("runItem"));
+      }),
+    );
+
+    expect(workingRowIndexes).toEqual([0, 2, pastLastRowIndex]);
   });
 });
 

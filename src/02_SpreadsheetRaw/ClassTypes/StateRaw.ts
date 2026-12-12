@@ -196,7 +196,8 @@ export interface TableWorkingStateRaw {
   // A findReplace matches by content, so what it changed is unknowable locally.
   isCellStateStale: boolean;
   hasFetchedColumnIds: boolean;
-  isPrunedToSelection: boolean;
+  // The data rows a selector's prune kept, so a later fetch brings back none of the rest.
+  selectedRowIndexes: Set<RowIndex> | undefined;
   rowStates: RowStatesRaw;
   columnStates: ColumnStatesRaw;
 }

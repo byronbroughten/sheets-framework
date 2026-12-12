@@ -124,7 +124,7 @@ function emptyTableWorkingState(): TableWorkingStateRaw {
   return {
     isCellStateStale: false,
     hasFetchedColumnIds: false,
-    isPrunedToSelection: false,
+    selectedRowIndexes: undefined,
     rowStates: new Map(),
     columnStates: new Map(),
   };
