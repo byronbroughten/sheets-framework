@@ -254,19 +254,16 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     const groupHeadings = groupHeadingTraits.flatMap((trait) =>
       apiColumnIdentities
         .sentColumnTraits(sent, trait)
-        .map(({ value, ...identity }): PlannedTrait => {
-          const { tableId, columnId } = identity;
-          const table = this.ss.raw.table(tableId);
-          return {
-            trait,
-            ...this._snapshotColumnPlace(identity),
-            before: table
-              .column(table.columnResolver.colIndexOf(columnId))
-              .headCell(trait)
-              .valueOrEmpty(),
-            after: String(value),
-          };
-        }),
+        .map(({ value, ...identity }): PlannedTrait => ({
+          trait,
+          ...this._snapshotColumnPlace(identity),
+          before: this.ss.raw
+            .table(identity.tableId)
+            .column(apiColumnIdentities.colIndexOf(identity))
+            .headCell(trait)
+            .valueOrEmpty(),
+          after: String(value),
+        })),
     );
     const configs = this.installedBraceConfigs.atColumnFill(sent);
     const formulas = apiColumnIdentities
