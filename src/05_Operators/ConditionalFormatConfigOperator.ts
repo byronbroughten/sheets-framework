@@ -246,6 +246,7 @@ interface TableShiftProps {
 export interface CompiledRuleAddition extends PlannedRuleAddition {
   sheetGid: number;
   compiled: ModelableConditionalFormatRule;
+  sharedHandle: string;
   copiesAfter: number;
 }
 
@@ -600,7 +601,7 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
       // Named on the planned layout, as the refetch names it: a column the run deletes would move a read-layout name.
       const sharedHandle = RuleRecords.sharedHandleOf(compiled, plannedTable);
       return {
-        addition,
+        ...addition,
         sheetGid: rules.sheetGid,
         compiled,
         sharedHandle,
@@ -614,21 +615,11 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
         }),
       };
     });
-    return compiledAdditions.map(
-      ({ addition, sheetGid, compiled, sharedHandle, copiesKept }) => {
-        const addedCopies = compiledAdditions.filter(
-          (other) =>
-            other.addition.table === addition.table &&
-            other.sharedHandle === sharedHandle,
-        ).length;
-        return {
-          ...addition,
-          sheetGid,
-          compiled,
-          copiesAfter: copiesKept + addedCopies,
-        };
-      },
-    );
+    return compiledAdditions.map(({ copiesKept, ...compiledAddition }) => ({
+      ...compiledAddition,
+      copiesAfter:
+        copiesKept + addedCopyCount(compiledAdditions, compiledAddition),
+    }));
   }
   // Read before any send, so only the rules live before the run count; an add outranks each one sharing a cell with it.
   addedFirstEffects(
@@ -735,16 +726,10 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
   ): SyncSendLine[] {
     const rulesByTable = this._tableRulesByTable(removals);
     return removals.flatMap((removal): SyncSendLine[] => {
-      const rules = rulesByTable.get(removal.table);
-      if (rules === undefined) return [];
-      const addedCopies = additions.filter(
-        (addition) =>
-          addition.table === removal.table &&
-          RuleRecords.sharedHandleOf(addition.compiled, rules.table) ===
-            removal.sharedHandle,
-      ).length;
-      const copyCountNow = copyCount(rules.indexes, removal.sharedHandle);
-      if (copyCountNow <= removal.copiesLeft + addedCopies) {
+      const indexes = rulesByTable.get(removal.table)?.indexes ?? new Map();
+      const copiesLeft =
+        removal.copiesLeft + addedCopyCount(additions, removal);
+      if (copyCount(indexes, removal.sharedHandle) <= copiesLeft) {
         return [];
       }
       const { subject, what } = ruleRemovalLines.sendLine(removal);
@@ -1300,6 +1285,17 @@ function copiesKeptOf({
     replacedAway +
     replacedInto
   );
+}
+
+// The run's adds on the rule's Table under its shared handle, named on the planned layout.
+function addedCopyCount(
+  additions: Pick<CompiledRuleAddition, "table" | "sharedHandle">[],
+  { table, sharedHandle }: Pick<CompiledRuleAddition, "table" | "sharedHandle">,
+): number {
+  return additions.filter(
+    (addition) =>
+      addition.table === table && addition.sharedHandle === sharedHandle,
+  ).length;
 }
 
 // Named on the refetched layout; 0 for a Table the refetch no longer has.
