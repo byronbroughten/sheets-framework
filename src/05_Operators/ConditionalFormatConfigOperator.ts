@@ -1019,7 +1019,7 @@ function plannedPairedTablesOf({
   });
 }
 
-// A neighbour's delete or insert goes into the whole tab, so it moves the Table, which its own column changes leave where it was.
+// A left neighbour's delete or insert goes into the whole tab, so it moves the Table's header, which the Table's own column changes leave where it was.
 function neighbourShiftOf({
   table,
   tab,
@@ -1053,7 +1053,6 @@ function neighbourShiftOf({
 }
 
 function shiftedLayout(layout: RuleLayout, shift: number): RuleLayout {
-  if (shift === 0) return layout;
   const { rowIndex, colIndex } = layout.headerTopLeft;
   return {
     ...layout,
