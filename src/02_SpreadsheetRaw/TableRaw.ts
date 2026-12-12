@@ -410,7 +410,7 @@ export class TableRaw extends TableCommonRaw {
     this.conditionalFormatAndProtectionQueuer.removeEditProtectionsAt(range);
     return this;
   }
-  // The head rows survive, or every later column-index resolution breaks.
+  // The head rows survive, or every later column-index resolution breaks; a later fetch brings back no row it removed.
   removeRowsExcept(...rowIdxesToKeep: number[]): void {
     const allRowIdxs = Array.from(this.rowStates.keys());
     for (const rowIndex of allRowIdxs) {
@@ -419,11 +419,16 @@ export class TableRaw extends TableCommonRaw {
         this.rowCommon(rowIndex).remove();
       }
     }
-    this.tableState.working.isPrunedToSelection = true;
+    this.tableState.working.selectedRowIndexes = new Set(rowIdxesToKeep);
+  }
+  isPrunedAway(rowIndex: number): boolean {
+    const { selectedRowIndexes } = this.tableState.working;
+    if (selectedRowIndexes === undefined) return false;
+    return !headRows.isIndex(rowIndex) && !selectedRowIndexes.has(rowIndex);
   }
   // A whole-column fill ignores working rows, so it would rewrite what a prune excluded.
   validateNotPrunedToSelection(): void {
-    if (this.tableState.working.isPrunedToSelection) {
+    if (this.tableState.working.selectedRowIndexes !== undefined) {
       throw new Error(
         `Sheet ${this.sheetGid} has been pruned to a selection. A whole-column write would reach the rows the prune excluded.`,
       );
