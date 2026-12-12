@@ -818,7 +818,10 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     const columns = this.columnConfigOperator.landedColumns(newColumns);
     const tables = this.columnConfigOperator.landedTables(newTables);
     const rulesDidntLand = [
-      ...this.conditionalFormatConfigOperator.removalsDidntLand(ruleRemovals),
+      ...this.conditionalFormatConfigOperator.removalsDidntLand(
+        ruleRemovals,
+        ruleAdditions,
+      ),
       ...this.conditionalFormatConfigOperator.replacementsDidntLand(
         ruleReplacements,
       ),
