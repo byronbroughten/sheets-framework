@@ -1203,7 +1203,7 @@
       "count": 6
     }
   },
-  "src/nodeHost/SendSnapshotRestorer/SnapshotHeaderRestorer.ts": {
+  "src/nodeHost/SendSnapshotRestorer/SnapshotHeadCellRestorer.ts": {
     "style/private-member-underscore": {
       "count": 3
     }

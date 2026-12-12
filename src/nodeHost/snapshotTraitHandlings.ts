@@ -4,11 +4,12 @@ import type {
   PlannedTrait,
   SnapshotColumnTypeTrait,
   SnapshotFormulaTrait,
+  SnapshotHeadCellTrait,
   SnapshotTrait,
 } from "../01_SpreadsheetSchema/snapshotTraits.ts";
 import type { ChangedCell } from "./SendSnapshotRestorer/SnapshotColumnRestorer.ts";
 import type { SnapshotCurrentTabs } from "./SendSnapshotRestorer/SnapshotCurrentTabs.ts";
-import type { TraitRestoreResult } from "./SendSnapshotRestorer/SnapshotHeaderRestorer.ts";
+import type { TraitRestoreResult } from "./SendSnapshotRestorer/SnapshotHeadCellRestorer.ts";
 import type { ColumnFormatsTaker } from "./SendSnapshotTaker/ColumnFormatsTaker.ts";
 
 export type FormulaRows = Pick<
@@ -60,19 +61,27 @@ interface TraitHandling<TK extends TraitKind> {
   ): TraitRestore;
 }
 
+// A header and each group heading are one head cell of their column, written back as the send found it.
+const headCellHandling = {
+  columnTypes: () => [],
+  formulaFills: () => [],
+  taken: <HT extends SnapshotHeadCellTrait>(trait: HT): HT => trait,
+  restore(
+    trait: SnapshotHeadCellTrait,
+    tabs: SnapshotCurrentTabs,
+  ): TraitRestore {
+    const result = tabs.headCellRestorer(trait)?.restore();
+    if (result === undefined) return { kind: "gone" };
+    if (result.kind !== "restored") return result;
+    return { ...result, formatRequests: [] };
+  },
+};
+
 // Every question the send snapshot asks that differs by trait kind, so a new kind answers them all here.
 const traitHandlings: { [TK in TraitKind]: TraitHandling<TK> } = {
-  header: {
-    columnTypes: () => [],
-    formulaFills: () => [],
-    taken: (trait) => trait,
-    restore(trait, tabs): TraitRestore {
-      const result = tabs.headerRestorer(trait)?.restore();
-      if (result === undefined) return { kind: "gone" };
-      if (result.kind !== "restored") return result;
-      return { ...result, formatRequests: [] };
-    },
-  },
+  header: headCellHandling,
+  groupHeading1: headCellHandling,
+  groupHeading2: headCellHandling,
   formula: {
     columnTypes: () => [],
     formulaFills: (trait) => [trait],

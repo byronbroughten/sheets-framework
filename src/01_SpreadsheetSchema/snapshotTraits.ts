@@ -13,6 +13,26 @@ export interface SnapshotHeaderTrait extends SnapshotColumnPlace {
   after: string;
 }
 
+// `before` is the head cell as read: a level-2 heading shares the action row, so a forced send may have written over a checkbox's boolean.
+interface GroupHeadingValues extends SnapshotColumnPlace {
+  before: string | boolean;
+  after: string;
+}
+
+export interface SnapshotGroupHeading1Trait extends GroupHeadingValues {
+  trait: "groupHeading1";
+}
+
+export interface SnapshotGroupHeading2Trait extends GroupHeadingValues {
+  trait: "groupHeading2";
+}
+
+// A trait restore writes back into one of the column's head cells.
+export type SnapshotHeadCellTrait =
+  | SnapshotHeaderTrait
+  | SnapshotGroupHeading1Trait
+  | SnapshotGroupHeading2Trait;
+
 // Raw on both sides, since restore can't compile brace form: `before` is the column's top formula, blank where it had none, and `after` the formula the send fills every body row with.
 export interface PlannedFormulaTrait extends SnapshotColumnPlace {
   trait: "formula";
@@ -55,14 +75,14 @@ export interface SnapshotColumnTypeTrait extends SnapshotColumnPlace {
 
 // A column trait as sync plans it, before the host reads what the rows hold.
 export type PlannedTrait =
-  | SnapshotHeaderTrait
+  | SnapshotHeadCellTrait
   | PlannedFormulaTrait
   | SnapshotCanBeEmptyTrait
   | SnapshotColumnTypeTrait;
 
 // A column trait a send changes, with its value before the send and the one planned for it, never read back; a later trait joins the union.
 export type SnapshotTrait =
-  | SnapshotHeaderTrait
+  | SnapshotHeadCellTrait
   | SnapshotFormulaTrait
   | SnapshotCanBeEmptyTrait
   | SnapshotColumnTypeTrait;

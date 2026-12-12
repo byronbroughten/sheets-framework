@@ -10,7 +10,7 @@ import type {
   SnapshotColumnPlace,
   SnapshotColumnTypeTrait,
   SnapshotFormulaTrait,
-  SnapshotHeaderTrait,
+  SnapshotHeadCellTrait,
   SnapshotTrait,
 } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { topDataRowIndexOf } from "../../01_SpreadsheetSchema/topDataRowIndexOf.ts";
@@ -32,7 +32,7 @@ import {
 } from "./SnapshotColumnRestorer.ts";
 import { SnapshotColumnTypeRestorer } from "./SnapshotColumnTypeRestorer.ts";
 import { SnapshotFormulaRestorer } from "./SnapshotFormulaRestorer.ts";
-import { SnapshotHeaderRestorer } from "./SnapshotHeaderRestorer.ts";
+import { SnapshotHeadCellRestorer } from "./SnapshotHeadCellRestorer.ts";
 
 export interface SnapshotCurrentTabsProps {
   snapshot: SendSnapshot;
@@ -155,13 +155,13 @@ export class SnapshotCurrentTabs {
     });
   }
   // Undefined where the trait's tab, Table or column is gone.
-  headerRestorer(
-    trait: SnapshotHeaderTrait,
-  ): SnapshotHeaderRestorer | undefined {
+  headCellRestorer(
+    trait: SnapshotHeadCellTrait,
+  ): SnapshotHeadCellRestorer | undefined {
     const standing = this._standingColumn(trait);
     if (standing === undefined) return undefined;
     const { tab, colIndex } = standing;
-    return SnapshotHeaderRestorer.init({ trait, tab, colIndex });
+    return SnapshotHeadCellRestorer.init({ trait, tab, colIndex });
   }
   // Undefined where the trait's tab, Table or column is gone.
   columnTypeRestorer(

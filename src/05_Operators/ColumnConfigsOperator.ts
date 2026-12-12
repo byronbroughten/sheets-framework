@@ -237,7 +237,7 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
     }
     return this;
   }
-  // Read before the headers, formulas and types are queued, so each record's before value is the live one; a type's `after` is what the send compiles.
+  // Read before the headers, group headings, formulas and types are queued, so each record's before value is the live one; a type's `after` is what the send compiles.
   snapshotTraits(sent: IntendedTrait[]): PlannedTrait[] {
     const { apiColumnIdentities } = this;
     const headers = apiColumnIdentities
@@ -251,6 +251,23 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           after: String(value),
         };
       });
+    const groupHeadings = groupHeadingTraits.flatMap((trait) =>
+      apiColumnIdentities
+        .sentColumnTraits(sent, trait)
+        .map(({ value, ...identity }): PlannedTrait => {
+          const { tableId, columnId } = identity;
+          const table = this.ss.raw.table(tableId);
+          return {
+            trait,
+            ...this._snapshotColumnPlace(identity),
+            before: table
+              .column(table.columnResolver.colIndexOf(columnId))
+              .headCell(trait)
+              .valueOrEmpty(),
+            after: String(value),
+          };
+        }),
+    );
     const configs = this.installedBraceConfigs.atColumnFill(sent);
     const formulas = apiColumnIdentities
       .sentColumnTraits(sent, "formula")
@@ -291,7 +308,13 @@ export class ColumnConfigsOperator extends ColumnConfigsBaseOperator {
           }),
         };
       });
-    return [...headers, ...formulas, ...canBeEmptyTraits, ...columnTypes];
+    return [
+      ...headers,
+      ...groupHeadings,
+      ...formulas,
+      ...canBeEmptyTraits,
+      ...columnTypes,
+    ];
   }
   // Fills every body row with one formula; a Table copies a uniform column formula into the rows it grows by.
   updateFormulas(sent: IntendedTrait[]): this {

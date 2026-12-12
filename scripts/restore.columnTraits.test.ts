@@ -1469,3 +1469,109 @@ describe("restore of a sync --force send's header", () => {
     expect(headerOf(fake, noteColIndex)).toBe("Theirs");
   });
 });
+
+const countHeadings: PendingAlterations = {
+  tables: {
+    item: {
+      columns: {
+        requiredCount: { groupHeading1: "Counts", groupHeading2: "Due" },
+      },
+    },
+  },
+};
+const heading1RowIndex =
+  headerRowIndex - tableLayout.headRowOffsets.groupHeading1;
+const heading2RowIndex =
+  headerRowIndex - tableLayout.headRowOffsets.groupHeading2;
+const countLabel = `Item › ${itemColumns.requiredCount.header}`;
+
+function countHeadingCells(fake: FakeSheetsService): unknown[] {
+  const grid = itemGrid(fake);
+  return [heading1RowIndex, heading2RowIndex].map(
+    (rowIndex) => grid[rowIndex]?.[countColIndex] ?? "",
+  );
+}
+
+describe("restore of a sync send's group headings", () => {
+  function headingsSend(): Promise<SyncSend> {
+    return syncSend({ alterations: countHeadings });
+  }
+
+  it("clears both headings where the cells were blank, each recorded as its own trait", async () => {
+    const { fake, folder, restore } = await headingsSend();
+    expect(countHeadingCells(fake)).toEqual(["Counts", "Due"]);
+    const place = {
+      sheetGid: itemGid,
+      tabTitle: "Item",
+      table: "Item",
+      tableId: "item",
+      columnId: itemColumns.requiredCount.columnId,
+      header: itemColumns.requiredCount.header,
+      columnIdRowIndex: 0,
+    };
+    expect(savedTraits(folder)).toEqual([
+      { ...place, trait: "groupHeading1", before: "", after: "Counts" },
+      { ...place, trait: "groupHeading2", before: "", after: "Due" },
+    ]);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(countHeadingCells(fake)).toEqual(["", ""]);
+    expect(output).toContain(
+      `restored:\n  ${countLabel}, group heading 1\n  ${countLabel}, group heading 2`,
+    );
+  });
+
+  it("puts back the live heading and checkbox a forced send wrote over", async () => {
+    const fake = seedFixture({
+      item: { actionRowCells: { id: false, requiredCount: true } },
+    });
+    typeInCell(fake, {
+      rowIndex: heading1RowIndex,
+      colIndex: countColIndex,
+      text: "Theirs",
+    });
+    const { before, restore } = await syncSend({
+      alterations: countHeadings,
+      fake,
+      forced: [
+        "--force",
+        "item/requiredCount/groupHeading1",
+        "--force",
+        "item/requiredCount/groupHeading2",
+      ],
+    });
+    expect(countHeadingCells(fake)).toEqual(["Counts", "Due"]);
+
+    const { output, exitCode } = await restore();
+
+    expect(exitCode, output).toBeUndefined();
+    expect(countHeadingCells(fake)).toEqual(["Theirs", true]);
+    expect(itemGrid(fake)).toEqual(before);
+  });
+
+  it("refuses over a heading changed since the send, and with --leave-changed restores the other", async () => {
+    const { fake, restore } = await headingsSend();
+    typeInCell(fake, {
+      rowIndex: heading1RowIndex,
+      colIndex: countColIndex,
+      text: "Later",
+    });
+
+    const refusal = await restore();
+
+    expect(refusal.exitCode).toBe(1);
+    expect(refusal.output).toContain(refused);
+    expect(refusal.output).toContain(`${countLabel}, group heading 1`);
+    expect(countHeadingCells(fake)).toEqual(["Later", "Due"]);
+
+    const { output, exitCode } = await restore({ argv: ["--leave-changed"] });
+
+    expect(exitCode, output).toBeUndefined();
+    expect(countHeadingCells(fake)).toEqual(["Later", ""]);
+    expect(output).toContain(
+      `${leftSection}\n  ${countLabel}, group heading 1`,
+    );
+  });
+});

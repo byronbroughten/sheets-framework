@@ -1,12 +1,12 @@
 import type { GoogleRequest } from "../../00_Source/GoogleSheets/GoogleSheetsAPI.ts";
 import type { SyncSharedRowId } from "../../01_SpreadsheetSchema/configReaders/syncRunResult.ts";
-import type { SnapshotHeaderTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
+import type { SnapshotHeadCellTrait } from "../../01_SpreadsheetSchema/snapshotTraits.ts";
 import { tableLayout } from "../../01_SpreadsheetSchema/tableLayout.ts";
 import { columnCellsWrite } from "./columnCellsWrite.ts";
 import type { CurrentTab } from "./SnapshotColumnRestorer.ts";
 
-export interface SnapshotHeaderRestorerProps {
-  trait: SnapshotHeaderTrait;
+export interface SnapshotHeadCellRestorerProps {
+  trait: SnapshotHeadCellTrait;
   colIndex: number;
   tab: CurrentTab;
 }
@@ -19,17 +19,17 @@ export type TraitRestoreResult =
   // Left out of the requests, as a format could land on the wrong row.
   | { kind: "sharedRowIds"; shared: SyncSharedRowId[] };
 
-// A header a send changed, put back where its column stands now.
-export class SnapshotHeaderRestorer {
-  static init(props: SnapshotHeaderRestorerProps): SnapshotHeaderRestorer {
-    return new SnapshotHeaderRestorer(props);
+// A header or group heading a send changed, put back in its head cell where its column stands now.
+export class SnapshotHeadCellRestorer {
+  static init(props: SnapshotHeadCellRestorerProps): SnapshotHeadCellRestorer {
+    return new SnapshotHeadCellRestorer(props);
   }
 
-  private trait: SnapshotHeaderTrait;
+  private trait: SnapshotHeadCellTrait;
   private colIndex: number;
   private tab: CurrentTab;
 
-  constructor(props: SnapshotHeaderRestorerProps) {
+  constructor(props: SnapshotHeadCellRestorerProps) {
     this.trait = props.trait;
     this.colIndex = props.colIndex;
     this.tab = props.tab;
@@ -37,9 +37,9 @@ export class SnapshotHeaderRestorer {
 
   restore(): TraitRestoreResult {
     const { before, after, sheetGid } = this.trait;
-    const rowIndex = headerRowIndexOf(this.trait);
+    const rowIndex = headCellRowIndexOf(this.trait);
     const now = String(this.tab.columns[this.colIndex]?.[rowIndex] ?? "");
-    if (now === before) return { kind: "alreadyBack" };
+    if (now === String(before)) return { kind: "alreadyBack" };
     if (now !== after) return { kind: "changed" };
     const write = columnCellsWrite(
       { sheetGid, rowIndex, colIndex: this.colIndex },
@@ -49,6 +49,11 @@ export class SnapshotHeaderRestorer {
   }
 }
 
-function headerRowIndexOf({ columnIdRowIndex }: SnapshotHeaderTrait): number {
-  return columnIdRowIndex + tableLayout.headRowOffsets.columnId;
+// Each trait is named for the head row it's written in.
+function headCellRowIndexOf({
+  trait,
+  columnIdRowIndex,
+}: SnapshotHeadCellTrait): number {
+  const { headRowOffsets } = tableLayout;
+  return columnIdRowIndex + headRowOffsets.columnId - headRowOffsets[trait];
 }

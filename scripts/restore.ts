@@ -249,6 +249,8 @@ function changedCellLabel(cell: ChangedCell): string {
 
 const traitNames: Record<SnapshotTrait["trait"], string> = {
   header: "header",
+  groupHeading1: "group heading 1",
+  groupHeading2: "group heading 2",
   formula: "formula",
   canBeEmpty: "canBeEmpty",
   columnType: "column type and rule",
