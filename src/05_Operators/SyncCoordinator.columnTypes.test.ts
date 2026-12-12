@@ -72,7 +72,7 @@ describe("SyncCoordinator column types", () => {
         columnValidationConditionTypes: eachDropdown("ONE_OF_LIST"),
         columnValidationValues: eachDropdown(listRule.values),
       },
-      service: { isColumnPropertiesMasked: true, ...options.service },
+      service: { hasMaskedColumnProperties: true, ...options.service },
     });
   }
 

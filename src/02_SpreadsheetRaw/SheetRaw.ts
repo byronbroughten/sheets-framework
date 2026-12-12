@@ -27,13 +27,13 @@ import {
 import { headerZone } from "../01_SpreadsheetSchema/headerZone.ts";
 import { SheetBaseRaw, type SheetRawProps } from "./ClassBases/SheetBaseRaw.ts";
 import {
-  columnPropertiesKeptThrough,
   hasQueuedWrites,
   integrateColumnProperties,
   sheetLabel,
   tableIdsOnSheet,
   tableOnSheetLabel,
   tableStateOf,
+  withHeldNamesAndRules,
 } from "./ClassBases/TableBaseRaw.ts";
 import { rowIndexesStaleMessage } from "./ClassBases/TableCommonRaw.ts";
 import { emptyStateRaw } from "./ClassTypes/emptyStateRaw.ts";
@@ -439,7 +439,7 @@ export class SheetRaw extends SheetBaseRaw {
         this._takeTableBeforePropertiesById(table.tableId) ??
         emptyStateRaw.tableState(this.sheetGid);
       tableState.sheetGid = this.sheetGid;
-      const columnProperties = columnPropertiesKeptThrough({
+      const columnProperties = withHeldNamesAndRules({
         held: tableState.properties?.columnProperties ?? [],
         fetched: table.columnProperties,
       });

@@ -115,7 +115,7 @@ export interface FakeSheetsServiceOptions {
   /** Returns every Table on `getByDataFilter`, not only those a filter's range overlaps as Sheets does. */
   isEveryTableInFilteredFetch?: boolean;
   /** Leaves a Table column's name and rule out of a read whose mask leaves them out, as Sheets does; unset, every read carries them. */
-  isColumnPropertiesMasked?: boolean;
+  hasMaskedColumnProperties?: boolean;
   /** Runs before each batch update replays; a throw stands in for a host refusing the flush. */
   beforeEachBatchUpdate?: () => void;
   /** The Apps Script host's app setting, defaulting to "ask", which refuses a send that resets a dropdown's style. */
@@ -215,7 +215,7 @@ export function stubSheetsService(
               : {}),
           },
           data: gridPayload.sheetData(sheet),
-          tables: options.isColumnPropertiesMasked
+          tables: options.hasMaskedColumnProperties
             ? fakeTables.maskedTables(googleTables(sheet), fields)
             : googleTables(sheet),
           ...(includeConditionalFormats &&

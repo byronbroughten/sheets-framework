@@ -220,33 +220,24 @@ export function columnRun({
   };
 }
 
-interface FetchedColumnProperties {
+interface HeldAndFetchedColumns {
   held: TableColumnSnapshot[];
   fetched: TableColumnSnapshot[];
 }
 
-// Only the programmatic-facts mask names a column, and a mask without its name leaves out its rule too; a column change empties the held list, so what's kept is never another column's.
-export function columnPropertiesKeptThrough({
+// A column fetched without its name came from a mask that leaves out its rule too, so a missing rule there doesn't mean the column has none.
+export function withHeldNamesAndRules({
   held,
   fetched,
-}: FetchedColumnProperties): TableColumnSnapshot[] {
+}: HeldAndFetchedColumns): TableColumnSnapshot[] {
   if (held.length !== fetched.length) return fetched;
   return fetched.map((column) => {
     if (column.columnName !== undefined) return column;
     const kept = held.find(
       ({ columnIndex }) => columnIndex === column.columnIndex,
     );
-    if (kept?.columnName === undefined) return column;
-    const { columnName, dataValidationValues, dataValidationConditionType } =
-      kept;
-    return {
-      ...column,
-      columnName,
-      dataValidationValues,
-      ...(dataValidationConditionType === undefined
-        ? {}
-        : { dataValidationConditionType }),
-    };
+    if (kept === undefined) return column;
+    return { ...kept, columnType: column.columnType };
   });
 }
 
