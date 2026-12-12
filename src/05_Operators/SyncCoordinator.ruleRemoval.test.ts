@@ -7,6 +7,7 @@ import {
   type FakeSheetsService,
   stubSheetsService,
 } from "../testSupport/fakeSheetsService.ts";
+import { fakeSpreadsheet } from "../testSupport/fakeSheetsService/fakeSpreadsheet.ts";
 import {
   itemColumns,
   itemGid,
@@ -167,5 +168,94 @@ describe("SyncCoordinator.run conditional-format rule removal", () => {
       ],
     });
     expect(files?.conditionalFormatConfigs).toContain(secondHandle);
+  });
+
+  describe("beside an add under the same handle", () => {
+    const firstTrueAdd = {
+      columns: [Val.assert(firstColumn, "first column")],
+      condition: { type: "CUSTOM_FORMULA" as const, values: ["=TRUE"] },
+      format: { backgroundColor: "#ff0000" },
+    };
+    const removingAndAdding: PendingAlterations = {
+      tables: {
+        item: {
+          conditionalFormats: { remove: [firstHandle], add: [firstTrueAdd] },
+        },
+      },
+    };
+    const seeded = {
+      ...itemSheet(),
+      conditionalFormats: [trueRule(0), trueRule(1)],
+    };
+
+    it("lands the removal once the old rule is gone, leaving neither entry pending", () => {
+      const service = stubSheetsService({ sheets: [seeded] });
+
+      const { result, files } = runItem({
+        isSending: true,
+        alterations: removingAndAdding,
+      });
+
+      expect(rulesLeft(service)).toEqual([trueRule(0), trueRule(1)]);
+      expect(result).toMatchObject({
+        outcome: { kind: "sent" },
+        didntLand: [],
+      });
+      expect(files?.alterations).toContain("makePendingAlterations({})");
+    });
+
+    it("plans no removal of the added rule on the next sync", () => {
+      const service = stubSheetsService({ sheets: [seeded] });
+      const first = runItem({
+        isSending: true,
+        alterations: removingAndAdding,
+      });
+      // The pending alterations the first run left are the next sync's.
+      expect(first.files?.alterations).toContain("makePendingAlterations({})");
+
+      const { result } = runItem({ isSending: true, alterations: {} });
+
+      expect(rulesLeft(service)).toEqual([trueRule(0), trueRule(1)]);
+      expect(result).toMatchObject({ plan: [] });
+    });
+
+    it("keeps a removal whose old rule the refetch still shows beside the added one", () => {
+      // Puts the old rule back once its removal's batch takes it, so only the add lands.
+      const service = stubSheetsService({
+        sheets: [seeded],
+        afterEachBatchUpdate(spreadsheet) {
+          const sheet = fakeSpreadsheet.sheet(spreadsheet, itemGid);
+          const rules = sheet.conditionalFormats ?? [];
+          const hasOldRule = rules.some(
+            (rule) => JSON.stringify(rule) === JSON.stringify(trueRule(0)),
+          );
+          if (!hasOldRule) sheet.conditionalFormats = [trueRule(0), ...rules];
+        },
+      });
+
+      const { result, files } = runItem({
+        isSending: true,
+        alterations: removingAndAdding,
+      });
+
+      expect(rulesLeft(service)).toEqual([
+        trueRule(0),
+        trueRule(0),
+        trueRule(1),
+      ]);
+      expect(result).toMatchObject({
+        outcome: { kind: "sent" },
+        didntLand: [
+          {
+            subject: {
+              table: "item",
+              path: `conditionalFormats.remove["${firstHandle}"]`,
+            },
+          },
+        ],
+      });
+      expect(files?.alterations).toContain(firstHandle);
+      expect(files?.alterations).not.toContain("add:");
+    });
   });
 });

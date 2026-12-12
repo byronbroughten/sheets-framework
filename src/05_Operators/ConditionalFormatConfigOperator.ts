@@ -728,12 +728,23 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
     }
     return this;
   }
-  // By copies, not handle: removing one of two equal rules renames the other to the removed one's handle.
-  removalsDidntLand(removals: IndexedRuleRemoval[]): SyncSendLine[] {
+  // By copies, not handle: removing one of two equal rules renames the other to the removed one's handle, and a same-handle add of the run leaves one more.
+  removalsDidntLand(
+    removals: IndexedRuleRemoval[],
+    additions: CompiledRuleAddition[],
+  ): SyncSendLine[] {
     const rulesByTable = this._tableRulesByTable(removals);
     return removals.flatMap((removal): SyncSendLine[] => {
-      const indexes = rulesByTable.get(removal.table)?.indexes ?? new Map();
-      if (copyCount(indexes, removal.sharedHandle) <= removal.copiesLeft) {
+      const rules = rulesByTable.get(removal.table);
+      if (rules === undefined) return [];
+      const addedCopies = additions.filter(
+        (addition) =>
+          addition.table === removal.table &&
+          RuleRecords.sharedHandleOf(addition.compiled, rules.table) ===
+            removal.sharedHandle,
+      ).length;
+      const copiesLeft = removal.copiesLeft + addedCopies;
+      if (copyCount(rules.indexes, removal.sharedHandle) <= copiesLeft) {
         return [];
       }
       const { subject, what } = ruleRemovalLines.sendLine(removal);
