@@ -743,8 +743,8 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
           RuleRecords.sharedHandleOf(addition.compiled, rules.table) ===
             removal.sharedHandle,
       ).length;
-      const copiesLeft = removal.copiesLeft + addedCopies;
-      if (copyCount(rules.indexes, removal.sharedHandle) <= copiesLeft) {
+      const copyCountNow = copyCount(rules.indexes, removal.sharedHandle);
+      if (copyCountNow <= removal.copiesLeft + addedCopies) {
         return [];
       }
       const { subject, what } = ruleRemovalLines.sendLine(removal);
