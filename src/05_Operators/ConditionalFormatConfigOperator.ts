@@ -1,4 +1,3 @@
-import { Arr } from "@byronbroughten/utils/arr";
 import { Val } from "@byronbroughten/utils/val";
 
 import type { ModelableConditionalFormatRule } from "../00_Source/RawSource/ConditionalFormat.ts";
@@ -52,12 +51,14 @@ import type { SheetRaw } from "../02_SpreadsheetRaw/SheetRaw.ts";
 import type { TableRaw } from "../02_SpreadsheetRaw/TableRaw.ts";
 import { SpreadsheetNamed } from "../04_SpreadsheetNamed/SpreadsheetNamed.ts";
 import { ColumnConfigsOperator } from "./ColumnConfigsOperator.ts";
-import type {
-  MintedNewColumn,
-  PlannedColumnMove,
-} from "./ColumnConfigsOperator/ColumnConfigsLayoutOperator.ts";
+import type { PlannedColumnMove } from "./ColumnConfigsOperator/ColumnConfigsLayoutOperator.ts";
 import type { ApiTableColumns } from "./ColumnConfigsOperator/ColumnConfigsOutputOperator.ts";
-import { blockMoveOf } from "./ColumnConfigsOperator/TableColumnOrder.ts";
+import {
+  isLeftNeighbour,
+  type PlannedColumnChanges,
+  PlannedRuleLayouts,
+  type TableOnTab,
+} from "./ConditionalFormatConfigOperator/PlannedRuleLayouts.ts";
 import {
   columnNamesByColumnId,
   oneLinePerLeafFileSource,
@@ -118,13 +119,6 @@ interface IndexedUpdatesProps<RE extends PlannedRuleRemoval> {
   ruleOf: (entry: RE) => WideRule;
   sends: BatchRuleSends;
   moves: PlannedColumnMove[];
-}
-
-// The run's column deletes and inserts, which move the layout a rule compiles against.
-// Moves stay out of PlannedColumnChanges: replacements, additions and re-spans are sent before the move, so they compile on the layout without it.
-export interface PlannedColumnChanges {
-  sentTraits: IntendedTrait[];
-  newColumns: MintedNewColumn[];
 }
 
 // A rule removed with the deleted column it names.
@@ -257,33 +251,6 @@ export interface CompiledRuleAdditionsProps {
   columnChanges: PlannedColumnChanges;
 }
 
-// `moves` only for a rule sent after them, in the move's batch.
-interface CompiledOnPlanProps {
-  tableKey: string;
-  rules: TableRules;
-  rule: WideRule;
-  columnChanges: PlannedColumnChanges;
-  moves: PlannedColumnMove[];
-}
-
-interface CompiledOnPlan {
-  compiled: ModelableConditionalFormatRule;
-  plannedTable: RuleRecordsTable;
-}
-
-interface PlannedPairedTable {
-  previousKey: string;
-  readKey: string;
-  layout: RuleLayout;
-}
-
-interface PlannedLayoutOfProps {
-  table: string;
-  layout: RuleLayout;
-  columnChanges: PlannedColumnChanges;
-  moves: PlannedColumnMove[];
-}
-
 interface CopiesKeptProps {
   table: string;
   sharedHandle: string;
@@ -293,11 +260,8 @@ interface CopiesKeptProps {
   replacements: CompiledRuleReplacement[];
 }
 
-interface TableRules {
+interface TableRules extends TableOnTab {
   tableId: string;
-  sheetGid: number;
-  tab: RuleRecordsTab;
-  table: RuleRecordsTable;
   indexes: Map<string, TableRuleIndex>;
 }
 
@@ -490,13 +454,12 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
         ({ handle, index, record, endRowIndex }): CompiledRuleRespan[] => {
           if (named.has(ruleKey({ table, handle }))) return [];
           if (change !== undefined && isRewrittenBy(change, record)) return [];
-          const { compiled, plannedTable } = compiledOnPlan({
+          const { compiled, plannedTable } = new PlannedRuleLayouts({
             tableKey: table,
             rules,
-            rule: IntendedRule.ofRecord(record),
             columnChanges,
             moves: [],
-          });
+          }).compile(IntendedRule.ofRecord(record));
           return [
             {
               table,
@@ -591,13 +554,12 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
         rulesByTable.get(addition.table),
         `rules of ${addition.table}`,
       );
-      const { compiled, plannedTable } = compiledOnPlan({
+      const { compiled, plannedTable } = new PlannedRuleLayouts({
         tableKey: addition.table,
         rules,
-        rule: addition.rule,
         columnChanges,
         moves: [],
-      });
+      }).compile(addition.rule);
       // Named on the planned layout, as the refetch names it: a column the run deletes would move a read-layout name.
       const sharedHandle = RuleRecords.sharedHandleOf(compiled, plannedTable);
       return {
@@ -850,13 +812,12 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
         indexes.get(entry.handle),
         `rule ${entry.handle} on ${entry.table}`,
       );
-      const { compiled } = compiledOnPlan({
+      const { compiled } = new PlannedRuleLayouts({
         tableKey: entry.table,
         rules,
-        rule: ruleOf(entry),
         columnChanges: sends.columnChanges,
         moves,
-      });
+      }).compile(ruleOf(entry));
       return {
         ...entry,
         tableId,
@@ -929,104 +890,6 @@ export class ConditionalFormatConfigOperator extends SpreadsheetBaseOperator {
   }
 }
 
-function compiledOnPlan({
-  tableKey,
-  rules,
-  rule,
-  columnChanges,
-  moves,
-}: CompiledOnPlanProps): CompiledOnPlan {
-  const pairedTables = plannedPairedTablesOf({
-    tableKey,
-    rules,
-    columnChanges,
-    moves,
-  });
-  const plannedTable: RuleRecordsTable = {
-    ...rules.table,
-    layout: plannedLayoutOf({
-      table: tableKey,
-      layout: rules.table.layout,
-      columnChanges,
-      moves,
-    }),
-    // By the read's name, as the refetch names the brace it reads back.
-    pairedLayouts: new Map(
-      pairedTables.map(({ readKey, layout }) => [readKey, layout]),
-    ),
-  };
-  return {
-    compiled: IntendedRule.compile({
-      tableKey,
-      sheetGid: rules.sheetGid,
-      layout: plannedTable.layout,
-      rule,
-      pairedLayouts: new Map(
-        pairedTables.map(({ previousKey, layout }) => [previousKey, layout]),
-      ),
-    }),
-    plannedTable,
-  };
-}
-
-// A pairing keeps both Tables on one tab, so the rule's own tab read holds them; matched by ID, since the read's name follows a Table renamed on the sheet and a brace names the previous configs' one.
-function plannedPairedTablesOf({
-  tableKey,
-  rules,
-  columnChanges,
-  moves,
-}: Omit<CompiledOnPlanProps, "rule">): PlannedPairedTable[] {
-  const pairedTableKeysById = new Map(
-    pairedTableKeysOf(tableKey).flatMap((pairedKey): [string, string][] => {
-      const tableId = tableConfigsByName()[pairedKey]?.tableId;
-      if (tableId === undefined) return [];
-      return [[tableId, pairedKey]];
-    }),
-  );
-  return rules.tab.tables.flatMap((other): PlannedPairedTable[] => {
-    const previousKey = pairedTableKeysById.get(other.tableId);
-    if (previousKey === undefined) return [];
-    const layout = plannedLayoutOf({
-      table: previousKey,
-      layout: other.layout,
-      columnChanges,
-      moves,
-    });
-    return [{ previousKey, readKey: other.tableKey, layout }];
-  });
-}
-
-function plannedLayoutOf({
-  table,
-  layout,
-  columnChanges: { sentTraits, newColumns },
-  moves,
-}: PlannedLayoutOfProps): RuleLayout {
-  const changed = IntendedRule.plannedLayout({
-    layout,
-    deletedColumns: deletedColumnsOf(sentTraits, table),
-    newColumns: newColumns.filter((newColumn) => newColumn.table === table),
-  });
-  // Each move's indexes are Table-relative, on the layout the one before leaves.
-  const columnNames = moves.reduce(
-    (names, move) =>
-      move.table === table ? Arr.moveBlock(names, blockMoveOf(move)) : names,
-    changed.columnNamesLeftToRight,
-  );
-  return { ...changed, columnNamesLeftToRight: columnNames };
-}
-
-function deletedColumnsOf(
-  sentTraits: IntendedTrait[],
-  table: string,
-): string[] {
-  return sentTraits.flatMap((intended) => {
-    if (intended.kind !== "column" || !isColumnDeletion(intended)) return [];
-    if (intended.table !== table) return [];
-    return [intended.column];
-  });
-}
-
 // The tabs where the run deletes a Table, a column or the tab itself: Sheets drops or moves rules there, so a pre-send index could name another rule.
 function reshapedSheetGids(
   rulesByTable: Map<string, TableRules>,
@@ -1088,13 +951,10 @@ function heldBackOf(
 // A neighbour to the left on the same tab sharing any of the Table's rows; one sharing only some is refused when its change is gathered.
 function isShiftedBy({ rules, neighbour }: TableShiftProps): boolean {
   if (neighbour.sheetGid !== rules.sheetGid) return false;
-  const { layout } = rules.table;
-  const neighbourLayout = neighbour.table.layout;
-  return (
-    neighbourLayout.headerTopLeft.colIndex < layout.headerTopLeft.colIndex &&
-    neighbourLayout.headerTopLeft.rowIndex < layout.endRowIndex &&
-    layout.headerTopLeft.rowIndex < neighbourLayout.endRowIndex
-  );
+  return isLeftNeighbour({
+    neighbourLayout: neighbour.table.layout,
+    layout: rules.table.layout,
+  });
 }
 
 // An append leaves every rule where it was, so it counts only on a Table no insert or delete reshapes, where it widens the whole-Table rules alone; a move, flushed last, names the change on a Table it touches.

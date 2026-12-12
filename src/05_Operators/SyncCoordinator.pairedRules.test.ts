@@ -197,6 +197,83 @@ describe("SyncCoordinator.run adds a rule comparing a row with its paired row", 
   });
 });
 
+describe("SyncCoordinator.run rewrites an anchor's rules after a column change on the anchor", () => {
+  const companionFormula = "=${@entry}=${layoutRight[@amount]}";
+  const ownFormula = "=${@entry}=0";
+  // Over column A, left of each change, so the change leaves the rule where it was.
+  const entryRange = {
+    sheetId: layoutGid,
+    startRowIndex: 4,
+    endRowIndex: 7,
+    startColumnIndex: 0,
+    endColumnIndex: 1,
+  };
+
+  // Left is entry, id, amount from column A and Right entry, amount from column E, so a change on Left shifts Right.
+  function seedWithAnchorRules(): FakeSheetsService {
+    const service = seedPairedLayout();
+    const add = [companionFormula, ownFormula].map((formula) => ({
+      columns: ["entry"],
+      condition: { type: "CUSTOM_FORMULA", values: [formula] },
+      format: { backgroundColor: "#ff0000" },
+    }));
+    runLayout({
+      tables: { layoutLeft: { conditionalFormats: { add } } },
+    } as PendingAlterations);
+    return service;
+  }
+
+  function expectEntryRules(
+    service: FakeSheetsService,
+    companionAmount: string,
+  ): void {
+    const rules = rulesLeft(service);
+    expect(rules).toHaveLength(2);
+    expect(rules).toEqual(
+      expect.arrayContaining([
+        redWhen(`=$A5=${companionAmount}`, entryRange),
+        redWhen("=$A5=0", entryRange),
+      ]),
+    );
+  }
+
+  function expectReadBack(conditionalFormatConfigs: string | undefined): void {
+    for (const formula of [companionFormula, ownFormula]) {
+      expect(conditionalFormatConfigs).toContain(
+        `"entry | ${formula} | background #ff0000": { "kind": "boolean"`,
+      );
+    }
+  }
+
+  it("keeps a companion brace on the companion's column after a delete shifts the companion left", () => {
+    const service = seedWithAnchorRules();
+
+    const { result, files } = runLayout({
+      tables: { layoutLeft: { columns: { amount: { isDeleted: true } } } },
+    } as PendingAlterations);
+
+    expect(result).toMatchObject({ outcome: { kind: "sent" }, didntLand: [] });
+    expectEntryRules(service, "$E5");
+    expectReadBack(files?.conditionalFormatConfigs);
+  });
+
+  it("keeps a companion brace on the companion's column after an insert shifts the companion right", () => {
+    const service = seedWithAnchorRules();
+
+    const { result, files } = runLayout({
+      tables: {
+        layoutLeft: {
+          newColumns: [{ columns: [{ header: "Note" }], before: "amount" }],
+        },
+      },
+    } as PendingAlterations);
+
+    expect(result).toMatchObject({ outcome: { kind: "sent" }, didntLand: [] });
+    expectEntryRules(service, "$G5");
+    expectReadBack(files?.conditionalFormatConfigs);
+  });
+});
+
 describe("SyncCoordinator.run reads a hand-drawn rule holding its paired Table's address", () => {
   const rightAmountRule = redWhen("=$F5<>$C5", {
     sheetId: layoutGid,

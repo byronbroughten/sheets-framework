@@ -857,11 +857,6 @@
       "count": 1
     }
   },
-  "src/05_Operators/ConditionalFormatConfigOperator.ts": {
-    "style/no-comment-run": {
-      "count": 1
-    }
-  },
   "src/05_Operators/PreviousColumnConfigs.ts": {
     "style/private-member-underscore": {
       "count": 1
