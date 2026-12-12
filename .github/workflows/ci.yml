@@ -29,8 +29,12 @@ jobs:
           const root = { private: true, workspaces: ["packages/*"], devDependencies: { typescript: framework.devDependencies.typescript }, overrides: framework.overrides };
           require("node:fs").writeFileSync("package.json", JSON.stringify(root, null, 2));'
       - run: npm install
-      # Each is a workspace link, and no registry copy sits anywhere in the tree.
-      - run: test -L node_modules/@byronbroughten/utils -a -L node_modules/@byronbroughten/code-style -a -z "$(find . -path '*/node_modules/@byronbroughten/*' -prune ! -type l -print)"
+      # utils and code-style are workspace links, and no registry copy of either sits anywhere in the tree.
+      - run: |
+          test -L node_modules/@byronbroughten/utils
+          test -L node_modules/@byronbroughten/code-style
+          copies=$(find . \( -path '*/node_modules/@byronbroughten/utils' -o -path '*/node_modules/@byronbroughten/code-style' \) -prune ! -type l -print)
+          test -z "$copies" || { echo "Registry copies: $copies"; exit 1; }
       - run: npm run tsc
         working-directory: packages/framework
       - run: npm run test:coverage
