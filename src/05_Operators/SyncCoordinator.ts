@@ -951,8 +951,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     try {
       notices = this._flushExistingTables(applied);
       this._flushNewTables(applied.newTables);
-      // A refetch, so the dropdown rules the type resends are as this send's renames left them.
-      if (applied.idColumns.length > 0) this.ss.fetchAllSheetProperties();
+      this._refetchIdColumnTables(applied.idColumns);
       this._flushIdColumnTypes(applied.idColumns);
       untyped = [];
       this._flushNewTabTraits(applied.newTabTraits, previousIdNameMap);
@@ -1026,7 +1025,15 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
     this.tableConfigOperator.createTables(newTables);
     this.ss.batchUpdateGSheets();
   }
-  // After every flush that writes cells: the gate judges a flush by the last reads, and the send's refetch before this one reads none.
+  // The type resends each Table's dropdown rules as this send's renames left them; a sheet-properties read leaves the rules out, so the ID columns' Tables take a programmatic-facts read of their head rows, the one read that asks for them.
+  private _refetchIdColumnTables(idColumns: MintedIdColumn[]): void {
+    if (idColumns.length === 0) return;
+    this.ss.fetchAllSheetProperties();
+    this.columnConfigOperator.fetchHeadRowsOf(
+      idColumns.map(({ tableId }) => tableId),
+    );
+  }
+  // After every flush that writes cells: the gate judges a flush by the last reads, and the send's refetch before this one reads only the ID columns' Tables' head rows.
   private _flushIdColumnTypes(idColumns: MintedIdColumn[]): void {
     if (idColumns.length === 0) return;
     this.rowIdsOperator.typeIdColumns(idColumns);

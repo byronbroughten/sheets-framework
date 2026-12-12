@@ -440,7 +440,10 @@ describe("SyncCoordinator.run API access", () => {
       });
       const service = seedFixture({
         extraSheets: [dropdown],
-        service: { dropdownStyleReset: "allow" },
+        service: {
+          dropdownStyleReset: "allow",
+          hasMaskedColumnProperties: true,
+        },
       });
 
       runNotes({ isSending: true, alterations: grant });
@@ -486,6 +489,7 @@ describe("SyncCoordinator.run API access", () => {
         extraSheets: [dropdown],
         service: {
           dropdownStyleReset: "allow",
+          hasMaskedColumnProperties: true,
           // Sheets rewriting the rule once the run's first flush lands, as a rename of what it reads would.
           afterEachBatchUpdate(spreadsheet) {
             flushCount += 1;
@@ -529,7 +533,10 @@ describe("SyncCoordinator.run API access", () => {
               columnValidationValues: { 1: ["Before"] },
             }),
           ],
-          service: { dropdownStyleReset: "allow" },
+          service: {
+            dropdownStyleReset: "allow",
+            hasMaskedColumnProperties: true,
+          },
         });
 
         const { result } = SyncCoordinator.init().run({

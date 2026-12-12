@@ -16,7 +16,7 @@ Only an unstopped send writes, in these flushes in order, each alone because eve
 4. The added ID columns' inserts.
 5. The added ID columns' checkboxes, row IDs and sheet-column hides.
 6. New Tables.
-7. The added ID columns' text column type, since an insert takes none. A send first refetches the sheet properties, so the dropdown rules the type resends are as its renames left them. It comes after every flush that writes cells, since the gate judges a flush by the last reads and that refetch reads no cell.
+7. The added ID columns' text column type, since an insert takes none. A send first refetches the sheet properties, then reads those Tables' head rows with their programmatic facts, the one read that asks for each column's validation rule, so the dropdown rules the type resends are as its renames left them. It comes after every flush that writes cells, since the gate judges a flush by the last reads and that refetch reads only those head rows.
 8. New tabs' other traits, after a refetch of the sheet properties, since Raw has no sheet state for a tab before its `addSheet` lands.
 
 A dry run on a host that withholds flushes the first seven too, for the entered-data gate ([sync's gate](../how-it-runs/sync.md#syncs-entered-data-gate-and---confirm)); the eighth has no tab to reach and writes no cells.
