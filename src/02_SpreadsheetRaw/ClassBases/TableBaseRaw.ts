@@ -2,6 +2,7 @@ import { Val } from "@byronbroughten/utils/val";
 
 import type {
   BoundedGridRange,
+  TableColumnSnapshot,
   TableSnapshot,
 } from "../../00_Source/RawSource/RawSource.ts";
 import { SheetIndex } from "../../00_Source/RawSource/SheetIndex.ts";
@@ -217,6 +218,36 @@ export function columnRun({
     startColumnIndex: SheetIndex.col(rows.startColumnIndex + startColIndex),
     endColumnIndex: SheetIndex.col(rows.startColumnIndex + endColIndex),
   };
+}
+
+interface FetchedColumnProperties {
+  held: TableColumnSnapshot[];
+  fetched: TableColumnSnapshot[];
+}
+
+// Only the programmatic-facts mask names a column, and a mask without its name leaves out its rule too; a column change empties the held list, so what's kept is never another column's.
+export function columnPropertiesKeptThrough({
+  held,
+  fetched,
+}: FetchedColumnProperties): TableColumnSnapshot[] {
+  if (held.length !== fetched.length) return fetched;
+  return fetched.map((column) => {
+    if (column.columnName !== undefined) return column;
+    const kept = held.find(
+      ({ columnIndex }) => columnIndex === column.columnIndex,
+    );
+    if (kept?.columnName === undefined) return column;
+    const { columnName, dataValidationValues, dataValidationConditionType } =
+      kept;
+    return {
+      ...column,
+      columnName,
+      dataValidationValues,
+      ...(dataValidationConditionType === undefined
+        ? {}
+        : { dataValidationConditionType }),
+    };
+  });
 }
 
 export function integrateColumnProperties(

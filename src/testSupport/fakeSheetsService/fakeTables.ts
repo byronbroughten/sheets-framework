@@ -31,6 +31,27 @@ export const fakeTables = {
     );
     return toGoogleTables(sheet, tables);
   },
+  // Like Google: a column's name and rule come back only when the read's mask names them.
+  maskedTables(
+    tables: Table[] | undefined,
+    fields: string | undefined,
+  ): Table[] | undefined {
+    if (fields === undefined) return tables;
+    const hasColumnName = fields.includes("columnName");
+    const hasValidationRule = fields.includes("dataValidationRule");
+    return tables?.map((table) => ({
+      ...table,
+      columnProperties: table.columnProperties?.map(
+        ({ columnName, dataValidationRule, ...column }) => ({
+          ...column,
+          ...(hasColumnName && columnName !== undefined ? { columnName } : {}),
+          ...(hasValidationRule && dataValidationRule !== undefined
+            ? { dataValidationRule }
+            : {}),
+        }),
+      ),
+    }));
+  },
   origin({ startRowIndex, startColumnIndex }: FakeTablePlacement): TableOrigin {
     const expected = TableOrigin.expected();
     return new TableOrigin(

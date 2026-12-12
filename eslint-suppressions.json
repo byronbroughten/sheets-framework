@@ -877,7 +877,7 @@
   },
   "src/05_Operators/SyncCoordinator.columnTypes.test.ts": {
     "style/no-null": {
-      "count": 8
+      "count": 4
     }
   },
   "src/05_Operators/SyncCoordinator.dropdownRules.test.ts": {

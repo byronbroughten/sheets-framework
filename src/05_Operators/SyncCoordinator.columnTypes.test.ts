@@ -6,10 +6,14 @@ import type { DropdownStyleReset } from "../00_Source/RawSource/RawSource.ts";
 import type { ColumnTypeBaseline } from "../01_SpreadsheetSchema/columnBaseline.ts";
 import type { PendingAlterations } from "../01_SpreadsheetSchema/configReaders/intendedState.ts";
 import { stubLogger } from "../testSupport/fakeAppsScriptGlobals.ts";
-import type { FakeSheetsServiceOptions } from "../testSupport/fakeSheetsService.ts";
+import type {
+  FakeSheetsService,
+  FakeSheetsServiceOptions,
+} from "../testSupport/fakeSheetsService.ts";
 import { SyncCoordinator } from "./SyncCoordinator.ts";
 import {
   itemColumns,
+  itemGid,
   noteColIndex,
   runItem,
   runWithNoAlterations,
@@ -44,6 +48,7 @@ describe("SyncCoordinator column types", () => {
     [noteColIndex]: "TEXT",
   };
   const listRule = { condition: "ONE_OF_LIST", values: ["a", "b"] };
+  const currency: ColumnTypeBaseline = { type: "CURRENCY", rule: null };
 
   function retype(columnType: ColumnTypeBaseline): PendingAlterations {
     return { tables: { item: { columns: { requiredCount: { columnType } } } } };
@@ -54,20 +59,20 @@ describe("SyncCoordinator column types", () => {
       dropdownColIndexes?: number[];
       service?: Omit<FakeSheetsServiceOptions, "sheets">;
     } = {},
-  ): void {
+  ): FakeSheetsService {
     const dropdownColIndexes = options.dropdownColIndexes ?? [];
     function eachDropdown<VL>(value: VL): Record<number, VL> {
       return Object.fromEntries(
         dropdownColIndexes.map((colIndex) => [colIndex, value]),
       );
     }
-    seedFixture({
+    return seedFixture({
       item: {
         columnTypes: { ...recordedTypes, ...eachDropdown("DROPDOWN") },
         columnValidationConditionTypes: eachDropdown("ONE_OF_LIST"),
         columnValidationValues: eachDropdown(listRule.values),
       },
-      service: options.service,
+      service: { isColumnPropertiesMasked: true, ...options.service },
     });
   }
 
@@ -92,16 +97,57 @@ describe("SyncCoordinator column types", () => {
   it("sends a type change, leaving the column with no rule", () => {
     seed();
 
-    const result = send({ type: "CURRENCY", rule: null });
+    const result = send(currency);
 
     expect(result.outcome.kind).toBe("sent");
     expect(result.plan).toMatchObject([
       { what: expect.stringContaining("CURRENCY") },
     ]);
     expect(result.plan[0]?.effects).toEqual([]);
-    expect(liveColumnType("requiredCount")).toEqual({
-      type: "CURRENCY",
-      rule: null,
+    expect(liveColumnType("requiredCount")).toEqual(currency);
+  });
+
+  it("sends a type and a formula on one column together, keeping every header and another column's dropdown", () => {
+    const service = seed({
+      dropdownColIndexes: [otherColIndex],
+      service: { dropdownStyleReset: "allow" },
+    });
+    function headers(): unknown[] | undefined {
+      return service.grid
+        .sheet(itemGid)
+        .tables[0]?.columnProperties?.map(({ columnName }) => columnName);
+    }
+    const headersBefore = headers();
+
+    const { result } = runItem({
+      isSending: true,
+      alterations: {
+        tables: {
+          item: {
+            columns: {
+              requiredCount: {
+                columnType: currency,
+                formula: "=1+1",
+              },
+            },
+          },
+        },
+      },
+      dropdownStyleReset: "allow",
+    });
+
+    expect(result.outcome.kind).toBe("sent");
+    expect(headers()).toEqual(headersBefore);
+    expect(
+      service.grid
+        .sheet(itemGid)
+        .bodyRows()
+        .map((row) => row[countColIndex]),
+    ).toEqual([{ isFormula: true, value: "=1+1" }]);
+    expect(liveColumnType("requiredCount")).toEqual(currency);
+    expect(liveColumnType(otherColumn)).toEqual({
+      type: "DROPDOWN",
+      rule: listRule,
     });
   });
 
@@ -136,7 +182,7 @@ describe("SyncCoordinator column types", () => {
       },
     });
 
-    const result = send({ type: "CURRENCY", rule: null }, "ask");
+    const result = send(currency, "ask");
 
     expect(result.plan[0]?.effects).toEqual([
       { kind: "dropdownReset", columns: [otherColumn], setting: "ask" },
@@ -150,16 +196,13 @@ describe("SyncCoordinator column types", () => {
       service: { dropdownStyleReset: "allow" },
     });
 
-    const result = send({ type: "CURRENCY", rule: null }, "allow");
+    const result = send(currency, "allow");
 
     expect(result.outcome.kind).toBe("sent");
     expect(result.plan[0]?.effects).toEqual([
       { kind: "dropdownReset", columns: [otherColumn], setting: "allow" },
     ]);
-    expect(liveColumnType("requiredCount")).toEqual({
-      type: "CURRENCY",
-      rule: null,
-    });
+    expect(liveColumnType("requiredCount")).toEqual(currency);
     expect(liveColumnType(otherColumn)).toEqual({
       type: "DROPDOWN",
       rule: listRule,
