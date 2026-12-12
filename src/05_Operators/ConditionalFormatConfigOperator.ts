@@ -3,6 +3,7 @@ import { Val } from "@byronbroughten/utils/val";
 
 import type { ModelableConditionalFormatRule } from "../00_Source/RawSource/ConditionalFormat.ts";
 import { rangesShareCell } from "../00_Source/RawSource/RawSource.ts";
+import { SheetIndex } from "../00_Source/RawSource/SheetIndex.ts";
 import {
   BraceFormula,
   type RuleLayout,
@@ -275,6 +276,17 @@ interface PlannedPairedTable {
   previousKey: string;
   readKey: string;
   layout: RuleLayout;
+}
+
+interface LeftNeighbourProps {
+  neighbourLayout: RuleLayout;
+  layout: RuleLayout;
+}
+
+interface NeighbourShiftProps {
+  table: RuleRecordsTable;
+  tab: RuleRecordsTab;
+  columnChanges: PlannedColumnChanges;
 }
 
 interface PlannedLayoutOfProps {
@@ -992,8 +1004,61 @@ function plannedPairedTablesOf({
       columnChanges,
       moves,
     });
-    return [{ previousKey, readKey: other.tableKey, layout }];
+    const shift = neighbourShiftOf({
+      table: other,
+      tab: rules.tab,
+      columnChanges,
+    });
+    return [
+      {
+        previousKey,
+        readKey: other.tableKey,
+        layout: shiftedLayout(layout, shift),
+      },
+    ];
   });
+}
+
+// A neighbour's delete or insert goes into the whole tab, so it moves the Table, which its own column changes leave where it was.
+function neighbourShiftOf({
+  table,
+  tab,
+  columnChanges,
+}: NeighbourShiftProps): number {
+  const previousKeysById = new Map(
+    Object.entries(tableConfigsByName()).map(([key, { tableId }]) => [
+      tableId,
+      key,
+    ]),
+  );
+  return tab.tables.reduce((shift, neighbour) => {
+    const previousKey = previousKeysById.get(neighbour.tableId);
+    if (previousKey === undefined) return shift;
+    const isLeft = isLeftNeighbour({
+      neighbourLayout: neighbour.layout,
+      layout: table.layout,
+    });
+    if (!isLeft) return shift;
+    const planned = plannedLayoutOf({
+      table: previousKey,
+      layout: neighbour.layout,
+      columnChanges,
+      moves: [],
+    });
+    const widthChange =
+      planned.columnNamesLeftToRight.length -
+      neighbour.layout.columnNamesLeftToRight.length;
+    return shift + widthChange;
+  }, 0);
+}
+
+function shiftedLayout(layout: RuleLayout, shift: number): RuleLayout {
+  if (shift === 0) return layout;
+  const { rowIndex, colIndex } = layout.headerTopLeft;
+  return {
+    ...layout,
+    headerTopLeft: { rowIndex, colIndex: SheetIndex.col(colIndex + shift) },
+  };
 }
 
 function plannedLayoutOf({
@@ -1088,8 +1153,16 @@ function heldBackOf(
 // A neighbour to the left on the same tab sharing any of the Table's rows; one sharing only some is refused when its change is gathered.
 function isShiftedBy({ rules, neighbour }: TableShiftProps): boolean {
   if (neighbour.sheetGid !== rules.sheetGid) return false;
-  const { layout } = rules.table;
-  const neighbourLayout = neighbour.table.layout;
+  return isLeftNeighbour({
+    neighbourLayout: neighbour.table.layout,
+    layout: rules.table.layout,
+  });
+}
+
+function isLeftNeighbour({
+  neighbourLayout,
+  layout,
+}: LeftNeighbourProps): boolean {
   return (
     neighbourLayout.headerTopLeft.colIndex < layout.headerTopLeft.colIndex &&
     neighbourLayout.headerTopLeft.rowIndex < layout.endRowIndex &&
