@@ -1033,7 +1033,7 @@ export class SyncCoordinator extends SpreadsheetBaseOperator {
       idColumns.map(({ tableId }) => tableId),
     );
   }
-  // After every flush that writes cells: the gate judges a flush by the last reads, and the send's refetch before this one reads only the ID columns' Tables' head rows.
+  // After every flush that writes cells: the gate judges a flush by the last reads, and the only cells the send's refetch before this one reads are the ID columns' Tables' head rows.
   private _flushIdColumnTypes(idColumns: MintedIdColumn[]): void {
     if (idColumns.length === 0) return;
     this.rowIdsOperator.typeIdColumns(idColumns);
