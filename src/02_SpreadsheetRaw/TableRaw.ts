@@ -421,7 +421,7 @@ export class TableRaw extends TableCommonRaw {
     }
     this.tableState.working.selectedRowIndexes = new Set(rowIdxesToKeep);
   }
-  isPrunedAway(rowIndex: number): boolean {
+  isOutsideSelection(rowIndex: number): boolean {
     const { selectedRowIndexes } = this.tableState.working;
     if (selectedRowIndexes === undefined) return false;
     return !headRows.isIndex(rowIndex) && !selectedRowIndexes.has(rowIndex);

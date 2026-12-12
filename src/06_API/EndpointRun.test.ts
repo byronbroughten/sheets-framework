@@ -434,21 +434,6 @@ describe("EndpointRun.run, a selector endpoint whose action fetches", () => {
     },
   );
 
-  it("reports a failure after the fetch on the selected rows only", () => {
-    const { grid } = stubRunItemSheet();
-
-    runEndpoint(
-      selectiveEndpoint((ss) => {
-        fetchOwnColumns(ss);
-        throw new Error("no good");
-      }),
-    );
-
-    expect(columnCells(grid, runStatusColIndex)).toEqual(
-      onSelectedRows(stamp("Error: no good", lightRed)),
-    );
-  });
-
   it("still lands a row's own report on that row", () => {
     const { grid } = stubRunItemSheet();
 

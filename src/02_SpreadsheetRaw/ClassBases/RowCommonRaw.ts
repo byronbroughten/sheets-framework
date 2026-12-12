@@ -43,7 +43,7 @@ export abstract class RowCommonRaw extends RowBaseRaw {
   // A queued delete and a selector's prune outlive a same-run re-fetch; recreating the row would undo them.
   ensureStateExists(): void {
     if (this.isQueuedForDelete) return;
-    if (this.table.isPrunedAway(this.rowIndex)) return;
+    if (this.table.isOutsideSelection(this.rowIndex)) return;
     super.ensureStateExists();
   }
   ensureFullWorkingDataCells(): void {
